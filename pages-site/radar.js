@@ -1820,7 +1820,12 @@ function splash(){
   knob.addEventListener('pointerdown',e=>{ x0=e.clientX; max=track.clientWidth-knob.offsetWidth-12; knob.setPointerCapture(e.pointerId); knob.style.transition='none'; });
   knob.addEventListener('pointermove',e=>{ if(x0==null) return; setX(x0-e.clientX); });
   const end=e=>{ if(x0==null) return; const moved=Math.abs(x0-e.clientX); x0=null; knob.style.transition=''; if(cur>max*.8 || moved<4){ setX(max); track.classList.add('done'); setTimeout(()=>close(),250); } else setX(0); };
-  knob.addEventListener('pointerup',end); knob.addEventListener('pointercancel',end);
+  knob.addEventListener('pointerup',end);
+  // iPhone Safari can cancel the drag (scroll gesture): never leave the user stuck, enter instead
+  knob.addEventListener('pointercancel',()=>{ x0=null; setX(max||0); track.classList.add('done'); setTimeout(()=>close(),250); });
+  knob.addEventListener('click',()=>{ if(!track.classList.contains('done')){ track.classList.add('done'); setTimeout(()=>close(),150); } });
+  track.addEventListener('click',e=>{ if(e.target===track || e.target.closest('.pstxt,.pchev')) close(); });
+  track.style.touchAction='none'; knob.style.touchAction='none';
   knob.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); close(); } });
 }
 
