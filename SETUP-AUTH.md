@@ -52,3 +52,7 @@ Sessions last 30 days. Changing `AUTH_SECRET` signs everybody out.
 - The EA polls `/api/ea/poll` every few seconds, executes queued orders (stop, target, lot size from the risk %)
   and reports to `/api/ea/report`. No password ever leaves MT5. Re-linking issues a new token.
 - `MAX_RISK_PCT` (optional, default 2): the highest risk % per trade the server will send.
+- One switch ("تجريبي / حقيقي" on the home, robot and auto screens) decides where every mode executes:
+  fast robot, auto trading and manual trades. On MT5 the fast robot opens by notional (amount × 100) with a
+  safety stop at ~1% and closes with a CLOSE command at the end of its time (minimum 1 minute).
+  `MAX_NOTIONAL_USD` (optional, default 50000) caps the notional of one robot trade.

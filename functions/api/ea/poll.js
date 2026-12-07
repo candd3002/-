@@ -1,6 +1,6 @@
 // GET /api/ea/poll?token=...&bal=&eq=&cur=&login=&srv=&pos=   (called by the MT5 expert advisor, no cookie)
 // Plain-text answer the EA can parse:  "OK" / "PAUSED" / "BAD_TOKEN", then one order per line:
-//   id;symbol;side;risk;sl;tp
+//   id;symbol;side;risk;sl;tp[;usd]   (side CLOSE closes the positions of app order <id>)
 import { eaFromToken, eaSave, eaClean } from "../../../lib/ea-bridge.js";
 import { getAccount, status } from "../../../lib/account.js";
 import { isOwner } from "../../../lib/auth.js";
@@ -16,5 +16,5 @@ export async function onRequest({ request, env }) {
   if (!act) { if (stale) { st.hb = hb; await eaSave(env, email, st); } return text("PAUSED"); }
   const out = st.q.splice(0, 5);
   if (out.length || stale) { st.hb = hb; await eaSave(env, email, st); }
-  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].join(";"))).join("\n"));
+  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].concat(o.usd ? [o.usd] : []).join(";"))).join("\n"));
 }

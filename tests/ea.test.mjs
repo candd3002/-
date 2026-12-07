@@ -34,6 +34,15 @@ const lines = (await r.text()).split("\n"); assert.strictEqual(lines[0], "OK");
 assert.strictEqual(lines[1], [id, "XAUUSD", "BUY", 2, 2630.5, 2680].join(";"), "risk capped at 2%");
 r = await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env }); assert.strictEqual(await r.text(), "OK", "delivered once");
 assert.strictEqual((await (await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "XAU", side: "UP", sl: 1, tp: 2 }), env })).json()).error, "bad_side");
+// robot: open by USD notional, then CLOSE by reference
+r = await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "BTC", side: "SELL", sl: 99000, tp: 96000, risk: 1, usd: 5000 }), env });
+const rid = (await r.json()).id;
+r = await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "BTC", side: "CLOSE", ref: rid }), env }); assert.ok((await r.json()).ok);
+let L = (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).text()).split("\n");
+assert.deepStrictEqual(L, ["OK", [rid, "BTCUSD", "CLOSE", 0, 0, 0].join(";")], "undelivered open is dropped, close is sent");
+await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "BTC", side: "BUY", sl: 96000, tp: 99000, risk: 1, usd: 5000 }), env });
+L = (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).text()).split("\n");
+assert.ok(L[1].endsWith(";5000"), "notional sent to the EA");
 // report
 await report.onRequest({ request: get("/api/ea/report?token=" + encodeURIComponent(tok) + "&id=" + id + "&ok=1&ticket=991&price=2650.1&msg=0.10%20lots"), env });
 j = await (await ea.onRequest({ request: get("/api/trade/ea", ck), env })).json(); assert.strictEqual(j.reports[0].ticket, "991");
@@ -44,4 +53,7 @@ const tok2 = (await r.json()).broker.eaToken;
 // trial over -> PAUSED
 const a = JSON.parse(kv.get("acct:cu@x.com")); a.trialStart -= 9 * 864e5; kv.set("acct:cu@x.com", JSON.stringify(a));
 assert.strictEqual(await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok2)), env })).text(), "PAUSED");
+// account linked before the free link: token issued on first status check
+const b = JSON.parse(kv.get("acct:cu@x.com")); delete b.broker.eaToken; kv.set("acct:cu@x.com", JSON.stringify(b));
+j = await (await ea.onRequest({ request: get("/api/trade/ea", ck), env })).json(); assert.ok(j.token && j.token.length > 40);
 console.log("ea tests passed");
