@@ -3043,7 +3043,7 @@ rbDecide = (function(prev){ return function(a){ if(!SM.on) return prev(a);
   const d=prev(a); if(d.wait) return d; const e=smEdge(a), D=smData(a, RB.cfg.sec), sd=D?smSide(D.s, D.s.c.length-1):0;
   if(sd && (sd<0)!==!!d.sell) return {wait:true, why:'الرادار الذكي: الاتجاه القصير عكس إشارة المدارس · ينتظر'};
   d.why += ' · أفضلية '+e.win+'% · '+(e.exp>0?'+':'')+e.exp+'R'; return d; }; })(rbDecide);
-function smPick(){ let best=null;
+let smPick = function(){ let best=null;
   Object.keys(ASSETS).filter(smAllowed).forEach(a=>{ const d=rbDecide(a); if(d.wait) return; const e=smEdge(a), sc=e.exp*(d.conf||50);
     if(!best || sc>best.sc) best={a, sc}; });
   return best && best.a; }
@@ -3153,6 +3153,30 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.fs==='
 .fsic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#15181d;color:#c8ff3d;flex:none}.fsi.on .fsic{background:#c8ff3d;color:#0b0f02}
 .fsr{text-align:left;flex:none}.fsr b{font-size:13px}.fsr small{font-size:11px}`; document.head.appendChild(st); })();
 /* =================== end fast strategies =================== */
+
+/* ===================== ALWAYS TRADE: the fast robot opens a trade every round when this is on ===================== */
+RB.cfg.always = RB.cfg.always !== false;
+// direction when no confirmed signal: latest signal of the strategy in the last 10 candles, else short momentum
+function alwaysSide(a){ const D=smData(a, RB.cfg.sec) || (series(a,'15m') ? {s:series(a,'15m')} : null); if(!D) return null; const s=D.s, n=s.c.length-1;
+  const e=smEdge(a), id=(e&&e.id)||(RB.cfg.fs!=='schools'&&RB.cfg.fs!=='auto'?RB.cfg.fs:'mom');
+  for(let i=n; i>n-10 && i>60; i--){ const d=RB.cfg.fs==='schools'?smSide(s,i):fsSide(id, s, i); if(d) return {sell:d<0, why:FSById(id).name+': آخر إشارة قبل '+(n-i)+' شمعة'}; }
+  const f=fxOf(s), px=last(a)||s.c[n].c; const up = px>f.e9[n] ? (f.e9[n]>=f.e21[n] || px>s.ema20[n]) : (f.e9[n]>f.e21[n] && px>s.ema20[n]);
+  return {sell:!up, why:'الزخم القصير '+(up?'صاعد':'هابط')}; }
+rbDecide = (function(prev){ return function(a){ const d=prev(a); if(!d.wait || !RB.cfg.always || !rbMarketOpen(a)) return d;
+  const f=alwaysSide(a); if(!f) return d;
+  return {sell:f.sell, why:'دخول فوري (بدون تأكيد كامل) · '+f.why, conf:45, forced:true}; }; })(rbDecide);
+// auto-pick: confirmed signals first, then any open asset
+smPick = function(){ let best=null;
+  Object.keys(ASSETS).filter(smAllowed).filter(a=>rbMarketOpen(a)).forEach(a=>{ const d=rbDecide(a); if(d.wait) return; const e=smEdge(a);
+    const sc=(d.forced?-100:0)+((e&&e.exp)||0)*(d.conf||50); if(!best || sc>best.sc) best={a, sc}; });
+  return best && best.a; };
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run) return h;
+  const A0='<div class="rb-card"><h3>استراتيجية التداول السريع</h3>';
+  const box=`<div class="rb-card"><div class="rb-row"><div><h3 style="margin:0">يفتح صفقات دائماً</h3><span class="rb-mu" style="font-size:12px">${RB.cfg.always?'يفتح صفقة كل جولة: المؤكدة أولاً، وإن لم توجد فبأقوى اتجاه حالي':'ينتظر الإشارات المؤكدة فقط (صفقات أقل وأكثر انتقاءً)'}</span></div>
+    <div class="rb-chs" style="margin:0;flex:none"><button class="rb-ch ${RB.cfg.always?'on':''}" data-alw="1">تشغيل</button><button class="rb-ch ${RB.cfg.always?'':'on'}" data-alw="0">إيقاف</button></div></div></div>`;
+  return h.includes(A0) ? h.replace(A0, box+A0) : h.replace('<button class="btn rb-startbtn" id="rbStart">', box+'<button class="btn rb-startbtn" id="rbStart">'); }; })(VIEWS.robot);
+AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-alw]').forEach(b=>b.onclick=()=>{ RB.cfg.always=b.dataset.alw==='1'; rbSave(); render(); }); }; })(AFTER.robot);
+/* =================== end always trade =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
