@@ -50,6 +50,11 @@ r = await verify.onRequestPost({ request: post("/api/auth/verify", { code }, pen
 assert.strictEqual(r.status, 200);
 const j = await r.json(); assert.strictEqual(j.name, "Mohammed b"); assert.strictEqual(j.owner, false);
 const session = cookiesOf(r); assert.ok(session.startsWith("bs_s="));
+// new customer: trial started, asked to link a trading account first
+assert.strictEqual(j.plan, "trial"); assert.strictEqual(j.daysLeft, 7); assert.strictEqual(j.needsBroker, true);
+r = await mw.onRequest({ request: new Request("https://app.test/", { headers: { cookie: session } }), env, next });
+assert.ok((await r.text()).includes("/api/account/broker"), "onboarding served");
+await (await import("../functions/api/account/broker.js")).onRequestPost({ request: post("/api/account/broker", { mode: "demo" }, session), env });
 // session opens the gate and /me
 r = await mw.onRequest({ request: new Request("https://app.test/", { headers: { cookie: session } }), env, next });
 assert.strictEqual(await r.text(), "<html>APP</html>");

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Baqer Sniper · Design System v4</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800&family=Sora:wght@300;400;500;600;700;800&display=swap">
+<style>
+:root{
+ --ink:#0e1a28;--s1:#132233;--s2:#192b3f;--s3:#21354c;--ln:#2a405a;--ln2:rgba(255,255,255,.06);
+ --tx:#e8f0f8;--mu:#8fa3b8;--di:#5f7489;
+ --li:#7cc4f0;--li2:#5aa9da;--lis:rgba(124,196,240,.12);
+ --vi:#b9a9f0;--vis:rgba(185,169,240,.14);
+ --rd:#f09191;--rds:rgba(240,145,145,.12);--am:#f2c879;
+ --n:'Sora',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a1420;color:var(--tx);font-family:Rubik,sans-serif;-webkit-font-smoothing:antialiased}
+svg{display:block}
+.n{font-family:var(--n);direction:ltr;unicode-bidi:isolate;font-feature-settings:"tnum"}
+.up{color:var(--li)}.dn{color:var(--rd)}.mu{color:var(--mu)}.di{color:var(--di)}
+.row{display:flex;align-items:center}.sb{justify-content:space-between}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}
+
+/* ---------- boards ---------- */
+.board{width:1800px;padding:70px 80px;position:relative;overflow:hidden;background:radial-gradient(60% 50% at 100% 0%,rgba(124,196,240,.07),transparent 70%),radial-gradient(50% 40% at 0% 100%,rgba(185,169,240,.08),transparent 70%),#0a1420}
+.bh{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:46px}
+.bh h1{font:700 44px Rubik;letter-spacing:-.01em}
+.bh h1 span{color:var(--li)}
+.bh p{color:var(--mu);font-size:17px;margin-top:8px}
+.bh .tag{font:500 13px var(--n);color:var(--di);letter-spacing:.2em;direction:ltr}
+.phones{display:flex;gap:36px;justify-content:center}
+.cap{text-align:center;margin-top:18px}
+.cap b{display:block;font:600 17px Rubik}
+.cap span{font:500 12px var(--n);color:var(--di);letter-spacing:.15em}
+
+/* ---------- device ---------- */
+.ph{width:402px;height:874px;border-radius:64px;padding:10px;background:linear-gradient(150deg,#2c3038,#0b0c0f 40%,#23262d 75%,#0d0e11);box-shadow:inset 0 0 0 1.5px #3a3f48,inset 0 0 0 4px #0a0b0d,0 50px 100px rgba(0,0,0,.65);flex:none;position:relative}
+.ph::before,.ph::after{content:"";position:absolute;width:4px;border-radius:2px;background:#2a2e35}
+.ph::before{right:-3px;top:200px;height:90px}.ph::after{left:-3px;top:170px;height:60px}
+.sc{position:relative;width:100%;height:100%;border-radius:55px;overflow:hidden;background:var(--ink)}
+.isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:20}
+.sbar{position:relative;z-index:19;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 32px 0 36px;direction:ltr;font:600 16px -apple-system,"SF Pro Text",Rubik,sans-serif}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.bd{position:relative;z-index:2;height:calc(100% - 54px);overflow:hidden;padding:6px 20px 0}
+.hb{position:absolute;z-index:21;bottom:8px;left:50%;transform:translateX(-50%);width:136px;height:5px;border-radius:3px;background:#fff}
+.glow{position:absolute;z-index:0;border-radius:50%;filter:blur(60px);pointer-events:none}
+
+/* ---------- components ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;height:48px;margin-bottom:12px}
+.top h2{font:600 18px Rubik}
+.ib{width:44px;height:44px;border-radius:15px;background:var(--s2);border:1px solid var(--ln2);display:grid;place-items:center;color:var(--tx);position:relative;flex:none}
+.ib i{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--li);box-shadow:0 0 0 2.5px var(--s2)}
+.cd{background:var(--s1);border:1px solid var(--ln2);border-radius:24px}
+.cd2{background:var(--s2);border:1px solid var(--ln2);border-radius:20px}
+.lb{font-size:12.5px;color:var(--mu)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:9px;font:600 11.5px Rubik;background:var(--s3);color:var(--mu);white-space:nowrap}
+.chip.li{background:var(--lis);color:var(--li)}.chip.rd{background:var(--rds);color:var(--rd)}.chip.vi{background:var(--vis);color:#b9a9f0}
+.chip.solid{background:var(--li);color:#06192a}
+.btn{height:58px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:10px;font:600 16.5px Rubik;background:var(--li);color:#06192a;box-shadow:0 12px 34px rgba(124,196,240,.25),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.dk{background:var(--s2);color:var(--tx);box-shadow:none;border:1px solid var(--ln2)}
+.btn.ghost{background:transparent;color:var(--rd);border:1.5px solid rgba(240,145,145,.35);box-shadow:none}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--s1);border:1px solid var(--ln2)}
+.seg>span{flex:1;text-align:center;height:34px;line-height:34px;border-radius:10px;font:500 13px Rubik;color:var(--mu)}
+.seg>span.on{background:var(--s3);color:var(--tx);box-shadow:inset 0 0 0 1px var(--ln)}
+.tg{width:46px;height:28px;border-radius:14px;background:var(--s3);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#5f7489}
+.tg.on{background:var(--li)}.tg.on::after{right:21px;background:#06192a}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 10px}
+.sec h4{font:600 16px Rubik}.sec a{font:500 12.5px Rubik;color:var(--li)}
+.nav{position:absolute;z-index:15;left:0;right:0;bottom:0;height:100px;padding:0 14px 26px;display:flex;align-items:center;justify-content:space-around;background:linear-gradient(180deg,rgba(14,26,40,0),rgba(14,26,40,.92) 30%);}
+.nav .bar{position:absolute;left:16px;right:16px;bottom:28px;height:66px;border-radius:24px;background:rgba(25,43,63,.92);border:1px solid var(--ln2);backdrop-filter:blur(18px)}
+.nav a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 10.5px Rubik;color:var(--di);width:60px;margin-bottom:-2px}
+.nav a.on{color:var(--tx)}.nav a.on svg{color:var(--li)}
+.nav .fab{width:60px;height:60px;border-radius:20px;background:var(--li);display:grid;place-items:center;color:#06192a;margin-top:-30px;box-shadow:0 0 0 6px var(--ink),0 12px 30px rgba(124,196,240,.35)}
+.aic{border-radius:50%;display:grid;place-items:center;font:700 12px var(--n);color:#111;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 6px rgba(0,0,0,.2)}
+.li-row{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.li-row+.li-row{border-top:1px solid var(--ln2)}
+.sq{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ======================== ICON SET (24 grid · 1.75 stroke) ======================== */
+const P={
+ home:'<path d="M4 10.4 12 4l8 6.4V19a1.5 1.5 0 0 1-1.5 1.5H15v-5h-6v5H5.5A1.5 1.5 0 0 1 4 19z"/>',
+ markets:'<path d="M4 4v16h16"/><path d="m7.5 14.5 3.5-3.5 3 3 5-5.5"/><circle cx="19" cy="8.5" r="1.2" fill="currentColor"/>',
+ bolt:'<path d="M13.3 3 5.6 13.2c-.3.4 0 .9.5.9h5.2l-.9 6.9 7.7-10.2c.3-.4 0-.9-.5-.9h-5.2z"/>',
+ boltF:'<path fill="currentColor" stroke="none" d="M13.7 2.4c.4-.5 1.2-.2 1.1.5l-.8 6.3h4.6c.7 0 1 .8.6 1.3l-8.9 11.1c-.4.5-1.2.2-1.1-.5l.8-6.3H5.4c-.7 0-1-.8-.6-1.3z"/>',
+ wallet:'<path d="M18 7V5.8A1.8 1.8 0 0 0 16.2 4H6a2.5 2.5 0 0 0 0 5h12.5A1.5 1.5 0 0 1 20 10.5V18a2 2 0 0 1-2 2H6a2.5 2.5 0 0 1-2.5-2.5v-11"/><path d="M16 14.5h.5"/>',
+ user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c.9-3.3 3.7-5.3 7-5.3s6.1 2 7 5.3"/>',
+ bell:'<path d="M6.5 16.5V11a5.5 5.5 0 1 1 11 0v5.5l1.5 2H5z"/><path d="M10 21h4"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+ crosshair:'<circle cx="12" cy="12" r="8"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+ robot:'<rect x="4.5" y="8" width="15" height="11.5" rx="3.5"/><path d="M12 8V4.8"/><circle cx="12" cy="3.8" r="1"/><path d="M9.3 12.5v1.6M14.7 12.5v1.6M10 17h4M2.5 12.5v3M21.5 12.5v3"/>',
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5H12z" fill="currentColor" fill-opacity=".25" stroke="none"/><path d="M12 7v5h4.5"/>',
+ loop:'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 13a8 8 0 0 0 14.5 4.5"/><path d="M5 3v4h4M19 21v-4h-4"/>',
+ mount:'<path d="m3 19.5 6-9.5 3.5 5 2.5-3.5 6 8z"/><path d="M15 9V4l3.5 1.5L15 7"/>',
+ layers:'<path d="m12 3.5 8.5 4.5L12 12.5 3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/>',
+ shield:'<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+ back:'<path d="m9.5 6 6 6-6 6"/>',fwd:'<path d="m14.5 6-6 6 6 6"/>',
+ up:'<path d="M7 17 17 7M9 7h8v8"/>',dn:'<path d="m7 7 10 10M17 9v8H9"/>',
+ play:'<path fill="currentColor" stroke="none" d="M8 5.6c0-.8.9-1.3 1.6-.9l9.6 6.4c.6.4.6 1.3 0 1.7l-9.6 6.4c-.7.5-1.6 0-1.6-.8z"/>',
+ stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/>',
+ timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M19 6.5l1.5-1.5"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+ globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5S9.7 5.9 12 3.5z"/>',
+ lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 1 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/>',
+ help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.1.9-1.1 1.6v.4"/><circle cx="12" cy="16.7" r=".7" fill="currentColor"/>',
+ logout:'<path d="M14 4h3.5A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8 6 12l4 4M6 12h9"/>',
+ crown:'<path d="m3.5 8 4 3.5L12 5l4.5 6.5 4-3.5-1.8 10.5H5.3z"/><path d="M5.5 21h13"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+ candles:'<path d="M7 3.5v3M7 15.5v4M17 4.5v4M17 16.5v3"/><rect x="5" y="6.5" width="4" height="9" rx="1"/><rect x="15" y="8.5" width="4" height="8" rx="1"/>',
+ star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+ moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+ card:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
+ fire:'<path d="M12.5 3c.4 3-1.8 4.6-3.3 6.5C7.7 11.3 7 13 7 15a5 5 0 0 0 10 0c0-1.6-.6-3-1.4-4.2-.3 1.2-1 2-2.1 2.4.6-3.6-.2-7.3-1-10.2z"/>',
+ chart2:'<path d="M3.5 20.5h17"/><rect x="5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6.5" width="3" height="11" rx="1"/><rect x="16" y="9" width="3" height="8.5" rx="1"/>',
+ filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+ delete:'<path d="M9 6h11v12H9l-6-6z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/>'
+};
+const I=(k,s=22,w=1.75)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;
+
+/* ======================== helpers ======================== */
+const fmt=(v,d=2)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+let seed=1;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+const series=(n,s,v,dr=0)=>{const o=[];for(let i=0;i<n;i++){s+=(rnd()-.5+dr)*v;o.push(s)}return o};
+function spark(vals,W,H,col,fill,sw=1.8){const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;const p=vals.map((v,i)=>[(i/(vals.length-1))*W,H-3-((v-mn)/r)*(H-6)]);const d=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');const id='g'+Math.floor(rnd()*1e9);
+ return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr;overflow:visible">${fill?`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${W} ${H}L0 ${H}Z" fill="url(#${id})"/>`:''}<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>${fill?`<circle cx="${p[p.length-1][0]}" cy="${p[p.length-1][1]}" r="4.5" fill="${col}" stroke="#0e1a28" stroke-width="2.5"/>`:''}</svg>`}
+function candles(n,s,v){const o=[];let c=s;for(let i=0;i<n;i++){const op=c;c=op+(rnd()-.47)*v;o.push({o:op,c,h:Math.max(op,c)+rnd()*v*.5,l:Math.min(op,c)-rnd()*v*.5})}return o}
+function cchart(cs,W,H,opt={}){const pr=54,pt=10,pb=18;const lo=Math.min(...cs.map(x=>x.l),opt.sl??1e9),hi=Math.max(...cs.map(x=>x.h),opt.tp??-1e9),R=hi-lo;const y=v=>pt+(1-(v-lo)/R)*(H-pt-pb),cw=(W-pr)/cs.length;
+ let g='';for(let i=0;i<5;i++){const v=lo+R*i/4;g+=`<line x1="0" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.04)"/><text x="${W-pr+8}" y="${y(v)+3.5}" fill="#5f7489" font-size="9.5" font-family="Sora">${fmt(v)}</text>`}
+ let ma='';if(opt.ma){let pts=[];cs.forEach((k,i)=>{if(i<6)return;const a=cs.slice(i-6,i+1).reduce((s,x)=>s+x.c,0)/7;pts.push((i*cw+cw/2).toFixed(1)+','+y(a).toFixed(1))});ma=`<polyline points="${pts.join(' ')}" fill="none" stroke="#b9a9f0" stroke-width="1.5" opacity=".9"/>`}
+ let b='';cs.forEach((k,i)=>{const x=i*cw+cw/2,u=k.c>=k.o,c=u?'#7cc4f0':'#f09191';b+=`<line x1="${x}" x2="${x}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${c}" stroke-width="1" opacity=".8"/><rect x="${x-cw*.33}" y="${y(Math.max(k.o,k.c))}" width="${cw*.66}" height="${Math.max(1.4,Math.abs(y(k.o)-y(k.c)))}" rx="1.2" fill="${c}"/>`});
+ let z='';if(opt.entry){const xe=opt.ei*cw+cw/2,xr=W-pr;z=`<rect x="${xe}" y="${y(opt.tp)}" width="${xr-xe}" height="${y(opt.entry)-y(opt.tp)}" fill="rgba(124,196,240,.08)"/><rect x="${xe}" y="${y(opt.entry)}" width="${xr-xe}" height="${y(opt.sl)-y(opt.entry)}" fill="rgba(240,145,145,.08)"/><line x1="${xe}" x2="${xr}" y1="${y(opt.tp)}" y2="${y(opt.tp)}" stroke="#7cc4f0" stroke-width="1" stroke-dasharray="2 3"/><line x1="${xe}" x2="${xr}" y1="${y(opt.sl)}" y2="${y(opt.sl)}" stroke="#f09191" stroke-width="1" stroke-dasharray="2 3"/><line x1="0" x2="${xr}" y1="${y(opt.entry)}" y2="${y(opt.entry)}" stroke="#e8f0f8" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/><circle cx="${xe}" cy="${y(opt.entry)}" r="5" fill="#0e1a28" stroke="#7cc4f0" stroke-width="2"/><text x="${xe+6}" y="${y(opt.tp)-5}" fill="#7cc4f0" font-size="9" font-family="Sora" font-weight="600">TP</text><text x="${xe+6}" y="${y(opt.sl)+12}" fill="#f09191" font-size="9" font-family="Sora" font-weight="600">SL</text>`}
+ const last=cs[cs.length-1].c;const tag=`<rect x="${W-pr+2}" y="${y(last)-9}" width="${pr-4}" height="18" rx="6" fill="#7cc4f0"/><text x="${W-pr+7}" y="${y(last)+3.5}" fill="#06192a" font-size="9.5" font-family="Sora" font-weight="600">${fmt(last)}</text><line x1="0" x2="${W-pr}" y1="${y(last)}" y2="${y(last)}" stroke="#7cc4f0" stroke-width=".7" opacity=".5"/>`;
+ return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr">${g}${z}${b}${ma}${tag}</svg>`}
+const ring=(f,s,w,c='#7cc4f0',t='#21354c')=>{const r=(s-w)/2,C=2*Math.PI*r;return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" style="transform:rotate(-90deg)"><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${t}" stroke-width="${w}"/><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg>`};
+const AS={XAU:['Au','#ffe08a','#c8901d','XAUUSD','الذهب',2646.40,.62],XAG:['Ag','#f1f3f6','#8a93a3','XAGUSD','الفضة',31.42,-.34],BTC:['₿','#ffc46b','#e07a12','BTCUSD','بيتكوين',97412.5,1.84],ETH:['Ξ','#cdbfff','#6a4fd6','ETHUSD','إيثريوم',3712.4,2.37],EUR:['€','#a9ccff','#2c63c4','EURUSD','يورو',1.0563,-.21],NAS:['N','#9ff0c9','#1f8a5b','NAS100','ناسداك',21384.2,.48]};
+const aic=(k,s=40)=>{const a=AS[k];return `<span class="aic" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.34)}px;background:radial-gradient(circle at 30% 25%,${a[1]},${a[2]})">${a[0]}</span>`};
+const sbar=()=>`<div class="isl"></div><div class="sbar"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" width="3" height="12" rx=".8"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.4 1.4a4.6 4.6 0 0 0-6.4 0zM1 4.4a10 10 0 0 1 14 0l-1.4 1.4a8 8 0 0 0-11.2 0z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="#fff" opacity=".45"/></svg></span></div>`;
+const nav=(on)=>`<nav class="nav"><div class="bar"></div>${[['home','الرئيسية'],['markets','الأسواق'],null,['candles','التحليل'],['user','حسابي']].map((x,i)=>x?`<a class="${i===on?'on':''}">${I(x[0],23)}${x[1]}</a>`:`<a><span class="fab">${I('boltF',28)}</span></a>`).join('')}</nav>`;
+const phone=(id,inner,o={})=>`<div><div class="ph" id="${id}"><div class="sc">${o.bg||''}${sbar()}<div class="bd">${inner}</div>${o.nav!==undefined?nav(o.nav):''}<div class="hb"></div></div></div>${o.cap?`<div class="cap"><b>${o.cap[0]}</b><span>${o.cap[1]}</span></div>`:''}</div>`;
+const glow=(x,y,s,c,o=.35)=>`<div class="glow" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:${c};opacity:${o}"></div>`;
+const LOGO=(s=56)=>`<svg width="${s}" height="${s}" viewBox="0 0 56 56"><rect width="56" height="56" rx="17" fill="#7cc4f0"/><circle cx="28" cy="28" r="14" fill="none" stroke="#06192a" stroke-width="3.2"/><path d="M28 8.5v9M28 38.5v9M8.5 28h9M38.5 28h9" stroke="#06192a" stroke-width="3.2" stroke-linecap="round"/><circle cx="28" cy="28" r="4" fill="#06192a"/></svg>`;
+
+/* ======================== 01 SPLASH ======================== */
+const s01=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+ <div style="position:relative;width:260px;height:260px;display:grid;place-items:center">
+  <svg width="260" height="260" viewBox="0 0 260 260" style="position:absolute"><circle cx="130" cy="130" r="126" fill="none" stroke="rgba(124,196,240,.08)"/><circle cx="130" cy="130" r="100" fill="none" stroke="rgba(124,196,240,.14)" stroke-dasharray="2 6"/><circle cx="130" cy="130" r="74" fill="none" stroke="rgba(124,196,240,.22)"/><path d="M130 0v30M130 230v30M0 130h30M230 130h30" stroke="rgba(124,196,240,.35)" stroke-width="1.5"/><circle cx="219" cy="81" r="4" fill="#7cc4f0"/></svg>
+  <div style="filter:drop-shadow(0 20px 50px rgba(124,196,240,.45))">${LOGO(96)}</div></div>
+ <div class="n" style="font:700 26px Sora;letter-spacing:.32em;margin-top:26px;padding-left:.32em">BAQER SNIPER</div>
+ <div class="mu" style="font-size:15px;margin-top:10px">دقّة القنّاص في كل صفقة</div></div>
+ <div style="position:absolute;bottom:70px;left:0;right:0;text-align:center"><div style="width:120px;height:4px;border-radius:2px;background:#21354c;margin:0 auto;overflow:hidden;direction:ltr"><i style="display:block;width:62%;height:100%;background:#7cc4f0;border-radius:2px"></i></div><div class="di n" style="font-size:11px;margin-top:12px;letter-spacing:.2em">v4.0</div></div>`;
+
+/* ======================== 02 LOGIN ======================== */
+const key=(t,s='')=>`<div style="height:54px;border-radius:16px;display:grid;place-items:center;font:500 24px Sora;${s}">${t}</div>`;
+const s02=`<div class="top"><div class="ib">${I('back',20,2)}</div><span class="chip">${I('globe',13)}English</span></div>
+ <div style="margin:8px 0 22px">${LOGO(52)}</div>
+ <h1 style="font:700 28px Rubik;line-height:1.3">أدخل رمز التحقق</h1>
+ <p class="mu" style="font-size:14.5px;margin-top:8px;line-height:1.7">أرسلنا رمزاً من 6 أرقام إلى<br><span class="n" style="color:var(--tx)">baqer@sniper.app</span></p>
+ <div class="row" style="gap:8px;margin:26px 0 14px;direction:ltr">${['4','8','1','9','',''].map((d,i)=>`<div style="flex:1;height:60px;border-radius:16px;background:var(--s1);border:1.5px solid ${i===4?'#7cc4f0':'var(--ln2)'};display:grid;place-items:center;font:600 26px Sora;${i===4?'box-shadow:0 0 0 4px rgba(124,196,240,.12)':''}">${d||(i===4?'<i style="width:2px;height:26px;background:#7cc4f0;display:block"></i>':'')}</div>`).join('')}</div>
+ <div class="row sb" style="font-size:13px"><span class="mu">لم يصلك الرمز؟</span><span style="color:var(--li);font-weight:500">إعادة الإرسال <span class="n">0:42</span></span></div>
+ <div class="btn" style="margin-top:22px">تأكيد ودخول</div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px;direction:ltr">${['1','2','3','4','5','6','7','8','9'].map(k=>key(k)).join('')}${key('')}${key('0')}${key(I('delete',24,1.6),'color:#8fa3b8')}</div>`;
+
+/* ======================== 03 HOME ======================== */
+seed=4;const eqH=series(44,100,4,.16);
+const tile=(ic,n,s,c,b)=>`<div class="cd2" style="padding:13px 12px;position:relative;overflow:hidden">${b?`<span class="chip solid" style="position:absolute;top:10px;left:10px;height:20px;font-size:10px;padding:0 7px">${b}</span>`:''}<div class="sq" style="background:${c}1f;color:${c}">${I(ic,21)}</div><div style="font:600 13.5px Rubik;margin-top:12px">${n}</div><div class="n di" style="font-size:10.5px;margin-top:3px;text-align:right">${s}</div></div>`;
+const s03=`<div class="top"><div class="row g10"><img src="../../pages-site/assets/me.jpg" style="width:44px;height:44px;border-radius:15px;object-fit:cover;border:1.5px solid #7cc4f0"><div><div class="lb">مساء الخير</div><div style="font:600 17px Rubik">باقر</div></div></div><div class="row g8"><div class="ib">${I('search',20)}</div><div class="ib">${I('bell',20)}<i></i></div></div></div>
+ <div class="cd" style="padding:18px 18px 12px;position:relative;overflow:hidden">
+  <div class="row sb"><div class="seg" style="padding:3px;border-radius:11px"><span class="on" style="height:26px;line-height:26px;padding:0 12px;font-size:12px">تجريبي</span><span style="height:26px;line-height:26px;padding:0 12px;font-size:12px" class="row g6">${I('lock',12)}حقيقي</span></div><span class="lb">إجمالي الرصيد</span></div>
+  <div class="n" style="font:600 38px Sora;letter-spacing:-.03em;margin-top:14px;text-align:right">$10,482<span style="color:var(--di);font-size:24px">.60</span></div>
+  <div class="row g8" style="margin-top:4px"><span class="chip li">${I('up',12,2.2)}<span class="n">4.83%</span></span><span class="lb">اليوم <span class="n up">+$482.60</span></span></div>
+  <div style="margin:14px -18px 0">${spark(eqH,362,62,'#7cc4f0',1,2)}</div>
+  <div class="row sb n di" style="font-size:10.5px;margin-top:8px"><span>1Y</span><span>1M</span><span>1W</span><span style="color:#06192a;background:#7cc4f0;padding:3px 9px;border-radius:7px;font-weight:600">1D</span><span>LIVE</span></div>
+ </div>
+ <div class="cd" style="margin-top:12px;padding:14px 14px 14px 16px;display:flex;align-items:center;gap:14px;background:linear-gradient(105deg,#7cc4f0 0%,#5aa9da 100%);border:0;color:#06192a;position:relative;overflow:hidden">
+  <svg width="150" height="90" viewBox="0 0 150 90" style="position:absolute;left:-10px;top:0;opacity:.18"><circle cx="45" cy="45" r="40" fill="none" stroke="#06192a" stroke-width="2"/><circle cx="45" cy="45" r="22" fill="none" stroke="#06192a" stroke-width="2"/><path d="M45 0v20M45 70v20M0 45h20M70 45h20" stroke="#06192a" stroke-width="2"/></svg>
+  <div style="width:52px;height:52px;border-radius:17px;background:#06192a;color:#7cc4f0;display:grid;place-items:center;flex:none">${I('boltF',26)}</div>
+  <div style="flex:1"><div style="font:700 16.5px Rubik">الروبوت السريع</div><div style="font-size:12.5px;opacity:.7;margin-top:2px">صفقات خاطفة من <span class="n">5s</span> إلى <span class="n">60s</span></div></div>
+  <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.12);display:grid;place-items:center;position:relative">${I('fwd',18,2.2)}</div></div>
+ <div class="sec"><h4>أنماط التداول</h4><a>عرض الكل</a></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${tile('robot','الروبوت الآلي','24/7','#7cc4f0','يعمل')}${tile('crosshair','ضربات سريعة','1M · 15M','#f09191')}${tile('clock','15 دقيقة','DAILY','#b9a9f0')}${tile('loop','التداول الآلي','AUTO','#5ec8ff')}${tile('mount','المدى البعيد','4H · 1D','#f2c879')}${tile('layers','المدارس الخمس','5 SCHOOLS','#7cc4f0')}</div>`;
+
+/* ======================== 04 ROBOT SETUP ======================== */
+const dial=()=>{const cx=170,cy=170,r=136;let t='';const vals=[5,10,15,20,30,45,60];for(let i=0;i<=60;i++){const a=Math.PI+(i/60)*Math.PI,on=i<=26,big=i%10===0;const r1=r+14,r2=big?r+2:r+7;t+=`<line x1="${cx+Math.cos(a)*r1}" y1="${cy+Math.sin(a)*r1}" x2="${cx+Math.cos(a)*r2}" y2="${cy+Math.sin(a)*r2}" stroke="${on?'#7cc4f0':'#2a405a'}" stroke-width="${big?2.2:1.4}" stroke-linecap="round"/>`}
+ vals.forEach((v,i)=>{const a=Math.PI+(i/6)*Math.PI;t+=`<text x="${cx+Math.cos(a)*(r-22)}" y="${cy+Math.sin(a)*(r-22)+4}" text-anchor="middle" fill="${v===20?'#7cc4f0':'#5f7489'}" font-size="11" font-family="Sora" font-weight="${v===20?600:400}">${v}</text>`});
+ const C=Math.PI*r,ka=Math.PI+(26/60)*Math.PI;return `<svg width="340" height="186" viewBox="0 0 340 186" style="direction:ltr">${t}<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="#21354c" stroke-width="8" stroke-linecap="round"/><path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="#7cc4f0" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-26/60)}"/><circle cx="${cx+Math.cos(ka)*r}" cy="${cy+Math.sin(ka)*r}" r="13" fill="#0e1a28" stroke="#7cc4f0" stroke-width="4"/></svg>`};
+const s04=`<div class="top"><div class="ib">${I('back',20,2)}</div><h2>إعداد الروبوت السريع</h2><div class="ib">${I('help',20)}</div></div>
+ <div class="row g8" style="margin-bottom:6px">${['XAU','BTC','EUR','ETH'].map((k,i)=>`<div class="row g6" style="flex:1;padding:7px;border-radius:14px;background:${i?'var(--s1)':'var(--s2)'};border:1.5px solid ${i?'var(--ln2)':'#7cc4f0'}">${aic(k,24)}<span class="n" style="font-size:11.5px;font-weight:600">${k}</span></div>`).join('')}</div>
+ <div style="position:relative;display:grid;place-items:center;margin-top:4px">${dial()}<div style="position:absolute;bottom:4px;text-align:center"><div class="n" style="font:600 46px Sora;line-height:1">20<span class="mu" style="font-size:18px;margin-left:2px">s</span></div><div class="lb" style="margin-top:4px">مدة الصفقة</div></div></div>
+ <div class="cd" style="padding:14px 16px;margin-top:12px"><div class="row sb"><span class="lb row g6">${I('wallet',15)}حجم الصفقة</span><span class="di" style="font-size:11.5px"><span class="n">0.5%</span> من الرصيد</span></div>
+  <div class="row g12" style="margin-top:10px"><div class="ib" style="width:42px;height:42px">${I('minus',18,2)}</div><div class="n" style="flex:1;text-align:center;font:600 26px Sora">$50</div><div class="ib" style="width:42px;height:42px">${I('plus',18,2)}</div></div></div>
+ <div class="seg" style="margin-top:10px"><span>محافظ</span><span class="on">متوازن</span><span>هجومي</span></div>
+ <div class="cd" style="padding:12px 16px;margin-top:10px"><div class="row sb"><div class="row g10"><div class="sq" style="background:var(--vis);color:#b9a9f0">${I('layers',19)}</div><div><div style="font:600 14px Rubik">فلتر المدارس الخمس</div><div class="lb" style="font-size:11.5px">يدخل عند اتفاق <span class="n">3/5</span> فأكثر</div></div></div><div class="tg on"></div></div>
+  <div class="row g6" style="margin-top:10px">${['ICT','S&R','PA','WYK','ELL'].map((s,i)=>`<span class="chip ${i<4?'li':''} n" style="flex:1;justify-content:center;font-size:10.5px">${s}</span>`).join('')}</div></div>
+ <div style="margin-top:12px;height:62px;border-radius:21px;background:var(--s1);border:1px solid var(--ln2);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden"><div style="position:absolute;right:5px;top:5px;bottom:5px;width:52px;border-radius:17px;background:#7cc4f0;display:grid;place-items:center;color:#06192a;box-shadow:0 6px 20px rgba(124,196,240,.35)">${I('boltF',24)}</div><span style="font:500 15px Rubik;color:var(--mu)">اسحب لتشغيل الروبوت</span><span class="n" style="position:absolute;left:18px;color:#5f7489;letter-spacing:-2px">‹‹‹</span></div>`;
+
+/* ======================== 05 ROBOT LIVE ======================== */
+seed=21;const cs5=candles(40,2645.4,.5);const ent=cs5[31].c;const L5=cs5[39];L5.o=ent+.25;L5.c=ent+.68;L5.h=ent+.8;L5.l=ent+.15;
+const feed=(d,t,s,v)=>`<div class="row g12" style="padding:11px 0;border-top:1px solid var(--ln2)"><div class="sq" style="width:34px;height:34px;border-radius:11px;background:${d==='b'?'var(--lis)':'var(--rds)'};color:${d==='b'?'#7cc4f0':'#f09191'}">${I(d==='b'?'up':'dn',17,2.2)}</div><div><div style="font:500 13.5px Rubik">${d==='b'?'شراء':'بيع'} <span class="n mu" style="font-size:11.5px">XAUUSD</span></div><div class="n di" style="font-size:11px;text-align:right">${t} · ${s}</div></div><div class="n ${v>=0?'up':'dn'}" style="margin-right:auto;font:600 14px Sora">${v>=0?'+':'−'}$${fmt(Math.abs(v))}</div></div>`;
+const s05=`<div class="top"><div class="ib">${I('back',20,2)}</div><div style="text-align:center"><h2>الروبوت السريع</h2><div class="row g6" style="justify-content:center;font-size:11.5px;color:var(--li)"><span style="width:6px;height:6px;border-radius:50%;background:#7cc4f0;box-shadow:0 0 0 3px rgba(124,196,240,.2)"></span>يعمل منذ <span class="n">04:12</span></div></div><div class="ib">${I('gear',20)}</div></div>
+ <div class="row g10" style="margin-bottom:12px">${aic('XAU',38)}<div><div class="n" style="font:600 15px Sora;text-align:right">XAUUSD</div><div class="lb" style="font-size:11.5px">الذهب · فوري</div></div><div style="margin-right:auto;text-align:left"><div class="n" style="font:600 19px Sora">${fmt(L5.c)}</div><div class="n up" style="font-size:11.5px">+0.62%</div></div></div>
+ <div class="cd" style="padding:12px 4px 6px 12px;position:relative"><div class="row sb" style="padding:0 0 6px 8px"><div class="row g6 n" style="font-size:10.5px">${['1s','5s','15s','1m'].map((t,i)=>`<span style="padding:4px 8px;border-radius:7px;${i===1?'background:var(--s3);color:var(--tx)':'color:var(--di)'}">${t}</span>`).join('')}</div><span class="chip li" style="height:22px">${I('up',11,2.4)}شراء · <span class="n">$50</span></span></div>${cchart(cs5,346,190,{entry:ent,tp:ent+1.1,sl:ent-.9,ei:31})}</div>
+ <div class="cd" style="margin-top:10px;padding:14px;display:flex;gap:14px;align-items:center">
+  <div style="position:relative;width:78px;height:78px;flex:none">${ring(.35,78,7)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div class="n" style="font:600 24px Sora;line-height:1">07</div><div class="di" style="font-size:9.5px;margin-top:2px">ثانية</div></div></div></div>
+  <div style="flex:1"><div class="row sb"><span class="lb">الربح الحالي</span><span class="chip vi" style="height:22px;font-size:10.5px">${I('layers',11)}<span class="n">4/5</span></span></div><div class="n up" style="font:600 30px Sora;margin-top:2px;text-align:right">+$3.40</div>
+  <div class="row sb n" style="font-size:11px;margin-top:4px"><span class="di">IN <b style="color:var(--tx);font-weight:500">${fmt(ent)}</b></span><span class="di">TP <b class="up" style="font-weight:500">${fmt(ent+1.1)}</b></span></div></div></div>
+ <div class="row g8" style="margin-top:10px">${[['23','صفقة',''],['70%','نجاح','up'],['+$41.2','صافي','up']].map(x=>`<div class="cd2" style="flex:1;padding:10px;text-align:center"><div class="n ${x[2]}" style="font:600 17px Sora">${x[0]}</div><div class="di" style="font-size:11px">${x[1]}</div></div>`).join('')}<div class="cd2" style="width:58px;height:58px;flex:none;display:grid;place-items:center;color:#f09191;background:var(--rds);border-color:rgba(240,145,145,.2)">${I('stop',22)}</div></div>
+ <div style="margin-top:4px">${feed('b','18:42:31','12s',4.10)}${feed('s','18:42:14','8s',2.75)}</div>`;
+
+/* ======================== 06 RESULT ======================== */
+seed=8;let conf='';for(let i=0;i<46;i++){const x=rnd()*360,y=rnd()*360,c=['#7cc4f0','#b9a9f0','#f09191','#f2c879','#e8f0f8'][i%5],r=rnd()*360;conf+=i%3?`<rect x="${x}" y="${y}" width="6" height="3" rx="1.5" fill="${c}" transform="rotate(${r} ${x} ${y})" opacity=".85"/>`:`<circle cx="${x}" cy="${y}" r="2.5" fill="${c}" opacity=".8"/>`}
+const kv=(k,v)=>`<div class="row sb" style="padding:12px 0;border-top:1px solid var(--ln2);font-size:13.5px"><span class="mu">${k}</span><span>${v}</span></div>`;
+const s06=`<svg width="382" height="380" viewBox="0 0 360 360" style="position:absolute;top:30px;left:0;z-index:0">${conf}</svg>
+ <div class="top" style="position:relative"><div class="ib">${I('x',20,2)}</div><h2>نتيجة الصفقة</h2><div class="ib">${I('star',20)}</div></div>
+ <div style="text-align:center;position:relative;margin-top:14px">
+  <div style="width:150px;height:150px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(124,196,240,.25),rgba(124,196,240,0) 70%)"><div style="width:96px;height:96px;border-radius:32px;background:#7cc4f0;color:#06192a;display:grid;place-items:center;transform:rotate(-8deg);box-shadow:0 20px 50px rgba(124,196,240,.4)">${I('check',48,2.6)}</div></div>
+  <div class="mu" style="font-size:14px;margin-top:8px">صفقة رابحة في <span class="n" style="color:var(--tx)">12</span> ثانية</div>
+  <div class="n up" style="font:700 54px Sora;letter-spacing:-.03em;margin-top:4px">+$4.10</div>
+  <span class="chip li" style="margin-top:6px"><span class="n">+8.2%</span> على حجم الصفقة</span></div>
+ <div class="cd" style="padding:4px 18px;margin-top:22px;position:relative">
+  ${kv('الاتجاه',`<span class="chip li">${I('up',11,2.4)}شراء XAUUSD</span>`)}${kv('الدخول → الخروج',`<span class="n">2,645.72 → 2,646.54</span>`)}${kv('الحجم',`<span class="n">$50.00</span>`)}
+  <div style="padding:12px 0;border-top:1px solid var(--ln2)"><div class="row sb" style="font-size:13.5px"><span class="mu">المدارس المتفقة</span><span class="n up">4/5</span></div><div class="row g6" style="margin-top:10px">${[['ICT',1],['S&R',1],['PA',1],['WYK',1],['ELL',0]].map(([s,o])=>`<div style="flex:1;text-align:center;padding:8px 0;border-radius:12px;background:${o?'var(--lis)':'var(--s2)'};color:${o?'#7cc4f0':'#5f7489'}"><div style="display:grid;place-items:center">${I(o?'check':'minus',15,2.4)}</div><div class="n" style="font-size:10px;margin-top:3px">${s}</div></div>`).join('')}</div></div></div>
+ <div class="row g10" style="margin-top:16px"><div class="btn dk" style="flex:1">مشاركة</div><div class="btn" style="flex:2">الصفقة التالية</div></div>`;
+
+/* ======================== 07 MARKETS ======================== */
+const mrow=(k,sig)=>{const a=AS[k],u=a[6]>=0;seed+=3;return `<div class="li-row">${aic(k,40)}<div style="min-width:0"><div class="n" style="font:600 14px Sora;text-align:right">${a[3]}</div><div class="lb" style="font-size:11.5px">${a[4]}</div></div><div style="margin-right:auto">${spark(series(28,100,4,u?.1:-.1),58,26,u?'#7cc4f0':'#f09191')}</div><div style="text-align:left;width:84px"><div class="n" style="font:500 14px Sora">${fmt(a[5],a[5]<10?4:2)}</div><div class="row g6" style="justify-content:flex-end;direction:ltr;margin-top:3px"><span class="n ${u?'up':'dn'}" style="font-size:11px">${u?'+':''}${a[6]}%</span></div></div><span class="chip ${sig==='ش'?'li':sig==='ب'?'rd':''}" style="width:42px;justify-content:center;font-size:10.5px">${sig==='ش'?'شراء':sig==='ب'?'بيع':'انتظار'}</span></div>`};
+const s07=`<div class="top"><h2 style="font-size:24px;font-weight:700">الأسواق</h2><div class="row g8"><div class="ib">${I('filter',20)}</div><div class="ib">${I('star',20)}</div></div></div>
+ <div class="row g10" style="height:50px;border-radius:16px;background:var(--s1);border:1px solid var(--ln2);padding:0 16px;color:var(--di)">${I('search',19)}<span style="font-size:14px">ابحث عن سوق أو رمز…</span></div>
+ <div class="row g8" style="margin:14px 0 4px;overflow:hidden">${['الكل','معادن','فوركس','كريبتو','مؤشرات'].map((t,i)=>`<span class="chip ${i===0?'solid':''}" style="height:34px;padding:0 15px;font-size:13px;border-radius:12px">${t}</span>`).join('')}</div>
+ <div class="cd" style="margin-top:12px;padding:16px;background:linear-gradient(135deg,#192b3f,#132233);position:relative;overflow:hidden">${glow(-40,-60,180,'#7cc4f0',.18)}
+  <div class="row sb" style="position:relative"><div class="row g10">${aic('XAU',36)}<div><div class="n" style="font:600 14px Sora">XAUUSD</div><div class="lb" style="font-size:11px">الأكثر نشاطاً اليوم</div></div></div><span class="chip li">إجماع شراء <span class="n">4/5</span></span></div>
+  <div class="row sb" style="margin-top:12px;position:relative;align-items:flex-end"><div><div class="n" style="font:600 28px Sora">2,646.40</div><div class="n up" style="font-size:12px">+16.32 (+0.62%)</div></div>${spark(series(36,100,4,.12),150,50,'#7cc4f0',1)}</div></div>
+ <div class="sec"><h4>كل الأسواق</h4><span class="lb n">6 · LIVE</span></div>
+ <div class="cd" style="overflow:hidden">${mrow('BTC','ش')}${mrow('EUR','ب')}${mrow('ETH','ش')}${mrow('XAG','')}${mrow('NAS','ش')}</div>`;
+
+/* ======================== 08 ANALYSIS ======================== */
+seed=33;const cs8=candles(46,2638,.9);
+const school=(n,ab,b,st,ic)=>`<div class="li-row" style="padding:11px 16px"><div class="sq" style="width:36px;height:36px;background:${b==='bull'?'var(--lis)':b==='bear'?'var(--rds)':'var(--s3)'};color:${b==='bull'?'#7cc4f0':b==='bear'?'#f09191':'#8fa3b8'}">${I(ic,18)}</div><div style="flex:1"><div class="row sb"><span style="font:600 13.5px Rubik">${n}</span><span class="chip ${b==='bull'?'li':b==='bear'?'rd':''}" style="height:22px;font-size:10.5px">${b==='bull'?'صاعد':b==='bear'?'هابط':'محايد'}</span></div><div class="row g8" style="margin-top:7px"><div style="flex:1;height:5px;border-radius:3px;background:var(--s3);overflow:hidden;direction:ltr"><i style="display:block;height:100%;width:${st}%;border-radius:3px;background:${b==='bull'?'#7cc4f0':b==='bear'?'#f09191':'#5f7489'}"></i></div><span class="n di" style="font-size:10.5px;width:26px">${st}</span></div></div></div>`;
+const s08=`<div class="top"><div class="ib">${I('back',20,2)}</div><div class="row g8">${aic('XAU',26)}<h2 class="n" style="font-family:Sora">XAUUSD</h2></div><div class="ib">${I('star',20)}</div></div>
+ <div class="row sb" style="margin-bottom:10px"><div><div class="n" style="font:600 26px Sora">2,646.40</div><div class="n up" style="font-size:12px">+16.32 · +0.62%</div></div><div class="seg n" style="padding:3px;width:186px">${['15m','1H','4H','1D'].map((t,i)=>`<span class="${i===1?'on':''}" style="height:28px;line-height:28px;font-size:11.5px">${t}</span>`).join('')}</div></div>
+ <div class="cd" style="padding:10px 4px 4px 10px">${cchart(cs8,348,160,{ma:1})}<div class="row g12 n" style="font-size:10px;padding:4px 8px 6px"><span class="row g6"><i style="width:10px;height:2px;background:#b9a9f0;display:block"></i><span class="di">MA 7</span></span><span class="di">VOL 12.4K</span></div></div>
+ <div class="cd" style="margin-top:12px;padding:16px;display:flex;gap:16px;align-items:center">
+  <div style="position:relative;width:92px;height:92px;flex:none">${ring(.8,92,9)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div class="n" style="font:600 24px Sora;line-height:1">4<span class="di" style="font-size:15px">/5</span></div><div class="di" style="font-size:9.5px;margin-top:3px">مدارس</div></div></div></div>
+  <div><div class="lb">إجماع المدارس · <span class="n">1H</span></div><div style="font:700 22px Rubik;color:var(--li);margin-top:2px">شراء قوي</div><div class="mu" style="font-size:12px;margin-top:4px;line-height:1.6">متوافق مع <span class="n">4H</span> و <span class="n">15m</span> · قوة <span class="n" style="color:var(--tx)">78</span></div></div></div>
+ <div class="cd" style="margin-top:10px;overflow:hidden">${school('ICT + SMC','ict','bull',82,'crosshair')}${school('الدعم والمقاومة','snr','bull',74,'chart2')}${school('حركة السعر','pa','bull',69,'candles')}${school('وايكوف','wyk','bull',61,'layers')}</div>`;
+
+/* ======================== 09 PLANS ======================== */
+const feat=(t,on=1)=>`<div class="row g8" style="font-size:13px;padding:4px 0;color:${on?'var(--tx)':'var(--di)'}"><span style="color:${on?'#7cc4f0':'#5f7489'}">${I(on?'check':'x',15,2.4)}</span>${t}</div>`;
+const s09=`<div class="top"><div class="ib">${I('x',20,2)}</div><h2>الاشتراكات</h2><div class="ib" style="opacity:0"></div></div>
+ <div style="text-align:center;margin:2px 0 16px"><div style="font:700 25px Rubik;line-height:1.35">اختر خطتك وابدأ<br><span style="color:var(--li)">بدقّة القنّاص</span></div></div>
+ <div class="seg" style="margin-bottom:14px"><span class="on">شهري</span><span class="row g6" style="justify-content:center">سنوي <span class="chip solid" style="height:20px;font-size:10px;padding:0 6px">-20%</span></span></div>
+ <div class="cd" style="padding:16px;border-radius:22px"><div class="row sb"><div class="row g10"><div class="sq" style="background:var(--s3);color:var(--mu)">${I('user',19)}</div><div><div style="font:600 15px Rubik">مجاني</div><div class="di" style="font-size:11.5px">للتجربة والتعلّم</div></div></div><div class="n" style="font:600 20px Sora">$0</div></div></div>
+ <div style="margin-top:10px;border-radius:24px;padding:1.5px;background:linear-gradient(135deg,#7cc4f0,#b9a9f0)"><div style="border-radius:23px;background:#132233;padding:16px;position:relative;overflow:hidden">${glow(180,-70,200,'#7cc4f0',.18)}
+  <div class="row sb" style="position:relative"><div class="row g10"><div class="sq" style="background:#7cc4f0;color:#06192a">${I('boltF',20)}</div><div><div class="row g6"><span style="font:700 16px Rubik">Pro</span><span class="chip solid" style="height:20px;font-size:10px;padding:0 7px">الأكثر طلباً</span></div><div class="di" style="font-size:11.5px">للمتداول النشط</div></div></div><div style="text-align:left"><span class="n" style="font:700 26px Sora">$19</span><span class="di" style="font-size:12px"> /شهر</span></div></div>
+  <div style="margin-top:12px;position:relative">${feat('الروبوت السريع بلا حدود')}${feat('أنماط التداول الستة كاملة')}${feat('تحليل المدارس على كل الفريمات')}${feat('تنبيهات فورية على الجوال')}</div></div></div>
+ <div class="cd" style="padding:16px;margin-top:10px;border-radius:22px"><div class="row sb"><div class="row g10"><div class="sq" style="background:rgba(200,160,90,.14);color:#f2c879">${I('crown',19)}</div><div><div style="font:600 15px Rubik">VIP</div><div class="di" style="font-size:11.5px">إشارات المحلل + دعم خاص</div></div></div><div><span class="n" style="font:600 20px Sora">$49</span></div></div></div>
+ <div class="btn" style="margin-top:14px">اشترك في Pro · <span class="n">$19</span></div>
+ <div class="row g6" style="justify-content:center;margin-top:12px">${['Apple Pay','VISA','Mastercard','PayPal'].map(p=>`<span class="n" style="font:600 10.5px Sora;padding:5px 9px;border-radius:8px;background:var(--s1);border:1px solid var(--ln2);color:var(--mu)">${p}</span>`).join('')}</div>`;
+
+/* ======================== 10 PROFILE ======================== */
+const set=(ic,c,t,r)=>`<div class="li-row"><div class="sq" style="width:38px;height:38px;background:${c}1f;color:${c}">${I(ic,19)}</div><span style="font:500 14.5px Rubik">${t}</span><div style="margin-right:auto" class="row g8">${r}</div></div>`;
+const chev=`<span class="di">${I('fwd',17,2)}</span>`;
+const s10=`<div class="top"><h2 style="font-size:24px;font-weight:700">حسابي</h2><div class="ib">${I('gear',20)}</div></div>
+ <div class="cd" style="padding:18px;position:relative;overflow:hidden">${glow(-60,-80,220,'#b9a9f0',.25)}
+  <div class="row g12" style="position:relative"><div style="position:relative"><img src="../../pages-site/assets/me.jpg" style="width:64px;height:64px;border-radius:22px;object-fit:cover"><span style="position:absolute;bottom:-4px;left:-4px;width:24px;height:24px;border-radius:8px;background:#7cc4f0;color:#06192a;display:grid;place-items:center;box-shadow:0 0 0 3px #132233">${I('boltF',13)}</span></div>
+  <div><div style="font:700 19px Rubik">باقر</div><div class="n mu" style="font-size:12px;text-align:right">baqer@sniper.app</div><span class="chip solid" style="margin-top:6px;height:22px;font-size:10.5px">${I('boltF',11)}عضو Pro</span></div></div>
+  <div class="row" style="margin-top:16px;position:relative;border-top:1px solid var(--ln2);padding-top:14px">${[['1,284','صفقة'],['68.5%','نجاح'],['42','يوماً']].map((x,i)=>`<div style="flex:1;text-align:center;${i?'border-right:1px solid var(--ln2)':''}"><div class="n" style="font:600 17px Sora">${x[0]}</div><div class="di" style="font-size:11px">${x[1]}</div></div>`).join('')}</div></div>
+ <div class="lb" style="margin:18px 4px 8px">التفضيلات</div>
+ <div class="cd" style="overflow:hidden">${set('bell','#7cc4f0','الإشعارات','<div class="tg on"></div>')}${set('moon','#b9a9f0','الوضع الداكن','<div class="tg on"></div>')}${set('globe','#5ec8ff','اللغة','<span class="mu" style="font-size:13px">العربية</span>'+chev)}</div>
+ <div class="lb" style="margin:18px 4px 8px">الحساب</div>
+ <div class="cd" style="overflow:hidden">${set('card','#f2c879','الاشتراك والفوترة',chev)}${set('shield','#7cc4f0','الأمان',chev)}${set('help','#8fa3b8','المساعدة والدعم',chev)}</div>
+ <div class="row g8" style="justify-content:center;margin-top:16px;color:var(--rd);font:500 14.5px Rubik">${I('logout',19)}تسجيل الخروج</div>`;
+
+/* ======================== BRAND BOARD ======================== */
+const sw=(c,n,h,t='#06192a')=>`<div><div style="height:120px;border-radius:22px;background:${c};border:1px solid rgba(255,255,255,.08);display:flex;align-items:flex-end;padding:14px;color:${t};font:600 13px Sora;direction:ltr">${h}</div><div style="margin-top:10px;font:600 15px Rubik">${n}</div></div>`;
+const iconKeys=['home','markets','boltF','bolt','robot','crosshair','clock','loop','mount','layers','wallet','user','bell','search','shield','timer','gear','globe','lock','crown','star','candles','chart2','card','moon','fire','up','dn','check','help'];
+const brand=`<div class="board" id="brand">
+ <div class="bh"><div><h1>Baqer Sniper · <span>هوية جديدة</span></h1><p>نظام تصميم كامل: الشعار، الألوان، الخطوط، الأيقونات والمكوّنات</p></div><div class="tag">DESIGN SYSTEM · V4</div></div>
+ <div style="display:grid;grid-template-columns:520px 1fr;gap:28px">
+  <div class="cd" style="padding:34px;border-radius:32px;position:relative;overflow:hidden;min-height:430px">${glow(260,-60,320,'#7cc4f0',.18)}
+   <div class="lb n" style="letter-spacing:.2em">01 · LOGO</div>
+   <div style="display:grid;place-items:center;height:250px;position:relative"><div style="filter:drop-shadow(0 30px 60px rgba(124,196,240,.35))">${LOGO(128)}</div></div>
+   <div class="n" style="text-align:center;font:700 26px Sora;letter-spacing:.32em;position:relative">BAQER SNIPER</div>
+   <div class="row g12" style="justify-content:center;margin-top:22px;position:relative">${LOGO(44)}<div style="width:44px;height:44px;border-radius:14px;background:#e8f0f8;display:grid;place-items:center"><svg width="30" height="30" viewBox="0 0 56 56"><circle cx="28" cy="28" r="14" fill="none" stroke="#0e1a28" stroke-width="3.6"/><path d="M28 8.5v9M28 38.5v9M8.5 28h9M38.5 28h9" stroke="#0e1a28" stroke-width="3.6" stroke-linecap="round"/><circle cx="28" cy="28" r="4" fill="#0e1a28"/></svg></div><div style="width:44px;height:44px;border-radius:14px;background:#192b3f;border:1px solid #2a405a;display:grid;place-items:center"><svg width="30" height="30" viewBox="0 0 56 56"><circle cx="28" cy="28" r="14" fill="none" stroke="#7cc4f0" stroke-width="3.6"/><path d="M28 8.5v9M28 38.5v9M8.5 28h9M38.5 28h9" stroke="#7cc4f0" stroke-width="3.6" stroke-linecap="round"/><circle cx="28" cy="28" r="4" fill="#7cc4f0"/></svg></div></div></div>
+  <div>
+   <div class="lb n" style="letter-spacing:.2em;margin-bottom:14px">02 · COLORS</div>
+   <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px">${sw('#7cc4f0','ليموني القنّاص','#7cc4f0')}${sw('#b9a9f0','بنفسجي','#b9a9f0','#fff')}${sw('#f09191','مرجاني · خسارة','#f09191','#fff')}${sw('#f2c879','كهرماني','#f2c879')}${sw('#192b3f','جرافيت','#15181D','#e8f0f8')}${sw('#0e1a28','أسود حبر','#07080A','#e8f0f8')}</div>
+   <div class="lb n" style="letter-spacing:.2em;margin:30px 0 14px">03 · TYPOGRAPHY</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="cd" style="padding:22px;border-radius:24px"><div class="row sb"><span class="lb">الواجهة والنصوص</span><span class="chip">Rubik</span></div><div style="font:700 46px Rubik;margin-top:12px">تداول بذكاء</div><div class="mu" style="font-size:15px;margin-top:6px">أبجد هوز حطي كلمن · 300 · 400 · 500 · 700</div></div>
+    <div class="cd" style="padding:22px;border-radius:24px"><div class="row sb"><span class="lb">الأرقام والأسعار</span><span class="chip">Sora</span></div><div class="n" style="font:600 46px Sora;margin-top:12px;text-align:right;letter-spacing:-.03em">$10,482.60</div><div class="n mu" style="font-size:15px;margin-top:6px;text-align:right">0123456789 · +4.83% · 2,646.40</div></div></div></div></div>
+ <div style="display:grid;grid-template-columns:1fr 600px;gap:28px;margin-top:28px">
+  <div class="cd" style="padding:28px;border-radius:32px"><div class="row sb"><div class="lb n" style="letter-spacing:.2em">04 · ICONS</div><span class="lb">شبكة <span class="n">24px</span> · خط <span class="n">1.75</span> · زوايا دائرية</span></div>
+   <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:12px;margin-top:20px">${iconKeys.map((k,i)=>`<div style="aspect-ratio:1;border-radius:18px;background:${i===2?'#7cc4f0':'#192b3f'};border:1px solid var(--ln2);display:grid;place-items:center;color:${i===2?'#06192a':i%7===4?'#7cc4f0':'#e8f0f8'}">${I(k,28)}</div>`).join('')}</div></div>
+  <div class="cd" style="padding:28px;border-radius:32px"><div class="lb n" style="letter-spacing:.2em">05 · COMPONENTS</div>
+   <div class="btn" style="margin-top:20px">${I('boltF',20)}تشغيل الروبوت</div>
+   <div class="row g10" style="margin-top:12px"><div class="btn dk" style="flex:1">ثانوي</div><div class="btn ghost" style="flex:1">${I('stop',16)}إيقاف</div></div>
+   <div class="row g8" style="margin-top:16px;flex-wrap:wrap"><span class="chip li">${I('up',12,2.2)}شراء</span><span class="chip rd">${I('dn',12,2.2)}بيع</span><span class="chip vi">${I('layers',12)}<span class="n">4/5</span> مدارس</span><span class="chip solid">Pro</span><span class="chip">انتظار</span><div class="tg on"></div><div class="tg"></div></div>
+   <div class="seg" style="margin-top:16px"><span>محافظ</span><span class="on">متوازن</span><span>هجومي</span></div></div></div>
+</div>`;
+
+/* ======================== HERO (3D) ======================== */
+const hero=`<div class="board" id="hero" style="height:1100px;display:flex;align-items:center;justify-content:center;background:radial-gradient(50% 60% at 50% 40%,rgba(124,196,240,.12),transparent 70%),radial-gradient(40% 40% at 10% 90%,rgba(185,169,240,.14),transparent 70%),#0a1420">
+ <div style="position:absolute;top:70px;right:80px;text-align:right"><div class="row g12">${LOGO(52)}<div class="n" style="font:700 22px Sora;letter-spacing:.28em">BAQER SNIPER</div></div><div style="font:700 54px Rubik;margin-top:26px;line-height:1.25">الروبوت السريع<br><span style="color:var(--li)">صفقات في ثوانٍ</span></div><div class="mu" style="font-size:18px;margin-top:14px;max-width:420px;line-height:1.7">قرار مبني على خمس مدارس تحليل،<br>تنفيذ خاطف، وتحكم كامل بالمخاطرة.</div></div>
+ <div style="perspective:2400px;display:flex;gap:0;margin-top:120px;margin-left:-260px">
+  <div style="transform:rotateY(22deg) rotateX(6deg) translateZ(-120px) translateX(120px) scale(.9);opacity:.9">${phone('h1',s07,{nav:1})}</div>
+  <div style="transform:rotateY(14deg) rotateX(4deg) translateZ(40px);z-index:2">${phone('h2',s05,{bg:glow(80,-40,260,'#7cc4f0',.12)})}</div>
+  <div style="transform:rotateY(6deg) rotateX(2deg) translateZ(-60px) translateX(-120px) scale(.94)">${phone('h3',s06)}</div></div></div>`;
+
+/* ======================== render ======================== */
+const B=(id,title,sub,arr)=>`<div class="board" id="${id}"><div class="bh"><div><h1>${title}</h1><p>${sub}</p></div><div class="tag">BAQER SNIPER · V4</div></div><div class="phones">${arr.join('')}</div></div>`;
+const bgL=glow(200,-60,260,'#7cc4f0',.12);
+document.getElementById('root').innerHTML=brand+hero+
+ B('screens1','الشاشات <span>01 — 05</span>','البداية · الدخول · الرئيسية · إعداد الروبوت · الروبوت أثناء العمل',[
+  phone('p1',s01,{bg:glow(70,250,260,'#7cc4f0',.18),cap:['شاشة البداية','01 · SPLASH']}),
+  phone('p2',s02,{bg:glow(220,-80,240,'#7cc4f0',.1),cap:['تسجيل الدخول','02 · LOGIN']}),
+  phone('p3',s03,{nav:0,bg:bgL,cap:['الرئيسية','03 · HOME']}),
+  phone('p4',s04,{bg:glow(70,140,260,'#7cc4f0',.1),cap:['إعداد الروبوت السريع','04 · SETUP']})])+
+ B('screens2','الشاشات <span>05 — 10</span>','الروبوت أثناء العمل · النتيجة · الأسواق · التحليل · الاشتراكات · حسابي',[
+  phone('p5',s05,{bg:bgL,cap:['الروبوت أثناء العمل','05 · LIVE']}),
+  phone('p6',s06,{bg:glow(70,60,260,'#7cc4f0',.14),cap:['نتيجة الصفقة','06 · RESULT']}),
+  phone('p7',s07,{nav:1,cap:['الأسواق','07 · MARKETS']}),
+  phone('p8',s08,{nav:3,bg:glow(-60,500,240,'#b9a9f0',.14),cap:['التحليل والمدارس','08 · ANALYSIS']})])+
+ B('screens3','الشاشات <span>09 — 10</span>','الاشتراكات · حسابي',[
+  phone('p9',s09,{bg:glow(100,-60,240,'#b9a9f0',.16),cap:['الاشتراكات','09 · PLANS']}),
+  phone('p10',s10,{nav:4,cap:['حسابي والإعدادات','10 · PROFILE']})]);
+document.querySelectorAll('.bh h1 span').forEach(s=>s.style.color='#7cc4f0');
+</script>
+<script>
+(function(){const b=document.createElement('div');b.id='tboard';b.style.cssText='width:1500px;padding:60px 70px;background:#0a1420;color:#e8f0f8;font-family:Rubik';
+b.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:40px"><div><div style="font:700 15px Sora;letter-spacing:.2em;color:#7cc4f0;direction:ltr;text-align:right">THEME 3</div><div style="font:700 44px Rubik;margin-top:6px">3 · بحري هادئ</div><div style="font-size:18px;color:#8fa3b8;margin-top:6px">أزرق محيطي + سماوي ناعم</div></div><div style="display:flex;gap:14px"><div style="text-align:center"><div style="width:86px;height:86px;border-radius:24px;background:#0e1a28;border:1px solid rgba(128,128,128,.25)"></div><div style="font:600 12px Sora;margin-top:8px;color:#8fa3b8;direction:ltr">#0E1A28</div></div><div style="text-align:center"><div style="width:86px;height:86px;border-radius:24px;background:#192b3f;border:1px solid rgba(128,128,128,.25)"></div><div style="font:600 12px Sora;margin-top:8px;color:#8fa3b8;direction:ltr">#192B3F</div></div><div style="text-align:center"><div style="width:86px;height:86px;border-radius:24px;background:#7cc4f0;border:1px solid rgba(128,128,128,.25)"></div><div style="font:600 12px Sora;margin-top:8px;color:#8fa3b8;direction:ltr">#7CC4F0</div></div><div style="text-align:center"><div style="width:86px;height:86px;border-radius:24px;background:#b9a9f0;border:1px solid rgba(128,128,128,.25)"></div><div style="font:600 12px Sora;margin-top:8px;color:#8fa3b8;direction:ltr">#B9A9F0</div></div><div style="text-align:center"><div style="width:86px;height:86px;border-radius:24px;background:#f09191;border:1px solid rgba(128,128,128,.25)"></div><div style="font:600 12px Sora;margin-top:8px;color:#8fa3b8;direction:ltr">#F09191</div></div><div style="text-align:center"><div style="width:86px;height:86px;border-radius:24px;background:#e8f0f8;border:1px solid rgba(128,128,128,.25)"></div><div style="font:600 12px Sora;margin-top:8px;color:#8fa3b8;direction:ltr">#E8F0F8</div></div></div></div><div id="tp" style="display:flex;gap:40px;justify-content:center"></div>';
+document.body.prepend(b);['p3','p4','p5'].forEach(id=>document.getElementById('tp').appendChild(document.getElementById(id).parentNode.cloneNode(true)));
+document.querySelectorAll('#tp .cap').forEach(c=>c.remove());document.getElementById('root').style.display='none';})();
+</script></body>
+</html>

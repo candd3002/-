@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baqer Sniper · 3 اتجاهات تصميم جديدة</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Alexandria:wght@400;500;600;700;800;900&family=Unbounded:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c0c0e;color:#fff;font-family:system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg{display:block}
+.wrap{padding:40px 30px 60px}
+.dir{margin:0 auto 70px;max-width:1000px}
+.dir header{display:flex;align-items:center;gap:14px;margin-bottom:22px;font-family:'Readex Pro'}
+.dir header .sw{display:flex;gap:6px}.dir header .sw i{width:26px;height:26px;border-radius:8px;display:block;border:1px solid rgba(255,255,255,.15)}
+.dir header h2{font-size:26px;font-weight:700}
+.dir header p{color:#8b8b95;font-size:14px;margin-top:2px}
+.pair{display:flex;gap:44px;justify-content:center}
+.phone{width:402px;height:874px;border-radius:62px;padding:11px;flex:none;position:relative}
+.screen{position:relative;width:100%;height:100%;border-radius:52px;overflow:hidden}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:9}
+.sbar{position:relative;z-index:8;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;direction:ltr;font:600 16px -apple-system,"SF Pro Text",sans-serif}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.body{position:relative;z-index:2;height:calc(100% - 54px);overflow:hidden;padding:4px 18px 120px}
+.homebar{position:absolute;z-index:10;bottom:8px;left:50%;transform:translateX(-50%);width:138px;height:5px;border-radius:3px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.row{display:flex;align-items:center}.sb{justify-content:space-between}
+
+/* =================== A · NEON =================== */
+.A .phone{background:linear-gradient(145deg,#2b2f3a,#0b0d12 45%,#1d212b);box-shadow:inset 0 0 0 1.5px #3a3f4d,0 40px 90px rgba(0,0,0,.7)}
+.A .screen{background:#05070f;font-family:'Readex Pro',sans-serif;color:#e8ecff}
+.A .screen::before{content:"";position:absolute;inset:0;z-index:0;background:
+  radial-gradient(42% 26% at 90% 6%,rgba(139,92,246,.45),transparent 70%),
+  radial-gradient(40% 24% at 0% 38%,rgba(34,211,238,.28),transparent 70%),
+  radial-gradient(50% 30% at 70% 100%,rgba(139,92,246,.22),transparent 70%)}
+.A .sbar{color:#fff}.A .homebar{background:#fff}
+.A .num{font-family:'Space Grotesk';direction:ltr;unicode-bidi:isolate;font-feature-settings:"tnum"}
+.A .glass{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:24px;backdrop-filter:blur(18px)}
+.A .grad{background:linear-gradient(120deg,#22d3ee,#8b5cf6 60%,#d946ef)}
+.A .gtxt{background:linear-gradient(100deg,#67e8f9,#a78bfa 55%,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.A .mut{color:#8a90b4}.A .up{color:#34d399}.A .dn{color:#fb7185}
+.A .top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}
+.A .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
+.A .logo .mk{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+.A .icb{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#cfd6ff}
+.A .bal{text-align:center;padding:6px 0 4px}
+.A .bal .v{font:600 40px 'Space Grotesk';letter-spacing:-.03em;margin:4px 0}
+.A .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:5px 11px;border-radius:999px}
+.A .hero{margin-top:12px;position:relative;border-radius:28px;padding:1.5px;background:linear-gradient(120deg,#22d3ee,#8b5cf6,#d946ef)}
+.A .hero .in{border-radius:27px;background:linear-gradient(160deg,#0d1226,#0a0c1a);padding:18px;display:flex;gap:16px;align-items:center;position:relative;overflow:hidden}
+.A .hero h3{font-size:19px;font-weight:600}
+.A .hero p{font-size:12.5px;margin-top:4px;line-height:1.6}
+.A .orb{width:84px;height:84px;flex:none;position:relative;display:grid;place-items:center}
+.A .go{margin-top:12px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;padding:9px 16px;border-radius:12px;color:#05070f}
+.A .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.A .mode{padding:11px 8px;text-align:center}
+.A .mode .ic{width:42px;height:42px;margin:0 auto 7px;border-radius:50%;display:grid;place-items:center}
+.A .mode b{font-size:12.5px;font-weight:500;display:block}
+.A .mode span{font:500 10px 'Space Grotesk';color:#6c7299;display:block;margin-top:3px;letter-spacing:.06em}
+.A .h4{display:flex;justify-content:space-between;margin:14px 4px 0;font-size:15px;font-weight:600}
+.A .nav{position:absolute;z-index:9;left:22px;right:22px;bottom:26px;height:66px;border-radius:24px;display:flex;justify-content:space-around;align-items:center;background:rgba(12,15,30,.75);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(20px)}
+.A .nav a{color:#5d6386;position:relative;display:grid;place-items:center;width:48px;height:48px}
+.A .nav a.on{color:#fff}
+.A .nav a.on::after{content:"";position:absolute;bottom:2px;width:18px;height:3px;border-radius:2px;background:linear-gradient(90deg,#22d3ee,#a78bfa);box-shadow:0 0 10px #22d3ee}
+.A .gauge{position:relative;width:270px;height:270px;margin:4px auto 0}
+.A .gauge .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.A .feed .it{display:flex;align-items:center;gap:12px;padding:11px 14px;position:relative}
+.A .feed .it+.it{border-top:1px solid rgba(255,255,255,.06)}
+.A .feed .bar{width:3px;height:30px;border-radius:2px}
+.A .btnA{height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:16px}
+
+/* =================== B · LIGHT =================== */
+.B .phone{background:linear-gradient(145deg,#e9ebf0,#c7cad3 45%,#eef0f4);box-shadow:inset 0 0 0 1.5px #d6d9e0,0 40px 90px rgba(0,0,0,.45)}
+.B .screen{background:#f3f5fa;font-family:'IBM Plex Sans Arabic',sans-serif;color:#0f172a}
+.B .sbar{color:#0f172a}.B .homebar{background:#0f172a}
+.B .num{font-family:'Manrope';direction:ltr;unicode-bidi:isolate;font-feature-settings:"tnum"}
+.B .mut{color:#64748b}.B .up{color:#059669}.B .dn{color:#e11d48}
+.B .card{background:#fff;border-radius:22px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06)}
+.B .top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 16px}
+.B .who{display:flex;align-items:center;gap:11px}
+.B .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#6366f1,#4338ca)}
+.B .icb{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#0f172a;box-shadow:0 4px 14px rgba(15,23,42,.07);position:relative}
+.B .icb i{position:absolute;top:11px;right:12px;width:8px;height:8px;border-radius:50%;background:#e11d48;border:2px solid #fff}
+.B .bal{background:#0f172a;color:#fff;border-radius:26px;padding:20px;position:relative;overflow:hidden}
+.B .bal::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;left:-70px;top:-90px;background:radial-gradient(circle,rgba(99,102,241,.55),transparent 70%)}
+.B .bal .v{font:700 36px Manrope;letter-spacing:-.02em;margin-top:6px}
+.B .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.B .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 4px}
+.B .qa div{text-align:center;font-size:12px;font-weight:600;color:#334155}
+.B .qa .c{width:56px;height:56px;margin:0 auto 7px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.07);color:#4f46e5}
+.B .qa .c.p{background:#4f46e5;color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.35)}
+.B .h4{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 10px;font-size:16px;font-weight:700}
+.B .h4 a{font-size:13px;color:#4f46e5;font-weight:600}
+.B .li{display:flex;align-items:center;gap:13px;padding:13px 16px}
+.B .li+.li{border-top:1px solid #eef1f6}
+.B .li .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.B .li b{font-size:14.5px;font-weight:600;display:block}
+.B .li span{font-size:12px;color:#64748b}
+.B .li .ch{margin-right:auto;color:#94a3b8}
+.B .nav{position:absolute;z-index:9;left:0;right:0;bottom:0;height:96px;padding-bottom:22px;background:#fff;border-top:1px solid #e8ebf2;display:flex;justify-content:space-around;align-items:center}
+.B .nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#94a3b8}
+.B .nav a.on{color:#4f46e5}
+.B .nav a.on .ib{background:#eef0ff}
+.B .nav .ib{width:52px;height:30px;border-radius:15px;display:grid;place-items:center}
+.B .seg{display:flex;background:#e9edf5;border-radius:14px;padding:4px}
+.B .seg span{flex:1;text-align:center;padding:8px 0;font-size:13px;font-weight:600;color:#64748b;border-radius:10px}
+.B .seg span.on{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.08)}
+.B .prog{height:10px;border-radius:5px;background:#eef1f6;overflow:hidden;direction:ltr}
+.B .prog i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#6366f1,#4f46e5)}
+.B .tl{position:relative;padding-right:22px}
+.B .tl::before{content:"";position:absolute;right:6px;top:8px;bottom:8px;width:2px;background:#e8ebf2}
+.B .tl .e{position:relative;display:flex;align-items:center;padding:9px 0}
+.B .tl .e::before{content:"";position:absolute;right:-20px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px currentColor;background:currentColor}
+.B .btnB{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:16px}
+
+/* =================== C · BOLD =================== */
+.C .phone{background:linear-gradient(145deg,#3b2050,#120818 45%,#2c1640);box-shadow:inset 0 0 0 1.5px #4d2c66,0 40px 90px rgba(0,0,0,.7)}
+.C .screen{background:linear-gradient(180deg,#1b0a2c 0%,#12071f 55%,#0d0517 100%);font-family:'Alexandria',sans-serif;color:#fff}
+.C .sbar{color:#fff}.C .homebar{background:#fff}
+.C .num{font-family:'Unbounded';direction:ltr;unicode-bidi:isolate;font-feature-settings:"tnum"}
+.C .mut{color:#b49cc9}.C .up{color:#4ade80}.C .dn{color:#ff5d7a}
+.C .top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+.C .who{display:flex;align-items:center;gap:10px}
+.C .av{width:44px;height:44px;border-radius:16px;overflow:hidden;border:2px solid #ff7a1a}
+.C .av img{width:100%;height:100%;object-fit:cover}
+.C .icb{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.C .hero{border-radius:30px;padding:20px;position:relative;overflow:hidden;background:linear-gradient(135deg,#ff8a00 0%,#ff3d6e 55%,#c026d3 100%);box-shadow:0 20px 50px rgba(255,61,110,.35)}
+.C .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 0% 0%,rgba(255,255,255,.35),transparent 60%)}
+.C .hero .v{text-align:right;font:700 30px Unbounded;letter-spacing:-.03em;margin:8px 0 2px;position:relative}
+.C .hero .robo{position:absolute;left:14px;top:12px;width:62px;height:62px}
+.C .cta{position:relative;margin-top:16px;height:52px;border-radius:18px;background:#12071f;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:15px}
+.C .h4{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 12px;font-size:17px;font-weight:800}
+.C .h4 a{font-size:12.5px;color:#ff9a4d;font-weight:600}
+.C .cards{display:flex;gap:10px;margin-left:-18px;padding-left:18px}
+.C .mc{width:118px;height:150px;flex:none;border-radius:24px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.C .mc .ic{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.22);color:#fff}
+.C .mc b{font-size:14px;font-weight:800;line-height:1.3}
+.C .mc span{font:600 9.5px Unbounded;opacity:.75;display:block;margin-top:4px;direction:ltr;text-align:right}
+.C .tick{display:grid;gap:8px}
+.C .tk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);font-size:12px}
+.C .nav{position:absolute;z-index:9;left:50%;transform:translateX(-50%);bottom:26px;height:66px;padding:0 10px;border-radius:33px;background:#000;display:flex;gap:6px;align-items:center;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.C .nav a{width:50px;height:50px;border-radius:25px;display:grid;place-items:center;color:#8e7aa3}
+.C .nav a.on{width:auto;padding:0 18px;gap:8px;display:flex;align-items:center;background:linear-gradient(135deg,#ff8a00,#ff3d6e);color:#fff;font-size:13px;font-weight:700}
+.C .big{font:800 96px Unbounded;line-height:1;letter-spacing:-.05em}
+.C .streak{display:flex;gap:4px;align-items:flex-end;height:54px;direction:ltr}
+.C .streak i{flex:1;border-radius:4px}
+.C .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.C .chips div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:12px;text-align:center}
+.C .chips span{font-size:11px;color:#b49cc9;display:block}
+.C .chips b{font:700 17px Unbounded;display:block;margin-top:4px}
+.C .btnC{height:58px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script>
+/* ---------- shared helpers ---------- */
+const fmt=(v,d=2)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+let seed=11;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+const series=(n,s,v,dr=0)=>{const o=[];for(let i=0;i<n;i++){s+=(rnd()-.5+dr)*v;o.push(s)}return o};
+function line(vals,W,H,stroke,sw,fill){const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
+ const p=vals.map((v,i)=>[(i/(vals.length-1))*W,H-3-((v-mn)/r)*(H-6)]);const d=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
+ return {d,p,svg:`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="ltr">${fill?`<path d="${d}L${W} ${H}L0 ${H}Z" fill="${fill}"/>`:''}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}}
+const sbar=(c)=>`<div class="island"></div><div class="sbar"><span>9:41</span><span class="r">
+ <svg width="18" height="12" viewBox="0 0 18 12" fill="${c}"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>
+ <svg width="16" height="12" viewBox="0 0 16 12" fill="${c}"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.4 1.4a4.6 4.6 0 0 0-6.4 0zM1 4.4a10 10 0 0 1 14 0l-1.4 1.4a8 8 0 0 0-11.2 0z"/></svg>
+ <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="${c}" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="${c}"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="${c}" opacity=".45"/></svg></span></div>`;
+const phone=(id,inner,nav,sc)=>`<div class="phone" id="${id}"><div class="screen">${sbar(sc)}<div class="body">${inner}</div>${nav}<div class="homebar"></div></div></div>`;
+const dir=(cls,title,sub,sw,a,b)=>`<section class="dir ${cls}"><header><div class="sw">${sw.map(c=>`<i style="background:${c}"></i>`).join('')}</div><div><h2>${title}</h2><p>${sub}</p></div></header><div class="pair">${a}${b}</div></section>`;
+
+/* ================= ICON SETS ================= */
+/* A · duotone (soft fill layer + crisp stroke) */
+const DA={
+ bolt:'<path d="M13.5 2.5 5 13.5h6.2L10 21.5l8.5-11h-6.2z" fill="currentColor" fill-opacity=".28"/><path d="M13.5 2.5 5 13.5h6.2L10 21.5l8.5-11h-6.2z"/>',
+ robot:'<rect x="4.5" y="7.5" width="15" height="12" rx="4" fill="currentColor" fill-opacity=".28"/><rect x="4.5" y="7.5" width="15" height="12" rx="4"/><path d="M12 7.5V4.5"/><circle cx="12" cy="3.5" r="1"/><path d="M9.5 12.5v1.5M14.5 12.5v1.5M10 17h4"/>',
+ cross:'<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity=".28"/><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+ clock:'<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".28"/><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ inf:'<path d="M7.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 5.5-7 9-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-5.5-7-9-7z" fill="currentColor" fill-opacity=".2"/><path d="M7.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 5.5-7 9-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-5.5-7-9-7z"/>',
+ mount:'<path d="M2.5 19.5 9 9l4 6 3-4 5.5 8.5z" fill="currentColor" fill-opacity=".28"/><path d="M2.5 19.5 9 9l4 6 3-4 5.5 8.5z"/><path d="M16 11V4.5l3 1.5-3 1.5"/>',
+ home:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" fill="currentColor" fill-opacity=".25"/><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20.5V15h5v5.5"/>',
+ pulse:'<path d="M2.5 12h4l2.5-6 4 12 2.5-6h6"/>',
+ wallet:'<rect x="3" y="6" width="18" height="13.5" rx="3.5" fill="currentColor" fill-opacity=".25"/><rect x="3" y="6" width="18" height="13.5" rx="3.5"/><path d="M16 13h.01M3 9.5h18M6 6l9-2.5 1 2.5"/>',
+ user:'<circle cx="12" cy="8.5" r="4" fill="currentColor" fill-opacity=".25"/><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-3.5 4-5.5 7.5-5.5s6.5 2 7.5 5.5"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="currentColor" fill-opacity=".25"/><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
+ back:'<path d="m10 6 6 6-6 6"/>',
+ up:'<path d="M12 19V5M6 11l6-6 6 6"/>',dn:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+ stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/>',
+ sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
+};
+const iA=(k,s=22,w=1.6)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${DA[k]}</svg>`;
+
+/* B · thin line (1.5, very rounded) */
+const LB={
+ bolt:'<path d="M13 3 6 13h5l-1 8 7-10h-5z"/>',robot:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M9.5 13v1M14.5 13v1M10 16.5h4M3 12.5v2M21 12.5v2"/>',
+ cross:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+ inf:'<path d="M7.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 5.5-7 9-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-5.5-7-9-7z"/>',
+ mount:'<path d="M3 19 9 9.5l3.5 5.5 2.5-3.5L21 19z"/>',
+ home:'<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5h-5v5H4z"/>',chart:'<path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/>',
+ wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h1.5"/>',user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c.8-3.2 3.6-5.2 7-5.2s6.2 2 7 5.2"/>',
+ bell:'<path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2H5z"/><path d="M10 21h4"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',hist:'<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5M12 8v4l3 2"/>',
+ chev:'<path d="m14 6-6 6 6 6"/>',back:'<path d="m10 6 6 6-6 6"/>',up:'<path d="M7 17 17 7M9 7h8v8"/>',dn:'<path d="m7 7 10 10M17 9v8H9"/>',pause:'<path d="M9 6v12M15 6v12"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+const iB=(k,s=22,w=1.5)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${LB[k]}</svg>`;
+
+/* C · solid glyphs */
+const SC={
+ bolt:'<path d="M14 1.8c.5-.6 1.4-.1 1.3.6l-1 6.6h5.2c.8 0 1.2.9.7 1.5L10 22.2c-.5.6-1.4.1-1.3-.6l1-6.6H4.5c-.8 0-1.2-.9-.7-1.5z"/>',
+ robot:'<path fill-rule="evenodd" d="M11 2.5a1 1 0 1 1 2 0V6h2.5A4.5 4.5 0 0 1 20 10.5V16a4.5 4.5 0 0 1-4.5 4.5h-7A4.5 4.5 0 0 1 4 16v-5.5A4.5 4.5 0 0 1 8.5 6H11zM9 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-5 5.2a.8.8 0 0 0 0 1.6h4a.8.8 0 0 0 0-1.6z"/><rect x="1" y="11" width="2" height="5" rx="1"/><rect x="21" y="11" width="2" height="5" rx="1"/>',
+ cross:'<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/>',
+ clock:'<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1 5a1 1 0 1 0-2 0v5.4c0 .3.2.7.5.9l3 2a1 1 0 1 0 1.1-1.7L13 11.9z"/>',
+ inf:'<path d="M7 7a5 5 0 0 0 0 10c2.4 0 3.8-1.6 5-3.2C13.2 15.4 14.6 17 17 17a5 5 0 0 0 0-10c-2.4 0-3.8 1.6-5 3.2C10.8 8.6 9.4 7 7 7zm0 2.5c1.2 0 2 1 3.4 2.5C9 13.5 8.2 14.5 7 14.5a2.5 2.5 0 0 1 0-5zm10 0a2.5 2.5 0 0 1 0 5c-1.2 0-2-1-3.4-2.5 1.4-1.5 2.2-2.5 3.4-2.5z"/>',
+ mount:'<path d="M15 2.5a1 1 0 0 1 1.5-.9l4 2.3a.8.8 0 0 1 0 1.4L17 7.2v3.5l5.6 8.7c.4.7 0 1.6-.9 1.6H2.3c-.8 0-1.3-.9-.9-1.6L8 9.3a1.2 1.2 0 0 1 2 0l3.3 5 1.7-2.4z"/>',
+ home:'<path d="M10.7 2.6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-6h-6v6H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .7-1.5z"/>',
+ chart:'<rect x="3" y="11" width="4.5" height="10" rx="1.5"/><rect x="9.75" y="5" width="4.5" height="16" rx="1.5"/><rect x="16.5" y="8" width="4.5" height="13" rx="1.5"/>',
+ user:'<circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 20.5c.6-4 4-6.5 8.5-6.5s7.9 2.5 8.5 6.5c.1.6-.4 1-1 1h-15c-.6 0-1.1-.4-1-1z"/>',
+ bell:'<path d="M12 2a7 7 0 0 0-7 7v5l-1.6 2.4A1 1 0 0 0 4.2 18h15.6a1 1 0 0 0 .8-1.6L19 14V9a7 7 0 0 0-7-7zM9 19.5a3 3 0 0 0 6 0z"/>',
+ play:'<path d="M7 4.8c0-1 1.1-1.6 1.9-1l11 7.2c.8.5.8 1.6 0 2.1l-11 7.2c-.8.5-1.9 0-1.9-1z"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="3.5"/>',back:'<path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4z"/>',
+ fire:'<path d="M12.5 2c.4 3-1.8 4.6-3.3 6.5C7.7 10.3 7 12 7 14a5 5 0 0 0 10 0c0-1.6-.6-3-1.4-4.2-.3 1.2-1 2-2.1 2.4.6-3.6-.2-7.3-1-10.2z"/>'
+};
+const iC=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor">${SC[k]}</svg>`;
+
+/* ======================= A · NEON ======================= */
+seed=3;const eqA=line(series(40,100,5,.15),366,48,'url(#ga1)',2.2,'url(#ga2)');
+const defsA=`<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ga1" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient><linearGradient id="ga2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".25"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient><linearGradient id="ga3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".6" stop-color="#8b5cf6"/><stop offset="1" stop-color="#d946ef"/></linearGradient></defs></svg>`;
+const modeA=(ic,n,s,c)=>`<div class="glass mode"><div class="ic" style="color:${c};background:radial-gradient(circle,${c}33,${c}0d 70%);box-shadow:0 0 22px ${c}33">${iA(ic,22)}</div><b>${n}</b><span>${s}</span></div>`;
+const navA=on=>`<nav class="nav">${['home','pulse','bolt','wallet','user'].map((k,i)=>`<a class="${i===on?'on':''}">${iA(k,24)}</a>`).join('')}</nav>`;
+const orbA=`<div class="orb"><svg width="84" height="84" viewBox="0 0 84 84" style="position:absolute"><circle cx="42" cy="42" r="40" fill="none" stroke="url(#ga3)" stroke-width="1.5" stroke-dasharray="3 5"/><circle cx="42" cy="42" r="30" fill="url(#ga3)" opacity=".18"/><circle cx="42" cy="2" r="3" fill="#67e8f9"/></svg><div style="width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff" class="grad">${iA('bolt',26,1.8)}</div></div>`;
+const homeA=`${defsA}
+<div class="top"><div class="logo"><div class="mk grad">${iA('cross',20,2)}</div><div><div>Baqer Sniper</div><div class="mut" style="font-size:11px;font-weight:400">مرحباً، باقر</div></div></div><div class="glass icb">${iA('bell',20)}</div></div>
+<div class="bal"><div class="mut" style="font-size:13px">الرصيد التجريبي</div><div class="v num gtxt">$10,482.60</div><span class="pill up" style="background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25)">${iA('up',12,2.2)}<span class="num">+$482.60 · 4.83%</span></span></div>
+<div style="margin:10px -18px 0">${eqA.svg}</div>
+<div class="hero"><div class="in">${orbA}<div><h3>الروبوت السريع</h3><p class="mut">يفتح ويغلق خلال <span class="num" style="color:#67e8f9">5–60s</span><br>بقرار من المدارس الخمس</p><div class="go grad">تشغيل ${iA('bolt',15,2)}</div></div></div></div>
+<div class="h4"><span>أنماط التداول</span><span class="mut" style="font-size:12.5px;font-weight:400">6 أنماط</span></div>
+<div class="modes">${modeA('robot','الروبوت الآلي','24/7','#22d3ee')}${modeA('cross','ضربات سريعة','SCALP','#f472b6')}${modeA('clock','15 دقيقة','15M · 1H','#a78bfa')}${modeA('inf','التداول الآلي','AUTO','#34d399')}${modeA('mount','المدى البعيد','4H · 1D','#fbbf24')}${modeA('pulse','تحليل المدارس','5 SCHOOLS','#60a5fa')}</div>`;
+
+seed=9;const tickA=line(series(60,100,3,.05),334,92,'url(#ga1)',2,'url(#ga2)');
+const gaugeA=()=>{let t='';for(let i=0;i<72;i++){const a=(i*5-90)*Math.PI/180,on=i<26,r1=128,r2=i%6?121:116;t+=`<line x1="${135+Math.cos(a)*r1}" y1="${135+Math.sin(a)*r1}" x2="${135+Math.cos(a)*r2}" y2="${135+Math.sin(a)*r2}" stroke="${on?'url(#ga3)':'rgba(255,255,255,.1)'}" stroke-width="${i%6?1.4:2.4}" stroke-linecap="round"/>`}
+ const r=100,c=2*Math.PI*r;return `<svg width="270" height="270" viewBox="0 0 270 270" style="position:absolute">${t}<circle cx="135" cy="135" r="${r}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="12"/><circle cx="135" cy="135" r="${r}" fill="none" stroke="url(#ga3)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*.65}" transform="rotate(-90 135 135)" style="filter:drop-shadow(0 0 8px rgba(139,92,246,.7))"/><circle cx="135" cy="135" r="84" fill="rgba(255,255,255,.02)" stroke="rgba(255,255,255,.06)"/></svg>`};
+const feedA=(d,t,s,v)=>`<div class="it"><span class="bar" style="background:${d==='b'?'#34d399':'#fb7185'};box-shadow:0 0 10px ${d==='b'?'#34d399':'#fb7185'}"></span><div><div style="font-size:13.5px;font-weight:500">${d==='b'?'شراء':'بيع'} <span class="num mut" style="font-size:12px">XAUUSD</span></div><div class="num mut" style="font-size:11px">${t} · ${s}</div></div><div class="num ${v>=0?'up':'dn'}" style="margin-right:auto;font-weight:600">${v>=0?'+':'−'}$${fmt(Math.abs(v))}</div></div>`;
+const robotA=`${defsA}
+<div class="top"><div class="glass icb">${iA('back',20,2)}</div><div style="text-align:center"><div style="font-weight:600;font-size:17px">الروبوت السريع</div><div class="num" style="font-size:11px;color:#67e8f9">● LIVE · 04:12</div></div><div class="glass icb">${iA('sliders',20)}</div></div>
+<div class="row sb glass" style="padding:10px 14px;border-radius:18px"><div class="row" style="gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fde68a,#d97706);display:grid;place-items:center;color:#3b2500;font:700 12px 'Space Grotesk'">Au</div><div><div class="num" style="font-weight:600;font-size:14px">XAUUSD</div><div class="mut" style="font-size:11px">الذهب</div></div></div><div style="text-align:left"><div class="num" style="font-weight:600;font-size:17px">2,646.40</div><div class="num up" style="font-size:11.5px">+0.62%</div></div></div>
+<div class="gauge">${gaugeA()}<div class="c"><div><div class="mut" style="font-size:12px">تُغلق خلال</div><div class="num" style="font-size:58px;font-weight:600;line-height:1.05">07<span style="font-size:22px;color:#8a90b4">s</span></div><div class="num up" style="font-size:20px;font-weight:600">+$3.40</div><div class="pill" style="margin-top:6px;background:rgba(52,211,153,.12);color:#34d399">${iA('up',11,2.4)}شراء · <span class="num">$50</span></div></div></div></div>
+<div class="glass" style="margin-top:6px;padding:10px 0 4px;overflow:hidden"><div class="row sb" style="padding:0 14px 4px"><span class="mut" style="font-size:12px">حركة السعر · تيك</span><span class="num mut" style="font-size:11px">TP 2,646.82 · SL 2,644.82</span></div>${tickA.svg}</div>
+<div class="row" style="gap:8px;margin-top:10px">${[['23','صفقات',''],['70%','نسبة الربح','up'],['+$41.2','الصافي','up']].map(x=>`<div class="glass" style="flex:1;padding:10px;text-align:center;border-radius:18px"><div class="num ${x[2]}" style="font-size:17px;font-weight:600">${x[0]}</div><div class="mut" style="font-size:11px">${x[1]}</div></div>`).join('')}</div>
+<div class="glass feed" style="margin-top:10px">${feedA('b','18:42:31','12s',4.1)}${feedA('s','18:42:14','8s',2.75)}</div>`;
+
+/* ======================= B · LIGHT ======================= */
+seed=4;const eqB=line(series(40,100,4,.14),326,64,'#a5b4fc',2,'rgba(129,140,248,.18)');
+const liB=(ic,bg,fg,n,s,extra='')=>`<div class="li"><div class="ic" style="background:${bg};color:${fg}">${iB(ic,22,1.7)}</div><div><b>${n}</b><span>${s}</span></div><div class="ch row" style="gap:8px">${extra}${iB('chev',18,2)}</div></div>`;
+const navB=on=>`<nav class="nav">${[['home','الرئيسية'],['chart','الأسواق'],['bolt','الروبوت'],['hist','السجل'],['user','حسابي']].map(([k,n],i)=>`<a class="${i===on?'on':''}"><span class="ib">${iB(k,22,1.7)}</span>${n}</a>`).join('')}</nav>`;
+const homeB=`
+<div class="top"><div class="who"><div class="ini">ب</div><div><div class="mut" style="font-size:12.5px">مساء الخير 👋</div><div style="font-weight:700;font-size:17px">باقر</div></div></div><div class="row" style="gap:8px"><div class="icb">${iB('search',20,1.7)}</div><div class="icb">${iB('bell',20,1.7)}<i></i></div></div></div>
+<div class="bal"><div class="row sb" style="position:relative;z-index:1"><span style="font-size:13px;color:#94a3b8">الرصيد التجريبي</span><span class="tag" style="background:rgba(255,255,255,.1);color:#c7d2fe">حساب تجريبي</span></div>
+ <div class="v num" style="position:relative;z-index:1;text-align:right">$10,482.60</div>
+ <div class="row" style="gap:8px;position:relative;z-index:1"><span class="tag" style="background:rgba(16,185,129,.18);color:#6ee7b7">${iB('up',12,2.2)}<span class="num">+4.83%</span></span><span style="font-size:12.5px;color:#94a3b8">اليوم · <span class="num">+$482.60</span></span></div>
+ <div style="margin:10px -4px -6px;position:relative;z-index:1">${eqB.svg}</div></div>
+<div class="qa"><div><div class="c p">${iB('bolt',24,1.8)}</div>روبوت سريع</div><div><div class="c">${iB('plus',24,1.8)}</div>شحن تجريبي</div><div><div class="c">${iB('hist',24,1.8)}</div>السجل</div><div><div class="c">${iB('chart',24,1.8)}</div>التحليل</div></div>
+<div class="h4"><span>أنماط التداول</span><a>الكل</a></div>
+<div class="card">${liB('robot','#eef2ff','#4f46e5','الروبوت الآلي','يعمل 24/7 على كل الأسواق','<span class="tag" style="background:#ecfdf5;color:#059669">يعمل</span>')}${liB('cross','#fdf2f8','#db2777','الضربات السريعة','فريم 1 دقيقة + 15 دقيقة')}${liB('clock','#fff7ed','#ea580c','تداول 15 دقيقة','صفقات يومية مؤكدة')}</div>`;
+
+seed=6;const lnB=line(series(50,100,3,.06),326,110,'#4f46e5',2.2,'rgba(79,70,229,.08)');
+const evB=(d,t,s,v)=>`<div class="e" style="color:${v>=0?'#10b981':'#e11d48'}"><div><div style="font-size:14px;font-weight:600;color:#0f172a">${d==='b'?'شراء':'بيع'} · <span class="num" style="font-weight:600">XAUUSD</span></div><div class="mut" style="font-size:11.5px"><span class="num">${t}</span> · ${s}</div></div><div class="num" style="margin-right:auto;font-weight:700;font-size:15px">${v>=0?'+':'−'}$${fmt(Math.abs(v))}</div></div>`;
+const robotB=`
+<div class="top"><div class="icb">${iB('back',20,1.8)}</div><div style="font-weight:700;font-size:17px">الروبوت السريع</div><div class="icb">${iB('more',20,2)}</div></div>
+<div class="seg"><span class="on">الذهب</span><span>بيتكوين</span><span>يورو</span><span>إيثريوم</span></div>
+<div class="card" style="margin-top:12px;padding:16px">
+ <div class="row sb"><div><div class="mut" style="font-size:12.5px">صفقة مفتوحة</div><div class="row" style="gap:8px;margin-top:2px"><span class="num up" style="font-size:28px;font-weight:800">+$3.40</span><span class="tag" style="background:#ecfdf5;color:#059669">${iB('up',12,2.2)}شراء</span></div></div><div style="text-align:left"><div class="mut" style="font-size:12px">تُغلق خلال</div><div class="num" style="font-size:28px;font-weight:800;color:#4f46e5">0:07</div></div></div>
+ <div class="prog" style="margin:12px 0 6px"><i style="width:65%"></i></div>
+ <div class="row sb mut" style="font-size:11.5px"><span>الدخول <b class="num" style="color:#0f172a">2,645.72</b></span><span>الحالي <b class="num" style="color:#0f172a">2,646.40</b></span><span>الهدف <b class="num up">2,646.82</b></span></div>
+ <div style="margin:12px -4px 0">${lnB.svg}</div></div>
+<div class="row" style="gap:10px;margin-top:12px">${[['23','الصفقات','#0f172a'],['70%','نسبة الربح','#059669'],['+$41.20','الصافي','#059669']].map(x=>`<div class="card" style="flex:1;padding:12px;text-align:center"><div class="num" style="font-weight:800;font-size:17px;color:${x[2]}">${x[0]}</div><div class="mut" style="font-size:11.5px;margin-top:2px">${x[1]}</div></div>`).join('')}</div>
+<div class="card" style="margin-top:12px;padding:8px 16px"><div class="tl">${evB('b','18:42:31','12 ث',4.1)}${evB('s','18:42:14','8 ث',2.75)}${evB('b','18:41:58','15 ث',-3)}</div></div>
+<div class="btnB" style="margin-top:12px;background:#0f172a;color:#fff">${iB('pause',20,2.2)}إيقاف مؤقت</div>`;
+
+/* ======================= C · BOLD ======================= */
+const navC=(on,lab)=>`<nav class="nav">${['home','chart','bolt','bell','user'].map((k,i)=>i===on?`<a class="on">${iC(k,22)}${lab}</a>`:`<a>${iC(k,22)}</a>`).join('')}</nav>`;
+const mcC=(ic,n,s,g)=>`<div class="mc" style="background:${g}"><div class="ic">${iC(ic,24)}</div><div><b>${n}</b><span>${s}</span></div></div>`;
+const roboC=`<svg class="robo" viewBox="0 0 96 96"><defs><linearGradient id="gc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe2cc"/></linearGradient></defs><circle cx="48" cy="48" r="46" fill="rgba(255,255,255,.14)"/><rect x="22" y="32" width="52" height="40" rx="14" fill="url(#gc1)"/><rect x="45" y="18" width="6" height="14" rx="3" fill="#fff"/><circle cx="48" cy="17" r="5" fill="#fff"/><rect x="30" y="42" width="36" height="18" rx="9" fill="#2a0f3d"/><circle cx="39" cy="51" r="4" fill="#4ade80"/><circle cx="57" cy="51" r="4" fill="#4ade80"/><rect x="15" y="46" width="6" height="14" rx="3" fill="#fff"/><rect x="75" y="46" width="6" height="14" rx="3" fill="#fff"/></svg>`;
+const homeC=`
+<div class="top"><div class="who"><div class="av"><img src="../../pages-site/assets/me.jpg" alt=""></div><div><div class="mut" style="font-size:12px">أهلاً بك</div><div style="font-weight:800;font-size:18px">باقر 🔥</div></div></div><div class="icb">${iC('bell',20)}</div></div>
+<div class="hero">${roboC}<div style="position:relative;font-size:13px;opacity:.9">الرصيد التجريبي</div><div class="v num">$10,482<span style="font-size:20px;opacity:.75">.60</span></div><div style="position:relative;font-size:13px;font-weight:700">▲ <span class="num" style="font-size:12px">+$482.60</span> اليوم</div>
+ <div class="cta">${iC('bolt',20)}<span>شغّل الروبوت السريع</span></div></div>
+<div class="h4"><span>اختر أسلوبك</span><a>الكل ←</a></div>
+<div class="cards">${mcC('robot','الروبوت الآلي','24/7','linear-gradient(160deg,#6366f1,#3b0764)')}${mcC('cross','ضربات سريعة','1M · 15M','linear-gradient(160deg,#f43f5e,#7f1d1d)')}${mcC('clock','15 دقيقة','DAILY','linear-gradient(160deg,#06b6d4,#164e63)')}${mcC('mount','المدى البعيد','4H · 1D','linear-gradient(160deg,#22c55e,#14532d)')}</div>
+<div class="h4" style="margin-top:18px"><span>الأسواق الآن</span><a>المزيد ←</a></div>
+<div class="tick">${[['الذهب','2,646.40','+0.62%',1],['بيتكوين','97,412','+1.84%',1],['يورو','1.0563','−0.21%',0]].map(x=>`<div class="tk"><b>${x[0]}</b><span class="num" style="font-size:11px">${x[1]}</span><span class="num ${x[3]?'up':'dn'}" style="font-size:10.5px">${x[2]}</span></div>`).join('')}</div>`;
+
+seed=13;const strk=Array.from({length:22},()=>{const w=rnd()<.68;return [w,18+rnd()*36]});
+const robotC=`
+<div class="top"><div class="icb">${iC('back',20)}</div><div style="font-weight:800;font-size:18px">الروبوت السريع</div><div class="icb" style="background:rgba(74,222,128,.15);color:#4ade80">${iC('fire',20)}</div></div>
+<div style="border-radius:30px;padding:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:center;position:relative;overflow:hidden">
+ <div style="position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 0%,rgba(74,222,128,.22),transparent 70%)"></div>
+ <div class="row sb" style="position:relative"><span style="display:inline-flex;gap:6px;align-items:center;background:#4ade80;color:#052e16;font-weight:800;font-size:13px;padding:6px 14px;border-radius:12px">${iC('play',12)}شراء</span><span class="num mut" style="font-size:12px">XAUUSD · $50</span></div>
+ <div class="mut" style="margin-top:14px;font-size:13px;position:relative">تُغلق بعد</div>
+ <div class="big num" style="position:relative">07</div>
+ <div class="mut" style="font-size:13px;position:relative">ثوانٍ</div>
+ <div class="num up" style="font-size:30px;font-weight:700;margin-top:10px;position:relative">+$3.40</div>
+ <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:14px;overflow:hidden;direction:ltr;position:relative"><i style="display:block;width:65%;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff8a00,#ff3d6e)"></i></div>
+</div>
+<div class="h4" style="margin-top:16px"><span>آخر 22 صفقة</span><span class="num up" style="font-size:12px">15W · 7L</span></div>
+<div class="streak">${strk.map(([w,h])=>`<i style="height:${h}px;background:${w?'linear-gradient(180deg,#4ade80,#16a34a)':'linear-gradient(180deg,#ff5d7a,#be123c)'}"></i>`).join('')}</div>
+<div class="chips" style="margin-top:14px"><div><span>الصفقات</span><b class="num">23</b></div><div><span>الفوز</span><b class="num up">70%</b></div><div><span>الصافي</span><b class="num up">+41$</b></div></div>
+<div class="btnC" style="margin-top:14px;background:#fff;color:#12071f">${iC('stop',18)}إيقاف الروبوت</div>`;
+
+/* ======================= render ======================= */
+document.getElementById('root').innerHTML=
+ dir('A','الاتجاه (أ) · نيون مستقبلي','أسود عميق + سماوي وبنفسجي متوهج · زجاج شفاف · أيقونات ثنائية اللون · خط Readex Pro',['#05070f','#22d3ee','#8b5cf6','#d946ef'],
+   phone('a1',homeA,navA(0),'#fff'),phone('a2',robotA,'','#fff'))+
+ dir('B','الاتجاه (ب) · فاتح احترافي','أبيض ونيلي مثل تطبيقات البنوك الحديثة · قوائم واضحة · أيقونات خطية رفيعة · خط IBM Plex Arabic',['#f3f5fa','#0f172a','#4f46e5','#10b981'],
+   phone('b1',homeB,navB(0),'#0f172a'),phone('b2',robotB,'','#0f172a'))+
+ dir('C','الاتجاه (ج) · جريء وحيوي','بنفسجي داكن + برتقالي ووردي · بطاقات ملوّنة كبيرة · أيقونات مصمتة · أرقام عريضة · خط Alexandria',['#1b0a2c','#ff8a00','#ff3d6e','#4ade80'],
+   phone('c1',homeC,navC(0,'الرئيسية'),'#fff'),phone('c2',robotC,'','#fff'));
+</script>
+</body>
+</html>

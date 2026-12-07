@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Baqer Sniper · v12 Real</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--a1:#ffd98a;--a2:#f0a830;--a3:#c27c12;--bt:#161000;--g:linear-gradient(115deg,var(--a1),var(--a2) 50%,var(--a3));
+--bg:#100d04;--c1:#1c1808;--c2:#25200c;--c3:#2f2910;--ln:#2e2912;--tx:#f2f3f7;--mu:#9a9273;--di:#6b6448;--up:#22c98a;--dn:#f2495f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1a1a1f;color:var(--tx);font-family:'Noto Sans Arabic',sans-serif;-webkit-font-smoothing:antialiased}
+svg{display:block}
+.n{font-family:Inter,sans-serif;direction:ltr;unicode-bidi:isolate;font-feature-settings:"tnum";letter-spacing:-.01em}
+#wrap{display:flex;gap:28px;padding:40px;width:max-content;background:#1a1a1f}
+.sc{position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg);border-radius:0}
+.sbar{height:50px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 34px;direction:ltr;font:600 16px -apple-system,Inter,sans-serif}
+.hb{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#fff;z-index:9}
+.bd{padding:0 16px}
+.row{display:flex;align-items:center}.sb{justify-content:space-between}
+.mu{color:var(--mu)}.di{color:var(--di)}.up{color:var(--up)}.dn{color:var(--dn)}
+.card{background:var(--c1);border-radius:16px}
+.ttl{font:700 17px 'Noto Sans Arabic'}
+.lg{font:700 28px 'Noto Sans Arabic'}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}
+.sec b{font:700 16px 'Noto Sans Arabic'}.sec a{font:500 13px 'Noto Sans Arabic';color:var(--a2)}
+.ib{width:36px;height:36px;border-radius:50%;background:var(--c2);display:grid;place-items:center;color:var(--tx)}
+.seg{display:flex;background:var(--c2);border-radius:10px;padding:3px}
+.seg span{flex:1;text-align:center;height:30px;line-height:30px;border-radius:8px;font:600 13px 'Noto Sans Arabic';color:var(--mu)}
+.seg span.on{background:var(--g);color:var(--bt)}
+.btn{height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 16px 'Noto Sans Arabic';background:var(--g);color:var(--bt,#fff)}
+.li{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.li+.li{border-top:.5px solid var(--ln)}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font:600 11px 'Noto Sans Arabic'}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(10,10,12,.985);border-top:.5px solid #26262d;display:flex;justify-content:space-around;padding-top:8px;z-index:8}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font:500 10px 'Noto Sans Arabic';color:var(--di);width:64px}
+.tabs a.on{color:var(--tx)}
+.tabs a.on svg{color:var(--a2)}
+.logo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter;color:#fff;flex:none}
+.sc [style*="background:var(--g)"]{color:var(--bt,#fff)!important}
+.gal{display:grid;grid-template-columns:repeat(3,390px);gap:36px 30px;padding:50px;background:#0b0b0d;width:max-content}
+.gl h3{font:700 22px 'Noto Sans Arabic';color:#f2f3f7;margin-bottom:4px}.gl p{font:500 13px 'Noto Sans Arabic';color:#8a8b96;margin-bottom:14px;display:flex;gap:6px;align-items:center}.gl p i{width:18px;height:18px;border-radius:50%;display:inline-block}
+.cap{font:600 14px 'Noto Sans Arabic';color:#9a9aa5;text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<script>
+const I={
+home:`<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11.3 3.3a1 1 0 0 1 1.4 0l8 7.2c.3.3.3.8-.1 1-.2.2-.4.2-.6.2H19v7.8c0 .8-.7 1.5-1.5 1.5H15v-5.5c0-.6-.4-1-1-1h-4c-.6 0-1 .4-1 1V21H6.5c-.8 0-1.5-.7-1.5-1.5V11.7H4c-.5 0-.8-.5-.6-.9l.1-.3Z"/></svg>`,
+mk:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8M15 7h5v5"/></svg>`,
+bolt:`<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.3 4.6 13.1c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l8.6-10.8c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z"/></svg>`,
+an:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M10 20V5M15 20v-7M20 20V8"/></svg>`,
+me:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" stroke-linecap="round"/></svg>`,
+bell:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 21h4"/></svg>`,
+search:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>`,
+back:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
+chev:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>`,
+x:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+plus:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+minus:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>`,
+hist:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
+dep:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`,
+gift:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9Zm0 0c2-4 6-4 6-1.5S14 9 12 9Z"/></svg>`,
+check:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
+stop:`<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>`,
+};
+const sbar=`<div class="sbar"><span>9:41</span><span class="row" style="gap:6px"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.2-1.2A10 10 0 0 0 8 .8 10 10 0 0 0 .8 3.7L2 4.9a8.4 8.4 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2A6.7 6.7 0 0 0 8 4.2c-1.8 0-3.5.7-4.8 1.9l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.3c-.6 0-1.1.2-1.5.6L8 11.3l1.5-1.5c-.4-.4-.9-.6-1.5-.6Z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#fff" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="2.5" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#fff" opacity=".5"/></svg></span></div>`;
+const tabs=on=>`<div class="tabs">${[['home','الرئيسية'],['mk','الأسواق'],['bolt','الروبوت'],['an','التحليل'],['me','حسابي']].map((t,i)=>`<a class="${i===on?'on':''}">${I[t[0]]}<span>${t[1]}</span></a>`).join('')}</div>`;
+let seed=11;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function series(n,drift=.5,vol=1){let v=100,a=[];for(let i=0;i<n;i++){v+=(R()-.5+drift*.12)*vol;a.push(v)}return a}
+function spark(w,h,up,n=28){seed+=7;const a=series(n,up?.6:-.6,2);const mn=Math.min(...a),mx=Math.max(...a);const d=a.map((v,i)=>(i?'L':'M')+(i/(n-1)*w).toFixed(1)+','+(h-2-(v-mn)/(mx-mn)*(h-4)).toFixed(1)).join('');return `<svg width="${w}" height="${h}"><path d="${d}" fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
+function bal(w,h){seed=3;const a=series(60,.7,2.2);const mn=Math.min(...a),mx=Math.max(...a);const p=a.map((v,i)=>[i/(a.length-1)*w,h-6-(v-mn)/(mx-mn)*(h-14)]);const d=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');const l=p[p.length-1];
+return `<svg width="${w}" height="${h}"><defs><linearGradient id="bl" x1="0" x2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset=".6" stop-color="var(--a2)"/><stop offset="1" stop-color="var(--a3)"/></linearGradient><linearGradient id="bf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a2)" stop-opacity=".22"/><stop offset="1" stop-color="var(--a2)" stop-opacity="0"/></linearGradient></defs><path d="${d}L${w},${h}L0,${h}Z" fill="url(#bf)"/><path d="${d}" fill="none" stroke="url(#bl)" stroke-width="2" stroke-linejoin="round"/><circle cx="${l[0]-1}" cy="${l[1]}" r="4" fill="var(--a3)" stroke="#000" stroke-width="2"/></svg>`}
+function chart(w,h,n){seed=29;let o=2641,cs=[];for(let i=0;i<n;i++){const c=o+(R()-.44)*1.6;cs.push([o,c,Math.max(o,c)+R()*.8,Math.min(o,c)-R()*.8]);o=c}
+const mn=Math.min(...cs.map(c=>c[3]))-.6,mx=Math.max(...cs.map(c=>c[2]))+.6;const pw=w-52;const Y=v=>(mx-v)/(mx-mn)*h;const cw=pw/n;let s=`<svg width="${w}" height="${h}" style="direction:ltr">`;
+for(let k=0;k<6;k++){const v=mn+(mx-mn)*k/5,y=Y(v);s+=`<line x1="0" x2="${pw}" y1="${y}" y2="${y}" stroke="#221e0c"/><text x="${pw+6}" y="${y+3.5}" fill="#5a5b66" font-family="Inter" font-size="10">${v.toFixed(2)}</text>`}
+for(let k=1;k<5;k++)s+=`<line y1="0" y2="${h}" x1="${k*pw/5}" x2="${k*pw/5}" stroke="#1a1709"/>`;
+cs.forEach((c,i)=>{const x=i*cw+cw/2,u=c[1]>=c[0],col=u?'#22c98a':'#f2495f';s+=`<line x1="${x}" x2="${x}" y1="${Y(c[2])}" y2="${Y(c[3])}" stroke="${col}"/><rect x="${x-cw*.35}" y="${Y(Math.max(c[0],c[1]))}" width="${cw*.7}" height="${Math.max(1,Math.abs(Y(c[0])-Y(c[1])))}" fill="${col}"/>`});
+const e=cs[n-8][1],last=cs[n-1][1];const lab=(v,col,t,txt='#000')=>{const y=Y(v);return `<line x1="0" x2="${pw}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="4 3"/><rect x="${pw}" y="${y-8}" width="52" height="16" rx="3" fill="${col}"/><text x="${pw+4}" y="${y+3.5}" fill="${txt}" font-family="Inter" font-weight="600" font-size="10">${t}</text>`};
+s+=lab(e+1.1,'#22c98a',(e+1.1).toFixed(2));s+=lab(e-.9,'#f2495f',(e-.9).toFixed(2),'#fff');s+=lab(e,'#f0a830',e.toFixed(2),'#161000');s+=lab(last,'#f2f3f7',last.toFixed(2));
+s+=`<g transform="translate(6,${Y(e)-22})"><rect width="92" height="16" rx="3" fill="#f0a830"/><text x="6" y="11.5" fill="#161000" font-family="Inter" font-size="10" font-weight="600">BUY 0.05 · +$3.40</text></g></svg>`;return {svg:s,last}}
+const scr=(inner,cap)=>`<div><div class="sc">${sbar}${inner}<div class="hb"></div></div><div class="cap">${cap}</div></div>`;
+const coin=(t,bg,fg='#fff')=>`<div class="logo" style="background:${bg};color:${fg}">${t}</div>`;
+
+/* HOME */
+const wl=[['XAU','#d9a520','XAUUSD','ذهب','2,645.58','+0.62%',1,'#2a1d00'],['BTC','#f7931a','BTCUSD','بيتكوين','97,412.30','+1.84%',1],['EUR','#2b59c3','EURUSD','يورو / دولار','1.0842','−0.21%',0],['NAS','#1f2937','NAS100','ناسداك 100','21,086.4','+0.47%',1]];
+const home=`<div class="bd">
+<div class="row sb" style="height:44px"><div class="row" style="gap:10px"><div class="logo" style="width:36px;height:36px;background:var(--g);font:700 15px 'Noto Sans Arabic'">ب</div><div><div class="mu" style="font-size:11.5px">مرحباً</div><b style="font-size:15px">باقر</b></div></div><div class="row" style="gap:8px"><div class="ib">${I.search}</div><div class="ib" style="position:relative">${I.bell}<i style="position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--a3)"></i></div></div></div>
+<div class="lux" style="margin-top:14px;padding:16px 16px 0;border-radius:22px;position:relative;overflow:hidden;background:radial-gradient(90% 80% at 100% 0%,color-mix(in srgb,var(--a2) 38%,transparent),transparent 65%),linear-gradient(160deg,color-mix(in srgb,var(--a3) 42%,#08080a),#0b0b0e 75%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a1) 28%,transparent),0 20px 40px rgba(0,0,0,.5)">
+<div class="row sb"><span style="font-size:13px;color:color-mix(in srgb,var(--a1) 70%,#fff)">الرصيد الإجمالي</span><div class="seg" style="width:140px;padding:2px;background:rgba(0,0,0,.35)"><span class="on" style="height:26px;line-height:26px;font-size:12px;background:var(--g);color:var(--bt)">تجريبي</span><span style="height:26px;line-height:26px;font-size:12px">حقيقي</span></div></div>
+<div class="n" style="font-size:38px;font-weight:700;text-align:right;margin-top:6px">$10,482<span style="opacity:.55;font-size:26px">.60</span></div>
+<div class="row" style="gap:6px;margin-top:2px"><span class="n up" style="font-size:13.5px;font-weight:600">+$482.60 (+4.83%)</span><span class="mu" style="font-size:12.5px">اليوم</span></div>
+<div style="margin:10px -16px 0">${bal(358,78)}</div></div>
+<div class="row" style="gap:10px;margin-top:12px">${[['dep','إيداع'],['hist','السجل'],['gift','ادعُ صديق']].map(a=>`<div class="card" style="flex:1;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600"><span style="color:var(--a2)">${I[a[0]]}</span>${a[1]}</div>`).join('')}</div>
+<div style="margin-top:12px;padding:1.2px;border-radius:20px;background-image:var(--g)"><div class="card" style="padding:14px;border-radius:19px;background:linear-gradient(180deg,#121216,#0b0b0e)">
+ <div class="row sb"><div class="row" style="gap:10px"><div style="width:42px;height:42px;border-radius:13px;background:var(--g);display:grid;place-items:center">${I.bolt}</div><div><b style="font-size:15.5px">الروبوت السريع</b><div class="mu" style="font-size:11.5px">صفقات من 5 إلى 60 ثانية</div></div></div><span class="tag" style="background:rgba(34,201,138,.12);color:var(--up)"><i style="width:6px;height:6px;border-radius:50%;background:var(--up)"></i>يعمل</span></div>
+ <div class="row" style="margin-top:12px;gap:0">${[['+$41.20','ربح الجلسة','up'],['23','صفقة',''],['70%','نسبة الفوز','']].map((s,i)=>`<div style="flex:1;${i?'border-right:.5px solid var(--ln);':''}padding:0 10px"><div class="n ${s[2]}" style="font-size:16px;font-weight:700;text-align:right">${s[0]}</div><div class="mu" style="font-size:11px">${s[1]}</div></div>`).join('')}</div>
+ <div class="btn" style="height:46px;margin-top:12px;font-size:15px;border-radius:12px">${I.bolt} افتح الروبوت</div>
+</div></div>
+<div class="sec"><b>قائمة المتابعة</b><a style="color:var(--a2)">تعديل</a></div>
+<div class="card">${wl.slice(0,2).map(a=>`<div class="li">${coin(a[0],a[1],a[7]||'#fff')}<div style="flex:1"><b class="n" style="font-size:14px;display:block;text-align:right">${a[2]}</b><span class="mu" style="font-size:11.5px">${a[3]}</span></div>${spark(56,24,a[6])}<div style="text-align:left;width:84px"><div class="n" style="font-size:14px;font-weight:600">${a[4]}</div><div class="n ${a[6]?'up':'dn'}" style="font-size:12px">${a[5]}</div></div></div>`).join('')}</div>
+</div>${tabs(0)}`;
+
+/* ROBOT SETUP */
+const setup=`<div class="bd">
+<div class="row sb" style="height:44px"><div class="ib">${I.back}</div><b class="ttl">الروبوت السريع</b><div class="ib">${I.hist}</div></div>
+<div class="card li" style="margin-top:12px;border-radius:14px">${coin('XAU','#d9a520','#2a1d00')}<div style="flex:1"><b class="n" style="font-size:15px;display:block;text-align:right">XAUUSD</b><span class="mu" style="font-size:12px">ذهب · السبريد 0.18</span></div><div style="text-align:left"><div class="n" style="font-size:15px;font-weight:600">2,645.58</div><div class="n up" style="font-size:12px">+0.62%</div></div><span class="mu">${I.chev}</span></div>
+<div class="mu" style="font-size:12.5px;margin:18px 2px 8px">مدة الصفقة</div>
+<div class="seg"><span>5 ث</span><span class="on">15 ث</span><span>30 ث</span><span>60 ث</span></div>
+<div class="mu" style="font-size:12.5px;margin:18px 2px 8px">مبلغ كل صفقة</div>
+<div class="card row sb" style="padding:8px;border-radius:14px"><div class="ib" style="width:40px;height:40px;border-radius:10px">${I.minus}</div><div style="text-align:center"><div class="n" style="font-size:24px;font-weight:700">$50.00</div><div class="mu" style="font-size:11px">0.5% من الرصيد</div></div><div class="ib" style="width:40px;height:40px;border-radius:10px">${I.plus}</div></div>
+<div class="mu" style="font-size:12.5px;margin:18px 2px 8px">إدارة المخاطر</div>
+<div class="card">${[['وقف الخسارة اليومي','$40.00'],['هدف الربح اليومي','$120.00'],['أقصى عدد صفقات','30']].map(r=>`<div class="li" style="justify-content:space-between"><span style="font-size:14px">${r[0]}</span><span class="row" style="gap:6px"><span class="n" style="font-size:14px;font-weight:600">${r[1]}</span><span class="di">${I.chev}</span></span></div>`).join('')}</div>
+<div class="mu" style="font-size:12.5px;margin:18px 2px 8px;display:flex;justify-content:space-between"><span>إشارة المدارس الخمس</span><span class="up" style="font-weight:600">صعود قوي · <span class="n">4/5</span></span></div>
+<div class="card" style="padding:12px 14px"><div style="display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px">${[1,1,1,0,1].map(u=>`<i style="flex:1;background:${u?'var(--up)':'var(--c3)'}"></i>`).join('')}</div>
+<div class="row sb n" style="margin-top:8px;font-size:11px;color:var(--mu);direction:rtl">${['ICT','SNR','PA','WYCKOFF','ELLIOTT'].map((t,i)=>`<span style="${i===3?'':'color:#cfd0d8'}">${t}</span>`).join('')}</div></div>
+<div class="btn" style="margin-top:20px">${I.bolt} تشغيل الروبوت</div>
+<div class="mu" style="text-align:center;font-size:11.5px;margin-top:8px">يعمل بأموال تجريبية · يمكنك الإيقاف في أي لحظة</div>
+</div>`;
+
+/* LIVE */
+const ch=chart(358,215,42);
+const R2=(sz,p)=>{const r=sz/2-5,C=2*Math.PI*r;return `<div style="position:relative;width:${sz}px;height:${sz}px;flex:none"><svg width="${sz}" height="${sz}" style="transform:rotate(-90deg)"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(22,16,0,.15)" stroke-width="6"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="#161000" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}"/></svg><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#161000"><div class="n" style="font-size:26px;font-weight:800;line-height:1">07</div><div style="font-size:10.5px;font-weight:700;opacity:.7">ثانية</div></div></div>`};
+const live=`<div class="bd">
+<div class="row sb" style="height:44px"><div class="ib">${I.back}</div><div style="text-align:center"><b class="n" style="font-size:16px">XAUUSD</b><div class="row" style="gap:5px;justify-content:center;font-size:11px"><i style="width:6px;height:6px;border-radius:50%;background:var(--a2);box-shadow:0 0 6px var(--a2)"></i><span style="color:var(--a2)">الروبوت يعمل</span><span class="mu n">· 04:12</span></div></div><div class="ib">${I.hist}</div></div>
+<div class="row sb" style="margin-top:8px"><div><div class="n" style="font-size:24px;font-weight:700;text-align:right">${ch.last.toFixed(2)}</div><div class="n up" style="font-size:12px;text-align:right">+16.32 (+0.62%)</div></div><div class="row n" style="gap:2px;font-size:12px;font-weight:700;background:var(--c1);padding:3px;border-radius:9px">${['1s','5s','15s','1m'].map((t,i)=>`<span style="padding:5px 9px;border-radius:7px;${i===1?'background:var(--g);color:var(--bt)':'color:var(--mu)'}">${t}</span>`).join('')}</div></div>
+<div style="margin-top:8px">${ch.svg}</div>
+<div style="margin-top:12px;border-radius:22px;padding:16px;background:var(--g);color:var(--bt);position:relative;overflow:hidden;box-shadow:0 14px 40px rgba(240,168,48,.25)">
+ <div style="position:absolute;left:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.25)"></div>
+ <div class="row sb" style="position:relative"><div>
+  <div class="row" style="gap:6px"><span class="tag" style="background:#161000;color:var(--a2)">شراء ↗</span><span class="n" style="font-size:12px;font-weight:600;opacity:.75">0.05 lot · $50</span></div>
+  <div class="n" style="font-size:44px;font-weight:800;line-height:1.1;margin-top:8px;text-align:right">+$3.40</div>
+  <div class="n" style="font-size:12px;font-weight:600;opacity:.7;text-align:right">+6.8% · 2,644.90 → 2,645.58</div>
+ </div>${R2(88,.53)}</div>
+ <div class="row" style="gap:8px;margin-top:12px;position:relative">${[['الهدف','2,646.00'],['الوقف','2,644.00'],['الإشارة','ICT · SNR']].map(x=>`<div style="flex:1;background:rgba(22,16,0,.1);border-radius:10px;padding:6px 8px"><div style="font-size:10px;font-weight:700;opacity:.65">${x[0]}</div><div class="n" style="font-size:12px;font-weight:700;text-align:right">${x[1]}</div></div>`).join('')}</div>
+</div>
+<div class="row" style="gap:10px;margin-top:10px"><div class="card" style="flex:1;height:48px;display:grid;place-items:center;font:700 14px 'Noto Sans Arabic';color:var(--a2);border:1px solid rgba(240,168,48,.35)">إغلاق الصفقة الآن</div><div class="card row" style="flex:1;height:48px;justify-content:center;gap:6px;font:700 14px 'Noto Sans Arabic';color:var(--dn);background:rgba(242,73,95,.1)">${I.stop} إيقاف الروبوت</div></div>
+<div class="card row" style="margin-top:10px;padding:10px 0">${[['+$41.20','ربح الجلسة','var(--up)'],['23','صفقة','var(--tx)'],['70%','نسبة الفوز','var(--a2)'],['12','ربح متتالي','var(--tx)']].map((x,i)=>`<div style="flex:1;text-align:center;${i?'border-right:.5px solid var(--ln)':''}"><div class="n" style="font-size:15px;font-weight:700;color:${x[2]}">${x[0]}</div><div class="mu" style="font-size:10.5px">${x[1]}</div></div>`).join('')}</div>
+<div class="card" style="margin-top:10px">${[['شراء','12 ث','+$4.10',1,'18:42:31'],['بيع','8 ث','+$2.75',1,'18:42:14']].map(t=>`<div class="li" style="padding:9px 14px"><span class="tag" style="background:${t[3]?'rgba(34,201,138,.12)':'rgba(242,73,95,.12)'};color:${t[3]?'var(--up)':'var(--dn)'};width:44px;justify-content:center">${t[0]}</span><div style="flex:1"><span class="n" style="font-size:12.5px">${t[4]}</span><span class="mu" style="font-size:11.5px"> · ${t[1]}</span></div><b class="n ${t[3]?'up':'dn'}" style="font-size:14px">${t[2]}</b></div>`).join('')}</div>
+</div>`;
+
+/* PLANS */
+const plans=`<div class="bd">
+<div class="row sb" style="height:44px"><div class="ib">${I.x}</div><span class="mu" style="font-size:13px">استعادة المشتريات</span></div>
+<div style="text-align:center;margin-top:10px"><div style="width:64px;height:64px;border-radius:18px;background:var(--g);display:grid;place-items:center;margin:0 auto;color:#fff"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.3 4.6 13.1c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l8.6-10.8c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z"/></svg></div>
+<h2 style="font:700 24px 'Noto Sans Arabic';margin-top:14px">Baqer Sniper Pro</h2><p class="mu" style="font-size:13.5px;margin-top:4px">كل أدوات التداول في اشتراك واحد</p></div>
+<div class="card" style="margin-top:18px;padding:4px 0">${['الروبوت السريع بلا حدود يومية','أنماط التداول الستة كاملة','تحليل المدارس الخمس لكل صفقة','تنبيهات فورية على الجوال'].map(f=>`<div class="li" style="padding:10px 14px"><span style="color:var(--a2)">${I.check}</span><span style="font-size:14px">${f}</span></div>`).join('')}</div>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
+ <div class="card" style="padding:14px;border:1.5px solid var(--a2);position:relative"><span class="tag" style="position:absolute;top:-11px;left:14px;background:var(--g);color:#fff">وفّر 20%</span><div class="row sb"><div class="row" style="gap:10px"><span style="width:22px;height:22px;border-radius:50%;background:var(--a2);display:grid;place-items:center;color:#fff">${I.check}</span><div><b style="font-size:15px">سنوي</b><div class="mu n" style="font-size:12px;text-align:right">$182.40 / year</div></div></div><div style="text-align:left"><div class="n" style="font-size:17px;font-weight:700">$15.20</div><div class="mu" style="font-size:11px">شهرياً</div></div></div></div>
+ <div class="card" style="padding:14px;border:1.5px solid #26262d"><div class="row sb"><div class="row" style="gap:10px"><span style="width:22px;height:22px;border-radius:50%;border:1.5px solid #3a3a44"></span><div><b style="font-size:15px">شهري</b><div class="mu" style="font-size:12px">يتجدد كل شهر</div></div></div><div style="text-align:left"><div class="n" style="font-size:17px;font-weight:700">$19.00</div><div class="mu" style="font-size:11px">شهرياً</div></div></div></div>
+</div>
+<div class="btn" style="margin-top:18px">ابدأ 7 أيام مجاناً</div>
+<p class="mu" style="text-align:center;font-size:11px;margin-top:10px;line-height:1.6">بعد التجربة $182.40 سنوياً. الإلغاء في أي وقت من الإعدادات.<br><span style="color:#a0a1ab">الشروط · الخصوصية</span></p>
+</div>`;
+
+document.getElementById('wrap').innerHTML=scr(plans,'الاشتراك')+scr(live,'داخل الصفقة')+scr(setup,'إعداد الروبوت')+scr(home,'الرئيسية');
+
+const P=[['أصفر لامبورغيني','#ffd98a','#f0a830','#c27c12','#161000'],['حمم بركانية','#ffb347','#ff5a1f','#d4102f','#1a0500'],['شفق أخضر','#d4ff3a','#4dffb0','#00b8c8','#03140f'],['غروب الشمس','#ffcf5a','#ff7a7a','#c04cff','#1a0610'],['فضي وأحمر','#f1f3f6','#a9b0bb','#e0102f','#0d0f12'],['خوخي وردي','#ffe0c2','#ffa98f','#ff5f9e','#1f0a10']];
+if(location.search.includes('gal')){document.getElementById('wrap').outerHTML='<div class="gal" id="gal"></div>';
+document.getElementById('gal').innerHTML=P.map((p,k)=>`<div class="gl"><h3>${k+1} · ${p[0]}</h3><p>${[p[1],p[2],p[3]].map(c=>`<i style="background:${c}"></i>`).join('')}</p><div class="sc" style="--a1:${p[1]};--a2:${p[2]};--a3:${p[3]};--bt:${p[4]};--g:linear-gradient(115deg,${p[1]},${p[2]} 50%,${p[3]})">${sbar}${home.replace(/id="(b[lf])"/g,'id="$1'+k+'"').replace(/url\(#(b[lf])\)/g,'url(#$1'+k+')')}<div class="hb"></div></div></div>`).join('');}
+
+const I2={clock:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,target:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>`,robot:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 4v4M9 13v1M15 13v1"/></svg>`,mount:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m2.5 20 7-12 4 6.5 2.5-3.5 5.5 9Z"/></svg>`};
+
+/* ===== v14 ===== */
+const Y='#161000';
+const sbarD=sbar.replace(/#fff/g,Y).replace('<div class="sbar">','<div class="sbar" style="color:'+Y+'">');
+const scr2=(inner,cap,top='')=>`<div><div class="sc">${top}${inner}<div class="hb" ${top?'':''}></div></div><div class="cap">${cap}</div></div>`;
+const circ=(ic,bg='#161000',fg='var(--a2)',s=44)=>`<span style="width:${s}px;height:${s}px;border-radius:50%;background:${bg};color:${fg};display:grid;place-items:center;flex:none">${ic}</span>`;
+const pnav=on=>`<div style="position:absolute;left:20px;right:20px;bottom:24px;height:68px;border-radius:34px;background:#1e1a09;border:1px solid #2e2912;display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:8;box-shadow:0 16px 30px rgba(0,0,0,.6)">${['home','mk','bolt','an','me'].map((k,i)=>i===on?`<span style="height:50px;padding:0 18px;border-radius:25px;background:var(--g);color:${Y};display:flex;align-items:center;gap:6px;font:700 13px 'Noto Sans Arabic'">${I[k]}الرئيسية</span>`:`<span style="color:#7d7656">${I[k]}</span>`).join('')}</div>`;
+function dspark(w,h){seed=5;const a=series(40,.8,2);const mn=Math.min(...a),mx=Math.max(...a);const d=a.map((v,i)=>(i?'L':'M')+(i/39*w).toFixed(1)+','+(h-2-(v-mn)/(mx-mn)*(h-4)).toFixed(1)).join('');return `<svg width="${w}" height="${h}"><path d="${d}" fill="none" stroke="${Y}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+/* HOME */
+const home2=`${sbar}<div class="bd">
+<div class="row sb" style="height:46px"><div class="row" style="gap:10px"><div style="width:42px;height:42px;border-radius:50%;background:var(--g);color:${Y};display:grid;place-items:center;font:800 17px 'Noto Sans Arabic'">ب</div><div><div class="mu" style="font-size:12px">مساء الخير</div><b style="font-size:17px">باقر</b></div></div>${circ(I.bell,'#1e1a09','#fff')}</div>
+<div style="margin-top:10px;border-radius:30px;padding:18px 20px;background:var(--g);color:${Y};position:relative;overflow:hidden">
+ <div style="position:absolute;width:220px;height:220px;border-radius:50%;left:-70px;top:-90px;background:rgba(255,255,255,.28)"></div>
+ <div class="row sb" style="position:relative"><span style="font:700 13px 'Noto Sans Arabic';opacity:.75">الرصيد · تجريبي</span><span class="n" style="background:${Y};color:var(--a2);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">+4.83%</span></div>
+ <div class="n" style="font-size:44px;font-weight:800;text-align:right;margin-top:6px;position:relative;letter-spacing:-.03em">$10,482<span style="font-size:26px;opacity:.6">.60</span></div>
+ <div style="margin-top:4px;position:relative">${dspark(310,46)}</div>
+ <div class="row" style="gap:10px;margin-top:14px;position:relative">${[['dep','إيداع'],['hist','السجل'],['gift','دعوة']].map(a=>`<div style="flex:1;height:44px;border-radius:22px;background:${Y};color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px 'Noto Sans Arabic'"><span style="color:var(--a2)">${I[a[0]]}</span>${a[1]}</div>`).join('')}</div>
+</div>
+<div class="row sb" style="margin:16px 2px 10px"><b style="font:800 18px 'Noto Sans Arabic'">أنماط التداول</b><span style="color:var(--a2);font:600 13px 'Noto Sans Arabic'">الكل</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:112px 112px;gap:10px">
+ <div style="grid-row:span 2;border-radius:26px;padding:16px;background:#1c1808;border:1px solid #2e2912;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="position:absolute;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(240,168,48,.35),transparent 70%);right:-40px;top:-40px"></div>
+  ${circ(`<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.3 4.6 13.1c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l8.6-10.8c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z"/></svg>`,'var(--g)',Y,54)}
+  <b style="font:800 17px 'Noto Sans Arabic';margin-top:12px;position:relative;white-space:nowrap">الروبوت السريع</b>
+  <span class="mu" style="font-size:12px;margin-top:4px">صفقات 5–60 ثانية</span>
+  <span style="margin-top:auto;height:38px;border-radius:19px;background:var(--g);color:${Y};display:flex;align-items:center;justify-content:center;gap:6px;font:800 14px 'Noto Sans Arabic'">ابدأ الآن ←</span>
+ </div>
+ ${[['clock','15 دقيقة','يومي'],['target','ضربات سريعة','1M · 15M']].map(t=>`<div style="border-radius:24px;padding:12px 14px;background:#1c1808;border:1px solid #2e2912;display:flex;flex-direction:column;justify-content:space-between">${circ(I2[t[0]],'rgba(240,168,48,.12)','var(--a2)',36)}<div><b style="font:800 14px 'Noto Sans Arabic';display:block">${t[1]}</b><span class="mu n" style="font-size:11.5px">${t[2]}</span></div></div>`).join('')}
+</div>
+<div class="row" style="gap:10px;margin-top:10px;margin-bottom:0">${[['robot','الروبوت الآلي','يعمل الآن',1],['mount','طويل المدى','أسابيع',0]].map(t=>`<div class="row" style="flex:1;gap:10px;border-radius:22px;padding:12px;background:#1c1808;border:1px solid #2e2912">${circ(I2[t[0]],'rgba(240,168,48,.12)','var(--a2)',38)}<div><b style="font:800 13.5px 'Noto Sans Arabic';display:block">${t[1]}</b><span style="font-size:11px;color:${t[3]?'var(--up)':'var(--mu)'}">${t[3]?'● ':''}${t[2]}</span></div></div>`).join('')}</div>
+</div>${pnav(0)}`;
+/* SETUP */
+const dial=(sz)=>{let t='';for(let i=0;i<48;i++){const on=i<18;t+=`<i style="position:absolute;left:50%;top:50%;width:${on?4:3}px;height:${i%4?12:20}px;border-radius:2px;background:${on?'var(--a2)':'#373013'};transform:translate(-50%,-50%) rotate(${i*7.5-90+0}deg) translateY(-${sz/2-16}px)"></i>`}return `<div style="position:relative;width:${sz}px;height:${sz}px;margin:0 auto">${t}<div style="position:absolute;inset:44px;border-radius:50%;background:#1c1808;border:1px solid #2e2912;display:grid;place-content:center;text-align:center"><div class="n" style="font-size:64px;font-weight:800;line-height:1;color:var(--a2)">15</div><div class="mu" style="font-size:13px;font-weight:600;margin-top:2px">ثانية لكل صفقة</div></div></div>`};
+const setup2=`${sbar}<div class="bd">
+<div class="row sb" style="height:46px">${circ(I.back,'#1e1a09','#fff',40)}<b style="font:800 18px 'Noto Sans Arabic'">الروبوت السريع</b>${circ(I.hist,'#1e1a09','#fff',40)}</div>
+<div style="margin-top:14px">${dial(250)}</div>
+<div class="row" style="gap:8px;margin-top:16px">${['5','15','30','60'].map((t,i)=>`<span class="n" style="flex:1;height:42px;border-radius:21px;display:grid;place-items:center;font-size:15px;font-weight:700;${i===1?'background:var(--g);color:'+Y:'background:#1c1808;border:1px solid #2e2912;color:#bdbec8'}">${t}s</span>`).join('')}</div>
+<div class="row sb" style="margin-top:14px;border-radius:26px;padding:10px;background:#1c1808;border:1px solid #2e2912">${circ(I.minus,'#28230e','#fff',46)}<div style="text-align:center"><div class="mu" style="font-size:11.5px">مبلغ الصفقة</div><div class="n" style="font-size:28px;font-weight:800">$50</div></div>${circ(I.plus,'var(--g)',Y,46)}</div>
+<div style="margin-top:12px;border-radius:26px;padding:14px;background:#1c1808;border:1px solid #2e2912"><div class="row sb"><b style="font-size:14px">إجماع المدارس</b><span style="color:var(--up);font-weight:700;font-size:13px">صعود <span class="n">4/5</span></span></div>
+<div class="row" style="justify-content:space-between;margin-top:12px">${[['ICT',1],['SNR',1],['PA',1],['WYK',0],['ELL',1]].map(x=>`<div style="text-align:center"><span class="n" style="width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;${x[1]?'background:var(--g);color:'+Y:'background:#28230e;color:#7d7656'}">${x[0]}</span></div>`).join('')}</div></div>
+<div style="margin-top:14px;height:66px;border-radius:33px;background:#1c1808;border:1px solid #373013;display:flex;align-items:center;padding:7px;position:relative">${circ(`<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2.3 4.6 13.1c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l8.6-10.8c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z"/></svg>`,'var(--g)',Y,52)}<span style="flex:1;text-align:center;font:800 15px 'Noto Sans Arabic';color:#d8d9e0">اسحب لتشغيل الروبوت <span style="color:var(--a2)">‹‹‹</span></span></div>
+</div>`;
+/* LIVE */
+seed=29;const ch2=chart(358,190,40);
+const R3=(sz,p)=>{const r=sz/2-6,C=2*Math.PI*r;return `<div style="position:relative;width:${sz}px;height:${sz}px;flex:none"><svg width="${sz}" height="${sz}" style="transform:rotate(-90deg)"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(22,16,0,.14)" stroke-width="8"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${Y}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*p} ${C}"/></svg><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:${Y}"><div class="n" style="font-size:34px;font-weight:800;line-height:1">07</div><div style="font-size:11px;font-weight:700;opacity:.7">ثانية</div></div></div>`};
+const live2=`<div style="background:var(--g);color:${Y};border-radius:0 0 36px 36px;padding-bottom:20px;position:relative;overflow:hidden">
+<div style="position:absolute;width:300px;height:300px;border-radius:50%;left:-120px;top:-120px;background:rgba(255,255,255,.25)"></div>
+${sbarD}<div class="bd" style="position:relative">
+<div class="row sb" style="height:46px">${circ(I.back,'rgba(22,16,0,.12)',Y,40)}<div style="text-align:center"><b class="n" style="font-size:16px">XAUUSD</b><div style="font-size:11px;font-weight:700;opacity:.7">الروبوت يعمل · <span class="n">04:12</span></div></div>${circ(I.stop,Y,'#ff5a6e',40)}</div>
+<div class="row sb" style="margin-top:12px"><div><span style="background:${Y};color:var(--a2);padding:4px 12px;border-radius:999px;font:700 12px 'Noto Sans Arabic'">شراء ↗ · <span class="n">$50</span></span>
+<div class="n" style="font-size:58px;font-weight:800;line-height:1;margin-top:12px;letter-spacing:-.04em;text-align:right">+$3.40</div><div class="n" style="font-size:13px;font-weight:700;opacity:.7;margin-top:4px;text-align:right">+6.8% · 2,644.90 → 2,645.58</div></div>${R3(108,.53)}</div>
+<div class="row" style="gap:8px;margin-top:16px">${[['الهدف','2,646.00'],['الوقف','2,644.00'],['المدارس','4/5']].map(x=>`<div style="flex:1;background:rgba(22,16,0,.1);border-radius:16px;padding:8px 10px"><div style="font-size:10.5px;font-weight:700;opacity:.6">${x[0]}</div><div class="n" style="font-size:13.5px;font-weight:800;text-align:right">${x[1]}</div></div>`).join('')}</div>
+</div></div>
+<div class="bd"><div style="margin-top:14px">${ch2.svg}</div>
+<div class="row" style="gap:10px;margin-top:12px"><div style="flex:1.3;height:52px;border-radius:26px;background:var(--g);color:${Y};display:grid;place-items:center;font:800 15px 'Noto Sans Arabic'">إغلاق الصفقة الآن</div><div style="flex:1;height:52px;border-radius:26px;background:#1c1808;border:1px solid #373013;display:grid;place-items:center;font:700 14px 'Noto Sans Arabic';color:#ff5a6e">إيقاف الروبوت</div></div>
+<div class="row" style="margin-top:12px;border-radius:24px;padding:12px 0;background:#1c1808;border:1px solid #2e2912">${[['+$41.20','ربح الجلسة','var(--up)'],['23','صفقة','#fff'],['70%','الفوز','var(--a2)'],['12','متتالي','#fff']].map((x,i)=>`<div style="flex:1;text-align:center;${i?'border-right:1px solid #2e2912':''}"><div class="n" style="font-size:16px;font-weight:800;color:${x[2]}">${x[0]}</div><div class="mu" style="font-size:10.5px">${x[1]}</div></div>`).join('')}</div>
+<div style="margin-top:10px;border-radius:24px;background:#1c1808;border:1px solid #2e2912">${[['شراء','12 ث','+$4.10',1,'18:42:31'],['بيع','8 ث','+$2.75',1,'18:42:14']].map((t,i)=>`<div class="row" style="gap:10px;padding:10px 14px;${i?'border-top:1px solid #2e2912':''}"><span style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:${t[3]?'rgba(34,201,138,.12)':'rgba(242,73,95,.12)'};color:${t[3]?'var(--up)':'var(--dn)'};font-weight:800">${t[3]?'↗':'↘'}</span><div style="flex:1"><b style="font-size:13px">${t[0]}</b><div class="mu n" style="font-size:11px;text-align:right">${t[4]} · ${t[1]}</div></div><b class="n up" style="font-size:15px">${t[2]}</b></div>`).join('')}</div>
+</div>`;
+/* PLANS */
+const plans2=`${sbar}<div class="bd">
+<div class="row sb" style="height:46px">${circ(I.x,'#1e1a09','#fff',40)}<span class="mu" style="font-size:13px">استعادة</span></div>
+<h2 style="font:900 30px 'Noto Sans Arabic';line-height:1.25;margin-top:10px">اختر قوتك<br><span style="color:var(--a2)">وتداول بلا حدود</span></h2>
+<div style="margin-top:18px;border-radius:30px;padding:20px;background:var(--g);color:${Y};position:relative;overflow:hidden">
+ <div style="position:absolute;width:200px;height:200px;border-radius:50%;left:-60px;bottom:-90px;background:rgba(255,255,255,.25)"></div>
+ <div class="row sb" style="position:relative"><b style="font:900 24px Inter">PRO</b><span style="background:${Y};color:var(--a2);padding:4px 12px;border-radius:999px;font:700 12px 'Noto Sans Arabic'">الأكثر طلباً</span></div>
+ <div class="row" style="align-items:baseline;gap:6px;margin-top:8px;position:relative"><span class="n" style="font-size:46px;font-weight:800;letter-spacing:-.03em">$15.20</span><span style="font-weight:700;opacity:.65">/ شهرياً</span></div>
+ <div style="margin-top:8px;position:relative">${['الروبوت السريع بلا حدود','الأنماط الستة كاملة','تحليل المدارس الخمس','تنبيهات فورية'].map(f=>`<div class="row" style="gap:8px;padding:4px 0;font:700 14px 'Noto Sans Arabic'"><span style="width:22px;height:22px;border-radius:50%;background:${Y};color:var(--a2);display:grid;place-items:center">${I.check}</span>${f}</div>`).join('')}</div>
+</div>
+<div class="row" style="gap:10px;margin-top:12px">${[['VIP','$39','إشارات خاصة'],['مجاني','$0','20 صفقة يومياً']].map(p=>`<div style="flex:1;border-radius:24px;padding:14px;background:#1c1808;border:1px solid #2e2912"><b style="font-size:15px">${p[0]}</b><div class="n" style="font-size:24px;font-weight:800;margin-top:4px;text-align:right">${p[1]}</div><div class="mu" style="font-size:11px">${p[2]}</div></div>`).join('')}</div>
+<div style="margin-top:16px;height:56px;border-radius:28px;background:var(--g);color:${Y};display:grid;place-items:center;font:800 16px 'Noto Sans Arabic'">ابدأ 7 أيام مجاناً</div>
+<div class="mu" style="text-align:center;font-size:11px;margin-top:8px">إلغاء في أي وقت · دفع آمن</div>
+</div>`;
+document.getElementById('wrap').innerHTML=scr2(plans2,'الاشتراك')+scr2(live2,'داخل الصفقة')+scr2(setup2,'إعداد الروبوت')+scr2(home2,'الرئيسية');
+</script>
+</body>
+</html>

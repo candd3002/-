@@ -3,6 +3,11 @@
 import { readSession, json } from "../lib/auth.js";
 import { loginPage, setupPage } from "../lib/login-page.js";
 import { getJSON } from "../lib/app-store.js";
+import { getAccount, status } from "../lib/account.js";
+import { onboardPage, paywallPage } from "../lib/account-pages.js";
+
+// A page navigation (not a script, style, image or data file).
+const isPage = p => p === "/" || p.endsWith("/") || p.endsWith(".html") || !/\.[a-z0-9]{1,6}$/i.test(p.split("/").pop());
 
 // sw.js / push-config.js: the phone's service worker fetches them without the page's session (no secrets inside).
 const PUBLIC = [/^\/api\/auth\//, /^\/assets\/(cover|me|apple-touch-icon)\.(jpg|png)$/, /^\/(logo|icon)\.svg$/, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/, /^\/(sw|push-config)\.js$/];
@@ -33,6 +38,16 @@ export async function onRequest(context) {
         if (url.pathname.startsWith("/api/")) return json({ error: "maintenance" }, 503);
         return new Response(maintenancePage(cfg.maintenanceMsg), { status: 503, headers: html });
       }
+    }
+    // Free trial / subscription and the linked trading account (customers only, needs KV).
+    const p = url.pathname, api = p.startsWith("/api/");
+    if (!s.owner && env.AUTH_KV && !p.startsWith("/api/auth/") && !p.startsWith("/api/account/") && p !== "/api/account" && (api || isPage(p))) {
+      const st = status(await getAccount(env, s.email), false);
+      if (!st.active) {
+        if (api) return json({ error: "trial_ended", plan: st.plan }, 402);
+        return new Response(paywallPage(s.name, await cfgCached(env)), { status: 402, headers: html });
+      }
+      if (st.needsBroker && !api) return new Response(onboardPage(s.name, st), { status: 200, headers: html });
     }
     const res = await context.next();
     // Signed-in pages must never be cached by a shared cache.
