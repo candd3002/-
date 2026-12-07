@@ -1,0 +1,20 @@
+// POST /api/account/plan (owner only)  { email, plan: "pro" | "vip" | "trial", days }
+// Grants or extends a subscription by hand until online payments are switched on.
+import { json, readSession, normEmail, validEmail } from "../../../lib/auth.js";
+import { getAccount, ensureAccount, saveAccount, status, PLANS } from "../../../lib/account.js";
+export async function onRequestPost({ request, env }) {
+  const s = await readSession(request, env);
+  if (!s) return json({ error: "signed_out" }, 401);
+  if (!s.owner) return json({ error: "forbidden" }, 403);
+  if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
+  let b; try { b = await request.json(); } catch (e) { return json({ error: "bad_json" }, 400); }
+  const email = normEmail(b && b.email), days = Math.max(1, Math.min(400, parseInt(b && b.days, 10) || 30));
+  if (!validEmail(email)) return json({ error: "bad_email" }, 400);
+  const a = (await getAccount(env, email)) || (await ensureAccount(env, email, ""));
+  if (b.plan === "trial") { a.plan = "trial"; a.trialStart = Date.now(); a.planUntil = 0; }
+  else if (PLANS.includes(b.plan)) { a.plan = b.plan; a.planUntil = Math.max(Date.now(), a.planUntil || 0) + days * 864e5; }
+  else return json({ error: "bad_plan" }, 400);
+  await saveAccount(env, a);
+  return json({ ok: true, email, ...status(a, false) });
+}
+export function onRequest() { return json({ error: "POST only" }, 405); }
