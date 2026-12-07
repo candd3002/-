@@ -2346,6 +2346,110 @@ TABS.forEach(t=>{ if(t.id==='chart') t.name='التحليل'; if(t.id==='more'){
 `; document.head.appendChild(st); })();
 /* =================== end FAST ROBOT =================== */
 
+/* ===================== MARKETS / ANALYSIS / ACCOUNT in the approved lime design ===================== */
+// Home: only the new design (balance, fast robot, modes) plus the strongest live setup.
+VIEWS.home = (function(prev){ return function(){ const h=prev(); const i=h.indexOf('</section>'); return h.slice(0,i+10) + rbBest(); }; })(VIEWS.home);
+function rbBest(){ let best=null; Object.keys(ASSETS).forEach(a=>{ const A=S.analysis[a+'|1H']; if(A && A.bias!=='neutral' && (!best || A.conf>best.conf)) best=A; });
+  if(!best) return ''; const a=best.a;
+  return `<div class="rb-sec" style="margin-top:14px"><h2>أقوى فرصة الآن</h2><a href="#analysis" data-an="${a}">التحليل</a></div>
+  <a class="rb-card rb-mrow" href="#analysis" data-an="${a}">${aicon(a,40)}<span style="flex:1"><b>${ASSETS[a].name}</b><span class="rb-mu num ltr" style="display:block;font-size:12px">${ASSETS[a].sym} · 1H</span></span>
+   <span style="text-align:left"><span class="rb-badge ${best.sell?'dn':'up'}">${best.sell?'بيع':'شراء'} · ${best.agree}/${best.votes.length}</span><b class="num ltr" style="display:block;margin-top:4px" data-live="${a}" data-kind="raw">${fp(a,last(a))}</b></span></a>`; }
+
+// Markets
+ROUTES.push({id:'analysis', name:'التحليل', icon:''},{id:'account', name:'حسابي', icon:''});
+VIEWS.markets = function(){
+  const list=Object.keys(ASSETS); let top=list[0], tc=-1;
+  list.forEach(a=>{ const A=S.analysis[a+'|1H']; if(A&&A.conf>tc){ tc=A.conf; top=a; } });
+  const A=S.analysis[top+'|1H'], ch=change24(top);
+  const spark=a=>{ const s=series(a,'1H'); return s? rbSpark(s.c.slice(-40).map(x=>x.c),150,46) : ''; };
+  return `<section class="rb-home"><header class="rb-top"><h1 style="margin:0;font-size:24px">الأسواق</h1><button class="rb-ib" id="mkSearch" aria-label="بحث">${rbI('search',20)}</button></header>
+  <a class="rb-card" href="#analysis" data-an="${top}" style="display:block;color:inherit;text-decoration:none">
+   <div class="rb-row"><span style="display:flex;gap:10px;align-items:center">${aicon(top,38)}<span><b class="num">${ASSETS[top].sym}</b><span class="rb-mu" style="display:block;font-size:12px">${ASSETS[top].name} · الأقوى إشارة</span></span></span>${A?`<span class="rb-badge ${A.bias==='neutral'?'':A.sell?'dn':'up'}">${A.bias==='neutral'?'محايد':(A.sell?'إجماع بيع':'إجماع شراء')} ${A.agree}/${A.votes.length}</span>`:''}</div>
+   <div class="rb-row" style="margin-top:10px;align-items:flex-end"><span><b class="num ltr" style="font-size:26px" data-live="${top}" data-kind="raw">${fp(top,last(top))}</b><span class="num ltr ${ch>=0?'up':'dn'}" style="display:block;font-size:12px" data-live="${top}" data-kind="chg">${pct(ch)}</span></span><span class="rb-mspark">${spark(top)}</span></div></a>
+  <div class="rb-sec"><h2>كل الأسواق</h2><span class="rb-pill"><i class="rb-dot"></i> LIVE</span></div>
+  <div class="rb-card" style="padding:2px 14px">${list.map(a=>{ const c=change24(a); return `<a class="rb-mrow" href="#analysis" data-an="${a}">${aicon(a,38)}<span style="flex:1;min-width:0"><b>${ASSETS[a].name}</b><span class="rb-mu num ltr" style="display:block;font-size:11.5px">${ASSETS[a].sym}${rbMarketOpen(a)?'':' · مغلق'}</span></span><span class="rb-mspark sm">${spark(a)}</span><span style="text-align:left;min-width:86px"><b class="num ltr" data-live="${a}" data-kind="raw">${fp(a,last(a))}</b><span class="num ltr ${c>=0?'up':'dn'}" style="display:block;font-size:12px" data-live="${a}" data-kind="chg">${pct(c)}</span></span></a>`; }).join('')}</div>
+  </section>`;
+};
+const mkAfterPrev = AFTER.markets;
+AFTER.markets = function(){ const v=$('view'); v.querySelectorAll('[data-an]').forEach(b=>b.addEventListener('click',()=>{ S.asset=b.dataset.an; }));
+  const s=$('mkSearch'); if(s) s.onclick=()=>{ try{ openPalette(); }catch(e){} }; };
+AFTER.home = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-an]').forEach(b=>b.addEventListener('click',()=>{ S.asset=b.dataset.an; })); }; })(AFTER.home);
+
+// Analysis: five-school consensus for the chosen asset and frame
+S.anTf = S.anTf || '1H';
+VIEWS.analysis = function(){
+  const a=ASSETS[S.asset]?S.asset:'XAU', tf=S.anTf; let A=null; try{ A=analyze(a,tf); }catch(e){}
+  const tfs=Object.keys(TFS);
+  if(!A) return `<section class="rb-home"><p class="rb-mu">جارٍ التحليل…</p></section>`;
+  const n=A.votes.length, k=A.bias==='neutral'?Math.max(A.votes.filter(v=>v.bull).length,A.votes.filter(v=>v.bear).length):A.agree;
+  const title=A.bias==='neutral'?'محايد · انتظار':(A.sell?(A.conf>=70?'بيع قوي':'بيع'):(A.conf>=70?'شراء قوي':'شراء'));
+  const col=A.bias==='neutral'?'#8a919e':A.sell?'#ff5a5f':'#c8ff3d', off=(263.9*(1-(n?k/n:0))).toFixed(1);
+  const others=A.mtf.filter(m=>m.tf!==tf&&frameBias(m.votes)===A.bias).map(m=>m.tf);
+  const ik={ict:'target',snr:'chart',pa:'candles',wyc:'layers',elw:'loop'};
+  return `<section class="rb-home">
+  <header class="rb-top"><span style="display:flex;gap:10px;align-items:center">${aicon(a,30)}<span><b class="num" style="font-size:19px">${ASSETS[a].sym}</b><span class="rb-mu" style="display:block;font-size:12px">${ASSETS[a].name}</span></span></span><b class="num ltr" style="font-size:18px" data-live="${a}" data-kind="raw">${fp(a,last(a))}</b></header>
+  <div class="rb-chs" style="flex-wrap:nowrap;overflow-x:auto;margin:0 -4px;padding:0 4px">${Object.keys(ASSETS).map(x=>`<button class="rb-ch ${x===a?'on':''}" data-asset="${x}">${ASSETS[x].name}</button>`).join('')}</div>
+  <div class="rb-seg" style="align-self:flex-start">${tfs.map(t=>t===tf?`<b class="num">${t}</b>`:`<button class="num" data-tf="${t}">${t}</button>`).join('')}</div>
+  <div class="rb-card" style="display:flex;gap:16px;align-items:center">
+   <div style="position:relative;width:96px;height:96px;flex:none"><svg width="96" height="96" viewBox="0 0 96 96" style="transform:rotate(-90deg)"><circle cx="48" cy="48" r="42" fill="none" stroke="#1d2127" stroke-width="9"/><circle cx="48" cy="48" r="42" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="${off}"/></svg>
+    <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><b class="num" style="font-size:26px;line-height:1">${k}<small class="rb-mu" style="font-size:15px">/${n}</small></b><span class="rb-mu" style="font-size:10px">مدارس</span></div></div>
+   <div><span class="rb-mu" style="font-size:12.5px">إجماع المدارس · <span class="num ltr">${tf}</span></span><div style="font-size:23px;font-weight:800;color:${col}">${title}</div>
+    <div class="rb-mu" style="font-size:12.5px;line-height:1.6">${others.length?'متوافق مع <span class="num ltr">'+others.join('</span> و<span class="num ltr">')+'</span> · ':''}القوة <b class="num" style="color:var(--ivory)">${A.conf}</b></div></div></div>
+  <div class="rb-card" style="padding:4px 14px">${A.votes.map(v=>{ const on=v.bull||v.bear, c=v.bull?'#c8ff3d':v.bear?'#ff5a5f':'#5a616d', w=Math.max(8,Math.min(100,Math.round((v.strength||0)*100)||(on?60:20)));
+    return `<div class="rb-school"><span class="rb-sic" style="background:${on?(v.bull?'rgba(200,255,61,.14)':'rgba(255,90,95,.14)'):'rgba(139,123,255,.14)'};color:${on?c:'#8b7bff'}">${rbI(ik[v.id]||'layers',18)}</span>
+     <div style="flex:1;min-width:0"><div class="rb-row"><b style="font-size:13.5px">${v.k}</b><span class="rb-badge ${v.bull?'up':v.bear?'dn':''}">${v.bull?'صاعد':v.bear?'هابط':'محايد'}</span></div>
+     <div class="rb-bar"><i style="width:${w}%;background:${c}"></i></div><span class="rb-mu" style="font-size:11.5px">${v.v||''}</span></div></div>`; }).join('')}</div>
+  ${!A.wait?`<div class="rb-card"><div class="rb-row"><b>${A.sell?'صفقة بيع':'صفقة شراء'}${A.active?' قائمة':''}</b><span class="rb-badge ${A.sell?'dn':'up'}">${A.grade||''}</span></div>
+   <div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fp(a,A.mid)}</b><span>الدخول</span></div><div><b class="num ltr dn">${fp(a,A.sl)}</b><span>الوقف</span></div><div><b class="num ltr up">${fp(a,A.tps[0])}</b><span>الهدف 1</span></div></div>
+   <button class="btn rb-startbtn" id="anOpen" style="margin-top:10px">فتح الصفقة على الحساب التجريبي</button></div>`:''}
+  <div class="rb-btns"><a class="btn ghost" href="#chart" style="justify-content:center">${rbI('candles',18)} الشارت الكامل</a><button class="btn ghost" id="anRobot" style="justify-content:center">${rbI('boltS',18)} شغّل الروبوت على ${ASSETS[a].name}</button></div>
+  <p class="rb-note">${rbI('shield',16)} تحليل تعليمي من المدارس الخمس · ليس نصيحة مالية</p></section>`;
+};
+AFTER.analysis = function(){ const v=$('view');
+  v.querySelectorAll('[data-asset]').forEach(b=>b.onclick=()=>{ S.asset=b.dataset.asset; render(); });
+  v.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{ S.anTf=b.dataset.tf; render(); });
+  const o=$('anOpen'); if(o) o.onclick=()=>{ const A=S.analysis[S.asset+'|'+S.anTf]; if(A&&!A.wait){ openPosition(S.asset,A); location.hash='#positions'; } };
+  const r=$('anRobot'); if(r) r.onclick=()=>{ RB.cfg.a=S.asset; rbSave(); location.hash='#robot'; };
+};
+
+// Account
+VIEWS.account = function(){
+  const ac=RB.acct||{}, st=rbStats(), nm=(ac.name||'باقر').replace(/[<>&"]/g,''), em=(ac.email||'').replace(/[<>&"]/g,'');
+  const plan=ac.plan==='owner'?'المالك':ac.plan==='pro'?'Pro':ac.plan==='vip'?'VIP':ac.plan==='expired'?'منتهية':'تجربة مجانية';
+  const br=ac.broker, brTxt=!br?'غير مربوط':br.mode==='demo'?'حساب تجريبي · $10,000':((br.provider||'').toUpperCase()+' · '+String(br.login||'').replace(/[<>&"]/g,'')+' · قيد التفعيل');
+  const links=[['#positions','candles','صفقاتي التجريبية'],['#trades','doc','سجل الصفقات'],['#alerts','bell','التنبيهات'],['#agenda','timer','الأجندة الاقتصادية'],['#schools','layers','المدارس والأطر'],['#scanner','search','الماسح الذكي'],['#prefs','gear','الإعدادات']];
+  return `<section class="rb-home">
+  <header class="rb-top"><h1 style="margin:0;font-size:24px">حسابي</h1><span class="rb-trial">${rbI('crown',13)} ${plan}</span></header>
+  <div class="rb-card"><div style="display:flex;gap:12px;align-items:center"><img src="assets/me.jpg" alt="" style="width:62px;height:62px;border-radius:21px;object-fit:cover"><div><b style="font-size:19px">${nm}</b><span class="rb-mu" style="display:block;font-size:12.5px">${em}</span></div></div>
+   <div class="rb-stats" style="margin-top:14px"><div><b class="num">${st.n}</b><span>صفقة</span></div><div><b class="num up">${st.win}%</b><span>نجاح</span></div><div><b class="num ltr">$${fmt(RB.st.bal,0)}</b><span>الرصيد</span></div></div></div>
+  <div class="rb-sec"><h2>حساب التداول</h2></div>
+  <div class="rb-card rb-mrow" style="padding:14px">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>${br&&br.mode==='real'?'حساب حقيقي':'الحساب المربوط'}</b><span class="rb-mu" style="display:block;font-size:12px">${brTxt}</span></span><button class="rb-ch" id="acBroker">تغيير</button></div>
+  <div class="rb-sec"><h2>الاشتراك</h2></div>
+  <div class="rb-card" style="border:1.5px solid #c8ff3d"><div class="rb-row"><span style="display:flex;gap:10px;align-items:center">${rbTile('crown',42,20)}<span><b style="font-size:16px">${plan}</b><span class="rb-mu" style="display:block;font-size:12px">${ac.plan==='trial'&&ac.daysLeft!=null?'متبقٍ '+ac.daysLeft+' من 7 أيام':ac.planUntil?'حتى '+new Date(ac.planUntil).toLocaleDateString('ar'):'كل الأنماط + الروبوت بلا حدود'}</span></span></span><span><b class="num" style="font-size:22px">$15.20</b><span class="rb-mu" style="font-size:12px"> /شهر</span></span></div></div>
+  <div class="rb-card" style="padding:2px 14px">${links.map(l=>`<a class="rb-mrow" href="${l[0]}"><span class="rb-sic" style="background:#15181d;color:#c8ff3d">${rbI(l[1],18)}</span><span style="flex:1">${l[2]}</span><span class="rb-mu">‹</span></a>`).join('')}</div>
+  <button class="btn ghost" id="acOut" style="justify-content:center;color:#ff5a5f">تسجيل الخروج</button>
+  </section>`;
+};
+AFTER.account = function(){
+  const b=$('acBroker'); if(b) b.onclick=()=>{ if(!confirm('تغيير الحساب المربوط؟')) return; fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{"mode":"none"}'}).then(()=>location.replace('/')).catch(()=>toast('تعذّر الاتصال','حاول مرة أخرى')); };
+  const o=$('acOut'); if(o) o.onclick=logout;
+};
+// bottom bar: analysis + account tabs, the bolt opens the robot
+TABS.forEach(t=>{ if(t.id==='chart') t.id='analysis'; if(t.id==='more') t.id='account'; });
+const navLinksPrev = navLinks;
+navLinks = function(){ navLinksPrev(); const b=$('radarBtn'); if(b){ b.setAttribute('aria-label','الروبوت السريع'); b.onclick=()=>{ location.hash='#robot'; }; } };
+(function(){ const st=document.createElement('style'); st.textContent=`
+.rb-mrow{display:flex;align-items:center;gap:12px;padding:11px 0;color:var(--ivory);text-decoration:none}.rb-mrow+.rb-mrow{border-top:1px solid #1d2127}
+.rb-card.rb-mrow{padding:12px 14px}
+.rb-mspark{width:150px;display:block}.rb-mspark .rb-spark{width:100%;height:46px;margin:0}.rb-mspark.sm{width:70px}.rb-mspark.sm .rb-spark{height:30px}
+.rb-school{display:flex;gap:12px;padding:11px 0;align-items:flex-start}.rb-school+.rb-school{border-top:1px solid #1d2127}
+.rb-sic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none}
+.rb-bar{height:6px;border-radius:4px;background:#1d2127;margin:8px 0 5px;overflow:hidden}.rb-bar i{display:block;height:100%;border-radius:4px}
+.rb-badge:not(.up):not(.dn){background:#1d2127;color:var(--muted)}
+.rb-home .pup,.rb-home .pdn{background:none!important;padding:0!important}
+`; document.head.appendChild(st); })();
+/* =================== end screens =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
