@@ -36,3 +36,11 @@ Sessions last 30 days. Changing `AUTH_SECRET` signs everybody out.
   five schools on 15m / 1H / 4H from closed candles only, automatic signals announced once, journal,
   owner panel (More → لوحة التحكم, visible only to OWNER_EMAIL).
 - `/classic.html` is the previous app, kept as a fallback.
+
+## Real trading accounts (Binance)
+- Customers link their own Binance account from the app (Link account → Real → Binance) with an API key that
+  has **Spot trading only** and **withdrawals disabled**; the server checks this with Binance before saving.
+- Keys are stored encrypted (AES-GCM, derived from `AUTH_SECRET`) in `AUTH_KV` under `bkey:<email>` and are
+  never returned to the browser. Changing `AUTH_SECRET` makes stored keys unreadable (customers re-link).
+- `MAX_ORDER_USDT` (optional, default 100): the largest real order the server will place per trade.
+- MetaTrader 4/5 and OANDA links are saved as "pending" (no live execution yet).

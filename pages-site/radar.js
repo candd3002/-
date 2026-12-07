@@ -2576,7 +2576,7 @@ AFTER.daily = function(){ const v=$('view');
 
 /* ---------- auto trading: opens confirmed five-school setups by itself (demo) ---------- */
 const AU = Object.assign({on:false, tf:'1H', assets:['XAU','BTC','EUR'], log:[]}, store.get('autoTrade',{}));
-const auSave=()=>store.set('autoTrade',{on:AU.on, tf:AU.tf, assets:AU.assets, log:AU.log.slice(0,30)});
+const auSave=()=>store.set('autoTrade',{on:AU.on, tf:AU.tf, assets:AU.assets, log:AU.log.slice(0,30), exec:AU.exec, usdt:AU.usdt});
 function auCheck(){ if(!AU.on) return;
   AU.assets.forEach(a=>{ if(!ASSETS[a]||!rbMarketOpen(a)) return; if(S.positions.some(p=>p.a===a)) return;
     let A=null; try{ A=analyze(a,AU.tf); }catch(e){} if(!A||A.wait||!A.tps||A.tps.length!==3||A.active) return;
@@ -2707,6 +2707,86 @@ VIEWS.home = (function(prev){ return function(){ const h=prev(), q=`<div class="
 `; document.head.appendChild(st); })();
 if(!store.get('strategy',null)) applyStrategy(STRAT, true);
 /* =================== end link + strategies =================== */
+
+/* ===================== REAL ACCOUNT (Binance spot, customer's own trade-only API key) ===================== */
+const REAL = { bal:null, err:null, at:0, view: store.get('balView','demo') };
+const isBinance = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.provider==='binance' && b.status==='active'); };
+const REAL_ERR = { bad_key:'المفتاح أو السر غير صحيح الشكل.', key_rejected:'رفضت Binance المفتاح. تأكد من نسخه كاملاً ومن تفعيله.', withdraw_enabled:'المفتاح يسمح بالسحب. أنشئ مفتاحاً بصلاحية تداول فقط وأوقف السحب.',
+  no_trade_permission:'فعّل صلاحية التداول (Spot) للمفتاح في Binance.', binance_blocked:'Binance رفضت الاتصال من موقع الخادم. جرّب لاحقاً.', binance_error:'خطأ من Binance، حاول مرة أخرى.',
+  insufficient:'الرصيد غير كافٍ في Binance.', min_order:'أقل مبلغ للصفقة 5 USDT.', no_real_account:'لا يوجد حساب Binance مربوط.', no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.' };
+async function realBalance(force){ if(!isBinance()) return null; if(!force && REAL.bal && Date.now()-REAL.at<20000) return REAL.bal;
+  try{ const r=await fetch('/api/trade/balance',{credentials:'same-origin'}); const j=await r.json(); if(!r.ok) throw j; REAL.bal=j; REAL.err=null; REAL.at=Date.now(); }
+  catch(j){ REAL.err=REAL_ERR[j&&j.error]||'تعذّر جلب الرصيد الحقيقي'; }
+  if(S.route==='home'||S.route==='link') render(); return REAL.bal; }
+async function realOrder(body){ const r=await fetch('/api/trade/order',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); const j=await r.json(); if(!r.ok) throw j; return j; }
+
+// Home: the demo / real switch shows the live Binance balance
+VIEWS.home = (function(prev){ return function(){ let h=prev();
+  if(REAL.view!=='real') return h;
+  const a=h.indexOf('<div class="rb-bal">'), b=h.indexOf('<div class="rb-qa">'); if(a<0||b<0) return h;
+  let card;
+  if(!isBinance()) card=`<div class="rb-bal" style="padding-bottom:16px">${balSeg()}<div class="rb-big" style="font-size:22px">لا يوجد حساب حقيقي مربوط</div><a class="btn rb-startbtn" href="#link" style="min-height:48px;font-size:15px;margin-top:8px">${rbI('globe',18)} أضف حساب Binance</a></div>`;
+  else { const B=REAL.bal; if(!B) realBalance();
+    card=`<div class="rb-bal" style="padding-bottom:14px">${balSeg()}
+     <div class="rb-big num ltr">${B?'$'+fmt(B.total,2):'…'}</div>
+     <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip">${rbI('check',12)} Binance · حقيقي</span><span class="rb-mu">${REAL.err||(B?'محدّث الآن':'جارٍ الجلب…')}</span></div>
+     ${B?`<div class="rb-coins">${B.balances.slice(0,6).map(x=>`<span><b class="num">${x.a}</b><span class="num ltr">${x.free+x.locked>=1?fmt(x.free+x.locked,2):(x.free+x.locked).toPrecision(3)}</span></span>`).join('')}</div>`:''}</div>`; }
+  return h.slice(0,a)+card+h.slice(b); }; })(VIEWS.home);
+function balSeg(){ return `<div class="rb-row"><span class="rb-mu">إجمالي الرصيد</span><div class="rb-seg">${REAL.view==='demo'?'<b>تجريبي</b>':'<button data-bv="demo">تجريبي</button>'}${REAL.view==='real'?'<b>حقيقي</b>':'<button data-bv="real">حقيقي</button>'}</div></div>`; }
+AFTER.home = (function(prev){ return function(){ prev(); const rr=$('rbReal'); if(rr) rr.onclick=()=>{ REAL.view='real'; store.set('balView','real'); if(isBinance()) realBalance(true); render(); };
+  $('view').querySelectorAll('[data-bv]').forEach(b=>b.onclick=()=>{ REAL.view=b.dataset.bv; store.set('balView',REAL.view); if(REAL.view==='real') realBalance(true); render(); }); }; })(AFTER.home);
+
+// Link page: Binance asks for API key + secret (trade only), MetaTrader/OANDA stay pending
+VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode!=='real'||LINK.prov!=='binance') return h;
+  const a=h.indexOf('<label class="rb-lab">رقم الحساب (Login)</label>'), b=h.indexOf('<p class="rb-note">', a); if(a<0||b<0) return h;
+  const form=`<ol class="lk-steps"><li>في Binance: الملف الشخصي ← <b>إدارة API</b> ← إنشاء API.</li><li>فعّل <b>Enable Spot & Margin Trading</b> فقط، واترك <b>السحب مغلقاً</b>.</li><li>انسخ المفتاح والسر والصقهما هنا.</li></ol>
+   <label class="rb-lab">API Key</label><input class="rb-in" id="lkKey" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+   <label class="rb-lab">Secret Key</label><input class="rb-in" id="lkSec" type="password" dir="ltr" autocomplete="new-password" autocapitalize="off" spellcheck="false">`;
+  h=h.slice(0,a)+form+h.slice(b);
+  return h.replace(/<p class="rb-note">[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} نتحقق مع Binance أن المفتاح لا يسمح بالسحب قبل حفظه. يُحفظ مشفّراً ولا يظهر مرة أخرى، ويمكنك حذفه في أي وقت من هنا أو من Binance. التداول الحقيقي فيه مخاطرة خسارة المال.</p></div>`)
+    .replace('حفظ الحساب الحقيقي','ربط حساب Binance والتحقق'); }; })(VIEWS.link);
+AFTER.link = (function(prev){ return function(){ prev(); if(LINK.mode!=='real'||LINK.prov!=='binance') return; const sv=$('lkSave'); if(!sv) return;
+  sv.onclick=()=>{ const msg=$('lkMsg'), key=($('lkKey').value||'').trim(), sec=($('lkSec').value||'').trim();
+    if(!key||!sec){ msg.textContent='الصق المفتاح والسر.'; return; }
+    sv.disabled=true; msg.textContent='جارٍ التحقق مع Binance…';
+    fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'real',provider:'binance',apiKey:key,apiSecret:sec})})
+     .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }))
+     .then(j=>{ $('lkSec').value=''; RB.acct=Object.assign(RB.acct||{}, j); REAL.bal=null; REAL.view='real'; store.set('balView','real'); island('تم ربط Binance ✓','الحساب الحقيقي نشط','buy'); realBalance(true); location.hash='#home'; })
+     .catch(j=>{ sv.disabled=false; msg.textContent=REAL_ERR[j&&j.error]||REAL_ERR[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.'; }); }; }; })(AFTER.link);
+
+// Auto trading can execute on the real Binance account (crypto, buy setups only: spot has no short selling)
+AU.exec = AU.exec || 'demo'; AU.usdt = AU.usdt || 25;
+const REAL_ASSETS=['BTC','ETH','SOL','XRP'];
+openPosition = (function(prev){ return function(a,A){ prev(a,A); const p=S.positions[0];
+  if(!(AU.exec==='real' && AU.on && isBinance() && A && !A.sell && REAL_ASSETS.includes(a) && p && p.a===a && !p.real && A._auto)) return;
+  p.real={pending:true}; store.set('positions',S.positions);
+  realOrder({asset:a, side:'BUY', usdt:AU.usdt}).then(o=>{ p.real={qty:o.qty, usdt:o.usdt, price:o.price, id:o.id}; store.set('positions',S.positions); island('تنفيذ حقيقي ✓','شراء '+ASSETS[a].name+' بـ $'+fmt(o.usdt,2)+' على Binance','buy'); REAL.at=0; })
+   .catch(j=>{ p.real={error:true}; store.set('positions',S.positions); toast('لم يُنفَّذ على Binance', REAL_ERR[j&&j.error]||'خطأ'); }); }; })(openPosition);
+closePosition = (function(prev){ return function(id, why){ const p=S.positions.find(x=>x.id===id);
+  if(p && p.real && p.real.qty>0){ const q=p.real.qty; realOrder({asset:p.a, side:'SELL', qty:q}).then(o=>{ island('أُغلقت على Binance', ASSETS[p.a].name+' · $'+fmt(o.usdt,2),'buy'); REAL.at=0; }).catch(j=>toast('تعذّر البيع على Binance', (REAL_ERR[j&&j.error]||'خطأ')+' · بِع يدوياً من Binance')); }
+  return prev(id, why); }; })(closePosition);
+auCheck = (function(prev){ return function(){ if(!AU.on) return;
+  AU.assets.forEach(a=>{ if(!ASSETS[a]||!rbMarketOpen(a)) return; if(S.positions.some(p=>p.a===a)) return;
+    let A=null; try{ A=analyze(a,AU.tf); }catch(e){} if(!A||A.wait||!A.tps||A.tps.length!==3||A.active) return;
+    if(A.agree < Math.min(STRAT.min, A.votes.length)) return;
+    const real = AU.exec==='real' && isBinance();
+    if(real && (A.sell || !REAL_ASSETS.includes(a))) return;
+    const key=a+'|'+AU.tf+'|'+A.barT; if(AU.log.some(x=>x.key===key)) return;
+    A._auto=true; openPosition(a,A); delete A._auto; AU.log.unshift({key, a, sell:A.sell, t:Date.now(), conf:A.conf, st:STRAT.name, real}); auSave(); }); }; })(auCheck);
+VIEWS.auto = (function(prev){ return function(){ const h=prev(), bin=isBinance();
+  const box=`<div class="rb-card"><h3>التنفيذ</h3><div class="rb-chs"><button class="rb-ch ${AU.exec!=='real'?'on':''}" data-auex="demo">تجريبي</button><button class="rb-ch ${AU.exec==='real'?'on':''}" data-auex="real" ${bin?'':'disabled style="opacity:.5"'}>حقيقي · Binance</button></div>
+   ${!bin?`<p class="rb-note" style="margin-top:6px">${rbI('globe',16)} <a href="#link" style="color:#c8ff3d">أضف حساب Binance</a> لتفعيل التنفيذ الحقيقي.</p>`:AU.exec==='real'?`<h3 style="margin-top:10px">مبلغ كل صفقة (USDT)</h3><div class="rb-chs">${[10,25,50,100].map(v=>`<button class="rb-ch num ${AU.usdt===v?'on':''}" data-auusd="${v}">$${v}</button>`).join('')}</div>
+   <p class="rb-note">${rbI('shield',16)} حقيقي: عملات رقمية فقط (بيتكوين، إيثريوم، سولانا، ريبل) وصفقات شراء فقط لأن Binance Spot لا يسمح بالبيع على المكشوف. يبيع تلقائياً عند الوقف أو الهدف. الحد الأقصى لكل صفقة يحدده الخادم.</p>`:''}</div>`;
+  const i=h.indexOf('<div class="rb-card"><h3>الأصول</h3>'); return i>-1? h.slice(0,i)+box+h.slice(i) : h; }; })(VIEWS.auto);
+AFTER.auto = (function(prev){ return function(){ prev(); const v=$('view');
+  v.querySelectorAll('[data-auex]').forEach(b=>b.onclick=()=>{ if(b.dataset.auex==='real' && !isBinance()) return; if(b.dataset.auex==='real' && !confirm('سيفتح التداول الآلي صفقات حقيقية بأموالك على Binance. متابعة؟')) return; AU.exec=b.dataset.auex; auSave(); render(); });
+  v.querySelectorAll('[data-auusd]').forEach(b=>b.onclick=()=>{ AU.usdt=+b.dataset.auusd; auSave(); render(); }); }; })(AFTER.auto);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.rb-coins{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.rb-coins>span{display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:12px;background:#07080a;font-size:12px}.rb-coins b{color:#c8ff3d}
+.lk-steps{margin:4px 0 6px;padding:0 18px 0 0;font-size:12.5px;line-height:1.8;color:#c7ccd4}
+`; document.head.appendChild(st); })();
+setInterval(()=>{ if(REAL.view==='real' && S.route==='home' && isBinance()) realBalance(); }, 30000);
+/* =================== end real account =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
