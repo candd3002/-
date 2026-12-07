@@ -150,7 +150,7 @@ const plans=`<div class="bd">
 
 document.getElementById('wrap').innerHTML=scr(plans,'الاشتراك')+scr(live,'الصفقة المباشرة')+scr(setup,'إعداد الروبوت')+scr(home,'الرئيسية');
 
-const P=[['شمبانيا ذهبية','#f6e7c1','#d4b06a','#a67c3d','#1a1205'],['ذهب وردي','#f9dccf','#e0a48e','#b06d5a','#2a120a'],['بلاتيني','#ffffff','#c8ced8','#8a93a3','#0b0d12'],['زمرد وذهب','#e6c98a','#2fae84','#0f6e52','#06140f'],['ياقوت ملكي','#b9d3ff','#4a7ef0','#2340a8','#ffffff'],['جمشت فاخر','#ead6ff','#a57bff','#6234c9','#ffffff']];
+const P=[['لؤلؤي','#fbf3ff','#d9e8ff','#ffd3ea','#14101a'],['برتقالي فاخر','#ffc08f','#f37021','#b8400c','#1a0a02'],['زيتوني ملكي','#e6dfb4','#9fa95c','#58632b','#10120a'],['موكا','#efe3d3','#b79f86','#7a6552','#160f0a'],['مرجاني','#ffcdbf','#ff7d66','#d4435d','#1f0806'],['مريمية فضية','#e4ece4','#a3bea9','#5f7d68','#0a120c']];
 if(location.search.includes('gal')){document.getElementById('wrap').outerHTML='<div class="gal" id="gal"></div>';
 document.getElementById('gal').innerHTML=P.map((p,k)=>`<div class="gl"><h3>${k+1} · ${p[0]}</h3><p>${[p[1],p[2],p[3]].map(c=>`<i style="background:${c}"></i>`).join('')}</p><div class="sc" style="--a1:${p[1]};--a2:${p[2]};--a3:${p[3]};--bt:${p[4]};--g:linear-gradient(115deg,${p[1]},${p[2]} 50%,${p[3]})">${sbar}${home.replace(/id="(b[lf])"/g,'id="$1'+k+'"').replace(/url\(#(b[lf])\)/g,'url(#$1'+k+')')}<div class="hb"></div></div></div>`).join('');}
 </script>
