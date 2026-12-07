@@ -2788,6 +2788,71 @@ AFTER.auto = (function(prev){ return function(){ prev(); const v=$('view');
 setInterval(()=>{ if(REAL.view==='real' && S.route==='home' && isBinance()) realBalance(); }, 30000);
 /* =================== end real account =================== */
 
+/* ===================== FREE MT5 LINK (customer's own expert advisor, no subscription) ===================== */
+const MT = { st:null, at:0 };
+const isMT = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.mode==='real' && (b.provider==='mt5'||b.provider==='mt4')); };
+const mtLive = ()=> isMT() && MT.st && MT.st.connected;
+async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
+  try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
+  if(['home','link','auto'].includes(S.route)) render(); return MT.st; }
+setInterval(()=>{ if(isMT() && ['home','link','auto'].includes(S.route)) mtStatus(true); }, 20000);
+const MT_ASSETS=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'];
+
+// Link page: MetaTrader -> token + steps + live status
+VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h; const br=RB.acct.broker, st=MT.st; if(!st) mtStatus();
+  const tok=(st&&st.token)||br.eaToken||'';
+  const card=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">تشغيل الربط المجاني مع MetaTrader 5</b><span class="rb-badge ${st&&st.connected?'up':''}">${st&&st.connected?'متصل':'بانتظار الاتصال'}</span></div>
+   ${st&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات الروبوت</span></div></div>`:''}
+   <ol class="lk-steps"><li>حمّل ملف الروبوت: <a href="/ea/BaqerSniperEA.mq5" download style="color:#c8ff3d">BaqerSniperEA.mq5</a></li>
+    <li>في MetaTrader 5 على الكمبيوتر: File ← Open Data Folder ← MQL5 ← Experts، وضع الملف هناك ثم أعد تشغيل MT5.</li>
+    <li>Tools ← Options ← Expert Advisors: فعّل <b>Allow WebRequest</b> وأضف <span class="ltr num">https://baqersniper.pages.dev</span></li>
+    <li>اسحب الروبوت على أي شارت، والصق الرمز الشخصي في خانة <b>Token</b>، وفعّل <b>Algo Trading</b>.</li></ol>
+   <label class="rb-lab">رمزك الشخصي (لا تشاركه مع أحد)</label><div class="mt-tok"><code class="ltr" id="mtTok">${tok.replace(/[<>&"]/g,'')}</code><button class="rb-ch" id="mtCopy">نسخ</button></div>
+   <p class="rb-note">${rbI('shield',16)} بدون اشتراك وبدون كلمة مرور: حسابك يبقى داخل MetaTrader عندك، والروبوت ينفّذ فقط الصفقات التي يرسلها التطبيق، مع وقف وهدف وحجم حسب نسبة المخاطرة. يعمل ما دام MT5 مفتوحاً (على الكمبيوتر أو VPS).</p>
+   ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
+  if(st&&st.connected) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
+  const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h; }; })(VIEWS.link);
+AFTER.link = (function(prev){ return function(){ prev(); const c=$('mtCopy'); if(c) c.onclick=()=>{ const t=$('mtTok').textContent; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>island('تم نسخ الرمز','الصقه في خانة Token في MT5','buy')).catch(()=>{ const r=document.createRange(); r.selectNodeContents($('mtTok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }; if(isMT()) mtStatus(); }; })(AFTER.link);
+// MetaTrader 4: the expert advisor is for MT5
+VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} ربط مجاني بدون اشتراك وبدون كلمة مرور: بعد الحفظ تحصل على رمز شخصي وروبوت (EA) تضعه في MetaTrader 5 عندك فينفّذ صفقات التطبيق.${LINK.prov==='mt4'?' الروبوت الحالي لـ MT5؛ نسخة MT4 لاحقاً.':''}</p></div>`).replace('حفظ الحساب الحقيقي','حفظ والحصول على الرمز'); return h; }; })(VIEWS.link);
+
+// Home: real balance from MT5
+VIEWS.home = (function(prev){ return function(){ let h=prev(); if(REAL.view!=='real' || !isMT()) return h;
+  const a=h.indexOf('<div class="rb-bal"'), b=h.indexOf('<div class="rb-qa">'); if(a<0||b<0) return h; const st=MT.st; if(!st) mtStatus();
+  const card=`<div class="rb-bal" style="padding-bottom:14px">${balSeg()}
+   <div class="rb-big num ltr">${st&&st.hb?fmt(st.hb.eq,2)+' <small>'+(st.hb.cur||'')+'</small>':'…'}</div>
+   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${st&&st.connected?'MT5 · متصل':'MT5 · غير متصل'}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>'}</span></div></div>`;
+  return h.slice(0,a)+card+h.slice(b); }; })(VIEWS.home);
+const realBalancePrev = realBalance; realBalance = function(force){ if(isMT()) return mtStatus(force); return realBalancePrev(force); };
+
+// Auto trading: real execution through MT5 (all assets, buy and sell)
+openPosition = (function(prev){ return function(a,A){ prev(a,A); const p=S.positions[0];
+  if(!(AU.exec==='real' && AU.on && isMT() && A && A._auto && MT_ASSETS.includes(a) && p && p.a===a && !p.real)) return;
+  p.real={pending:true, mt:true}; store.set('positions',S.positions);
+  fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({asset:a, side:A.sell?'SELL':'BUY', sl:A.sl, tp:A.tps[1], risk:S.prefs.risk})})
+   .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }))
+   .then(j=>{ p.real={mt:true, id:j.id}; store.set('positions',S.positions); island('أُرسلت إلى MT5', (A.sell?'بيع ':'شراء ')+ASSETS[a].name+' · وقف وهدف تلقائي','buy'); })
+   .catch(j=>{ p.real={error:true}; store.set('positions',S.positions); toast('لم تُرسل إلى MT5', (j&&j.error)||'خطأ'); }); }; })(openPosition);
+auCheck = (function(prev){ return function(){ if(AU.exec==='real' && isMT()){ if(!AU.on) return;
+    AU.assets.forEach(a=>{ if(!ASSETS[a]||!MT_ASSETS.includes(a)||!rbMarketOpen(a)) return; if(S.positions.some(p=>p.a===a)) return;
+      let A=null; try{ A=analyze(a,AU.tf); }catch(e){} if(!A||A.wait||!A.tps||A.tps.length!==3||A.active) return;
+      if(A.agree < Math.min(STRAT.min, A.votes.length)) return;
+      const key=a+'|'+AU.tf+'|'+A.barT; if(AU.log.some(x=>x.key===key)) return;
+      A._auto=true; openPosition(a,A); delete A._auto; AU.log.unshift({key, a, sell:A.sell, t:Date.now(), conf:A.conf, st:STRAT.name, real:true}); auSave(); });
+    return; }
+  return prev(); }; })(auCheck);
+VIEWS.auto = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h;
+  h=h.replace(/<button class="rb-ch ([^"]*)" data-auex="real"[^>]*>حقيقي · Binance<\/button>/, `<button class="rb-ch $1" data-auex="real">حقيقي · MT5</button>`);
+  h=h.replace(/<p class="rb-note" style="margin-top:6px">[\s\S]*?أضف حساب Binance[\s\S]*?<\/p>/, '');
+  if(AU.exec==='real') h=h.replace('<div class="rb-card"><h3>الأصول</h3>', `<p class="rb-note" style="margin:-4px 0 0">${rbI('shield',16)} حقيقي عبر MT5: ${MT.st&&MT.st.connected?'<b style="color:#c8ff3d">الروبوت متصل</b>':'<b style="color:#ff5a5f">الروبوت غير متصل</b> · <a href="#link" style="color:#c8ff3d">التعليمات</a>'} · شراء وبيع مع وقف وهدف، والحجم حسب المخاطرة ${S.prefs.risk}% من رصيدك.</p><div class="rb-card"><h3>الأصول</h3>`);
+  return h; }; })(VIEWS.auto);
+AFTER.auto = (function(prev){ return function(){ prev(); if(!isMT()) return; mtStatus(); $('view').querySelectorAll('[data-auex]').forEach(b=>b.onclick=()=>{ if(b.dataset.auex==='real' && !confirm('سيرسل التداول الآلي صفقات حقيقية إلى حسابك في MT5. متابعة؟')) return; AU.exec=b.dataset.auex; auSave(); render(); }); }; })(AFTER.auto);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.mt-tok{display:flex;gap:8px;align-items:center}.mt-tok code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#07080a;border:1px solid #262b33;border-radius:12px;padding:12px;font-size:12px;color:#c8ff3d}
+.mtc{border:1.5px solid rgba(200,255,61,.35)}
+`; document.head.appendChild(st); })();
+/* =================== end MT5 link =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){

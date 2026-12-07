@@ -1,12 +1,14 @@
 // POST /api/account/broker
 //   { mode: "demo" }                                         -> virtual $10,000 account
 //   { mode: "real", provider: "binance", apiKey, apiSecret } -> live Binance spot account (key checked: trade yes, withdraw no)
-//   { mode: "real", provider: "mt5"|"mt4"|"oanda", login, server } -> saved as "pending"
+//   { mode: "real", provider: "mt5"|"mt4", login, server }  -> free link via the customer's MT5 expert advisor (token)
+//   { mode: "real", provider: "oanda", login }                  -> saved as "pending"
 //   { mode: "none" }                                         -> unlink
 // Trading passwords are never accepted; Binance keys are stored encrypted and never returned.
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../../../lib/account.js";
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
+import { newEaToken } from "../../../lib/ea-bridge.js";
 export async function onRequestPost({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -29,6 +31,8 @@ export async function onRequestPost({ request, env }) {
     const r = makeBroker(b);
     if (r.error) return json({ error: r.error }, 400);
     a.broker = r.broker; await dropKeys(env, s.email);
+    // MetaTrader: free link through the customer's own expert advisor (token shown once in the app)
+    if (a.broker.mode === "real" && (a.broker.provider === "mt5" || a.broker.provider === "mt4")) { a.broker.status = "waiting_ea"; a.broker.eaToken = await newEaToken(env, s.email); }
   }
   await saveAccount(env, a);
   return json({ ok: true, ...status(a, s.owner), balances });

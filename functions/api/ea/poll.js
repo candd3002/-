@@ -1,0 +1,20 @@
+// GET /api/ea/poll?token=...&bal=&eq=&cur=&login=&srv=&pos=   (called by the MT5 expert advisor, no cookie)
+// Plain-text answer the EA can parse:  "OK" / "PAUSED" / "BAD_TOKEN", then one order per line:
+//   id;symbol;side;risk;sl;tp
+import { eaFromToken, eaSave, eaClean } from "../../../lib/ea-bridge.js";
+import { getAccount, status } from "../../../lib/account.js";
+import { isOwner } from "../../../lib/auth.js";
+const text = (s, st) => new Response(s, { status: st || 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+export async function onRequest({ request, env }) {
+  if (!env.AUTH_SECRET || !env.AUTH_KV) return text("SETUP", 503);
+  const u = new URL(request.url), p = u.searchParams;
+  const me = await eaFromToken(env, p.get("token")); if (!me) return text("BAD_TOKEN", 401);
+  const { email, st } = me;
+  const acct = await getAccount(env, email), act = status(acct, isOwner(env, email)).active;
+  const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0 };
+  const stale = !st.hb || Date.now() - st.hb.t > 60000 || st.hb.login !== hb.login;
+  if (!act) { if (stale) { st.hb = hb; await eaSave(env, email, st); } return text("PAUSED"); }
+  const out = st.q.splice(0, 5);
+  if (out.length || stale) { st.hb = hb; await eaSave(env, email, st); }
+  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].join(";"))).join("\n"));
+}
