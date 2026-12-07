@@ -2395,7 +2395,7 @@ VIEWS.analysis = function(){
     <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><b class="num" style="font-size:26px;line-height:1">${k}<small class="rb-mu" style="font-size:15px">/${n}</small></b><span class="rb-mu" style="font-size:10px">مدارس</span></div></div>
    <div><span class="rb-mu" style="font-size:12.5px">إجماع المدارس · <span class="num ltr">${tf}</span></span><div style="font-size:23px;font-weight:800;color:${col}">${title}</div>
     <div class="rb-mu" style="font-size:12.5px;line-height:1.6">${others.length?'متوافق مع <span class="num ltr">'+others.join('</span> و<span class="num ltr">')+'</span> · ':''}القوة <b class="num" style="color:var(--ivory)">${A.conf}</b></div></div></div>
-  <div class="rb-card" style="padding:4px 14px">${A.votes.map(v=>{ const on=v.bull||v.bear, c=v.bull?'#c8ff3d':v.bear?'#ff5a5f':'#5a616d', w=Math.max(8,Math.min(100,Math.round((v.strength||0)*100)||(on?60:20)));
+  <div class="rb-card" style="padding:4px 14px">${A.votes.map(v=>{ const on=v.bull||v.bear, c=v.bull?'#c8ff3d':v.bear?'#ff5a5f':'#5a616d', w=Math.max(8,Math.min(100,Math.round(v.strength||0)||(on?60:20)));
     return `<div class="rb-school"><span class="rb-sic" style="background:${on?(v.bull?'rgba(200,255,61,.14)':'rgba(255,90,95,.14)'):'rgba(139,123,255,.14)'};color:${on?c:'#8b7bff'}">${rbI(ik[v.id]||'layers',18)}</span>
      <div style="flex:1;min-width:0"><div class="rb-row"><b style="font-size:13.5px">${v.k}</b><span class="rb-badge ${v.bull?'up':v.bear?'dn':''}">${v.bull?'صاعد':v.bear?'هابط':'محايد'}</span></div>
      <div class="rb-bar"><i style="width:${w}%;background:${c}"></i></div><span class="rb-mu" style="font-size:11.5px">${v.v||''}</span></div></div>`; }).join('')}</div>
@@ -2583,7 +2583,7 @@ function auCheck(){ if(!AU.on) return;
     const key=a+'|'+AU.tf+'|'+A.barT; if(AU.log.some(x=>x.key===key)) return;
     openPosition(a,A); AU.log.unshift({key, a, sell:A.sell, t:Date.now(), conf:A.conf}); auSave(); });
 }
-setInterval(auCheck, 5000);
+setInterval(()=>auCheck(), 5000);
 VIEWS.auto = function(){ const m=MODES3[2];
   return `<section class="rb-home">${backTo('التداول الآلي')}
   <div class="rb-hero">${mTile(m,56)}<div><b>التداول الآلي</b><span>يراقب الأسواق ويفتح وحده كل صفقة تؤكدها المدارس الخمس، ويغلقها عند الوقف أو الهدف.</span></div></div>
@@ -2610,6 +2610,103 @@ AFTER.auto = function(){ const v=$('view');
 .ltwhy{margin:6px 0 10px;padding:0 18px 0 0;font-size:12.5px;line-height:1.75;color:#c7ccd4}
 `; document.head.appendChild(st); })();
 /* =================== end three modes =================== */
+
+/* ===================== ACCOUNT LINK + STRATEGIES (schools -> strategies -> robot / auto / daily) ===================== */
+const STRATS = [
+  {id:'sniper', name:'سنايبر ICT', sub:'سيولة + مناطق عرض وطلب', schools:['ict','snr'], tf:'15m', min:2, ik:'target', style:'سريع · سكالب',
+   desc:'يتبع أثر السيولة وفجوات القيمة (ICT/SMC) مع مستويات الدعم والمقاومة. مناسب للروبوت السريع والضربات السريعة.'},
+  {id:'trend', name:'ركوب الاتجاه', sub:'حركة السعر + إليوت', schools:['pa','elw','snr'], tf:'1H', min:2, ik:'chart', style:'يومي',
+   desc:'يدخل مع الاتجاه بعد التصحيح: نماذج الشموع وحركة السعر مع موجات إليوت وفيبوناتشي ومستويات الدعم.'},
+  {id:'wyckoff', name:'تجميع وايكوف', sub:'وايكوف + دعم ومقاومة', schools:['wyc','snr'], tf:'4H', min:2, ik:'layers', style:'سوينغ · أيام',
+   desc:'يرصد مراحل التجميع والتصريف عند مناطق الدعم والمقاومة القوية. صفقات أبطأ وأهداف أبعد.'},
+  {id:'full', name:'الإجماع الكامل', sub:'المدارس الخمس معاً', schools:['ict','snr','pa','wyc','elw'], tf:'1H', min:4, ik:'shield', style:'محافظ',
+   desc:'لا يدخل إلا عندما تتفق 4 مدارس من 5 على الاتجاه. صفقات أقل وجودة أعلى.'},
+  {id:'scalp', name:'سكالب الزخم', sub:'ICT + حركة السعر', schools:['ict','pa'], tf:'15m', min:1, ik:'boltS', style:'سريع جداً',
+   desc:'قرارات سريعة من الزخم ونماذج الشموع على 15 دقيقة. الأنسب للصفقات الخاطفة بالثواني.'}
+];
+const SCHOOL_AR = {ict:'ICT + SMC', snr:'الدعم والمقاومة', pa:'حركة السعر', wyc:'وايكوف', elw:'إليوت + فيبوناتشي'};
+let STRAT = STRATS.find(s=>s.id===store.get('strategy','full')) || STRATS[3];
+function applyStrategy(st, quiet){ STRAT=st; store.set('strategy', st.id);
+  S.prefs.schools = S.prefs.schools || {}; Object.keys(SCHOOL_AR).forEach(k=>{ S.prefs.schools[k]=st.schools.includes(k); }); store.set('prefs', S.prefs);
+  AU.tf = st.tf; auSave(); S.dTf = st.tf; S.anTf = st.tf;
+  Object.keys(S.analysis).forEach(k=>{ const [a,tf]=k.split('|'); try{ analyze(a,tf); }catch(e){} });
+  if(!quiet) island('تم تفعيل الاستراتيجية', st.name+' · '+st.schools.length+' مدارس · '+st.tf, 'buy'); }
+const stratChip = ()=>`<a class="rb-pill" href="#strategies" style="text-decoration:none;align-self:flex-start">${rbI('layers',14)} الاستراتيجية: ${STRAT.name} · <span class="num ltr">${STRAT.tf}</span></a>`;
+
+// the robot follows the strategy: the schools must agree at least STRAT.min times, else momentum
+rbDecide = (function(prev){ return function(a){ let A=null; try{ A=analyze(a, STRAT.tf); }catch(e){}
+  if(A && A.bias!=='neutral' && A.agree>=Math.min(STRAT.min, A.votes.length)) return {sell:A.sell, why:STRAT.name+': '+A.agree+' من '+A.votes.length+' مدارس '+(A.sell?'تميل للبيع':'تميل للشراء'), conf:A.conf};
+  const d=prev(a); d.why=STRAT.name+': لا إجماع كافٍ · '+d.why.split('·').pop().trim(); return d; }; })(rbDecide);
+// auto trading opens only setups the strategy accepts
+auCheck = function(){ if(!AU.on) return;
+  AU.assets.forEach(a=>{ if(!ASSETS[a]||!rbMarketOpen(a)) return; if(S.positions.some(p=>p.a===a)) return;
+    let A=null; try{ A=analyze(a,AU.tf); }catch(e){} if(!A||A.wait||!A.tps||A.tps.length!==3||A.active) return;
+    if(A.agree < Math.min(STRAT.min, A.votes.length)) return;
+    const key=a+'|'+AU.tf+'|'+A.barT; if(AU.log.some(x=>x.key===key)) return;
+    openPosition(a,A); AU.log.unshift({key, a, sell:A.sell, t:Date.now(), conf:A.conf, st:STRAT.name}); auSave(); }); };
+['robot','auto','daily'].forEach(id=>{ const v=VIEWS[id]; VIEWS[id]=function(){ const h=v(); const i=h.indexOf('</div></div>', h.indexOf('class="rb-hero"')); return i>-1 ? h.slice(0,i+12)+stratChip()+h.slice(i+12) : h; }; });
+
+ROUTES.push({id:'strategies', name:'الاستراتيجيات', icon:''},{id:'link', name:'ربط الحساب', icon:''});
+VIEWS.strategies = function(){
+  return `<section class="rb-home">${backTo('الاستراتيجيات')}
+  <div class="rb-hero">${rbTile('layers',56,30)}<div><b>المدارس والاستراتيجيات</b><span>كل استراتيجية تجمع مدارس معينة على إطار زمني. الاستراتيجية المفعّلة يستخدمها الروبوت السريع والتداول الآلي والتداول اليومي.</span></div></div>
+  ${STRATS.map(st=>{ const on=st.id===STRAT.id; return `<div class="rb-card strat ${on?'on':''}">
+   <div class="rb-row"><span style="display:flex;gap:12px;align-items:center">${rbTile(st.ik,44,22)}<span><b style="font-size:16px">${st.name}</b><span class="rb-mu" style="display:block;font-size:12px">${st.sub}</span></span></span>${on?'<span class="rb-badge up">مفعّلة</span>':''}</div>
+   <p class="rb-mu" style="font-size:12.5px;line-height:1.7;margin:10px 0">${st.desc}</p>
+   <div class="rb-chs">${st.schools.map(k=>`<span class="rb-tag">${SCHOOL_AR[k]}</span>`).join('')}</div>
+   <div class="rb-stats" style="margin-top:6px"><div><b class="num">${st.tf}</b><span>الإطار</span></div><div><b class="num">${st.min}/${st.schools.length}</b><span>الإجماع المطلوب</span></div><div><b style="font-size:13.5px">${st.style}</b><span>النمط</span></div></div>
+   ${on?'':`<button class="btn rb-startbtn" data-strat="${st.id}" style="margin-top:10px;min-height:48px;font-size:15px">تفعيل الاستراتيجية</button>`}</div>`; }).join('')}
+  <div class="rb-sec"><h2>المدارس الخمس</h2><a href="#schools">التفاصيل</a></div>
+  <div class="rb-card" style="padding:4px 14px">${Object.keys(SCHOOL_AR).map(k=>`<div class="rb-mrow"><span class="rb-sic" style="background:#15181d;color:${STRAT.schools.includes(k)?'#c8ff3d':'#5a616d'}">${rbI(({ict:'target',snr:'chart',pa:'candles',wyc:'layers',elw:'loop'})[k],18)}</span><span style="flex:1">${SCHOOL_AR[k]}</span><span class="rb-badge ${STRAT.schools.includes(k)?'up':''}">${STRAT.schools.includes(k)?'في الاستراتيجية':'غير مستخدمة'}</span></div>`).join('')}</div>
+  <p class="rb-note">${rbI('shield',16)} الاستراتيجية تحدد المدارس التي تُحسب في الإجماع وفي قرار الروبوت. التحليل تعليمي وليس نصيحة مالية.</p></section>`;
+};
+AFTER.strategies = function(){ $('view').querySelectorAll('[data-strat]').forEach(b=>b.onclick=()=>{ applyStrategy(STRATS.find(s=>s.id===b.dataset.strat)); render(); }); };
+
+// in-app account link (same API as onboarding; trading passwords are never asked)
+const LINK = {mode:'demo', prov:'mt5'};
+VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt5:'MetaTrader 5',mt4:'MetaTrader 4',binance:'Binance',oanda:'OANDA'};
+  const cur=!br?'لا يوجد حساب مربوط':br.mode==='demo'?'حساب تجريبي · رصيد افتراضي $10,000':'حساب حقيقي · '+(P[br.provider]||br.provider)+' · '+String(br.login||'').replace(/[<>&"]/g,'')+(br.server?' · '+String(br.server).replace(/[<>&"]/g,''):'');
+  return `<section class="rb-home">${backTo('ربط الحساب')}
+  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>اختر الحساب الذي يتداول عليه الروبوت والتداول الآلي.</span></div></div>
+  <div class="rb-card rb-mrow">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>الحساب الحالي</b><span class="rb-mu" style="display:block;font-size:12px">${cur}</span></span>${br?`<span class="rb-badge ${br.status==='active'?'up':''}">${br.status==='active'?'نشط':'قيد التفعيل'}</span>`:''}</div>
+  <div class="rb-sec"><h2>تغيير الحساب</h2></div>
+  <button class="rb-card rb-mrow lopt ${LINK.mode==='demo'?'on':''}" data-lm="demo">${rbTile('wallet',44,22)}<span style="flex:1;text-align:right"><b>حساب تجريبي</b><span class="rb-mu" style="display:block;font-size:12px">رصيد افتراضي $10,000 · يعمل فوراً بدون مخاطرة</span></span></button>
+  <button class="rb-card rb-mrow lopt ${LINK.mode==='real'?'on':''}" data-lm="real">${rbTile('globe',44,22)}<span style="flex:1;text-align:right"><b>حساب حقيقي</b><span class="rb-mu" style="display:block;font-size:12px">MetaTrader 5 / 4 · Binance · OANDA</span></span></button>
+  ${LINK.mode==='real'?`<div class="rb-card"><h3>المنصة / الوسيط</h3><div class="rb-chs">${Object.keys(P).map(k=>`<button class="rb-ch ${LINK.prov===k?'on':''}" data-lp="${k}">${P[k]}</button>`).join('')}</div>
+   <label class="rb-lab">رقم الحساب (Login)</label><input class="rb-in" id="lkLogin" dir="ltr" autocomplete="off" maxlength="40" value="${br&&br.mode==='real'?String(br.login||'').replace(/[<>&"]/g,''):''}">
+   ${LINK.prov==='mt4'||LINK.prov==='mt5'?`<label class="rb-lab">السيرفر (Server)</label><input class="rb-in" id="lkServer" dir="ltr" autocomplete="off" maxlength="60" placeholder="Broker-Live">`:''}
+   <p class="rb-note">${rbI('shield',16)} لا نطلب كلمة مرور التداول أبداً. يُحفظ رقم الحساب والسيرفر فقط، ويبقى الحساب "قيد التفعيل" حتى يُشغَّل الربط الآمن مع الوسيط؛ حتى ذلك الحين يتداول الروبوت على التجريبي.</p></div>`:''}
+  <button class="btn rb-startbtn" id="lkSave">${LINK.mode==='demo'?'ربط الحساب التجريبي':'حفظ الحساب الحقيقي'}</button>
+  <p class="rb-mu" id="lkMsg" style="text-align:center;font-size:13px;min-height:18px;margin:0"></p></section>`;
+};
+AFTER.link = function(){ const v=$('view');
+  v.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{ LINK.mode=b.dataset.lm; render(); });
+  v.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{ LINK.prov=b.dataset.lp; render(); });
+  const sv=$('lkSave'); if(!sv) return;
+  sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()};
+    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
+    sv.disabled=true; msg.textContent='جارٍ الربط…';
+    fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+     .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }))
+     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم حفظ الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':'قيد التفعيل', 'buy'); location.hash='#account'; })
+     .catch(j=>{ sv.disabled=false; msg.textContent=E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.'; }); };
+};
+AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
+VIEWS.account = (function(prev){ return function(){ return prev().replace('<div class="rb-sec"><h2>الاشتراك</h2></div>', `<a class="rb-card rb-mrow" href="#strategies">${rbTile('layers',44,22)}<span style="flex:1"><b>الاستراتيجية المفعّلة</b><span class="rb-mu" style="display:block;font-size:12px">${STRAT.name} · ${STRAT.schools.length} مدارس · ${STRAT.tf}</span></span><span class="rb-mu">‹</span></a><div class="rb-sec"><h2>الاشتراك</h2></div>`); }; })(VIEWS.account);
+
+// home: quick icons under the balance
+VIEWS.home = (function(prev){ return function(){ const h=prev(), q=`<div class="rb-qa">${[['#link','globe','ربط الحساب'],['#strategies','layers','الاستراتيجيات'],['#positions','candles','صفقاتي'],['#trades','doc','السجل']].map(x=>`<a href="${x[0]}">${rbTile(x[1],40,20)}<span>${x[2]}</span></a>`).join('')}</div>`;
+  const i=h.indexOf('<a class="rb-fast"'); return i>-1 ? h.slice(0,i)+q+h.slice(i) : h; }; })(VIEWS.home);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.rb-qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rb-qa a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:18px;background:#0e1013;border:1px solid #1d2127;color:var(--ivory);text-decoration:none;font-size:11.5px;font-weight:600}
+.strat.on{border:1.5px solid #c8ff3d;box-shadow:0 0 0 3px rgba(200,255,61,.08)}
+.rb-tag{font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:10px;background:#15181d;color:#c7ccd4}
+.lopt{width:100%;border:1px solid #1d2127;color:var(--ivory);font:inherit;cursor:pointer}.lopt.on{border:1.5px solid #c8ff3d}
+.rb-lab{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 6px}
+.rb-in{width:100%;min-height:48px;border-radius:14px;border:1px solid #262b33;background:#07080a;color:var(--ivory);padding:0 14px;font-size:16px}.rb-in:focus{outline:none;border-color:#c8ff3d}
+`; document.head.appendChild(st); })();
+if(!store.get('strategy',null)) applyStrategy(STRAT, true);
+/* =================== end link + strategies =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.

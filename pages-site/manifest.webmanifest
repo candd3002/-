@@ -1,0 +1,31 @@
+{
+ "name": "Baqer Sniper",
+ "short_name": "Baqer Sniper",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#07080a",
+ "theme_color": "#07080a",
+ "description": "روبوت تداول سريع وتحليل المدارس الخمس",
+ "icons": [
+  {
+   "src": "/assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/assets/icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
