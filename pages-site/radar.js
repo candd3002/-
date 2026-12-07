@@ -2154,6 +2154,198 @@ function bootScreen(msg, err){
   const v=$('view'); if(!v) return;
   v.innerHTML=`<div class="screen"><section class="card lux pad" style="text-align:center;margin-top:30vh"><div class="miniradar" style="margin:0 auto 14px;width:80px;height:80px"><span></span></div><b style="font-size:16px">${msg}</b>${err?'<p class="mut" style="margin:10px 0 14px;line-height:1.7">تحقق من الإنترنت ثم أعد المحاولة.</p><button class="btn" onclick="location.reload()">إعادة المحاولة</button>':''}</section></div>`;
 }
+/* ===================== FAST ROBOT + NEW HOME (approved lime design, mockups/app) =====================
+   Demo money only: the robot opens a trade at the live price, holds it for the chosen seconds and closes it
+   at the live price. The direction comes from the five-school analysis (15m frame); when the schools have
+   no clear bias it follows the short-term momentum (price vs EMA20). Real accounts are not traded yet. */
+const RB_LEV = 100, RB_START = 10000;
+const RB = { st: store.get('robot', {bal:RB_START, hist:[]}), cfg: Object.assign({a:'XAU', sec:15, amt:50, n:5, mode:'fast'}, store.get('robotCfg', {})), run:null, acct:null };
+const RB_MODES = [
+  {id:'auto',   name:'الروبوت الآلي', sub:'24/7',      ik:'robot',  sec:60,  n:0},
+  {id:'scalp',  name:'ضربات سريعة',   sub:'1M · 15M',  ik:'target', sec:60,  n:5},
+  {id:'m15',    name:'15 دقيقة',      sub:'DAILY',     ik:'clock',  sec:900, n:1},
+  {id:'autot',  name:'التداول الآلي', sub:'AUTO',      ik:'loop',   sec:300, n:0},
+  {id:'long',   name:'المدى البعيد',  sub:'4H · 1D',   ik:'mount',  plan:'4H'},
+  {id:'schools',name:'المدارس الخمس', sub:'SCHOOLS 5', ik:'layers', href:'#schools'}
+];
+const RB_SECS = [5,15,30,60,300,900], RB_AMTS = [10,25,50,100,250,500], RB_NS = [[1,'1'],[5,'5'],[10,'10'],[0,'∞']];
+const rbI = (k,s)=> window.BSI ? BSI.I(k,s||22) : '';
+const rbTile = (k,s,i)=> window.BSI ? BSI.tile(k,s,i) : '';
+const rbSave = ()=>{ store.set('robot', {bal:RB.st.bal, hist:RB.st.hist.slice(0,200)}); store.set('robotCfg', RB.cfg); };
+const rbMoney = v => (v<0?'-':'')+'$'+fmt(Math.abs(v),2);
+const rbSec = s => s>=60 ? (s/60)+' د' : s+' ث';
+function rbStats(){ const h=RB.st.hist, w=h.filter(x=>x.pnl>0).length, net=h.reduce((s,x)=>s+x.pnl,0);
+  const d0=new Date(); d0.setHours(0,0,0,0); const today=h.filter(x=>x.t>=d0.getTime()).reduce((s,x)=>s+x.pnl,0);
+  return {n:h.length, win:h.length?Math.round(w/h.length*100):0, net, today}; }
+function rbEquity(){ let b=RB_START; const pts=[b]; RB.st.hist.slice().reverse().forEach(x=>{ b+=x.pnl; pts.push(b); }); if(RB.run&&RB.run.tr) pts.push(RB.st.bal+rbLive().pnl); return pts.slice(-80); }
+function rbSpark(pts, w, h){ if(pts.length<2) pts=[pts[0]||0, pts[0]||0]; const lo=Math.min(...pts), hi=Math.max(...pts), r=hi-lo||1;
+  const xy=pts.map((v,i)=>[(i/(pts.length-1)*w).toFixed(1), (h-4-(v-lo)/r*(h-10)).toFixed(1)]);
+  const d='M'+xy.map(p=>p.join(',')).join(' L');
+  return `<svg class="rb-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ff3d" stop-opacity=".45"/><stop offset="1" stop-color="#c8ff3d" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w},${h} L0,${h}Z" fill="url(#rbg)"/><path d="${d}" fill="none" stroke="#c8ff3d" stroke-width="2.2" stroke-linejoin="round"/></svg>`; }
+function rbMarketOpen(a){ const t=S.lastTick&&S.lastTick[a]; return !!t && Date.now()-t < 120000; }
+
+// Direction from the five schools (15m), else momentum.
+function rbDecide(a){
+  let A=null; try{ A=analyze(a,'15m'); }catch(e){}
+  if(A && A.bias!=='neutral') return {sell:A.sell, why:(A.votes.length? A.agree+' من '+A.votes.length+' مدارس ' : 'المدارس ')+(A.sell?'تميل للبيع':'تميل للشراء'), conf:A.conf};
+  const s=series(a,'15m'), n=s?s.c.length-1:-1, e=s&&s.ema20?s.ema20[n]:null, px=last(a);
+  const sell = e!=null ? px<e : Math.random()<.5;
+  return {sell, why:'لا اتجاه واضح للمدارس · الزخم '+(sell?'هابط':'صاعد'), conf:A?A.conf:50};
+}
+function rbLive(){ const r=RB.run; if(!r||!r.tr) return {pnl:0, px:0, left:0}; const tr=r.tr, px=last(tr.a);
+  return {px, pnl:(px-tr.entry)*(tr.sell?-1:1)*tr.units, left:Math.max(0, tr.end-Date.now())}; }
+
+function rbStart(){
+  const c=RB.cfg; if(!ASSETS[c.a]) c.a='XAU';
+  if(c.amt>RB.st.bal){ toast('الرصيد غير كافٍ','رصيدك التجريبي '+rbMoney(RB.st.bal)); return; }
+  if(!rbMarketOpen(c.a)){ toast('السوق مغلق الآن', ASSETS[c.a].name+' بلا أسعار حية · جرّب عملة رقمية تعمل 24/7'); return; }
+  RB.run={done:0, tr:null, timer:null, ticks:[]}; rbSave(); rbOpen(); location.hash='#robot'; render();
+}
+function rbOpen(){ const r=RB.run, c=RB.cfg; if(!r) return; const a=c.a, px=last(a), d=rbDecide(a);
+  r.tr={a, sell:d.sell, why:d.why, conf:d.conf, entry:px, units:c.amt*RB_LEV/px, amt:c.amt, t:Date.now(), end:Date.now()+c.sec*1000, sec:c.sec};
+  r.ticks=[px]; clearInterval(r.timer); r.timer=setInterval(rbTick, 250);
+  island('الروبوت فتح صفقة', (d.sell?'بيع ':'شراء ')+ASSETS[a].name+' · '+rbMoney(c.amt), d.sell?'sell':'buy');
+}
+function rbTick(){ const r=RB.run; if(!r||!r.tr) return; const L=rbLive(); r.ticks.push(L.px); if(r.ticks.length>240) r.ticks.shift();
+  if(L.left<=0) return rbClose('انتهت المدة'); if(S.route==='robot') rbPaint(); }
+function rbClose(why, stop){ const r=RB.run; if(!r||!r.tr) return; const L=rbLive(), tr=r.tr;
+  clearInterval(r.timer); r.timer=null;
+  const rec={a:tr.a, sell:tr.sell, entry:tr.entry, exit:L.px, amt:tr.amt, pnl:+L.pnl.toFixed(2), sec:tr.sec, t:Date.now(), why:tr.why};
+  RB.st.bal=+(RB.st.bal+rec.pnl).toFixed(2); RB.st.hist.unshift(rec); r.done++; r.tr=null; rbSave();
+  island(rec.pnl>=0?'ربح ✓':'خسارة', ASSETS[rec.a].name+' · '+(rec.pnl>=0?'+':'')+rbMoney(rec.pnl), rec.pnl>=0?'buy':'sell');
+  const n=RB.cfg.n; if(!stop && (n===0 || r.done<n) && RB.cfg.amt<=RB.st.bal && rbMarketOpen(RB.cfg.a)) { r.wait=setTimeout(()=>{ if(RB.run) { rbOpen(); if(S.route==='robot') render(); } }, 1500); }
+  else { r.over=true; }
+  if(S.route==='robot'||S.route==='home') render();
+}
+function rbStop(){ const r=RB.run; if(!r) return; clearTimeout(r.wait); if(r.tr) rbClose('أُوقف', true); RB.run=null; render(); }
+function rbRunMode(m){
+  if(m.href){ location.hash=m.href; return; }
+  if(m.plan){ const a=RB.cfg.a; let A=null; try{ A=analyze(a,m.plan); }catch(e){}
+    if(A && !A.wait && A.tps && A.tps.length===3){ openPosition(a,A); location.hash='#positions'; }
+    else toast('لا توجد صفقة مؤكدة الآن', ASSETS[a].name+' · إطار '+m.plan+' · '+(A?decTitle(A):'جارٍ التحليل'));
+    return; }
+  RB.cfg.mode=m.id; RB.cfg.sec=m.sec; RB.cfg.n=m.n; rbSave(); location.hash='#robot';
+}
+
+/* ---------- views ---------- */
+const homeBeforeRobot = VIEWS.home, afterBeforeRobot = AFTER.home;
+VIEWS.home = function(){
+  const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.tr ? rbLive().pnl : 0), pc=st.today/RB_START*100, ac=RB.acct||{}, nm=ac.name||'';
+  const hr=new Date().getHours(), hi=hr<12?'صباح الخير':'مساء الخير', real=ac.broker&&ac.broker.mode==='real';
+  return `<section class="rb-home">
+  <header class="rb-top"><div class="rb-me"><img src="assets/me.jpg" alt=""><div><span>${hi}</span><b>${nm?nm.replace(/[<>&"]/g,''):'باقر'}</b></div></div>
+   <div class="rb-ibs">${ac.plan==='trial'&&ac.daysLeft!=null?`<span class="rb-trial">تجربة · ${ac.daysLeft} ${ac.daysLeft===1?'يوم':'أيام'}</span>`:''}<a class="rb-ib" href="#alerts" aria-label="التنبيهات">${rbI('bell',20)}</a></div></header>
+  <div class="rb-bal"><div class="rb-row"><span class="rb-mu">إجمالي الرصيد</span><div class="rb-seg"><b>تجريبي</b><button id="rbReal">${rbI('lock',12)} حقيقي</button></div></div>
+   <div class="rb-big num ltr">$${fmt(Math.floor(bal),0)}<small>.${String(Math.round((bal%1)*100)).padStart(2,'0')}</small></div>
+   <div class="rb-row" style="justify-content:flex-start;gap:10px"><span class="rb-chip ${st.today>=0?'':'dn'} num ltr">${st.today>=0?'↗':'↘'} ${Math.abs(pc).toFixed(2)}%</span><span class="rb-mu"><span class="num ltr ${st.today>=0?'up':'dn'}">${st.today>=0?'+':''}${rbMoney(st.today)}</span> اليوم</span></div>
+   ${rbSpark(rbEquity(), 360, 70)}</div>
+  <a class="rb-fast" href="#robot"><span class="rb-fk">${rbI('boltS',26)}</span><span style="flex:1"><b>الروبوت السريع</b><span>${RB.run?'يعمل الآن · '+(RB.run.tr?ASSETS[RB.run.tr.a].name:'بين الصفقات'):'صفقات خاطفة من 5 ثوانٍ إلى 15 دقيقة'}</span></span><span class="rb-go">${RB.run?'<i class="rb-dot"></i>':'‹'}</span></a>
+  <div class="rb-sec"><h2>أنماط التداول</h2><a href="#robot">عرض الكل</a></div>
+  <div class="rb-modes">${RB_MODES.map((m,i)=>`<button class="rb-mode" data-mode="${m.id}">${RB.run&&RB.cfg.mode===m.id?'<i class="rb-on"></i>':''}${rbTile(m.ik,44,22)}<b>${m.name}</b><span class="num">${m.sub}</span></button>`).join('')}</div>
+  ${real?`<p class="rb-note">${rbI('shield',16)} حسابك الحقيقي (${ac.broker.provider.toUpperCase()} · ${String(ac.broker.login).replace(/[<>&"]/g,'')}) قيد التفعيل. الروبوت يتداول الآن على الحساب التجريبي.</p>`:''}
+  </section>` + homeBeforeRobot();
+};
+AFTER.home = function(){ try{ afterBeforeRobot(); }catch(e){}
+  const v=$('view'); v.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>rbRunMode(RB_MODES.find(m=>m.id===b.dataset.mode)));
+  const rr=$('rbReal'); if(rr) rr.onclick=()=>{ const ac=RB.acct||{}; if(ac.broker&&ac.broker.mode==='real') toast('الحساب الحقيقي قيد التفعيل','سيتداول الروبوت عليه فور تفعيل الربط مع الوسيط'); else toast('لا يوجد حساب حقيقي مربوط','اربطه من حسابي ← ربط الحساب'); };
+};
+
+ROUTES.push({id:'robot', name:'الروبوت السريع', icon:''});
+VIEWS.robot = function(){
+  const c=RB.cfg, r=RB.run, st=rbStats();
+  if(r) return `<section class="rb-live">${backTo('الروبوت السريع')}
+   <div class="rb-lhead"><span class="rb-pill"><i class="rb-dot"></i> يعمل · ${c.n?((r.done+(r.tr?1:0))+' / '+c.n):'مستمر'}</span><span class="rb-mu">رافعة 1:${RB_LEV} · ${rbMoney(c.amt)}</span></div>
+   ${r.tr?`<div class="rb-asset"><b>${ASSETS[r.tr.a].name}</b> <span class="rb-badge ${r.tr.sell?'dn':'up'}">${r.tr.sell?'بيع':'شراء'}</span><div class="num ltr rb-mu" id="rbPx">${fp(r.tr.a,last(r.tr.a))}</div></div>
+   <div class="rb-ringwrap"><svg viewBox="0 0 200 200" class="rb-ring"><circle cx="100" cy="100" r="88" stroke="#1d2127" stroke-width="10" fill="none"/><circle id="rbArc" cx="100" cy="100" r="88" stroke="#c8ff3d" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0" transform="rotate(-90 100 100)"/></svg>
+    <div class="rb-ringin"><div class="num ltr rb-pnl" id="rbPnl">$0.00</div><div class="num rb-mu" id="rbLeft"></div></div></div>
+   <div class="rb-chart" id="rbChart"></div>
+   <p class="rb-why">${rbI('layers',16)} ${r.tr.why}</p>`:`<div class="rb-wait"><div class="miniradar" style="margin:0 auto 12px;width:70px;height:70px"><span></span></div><b>${r.over?'انتهت الجولة':'يحلل للصفقة التالية…'}</b></div>`}
+   <div class="rb-stats"><div><b class="num">${st.n}</b><span>صفقات</span></div><div><b class="num up">${st.win}%</b><span>نجاح</span></div><div><b class="num ltr ${st.net>=0?'up':'dn'}">${st.net>=0?'+':''}${rbMoney(st.net)}</b><span>الصافي</span></div></div>
+   <div class="rb-btns">${r.tr?'<button class="btn ghost" id="rbCloseNow">إغلاق الصفقة الآن</button>':''}<button class="btn rb-stop" id="rbStop">${r.over?'تم':'إيقاف الروبوت'}</button></div>
+   ${rbHist(6)}</section>`;
+  const assets=Object.keys(ASSETS).map(a=>`<button class="rb-ch ${c.a===a?'on':''}" data-a="${a}">${ASSETS[a].name}${rbMarketOpen(a)?'':' <small>مغلق</small>'}</button>`).join('');
+  return `<section class="rb-setup">${backTo('الروبوت السريع')}
+   <div class="rb-hero">${rbTile('bolt',56,30)}<div><b>الروبوت السريع</b><span>يفتح ويغلق الصفقات تلقائياً بالسعر الحي، والاتجاه من تحليل المدارس الخمس.</span></div></div>
+   <div class="rb-card"><h3>الأصل</h3><div class="rb-chs">${assets}</div><div class="rb-row"><span class="rb-mu">السعر الحي</span><b class="num ltr" data-live="${c.a}" data-kind="raw">${fp(c.a,last(c.a))}</b></div></div>
+   <div class="rb-card"><h3>مدة الصفقة</h3><div class="rb-chs">${RB_SECS.map(s=>`<button class="rb-ch ${c.sec===s?'on':''}" data-sec="${s}">${rbSec(s)}</button>`).join('')}</div></div>
+   <div class="rb-card"><h3>مبلغ الصفقة</h3><div class="rb-chs">${RB_AMTS.map(s=>`<button class="rb-ch ${c.amt===s?'on':''}" data-amt="${s}">$${s}</button>`).join('')}</div><p class="rb-mu" style="font-size:12px;margin:8px 0 0">رافعة 1:${RB_LEV} · الرصيد التجريبي ${rbMoney(RB.st.bal)}</p></div>
+   <div class="rb-card"><h3>عدد الصفقات</h3><div class="rb-chs">${RB_NS.map(([v,l])=>`<button class="rb-ch ${c.n===v?'on':''}" data-n="${v}">${l}</button>`).join('')}</div></div>
+   <button class="btn rb-startbtn" id="rbStart">${rbI('boltS',20)} ابدأ الروبوت</button>
+   <p class="rb-note">${rbI('shield',16)} أموال تجريبية فقط. الأرباح السابقة لا تضمن أرباحاً مستقبلية.</p>
+   <button class="btn ghost sm" id="rbReset" style="margin-top:6px">إعادة الرصيد التجريبي إلى $10,000</button>
+   ${rbHist(10)}</section>`;
+};
+function rbHist(n){ const h=RB.st.hist.slice(0,n); if(!h.length) return '';
+  return `<div class="rb-sec"><h2>آخر الصفقات</h2></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${rbMoney(x.pnl)}</b></div>`).join('')}</div>`; }
+AFTER.robot = function(){ const v=$('view'), c=RB.cfg;
+  const pick=(attr,key,num)=>v.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>{ c[key]=num?+b.getAttribute(attr):b.getAttribute(attr); rbSave(); render(); });
+  pick('data-a','a'); pick('data-sec','sec',1); pick('data-amt','amt',1); pick('data-n','n',1);
+  const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
+  on('rbStart', rbStart); on('rbStop', rbStop); on('rbCloseNow', ()=>rbClose('أُغلقت يدوياً'));
+  on('rbReset', ()=>{ if(RB.run) return; RB.st={bal:RB_START, hist:[]}; rbSave(); render(); });
+  if(RB.run&&RB.run.tr) rbPaint();
+};
+function rbPaint(){ const r=RB.run; if(!r||!r.tr) return; const L=rbLive(), tr=r.tr;
+  const p=$('rbPnl'); if(!p) return; p.textContent=(L.pnl>=0?'+':'')+rbMoney(L.pnl); p.className='num ltr rb-pnl '+(L.pnl>=0?'up':'dn');
+  const lf=$('rbLeft'); if(lf) lf.textContent=Math.ceil(L.left/1000)+' ث';
+  const arc=$('rbArc'); if(arc){ arc.style.strokeDashoffset=(553*(1-L.left/(tr.sec*1000))).toFixed(1); arc.style.stroke=L.pnl>=0?'#c8ff3d':'#ff5a5f'; }
+  const px=$('rbPx'); if(px) px.textContent=fp(tr.a,L.px);
+  const ch=$('rbChart'); if(ch){ const t=r.ticks, lo=Math.min(...t,tr.entry), hi=Math.max(...t,tr.entry), rg=hi-lo||1, W=360, H=90;
+    const y=v=>(H-6-(v-lo)/rg*(H-12)).toFixed(1), d='M'+t.map((v,i)=>(i/Math.max(1,t.length-1)*W).toFixed(1)+','+y(v)).join(' L');
+    ch.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(tr.entry)}" y2="${y(tr.entry)}" stroke="#5a616d" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="${L.pnl>=0?'#c8ff3d':'#ff5a5f'}" stroke-width="2.2"/></svg>`; }
+}
+// keep the balance on the home screen live while a trade runs
+setInterval(()=>{ if(S.route==='home' && RB.run && RB.run.tr){ const el=document.querySelector('.rb-big'); if(el){ const b=RB.st.bal+rbLive().pnl; el.innerHTML='$'+fmt(Math.floor(b),0)+'<small>.'+String(Math.round((b%1)*100)).padStart(2,'0')+'</small>'; } } }, 500);
+// account: name, free-trial days, linked broker
+fetch('/api/account',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ RB.acct=j; if(S.route==='home') render(); } }).catch(()=>{});
+// bottom bar labels as in the approved design
+TABS.forEach(t=>{ if(t.id==='chart') t.name='التحليل'; if(t.id==='more'){ t.name='حسابي'; t.ik='user'; } });
+(function(){ const st=document.createElement('style'); st.textContent=`
+.rb-home,.rb-setup,.rb-live{display:flex;flex-direction:column;gap:14px}
+.rb-top{display:flex;justify-content:space-between;align-items:center}
+.rb-me{display:flex;align-items:center;gap:10px}.rb-me img{width:46px;height:46px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #07080a,0 0 0 4px #c8ff3d}
+.rb-me span{display:block;font-size:12.5px;color:var(--muted)}.rb-me b{font-size:17px}
+.rb-ibs{display:flex;gap:8px;align-items:center}.rb-ib{width:42px;height:42px;border-radius:14px;background:#15181d;display:grid;place-items:center;color:var(--ivory)}
+.rb-trial{font-size:11.5px;font-weight:700;color:#c8ff3d;background:rgba(200,255,61,.12);padding:6px 10px;border-radius:12px}
+.rb-bal{background:linear-gradient(160deg,#15181d,#0e1013);border:1px solid #1d2127;border-radius:26px;padding:16px 16px 0;overflow:hidden}
+.rb-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.rb-mu{color:var(--muted);font-size:13px}
+.rb-seg{display:flex;padding:3px;border-radius:12px;background:#07080a}.rb-seg b,.rb-seg button{font-size:12px;padding:5px 12px;border-radius:10px;border:0;background:none;color:var(--muted);display:flex;gap:4px;align-items:center}.rb-seg b{background:#262b33;color:var(--ivory)}
+.rb-big{font-family:var(--f-num);font-weight:800;font-size:40px;letter-spacing:-.03em;margin:10px 0 4px;text-align:right}.rb-big small{font-size:24px;color:var(--muted)}
+.rb-chip{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:10px;background:rgba(200,255,61,.15);color:#c8ff3d}.rb-chip.dn{background:rgba(255,90,95,.15);color:#ff5a5f}
+.rb-spark{display:block;width:calc(100% + 32px);height:70px;margin:8px -16px 0}
+.rb-fast{display:flex;align-items:center;gap:14px;padding:14px;border-radius:24px;background:#c8ff3d;color:#0b0f02;text-decoration:none;box-shadow:0 14px 34px rgba(200,255,61,.22);position:relative;overflow:hidden}
+.rb-fast b{display:block;font-size:17px}.rb-fast span span,.rb-fast>span>span{display:block;font-size:12px;opacity:.75;margin-top:2px}
+.rb-fk{width:52px;height:52px;border-radius:17px;background:#0b0f02;color:#c8ff3d;display:grid;place-items:center;flex:none}
+.rb-go{font-size:26px;font-weight:700;width:30px;text-align:center}.rb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;animation:rbp 1.2s infinite}
+@keyframes rbp{50%{opacity:.3}}
+.rb-sec{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}.rb-sec h2{margin:0;font-size:17px}.rb-sec a{font-size:13px;color:#c8ff3d;text-decoration:none}
+.rb-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rb-mode{position:relative;text-align:right;padding:13px 12px 11px;border-radius:22px;border:1px solid #1d2127;background:#15181d;color:var(--ivory);display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.rb-mode b{font-size:13.5px;margin-top:10px}.rb-mode span{font-size:10.5px;color:var(--muted)}.rb-mode:active{transform:scale(.96)}
+.rb-on{position:absolute;top:12px;left:12px;width:8px;height:8px;border-radius:50%;background:#c8ff3d;box-shadow:0 0 10px #c8ff3d}
+.rb-note{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.7;margin:0}.rb-note svg{color:#c8ff3d;flex:none;margin-top:2px}
+.rb-hero{display:flex;gap:14px;align-items:center}.rb-hero b{display:block;font-size:19px}.rb-hero span{font-size:13px;color:var(--muted);line-height:1.6}
+.rb-card{background:#0e1013;border:1px solid #1d2127;border-radius:22px;padding:14px}.rb-card h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600}
+.rb-chs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.rb-ch{min-height:38px;padding:0 14px;border-radius:14px;border:1px solid #262b33;background:#07080a;color:var(--ivory);font-weight:600;font-size:13px;white-space:nowrap}
+.rb-ch small{color:var(--muted);font-weight:400}.rb-ch.on{background:#c8ff3d;color:#0b0f02;border-color:transparent}.rb-ch.on small{color:#0b0f02}
+.rb-startbtn,.rb-stop{min-height:58px;border-radius:20px;font-size:17px;width:100%;justify-content:center;gap:8px;background:#c8ff3d;color:#0b0f02;box-shadow:0 12px 30px rgba(200,255,61,.25)}
+.rb-stop{background:#ff5a5f;color:#fff;box-shadow:0 12px 30px rgba(255,90,95,.25)}
+.rb-lhead{display:flex;justify-content:space-between;align-items:center}
+.rb-pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#c8ff3d;background:rgba(200,255,61,.12);padding:6px 12px;border-radius:12px}
+.rb-asset{text-align:center}.rb-asset b{font-size:20px}
+.rb-badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:9px}.rb-badge.up{background:rgba(200,255,61,.15);color:#c8ff3d}.rb-badge.dn{background:rgba(255,90,95,.15);color:#ff5a5f}
+.rb-ringwrap{position:relative;width:220px;height:220px;margin:0 auto}.rb-ring{width:100%;height:100%}#rbArc{transition:stroke-dashoffset .25s linear}
+.rb-ringin{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.rb-pnl{font-family:var(--f-num);font-size:34px;font-weight:800}
+.rb-chart{height:90px;border-radius:18px;background:#0e1013;border:1px solid #1d2127;overflow:hidden}.rb-chart svg{width:100%;height:100%;display:block}
+.rb-why{display:flex;gap:8px;align-items:center;justify-content:center;font-size:12.5px;color:var(--muted);margin:0}.rb-why svg{color:#c8ff3d}
+.rb-wait{text-align:center;padding:40px 0}
+.rb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rb-stats div{background:#0e1013;border:1px solid #1d2127;border-radius:18px;padding:10px;text-align:center}.rb-stats b{display:block;font-size:17px}.rb-stats span{font-size:11.5px;color:var(--muted)}
+.rb-btns{display:flex;flex-direction:column;gap:8px}
+.rb-hrow{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13.5px}.rb-hrow+.rb-hrow{border-top:1px solid #1d2127}
+`; document.head.appendChild(st); })();
+/* =================== end FAST ROBOT =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
