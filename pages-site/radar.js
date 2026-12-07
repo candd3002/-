@@ -1229,11 +1229,11 @@ const ICONS = {
 };
 function aicon(a,size){ const [t,c1,c2]=ICONS[a]||['?','#ccc','#666']; size=size||44; return `<span class="aicon" style="width:${size}px;height:${size}px;background:radial-gradient(circle at 30% 25%,${c1},${c2});font-size:${Math.round(size*.38)}px" aria-hidden="true">${t}</span>`; }
 const TABS = [
-  {id:'home', name:'الرئيسية', icon:'<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1Z"/>'},
-  {id:'markets', name:'الأسواق', icon:'<path d="M3 17l5-5 4 3 8-8M15 7h5v5" stroke-linecap="round"/>'},
+  {id:'home', name:'الرئيسية', ik:'home'},
+  {id:'markets', name:'الأسواق', ik:'chart'},
   {id:'scan', name:'الرادار', center:true},
-  {id:'chart', name:'الشارت', icon:'<path d="M5 20V10M10 20V5M15 20v-7M20 20V8" stroke-linecap="round"/>'},
-  {id:'more', name:'المزيد', icon:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'}
+  {id:'chart', name:'الشارت', ik:'candles'},
+  {id:'more', name:'المزيد', ik:'layers'}
 ];
 ROUTES.length=0;
 [['home','الرئيسية'],['markets','الأسواق'],['chart','الشارت'],['more','المزيد'],['trades','الصفقات'],['alerts','التنبيهات'],['agenda','الأجندة'],['prefs','الإعدادات']].forEach(([id,name])=>ROUTES.push({id,name,icon:''}));
@@ -1241,8 +1241,8 @@ const SUB = {trades:'الصفقات', alerts:'التنبيهات', agenda:'ال�
 
 function navLinks(){
   $('bnav').innerHTML = `<div class="pill">${TABS.map(t=> t.center
-    ? `<button class="radarbtn" id="radarBtn" aria-label="تشغيل الرادار"><span class="ring"></span><svg width="30" height="30" viewBox="0 0 24 24" fill="#1a1305" aria-hidden="true"><path d="M13.2 2.3 4.6 13.1c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l8.6-10.8c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z"/></svg></button>`
-    : `<a href="#${t.id}" data-r="${t.id}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg><span>${t.name}</span></a>`).join('')}</div>`;
+    ? `<button class="radarbtn" id="radarBtn" aria-label="تشغيل الرادار"><span class="ring"></span>${window.BSI?BSI.I("boltS",32):""}</button>`
+    : `<a href="#${t.id}" data-r="${t.id}">${window.BSI?BSI.I(t.ik,24,.4):""}<span>${t.name}</span></a>`).join('')}</div>`;
   $('radarBtn').onclick=()=>{ const a=S.asset; runScan(a,S.tf,()=>{ openSheet(a,S.tf); if(S.route==='chart') chartDraw(); else if(S.route==='home') render(); }); };
 }
 function route(){
