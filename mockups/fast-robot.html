@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=El+Messiri:wght@600;700&family=DM+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#0a0a0b;--card:rgba(30,27,22,.72);--line:rgba(212,175,106,.22);--gold:#d4af6a;--hi:#f6dc9c;--lo:#a37c36;--ivory:#f4efe6;--muted:#a39b8d;--down:#e5484d;--up:#3fb68b}
+*{box-sizing:border-box;margin:0}
+body{background:#050506;font-family:Tajawal,sans-serif;color:var(--ivory);padding:40px 30px}
+h1.t{font-family:"El Messiri";text-align:center;color:var(--hi);font-size:30px;margin-bottom:6px}
+p.s{text-align:center;color:var(--muted);margin-bottom:30px}
+.row{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+.cap{text-align:center;margin-top:12px;font-weight:800;color:var(--gold);font-size:17px}
+.cap small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+.phone{width:340px;height:720px;border-radius:44px;border:2px solid #2a2620;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.phone::before{content:"";position:absolute;inset:-20%;background:radial-gradient(40% 30% at 75% 10%,rgba(212,175,106,.16),transparent 70%),radial-gradient(35% 30% at 15% 85%,rgba(163,124,54,.12),transparent 70%)}
+.scr{position:relative;padding:44px 16px 90px;height:100%}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.top h2{font-family:"El Messiri";font-size:21px}
+.av{width:36px;height:36px;border-radius:50%;background:conic-gradient(var(--hi),var(--lo),var(--hi));padding:2px}
+.av i{display:block;width:100%;height:100%;border-radius:50%;background:#2a241a}
+.badge{font:700 11px Tajawal;padding:4px 9px;border-radius:20px;background:rgba(212,175,106,.14);color:var(--hi);border:1px solid var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
+.mono{font-family:"DM Mono",monospace;direction:ltr;display:inline-block}
+.lbl{font-size:12px;color:var(--muted)}
+.big{font:700 28px "DM Mono";direction:ltr;text-align:right}
+.up{color:var(--up)}.down{color:var(--down)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;font-size:12.5px;font-weight:700}
+.tile .ic{width:42px;height:42px;margin:0 auto 6px;border-radius:14px;display:grid;place-items:center;background:rgba(212,175,106,.12);font-size:20px}
+.tile.hot{background:linear-gradient(160deg,rgba(246,220,156,.25),rgba(163,124,54,.18));border-color:var(--gold);position:relative}
+.tile.hot .ic{background:linear-gradient(135deg,var(--hi),var(--gold),var(--lo));color:#1a1408}
+.new{position:absolute;top:-7px;left:-5px;background:var(--down);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px}
+.nav{position:absolute;bottom:14px;left:14px;right:14px;height:62px;border-radius:24px;background:rgba(20,18,15,.92);border:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--muted)}
+.nav b{display:block;text-align:center;font-size:18px;margin-bottom:2px}
+.nav .on{color:var(--hi)}
+.nav .fab{width:58px;height:58px;margin-top:-30px;border-radius:50%;background:linear-gradient(135deg,var(--hi),var(--gold),var(--lo));display:grid;place-items:center;color:#1a1408;font-size:26px;box-shadow:0 0 0 6px rgba(212,175,106,.15),0 10px 30px rgba(212,175,106,.35)}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:800 16px Tajawal;color:#1a1408;background:linear-gradient(135deg,var(--hi),var(--gold) 45%,var(--lo));text-align:center}
+.btn.stop{background:rgba(229,72,77,.15);color:var(--down);border:1px solid rgba(229,72,77,.4)}
+.seg{display:flex;background:rgba(0,0,0,.35);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
+.seg span{flex:1;text-align:center;padding:7px 0;border-radius:10px;font-size:12.5px;color:var(--muted)}
+.seg .on{background:rgba(212,175,106,.18);color:var(--hi);font-weight:700}
+.tr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+.tr:last-child{border:0}
+.pill{font-size:11px;padding:2px 8px;border-radius:8px;font-weight:700}
+.pill.b{background:rgba(63,182,139,.15);color:var(--up)}.pill.s{background:rgba(229,72,77,.15);color:var(--down)}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--up)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px rgba(63,182,139,.2)}
+.ring{width:170px;height:170px;margin:6px auto 12px;border-radius:50%;padding:6px;background:conic-gradient(var(--hi) 0 72%,rgba(255,255,255,.07) 72%)}
+.ring div{width:100%;height:100%;border-radius:50%;background:var(--bg);display:grid;place-items:center;text-align:center}
+.timer{font:700 40px "DM Mono";color:var(--hi)}
+.spark{height:70px;width:100%}
+.plan{border-radius:20px;padding:14px;margin-bottom:10px;border:1px solid var(--line);background:var(--card)}
+.plan.best{border:1.5px solid var(--gold);background:linear-gradient(160deg,rgba(246,220,156,.16),rgba(30,27,22,.8))}
+.plan h3{font-family:"El Messiri";font-size:18px;display:flex;justify-content:space-between}
+.plan ul{list-style:none;padding:0;margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.9}
+.plan li::before{content:"✓ ";color:var(--gold)}
+.plan li.x::before{content:"✕ ";color:#6d665b}
+.pay{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.pay span{font-size:11px;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.demo{font-size:10.5px;text-align:center;color:#6d665b;margin-top:8px}
+</style>
+</head>
+<body>
+<h1 class="t">Baqer Sniper · نموذج الروبوت السريع</h1>
+<p class="s">تداول تجريبي بأموال وهمية · اختر التصميم الذي يعجبك (أ) أو (ب)</p>
+<div class="row">
+
+<!-- 1. HOME -->
+<div><div class="phone"><div class="scr">
+  <div class="top"><div><div class="lbl">مساء الخير</div><h2>باقر</h2></div><div class="av"><i></i></div></div>
+  <div class="card"><div class="lbl">الرصيد التجريبي</div><div class="big">$10,482.60</div><div class="up" style="font-size:13px">▲ +482.60 اليوم (4.8%)</div></div>
+  <div class="lbl" style="margin:4px 0 8px">أدوات التداول</div>
+  <div class="grid">
+    <div class="tile hot"><span class="new">جديد</span><div class="ic">⚡</div>الروبوت السريع</div>
+    <div class="tile"><div class="ic">🤖</div>الروبوت الآلي</div>
+    <div class="tile"><div class="ic">🎯</div>الضربات السريعة</div>
+    <div class="tile"><div class="ic">⏱</div>تداول 15 دقيقة</div>
+    <div class="tile"><div class="ic">🔄</div>التداول الآلي</div>
+    <div class="tile"><div class="ic">📈</div>المدى البعيد</div>
+  </div>
+  <div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><span class="lbl">تحليل المدارس · XAUUSD</span><span class="badge">4/5 صاعد</span></div>
+  <div style="font-size:13px;margin-top:6px">ICT ✓ · الدعم ✓ · حركة السعر ✓ · وايكوف ✓ · إليوت —</div></div>
+  <div class="nav"><span class="on"><b>⌂</b>الرئيسية</span><span><b>▥</b>الأسواق</span><span class="fab">⚡</span><span><b>↗</b>الشارت</span><span><b>⋯</b>المزيد</span></div>
+</div></div><div class="cap">1 · الرئيسية<small>أيقونة الروبوت السريع في المنتصف + شبكة الأدوات</small></div></div>
+
+<!-- 2. ROBOT A : dashboard -->
+<div><div class="phone"><div class="scr">
+  <div class="top"><h2>⚡ الروبوت السريع</h2><span class="live"><span class="dot"></span>يعمل</span></div>
+  <div class="seg"><span class="on">XAUUSD</span><span>BTC</span><span>EURUSD</span><span>ETH</span></div>
+  <div class="card" style="padding:12px">
+    <div style="display:flex;justify-content:space-between"><span class="lbl">صفقة مفتوحة · شراء</span><span class="mono up">+$3.40</span></div>
+    <svg class="spark" viewBox="0 0 300 70"><polyline fill="none" stroke="#d4af6a" stroke-width="2" points="0,50 20,46 40,52 60,40 80,44 100,35 120,38 140,28 160,32 180,24 200,27 220,18 240,22 260,14 280,17 300,10"/><line x1="0" x2="300" y1="44" y2="44" stroke="#3fb68b" stroke-dasharray="4 4" opacity=".6"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:12px" class="lbl"><span>دخول 2,648.20</span><span class="mono">⏱ 00:07 / 00:20</span><span>هدف +0.6</span></div>
+  </div>
+  <div class="grid" style="margin-bottom:12px">
+    <div class="tile"><div class="lbl">صفقات اليوم</div><div class="mono" style="font-size:18px">127</div></div>
+    <div class="tile"><div class="lbl">نسبة الربح</div><div class="mono up" style="font-size:18px">68%</div></div>
+    <div class="tile"><div class="lbl">الربح</div><div class="mono up" style="font-size:18px">+$214</div></div>
+  </div>
+  <div class="card" style="padding:6px 12px">
+    <div class="tr"><span class="pill b">شراء</span><span class="mono">12 ث</span><span class="mono up">+$4.10</span></div>
+    <div class="tr"><span class="pill s">بيع</span><span class="mono">8 ث</span><span class="mono up">+$2.75</span></div>
+    <div class="tr"><span class="pill b">شراء</span><span class="mono">15 ث</span><span class="mono down">−$3.00</span></div>
+    <div class="tr"><span class="pill s">بيع</span><span class="mono">6 ث</span><span class="mono up">+$1.90</span></div>
+  </div>
+  <div class="btn stop">⏹ إيقاف الروبوت</div>
+  <div class="demo">أموال تجريبية · الإشارات من محرك المدارس الخمس</div>
+</div></div><div class="cap">2 · التصميم (أ): لوحة كاملة<small>شارت حي + إحصائيات + سجل الصفقات بالثواني</small></div></div>
+
+<!-- 3. ROBOT B : minimal -->
+<div><div class="phone"><div class="scr">
+  <div class="top"><h2>⚡ الروبوت السريع</h2><span class="badge">تجريبي</span></div>
+  <div class="ring"><div><div><div class="lbl">تُغلق خلال</div><div class="timer">07</div><div class="lbl">ثانية</div></div></div></div>
+  <div style="text-align:center;margin-bottom:14px"><span class="pill b" style="font-size:13px">شراء XAUUSD</span> <span class="mono up" style="font-size:22px;margin-right:6px">+$3.40</span></div>
+  <div class="card">
+    <div class="lbl" style="margin-bottom:8px">مدة الصفقة</div>
+    <div class="seg" style="margin:0 0 10px"><span>5 ث</span><span>10 ث</span><span class="on">20 ث</span><span>30 ث</span><span>60 ث</span></div>
+    <div class="lbl" style="margin-bottom:8px">حجم الصفقة</div>
+    <div class="seg" style="margin:0"><span>$10</span><span class="on">$50</span><span>$100</span><span>$500</span></div>
+  </div>
+  <div class="card" style="display:flex;justify-content:space-around;text-align:center">
+    <div><div class="lbl">رابحة</div><div class="mono up" style="font-size:20px">86</div></div>
+    <div><div class="lbl">خاسرة</div><div class="mono down" style="font-size:20px">41</div></div>
+    <div><div class="lbl">الصافي</div><div class="mono up" style="font-size:20px">+$214</div></div>
+  </div>
+  <div class="btn">▶ تشغيل الروبوت</div>
+  <div class="demo">أموال تجريبية · ليست نصيحة مالية</div>
+</div></div><div class="cap">3 · التصميم (ب): بسيط وسريع<small>عدّاد ثواني كبير + اختيار المدة والحجم بلمسة</small></div></div>
+
+<!-- 4. PLANS -->
+<div><div class="phone"><div class="scr">
+  <div class="top"><h2>الاشتراكات</h2><span class="badge">شهري</span></div>
+  <div class="plan"><h3>مجاني <span class="mono">$0</span></h3><ul><li>تحليل المدارس الخمس</li><li>الروبوت السريع (20 صفقة/يوم)</li><li class="x">الروبوت الآلي</li></ul></div>
+  <div class="plan best"><h3>Pro ⭐ <span class="mono" style="color:var(--hi)">$19</span></h3><ul><li>كل أدوات التداول الست</li><li>الروبوت السريع بلا حدود</li><li>تنبيهات فورية على الجوال</li></ul></div>
+  <div class="plan"><h3>VIP 👑 <span class="mono">$49</span></h3><ul><li>كل مزايا Pro</li><li>إشارات المحلل الرسمية</li><li>دعم خاص مباشر</li></ul></div>
+  <div class="btn">اشترك في Pro</div>
+  <div class="pay"><span>Apple Pay</span><span>Visa</span><span>Mastercard</span><span>PayPal</span></div>
+  <div class="demo">الأسعار مثال فقط · تُحدد لاحقاً</div>
+</div></div><div class="cap">4 · الاشتراكات (المرحلة القادمة)<small>معاينة فقط، الدفع يُضاف بعد اعتماد التصميم</small></div></div>
+
+</div>
+</body>
+</html>
