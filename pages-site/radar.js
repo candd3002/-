@@ -2931,6 +2931,72 @@ VIEWS.auto = (function(prev){ return function(){ let h=prev();
 AFTER.auto = (function(prev){ return function(){ prev(); bindExec(); }; })(AFTER.auto);
 /* =================== end one switch =================== */
 
+/* ===================== STRATEGY DISCIPLINE: filters, trade management, loss guard ===================== */
+// Each strategy adds rules on top of "how many schools agree":
+//  mtf   = timeframes (15m/1H/4H) that must point the same way
+//  trend = never trade against the 1H trend (EMA20/EMA50)
+//  conf  = minimum confidence of the setup
+const STRAT_RULES = { sniper:{mtf:2, trend:true, conf:55}, trend:{mtf:2, trend:true, conf:55}, wyckoff:{mtf:2, trend:false, conf:55}, full:{mtf:2, trend:true, conf:60}, scalp:{mtf:2, trend:true, conf:50} };
+const SR = ()=> STRAT_RULES[STRAT.id] || {mtf:2, trend:true, conf:55};
+function stratWhy(a, A){ const R=SR();
+  if(!A || A.bias==='neutral') return 'لا اتجاه';
+  if(A.agree < Math.min(STRAT.min, A.votes.length)) return A.agree+' من '+A.votes.length+' مدارس فقط';
+  if((A.aligned||0) < Math.min(R.mtf, A.nTf||3)) return 'الأطر الزمنية غير متوافقة';
+  if(R.trend){ let t='flat'; try{ t=trendOf(a); }catch(e){} if((A.sell && t==='up') || (!A.sell && t==='down')) return 'عكس الاتجاه العام'; }
+  if((A.conf||0) < R.conf) return 'الثقة '+(A.conf||0)+' أقل من '+R.conf;
+  return ''; }
+const stratOk = (a, A)=> !stratWhy(a, A);
+
+// Auto trading: a setup the strategy rejects counts as "wait"
+auCheck = (function(prev){ return function(){ const orig=analyze;
+  analyze = function(a, tf){ const A=orig(a, tf); return (A && !A.wait && !stratOk(a, A)) ? Object.assign({}, A, {wait:true}) : A; };
+  try{ prev(); } finally { analyze = orig; } }; })(auCheck);
+
+// Trade management: after target 1 the stop moves to entry, after target 2 to target 1
+checkPositions = (function(prev){ return function(){
+  S.positions.forEach(p=>{ const px=last(p.a); if(!px || !p.tps) return;
+    const hit = t => p.sell ? px<=t : px>=t;
+    if(!p.be && hit(p.tps[0])){ p.be=true; p.tp1=true; p.sl=p.entry; store.set('positions',S.positions); island('الهدف الأول ✓', ASSETS[p.a].name+' · الوقف انتقل إلى الدخول (بلا خسارة)','buy'); }
+    if(!p.lk && hit(p.tps[1])){ p.lk=true; p.sl=p.tps[0]; store.set('positions',S.positions); island('الهدف الثاني ✓', ASSETS[p.a].name+' · الربح محجوز عند الهدف الأول','buy'); }
+  });
+  return prev(); }; })(checkPositions);
+
+// Loss guard: 3 losses in a row, or today's losses reach 3R -> auto trading pauses itself
+AU.guard = store.get('auGuard', {streak:0, day:'', lossR:0});
+closePosition = (function(prev){ return function(id, why){ const p=S.positions.find(x=>x.id===id); let r=null;
+  if(p){ try{ r=posState(p).r; }catch(e){} }
+  const out=prev(id, why);
+  if(r!=null && AU.on){ const g=AU.guard, d=new Date().toDateString(); if(g.day!==d){ g.day=d; g.lossR=0; g.streak=0; }
+    if(r<0){ g.streak++; g.lossR+=Math.abs(r); } else if(r>0.05) g.streak=0;
+    store.set('auGuard', g);
+    if(g.streak>=3 || g.lossR>=3){ AU.on=false; auSave(); island('أُوقف التداول الآلي', g.streak>=3?'3 خسائر متتالية · حماية لرأس المال':'خسائر اليوم بلغت 3R · حماية لرأس المال','sell'); if(S.route==='auto') render(); } }
+  return out; }; })(closePosition);
+AFTER.auto = (function(prev){ return function(){ prev(); const t=$('auTog'); if(t){ const f=t.onclick; t.onclick=()=>{ if(!AU.on){ AU.guard.streak=0; store.set('auGuard',AU.guard); } f&&f(); }; } }; })(AFTER.auto);
+
+// Fast robot: trades only when the strategy confirms; no more coin-flip entries
+rbDecide = (function(prev){ return function(a){ let A=null; try{ A=analyze(a, STRAT.tf); }catch(e){}
+  const w=stratWhy(a, A);
+  // the short-term move must agree too (price on the right side of the 15m EMA20)
+  let mom=true; try{ const s=series(a,'15m'), n=s.c.length-1, e=s.ema20[n], px=last(a); if(A && e) mom = A.sell ? px<e : px>e; }catch(e){}
+  if(w || !mom) return {wait:true, why:STRAT.name+': '+(w||'الزخم القصير عكس الإشارة')+' · ينتظر'};
+  return {sell:A.sell, why:STRAT.name+': '+A.agree+' من '+A.votes.length+' مدارس · '+A.aligned+' أطر · مع الاتجاه', conf:A.conf}; }; })(rbDecide);
+RB.waitWhy = '';
+rbOpen = (function(prev){ return function(){ const r=RB.run; if(!r) return; const d=rbDecide(RB.cfg.a);
+  if(d.wait){ RB.waitWhy=d.why; clearTimeout(r.wait); r.wait=setTimeout(()=>{ if(RB.run && !RB.run.tr) { rbOpen(); if(S.route==='robot') render(); } }, 5000); if(S.route==='robot') render(); return; }
+  RB.waitWhy=''; const keep=rbDecide; rbDecide=()=>d; try{ prev(); } finally { rbDecide=keep; } const tr=r.tr; if(tr){ tr.stop=-tr.amt*0.3; tr.take=tr.amt*0.45; } }; })(rbOpen);
+// stop at -30% of the amount, take profit at +45% (1.5 : 1), otherwise close at the end of the time
+rbTick = (function(prev){ return function(){ const r=RB.run, tr=r&&r.tr; if(tr && tr.stop!=null){ const L=rbLive();
+    if(L.pnl<=tr.stop) return rbClose('وقف الخسارة'); if(L.pnl>=tr.take) return rbClose('جني الربح'); }
+  return prev(); }; })(rbTick);
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run;
+  if(r && !r.tr && !r.over && RB.waitWhy) h=h.replace(/(<div class="rb-wait">[\s\S]*?<\/b>)/, `$1<p class="rb-mu" style="font-size:12.5px;margin:6px 0 0">${RB.waitWhy}</p>`);
+  if(!r) h=h.replace('<button class="btn rb-startbtn" id="rbStart">', `<p class="rb-note" style="margin:0">${rbI('shield',16)} يدخل فقط عندما تؤكد استراتيجية <b>${STRAT.name}</b>: المدارس + توافق الأطر${SR().trend?' + الاتجاه العام':''} + الزخم. وقف خسارة عند 30% من المبلغ وجني ربح عند 45%.</p><button class="btn rb-startbtn" id="rbStart">`);
+  return h; }; })(VIEWS.robot);
+VIEWS.auto = (function(prev){ return function(){ const R=SR();
+  return prev().replace('<div class="rb-card"><h3>الأصول</h3>', `<div class="rb-card"><h3>قواعد الاستراتيجية</h3><ul dir="rtl" class="strul"><li>اتفاق المدارس: <b class="num">${STRAT.min}</b> من <b class="num">${STRAT.schools.length}</b> على الأقل</li><li>توافق الأطر الزمنية: <b class="num">${R.mtf}</b> من <b class="num">3</b></li>${R.trend?'<li>لا صفقات عكس الاتجاه العام</li>':''}<li>أقل ثقة للدخول: <b class="num">${R.conf}</b></li><li>بعد الهدف الأول ينتقل الوقف إلى الدخول، وبعد الثاني إلى الهدف الأول</li><li>يتوقف وحده بعد <b class="num">3</b> خسائر متتالية، أو إذا بلغت خسارة اليوم ثلاثة أضعاف المخاطرة</li></ul></div><div class="rb-card"><h3>الأصول</h3>`); }; })(VIEWS.auto);
+(function(){ const st=document.createElement('style'); st.textContent='.strul{margin:0;padding:0 18px 0 0;font-size:12.5px;line-height:1.9;color:var(--muted);text-align:right}.strul b{color:#f2f4f7;font-weight:700}'; document.head.appendChild(st); })();
+/* =================== end strategy discipline =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
