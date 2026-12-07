@@ -3379,6 +3379,9 @@ AFTER.home = (function(prev){ return function(){ prev(); bindOf(); bindPend(); o
 .hpend{display:flex;flex-direction:column}`; document.head.appendChild(st); })();
 /* =================== end order flow =================== */
 
+// fast robot: no 30-minute rest after losses (removed at the owner's request)
+smCooling = function(){ return false; }; SM.cool = {};
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
