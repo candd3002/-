@@ -3178,6 +3178,20 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run) retur
 AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-alw]').forEach(b=>b.onclick=()=>{ RB.cfg.always=b.dataset.alw==='1'; rbSave(); render(); }); }; })(AFTER.robot);
 /* =================== end always trade =================== */
 
+/* ===================== AUTO-UPDATE: an app left open (home-screen app) reloads itself when a new version is published ===================== */
+(function(){ const mine=(document.querySelector('script[src*="radar.js?v="]')||{}).src||''; const v0=(mine.match(/v=(\d+)/)||[])[1]; if(!v0) return;
+  let pending=false;
+  async function check(){ try{ const r=await fetch('/index.html?u='+Date.now(),{cache:'no-store',credentials:'same-origin'}); if(!r.ok) return;
+      const v=((await r.text()).match(/radar\.js\?v=(\d+)/)||[])[1]; if(!v || v===v0) return;
+      if(!RB.run){ location.reload(); return; }
+      if(!pending){ pending=true; island('تحديث جديد للتطبيق','سيُحمَّل بعد إيقاف الروبوت','buy'); }
+    }catch(e){} }
+  setInterval(()=>{ if(pending && !RB.run) location.reload(); }, 3000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') check(); });
+  setInterval(check, 5*60000); setTimeout(check, 15000);
+})();
+/* =================== end auto-update =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
