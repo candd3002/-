@@ -11,7 +11,7 @@
   window.fetch = async function(input, init){ const u = typeof input==='string' ? input : (input && input.url) || '';
     if(!u.startsWith(MAIN)) return _fetch(input, init);
     if(alt) return _fetch(ALT+u.slice(MAIN.length), init);
-    try{ const r=await _fetch(input, init); if(r.status!==451 && r.status!==403) return r; }catch(e){}
+    try{ const r=await Promise.race([_fetch(input, init), new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]); if(r.status!==451 && r.status!==403) return r; }catch(e){}
     alt=true; localStorage.setItem('bnAlt','1'); return _fetch(ALT+u.slice(MAIN.length), init); };
   const WS=window.WebSocket, MWS='wss://stream.binance.com:9443/', AWS='wss://data-stream.binance.vision/';
   let wsAlt = localStorage.getItem('bnWsAlt')==='1';
@@ -105,7 +105,7 @@ async function fetchBars(a, tf){
   if(bars.length<62) throw new Error('not enough candles');
   return bars;
 }
-function setSeries(a, tf, bars){
+function setSeries(a, tf, bars){ if(!ASSETS[a]) return;
   const s={a, tf, c:bars}; derive(s); S.cache[a+'|'+tf]=s; S.fetchedAt[a+'|'+tf]=Date.now();
   // Before the first live tick, the last candle close is the price.
   if(!S.lastTick[a] || Date.now()-S.lastTick[a]>60000){ const p=bars[bars.length-1].c; if(S.price[a]==null) S.prevPrice[a]=p; S.price[a]=p; }
@@ -120,13 +120,15 @@ async function loadAll(onProgress){
   async function run(job){
     const [a,tf]=job;
     for(let k=0;k<3;k++){
-      try{ setSeries(a,tf,await fetchBars(a,tf)); break; }
+      try{ setSeries(a,tf,await Promise.race([fetchBars(a,tf), new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),15000))])); break; }
       catch(e){ if(k===2) failed.add(a); else await sleep(700*(k+1)); }
     }
     done++; if(onProgress) onProgress(done, jobs.length);
   }
   const q=jobs.slice();
-  await Promise.all([0,1,2,3].map(async()=>{ while(q.length) await run(q.shift()); }));
+  // never stay stuck on the loading screen: continue after 25s with whatever loaded
+  await Promise.race([Promise.all([0,1,2,3].map(async()=>{ while(q.length) await run(q.shift()); })), sleep(25000)]);
+  q.length=0; jobs.forEach(([a,tf])=>{ if(!S.cache[a+'|'+tf]) failed.add(a); });
   failed.forEach(a=>{ delete ASSETS[a]; Object.keys(TFS).forEach(tf=>delete S.cache[a+'|'+tf]); });
   S.favs=S.favs.filter(f=>ASSETS[f]); if(!S.favs.length) S.favs=Object.keys(ASSETS).slice(0,4);
   if(!ASSETS[S.asset]) S.asset=Object.keys(ASSETS)[0];
