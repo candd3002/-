@@ -4,8 +4,8 @@
 /* =========================================================
    Data & state
    ========================================================= */
-const C = {gold:'#e2c47c', sell:'#d9705f', buy:'#6cc596', liq:'#6ea8ff', ivory:'#f6f0e2', muted:'#9a917f', line:'#2a2419', grid:'#18170f', rsi:'#b48cff'};
-const PALETTE = ['#e2c47c','#d9705f','#6cc596','#6ea8ff','#f6f0e2'];
+const C = {gold:'#c8ff3d', sell:'#ff5a5f', buy:'#c8ff3d', liq:'#6ea8ff', ivory:'#f2f4f7', muted:'#8a919e', line:'#262b33', grid:'#18170f', rsi:'#b48cff'};
+const PALETTE = ['#c8ff3d','#ff5a5f','#c8ff3d','#6ea8ff','#f2f4f7'];
 const ASSETS = {
   XAU:{name:'الذهب', sym:'XAU/USD', cat:'fx', dec:2, src:'bq', id:'XAUUSD'},
   XAG:{name:'الفضة', sym:'XAG/USD', cat:'fx', dec:3, src:'bq', id:'XAGUSD'},
@@ -453,7 +453,7 @@ function sparkSVG(a, w, h, col){
   col = col || (s[s.length-1]>=s[0]?C.buy:C.sell);
   return '<svg class="spark" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="1.5"/><polyline points="0,'+h+' '+pts+' '+w+','+h+'" fill="'+col+'" opacity=".08"/></svg>';
 }
-function gauge(v, col){ const d=(226*v/100).toFixed(0); return '<svg width="84" height="84" viewBox="0 0 86 86" role="img" aria-label="الثقة '+v+'%"><circle cx="43" cy="43" r="36" fill="none" stroke="#2a2419" stroke-width="4"/><circle class="garc" style="color:'+(col||C.gold)+'" cx="43" cy="43" r="36" fill="none" stroke="'+(col||C.gold)+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+d+' 226" transform="rotate(-90 43 43)"/><text x="43" y="46" text-anchor="middle" font-family="Inter" font-size="19" fill="#f6f0e2">'+v+'%</text><text x="43" y="61" text-anchor="middle" font-family="Noto Sans Arabic" font-size="10" fill="#9a917f">الثقة</text></svg>'; }
+function gauge(v, col){ const d=(226*v/100).toFixed(0); return '<svg width="84" height="84" viewBox="0 0 86 86" role="img" aria-label="الثقة '+v+'%"><circle cx="43" cy="43" r="36" fill="none" stroke="#262b33" stroke-width="4"/><circle class="garc" style="color:'+(col||C.gold)+'" cx="43" cy="43" r="36" fill="none" stroke="'+(col||C.gold)+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+d+' 226" transform="rotate(-90 43 43)"/><text x="43" y="46" text-anchor="middle" font-family="Inter" font-size="19" fill="#f2f4f7">'+v+'%</text><text x="43" y="61" text-anchor="middle" font-family="Noto Sans Arabic" font-size="10" fill="#8a919e">الثقة</text></svg>'; }
 function ladder(a, A){
   const row=(col,name,val,ring)=>'<div class="lrow"><span class="ldot" style="'+(ring?'border:2px solid '+col:'background:'+col)+'"></span><span class="mut">'+name+'</span><b class="num ltr" style="font-weight:500;color:'+col+'">'+val+'</b></div>';
   return row(C.sell,'الوقف',fp(a,A.sl)) + row(C.gold,'منطقة الدخول',fp(a,A.lo)+' – '+fp(a,A.hi)) + A.tps.map((t,k)=>row(C.buy,'الهدف '+(k+1)+' · '+(Math.abs(t-A.mid)/(A.risk||1)).toFixed(1)+'R',fp(a,t),k<2)).join('');
@@ -508,7 +508,7 @@ VIEWS.home = function(){
 
     <section class="card pad s5" aria-label="خريطة السوق">
       <div class="sechead"><h2>خريطة السوق</h2><span class="sub">تغيّر 24 ساعة</span></div>
-      <div class="heat">${Object.keys(ASSETS).map(k=>{const c=change24(k), al=Math.min(.55,.12+Math.abs(c)/6), bg=c>=0?`rgba(108,197,150,${al})`:`rgba(217,112,95,${al})`; return `<a class="tile" href="#chart" data-open="${k}" style="background:linear-gradient(160deg,${bg},rgba(6,5,4,.5))"><span class="n">${ASSETS[k].name}</span><span><span class="c">${pct(c)}</span><br><span class="p" data-live="${k}" data-kind="raw">${fp(k,last(k))}</span></span></a>`;}).join('')}</div>
+      <div class="heat">${Object.keys(ASSETS).map(k=>{const c=change24(k), al=Math.min(.55,.12+Math.abs(c)/6), bg=c>=0?`rgba(200,255,61,${al})`:`rgba(255,90,95,${al})`; return `<a class="tile" href="#chart" data-open="${k}" style="background:linear-gradient(160deg,${bg},rgba(7,8,10,.5))"><span class="n">${ASSETS[k].name}</span><span><span class="c">${pct(c)}</span><br><span class="p" data-live="${k}" data-kind="raw">${fp(k,last(k))}</span></span></a>`;}).join('')}</div>
     </section>
 
     <section class="card pad s3" aria-label="ميل السوق">
@@ -552,35 +552,35 @@ VIEWS.home = function(){
     </section>
   </div>`;
 };
-const DIALC=['#6ea8ff','#b48cff','#6cc596','#e2c47c'];
+const DIALC=['#6ea8ff','#b48cff','#c8ff3d','#c8ff3d'];
 function dialSVG(){
   const s=sessNow(), P=(r,h)=>{const g=(h/24*360-90)*Math.PI/180; return [100+r*Math.cos(g),100+r*Math.sin(g)];};
   const arc=(r,a0,a1)=>{ const sp=((a1-a0)+24)%24||24; const [x0,y0]=P(r,a0),[x1,y1]=P(r,a0+sp-.001); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${sp>12?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
   const R=[82,70,58,46];
-  const ticks=[...Array(24)].map((_,h)=>{const [x0,y0]=P(92,h),[x1,y1]=P(h%6?95:98,h); return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${h%6?'#3a342b':'#9a917f'}" stroke-width="${h%6?1:1.5}"/>`;}).join('');
+  const ticks=[...Array(24)].map((_,h)=>{const [x0,y0]=P(92,h),[x1,y1]=P(h%6?95:98,h); return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${h%6?'#2f343c':'#8a919e'}" stroke-width="${h%6?1:1.5}"/>`;}).join('');
   const labs=[0,6,12,18].map(h=>{const [x,y]=P(80+30,h); return '';}).join('');
   const [hx,hy]=P(88,s.h); const d=new Date(); const lt=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   return `<svg viewBox="0 0 200 200" width="100%" style="max-width:230px;display:block;margin:0 auto;direction:ltr" role="img" aria-label="ساعة الجلسات">
-    <defs><radialGradient id="dg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(226,196,124,.16)"/><stop offset="1" stop-color="rgba(226,196,124,0)"/></radialGradient></defs>
+    <defs><radialGradient id="dg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(200,255,61,.16)"/><stop offset="1" stop-color="rgba(200,255,61,0)"/></radialGradient></defs>
     <circle cx="100" cy="100" r="99" fill="url(#dg)"/>${ticks}
-    ${SESS.map((x,k)=>{const on=inSess(s.h,x); return `<circle cx="100" cy="100" r="${R[k]}" fill="none" stroke="#1a160f" stroke-width="7"/><path d="${arc(R[k],x.s,x.e)}" fill="none" stroke="${DIALC[k]}" stroke-width="7" stroke-linecap="round" opacity="${on?1:.3}" ${on?`style="filter:drop-shadow(0 0 5px ${DIALC[k]})"`:''}/>`;}).join('')}
-    ${KILL.map(k=>`<path d="${arc(92,k.s,k.e)}" fill="none" stroke="#d9705f" stroke-width="2.5" opacity=".8"/>`).join('')}
-    <line x1="100" y1="100" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#f6f0e2" stroke-width="2" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #fff)"/><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="3.5" fill="#fff"/>
-    <circle cx="100" cy="100" r="30" fill="#0e0d0c" stroke="#2a2419"/>
-    <text x="100" y="99" text-anchor="middle" font-family="Inter" font-size="15" fill="#f6f0e2">${lt}</text>
-    <text x="100" y="114" text-anchor="middle" font-family="Noto Sans Arabic" font-size="8.5" fill="${s.kill?'#e2c47c':'#9a917f'}">${s.kill?'كيل زون':'توقيتك'}</text>
-    <text x="100" y="12" text-anchor="middle" font-family="Inter" font-size="7" fill="#9a917f">00</text><text x="192" y="102" text-anchor="middle" font-family="Inter" font-size="7" fill="#9a917f">06</text><text x="100" y="196" text-anchor="middle" font-family="Inter" font-size="7" fill="#9a917f">12</text><text x="8" y="102" text-anchor="middle" font-family="Inter" font-size="7" fill="#9a917f">18</text>
+    ${SESS.map((x,k)=>{const on=inSess(s.h,x); return `<circle cx="100" cy="100" r="${R[k]}" fill="none" stroke="#1d2127" stroke-width="7"/><path d="${arc(R[k],x.s,x.e)}" fill="none" stroke="${DIALC[k]}" stroke-width="7" stroke-linecap="round" opacity="${on?1:.3}" ${on?`style="filter:drop-shadow(0 0 5px ${DIALC[k]})"`:''}/>`;}).join('')}
+    ${KILL.map(k=>`<path d="${arc(92,k.s,k.e)}" fill="none" stroke="#ff5a5f" stroke-width="2.5" opacity=".8"/>`).join('')}
+    <line x1="100" y1="100" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#f2f4f7" stroke-width="2" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #fff)"/><circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="3.5" fill="#fff"/>
+    <circle cx="100" cy="100" r="30" fill="#0e0d0c" stroke="#262b33"/>
+    <text x="100" y="99" text-anchor="middle" font-family="Inter" font-size="15" fill="#f2f4f7">${lt}</text>
+    <text x="100" y="114" text-anchor="middle" font-family="Noto Sans Arabic" font-size="8.5" fill="${s.kill?'#c8ff3d':'#8a919e'}">${s.kill?'كيل زون':'توقيتك'}</text>
+    <text x="100" y="12" text-anchor="middle" font-family="Inter" font-size="7" fill="#8a919e">00</text><text x="192" y="102" text-anchor="middle" font-family="Inter" font-size="7" fill="#8a919e">06</text><text x="100" y="196" text-anchor="middle" font-family="Inter" font-size="7" fill="#8a919e">12</text><text x="8" y="102" text-anchor="middle" font-family="Inter" font-size="7" fill="#8a919e">18</text>
   </svg>`;
 }
 function sentiSVG(v){
   const rot=(v/100*180-90).toFixed(1);
   return `<svg viewBox="0 0 200 120" width="100%" style="max-width:240px;display:block;margin:6px auto 0;direction:ltr" role="img" aria-label="ميل السوق ${v} من 100">
-    <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#d9705f"/><stop offset=".5" stop-color="#e2c47c"/><stop offset="1" stop-color="#6cc596"/></linearGradient></defs>
-    <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1a160f" stroke-width="14" stroke-linecap="round"/>
-    <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#sg)" stroke-width="14" stroke-linecap="round" opacity=".9" style="filter:drop-shadow(0 0 6px rgba(226,196,124,.4))"/>
-    <g class="needle" style="transform:rotate(${rot}deg)"><line x1="100" y1="100" x2="100" y2="32" stroke="#f6f0e2" stroke-width="2.5" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #fff)"/></g>
-    <circle cx="100" cy="100" r="7" fill="#f6f0e2"/><circle cx="100" cy="100" r="3" fill="#060504"/>
-    <text x="20" y="118" text-anchor="middle" font-family="Noto Sans Arabic" font-size="9" fill="#9a917f">هبوط</text><text x="180" y="118" text-anchor="middle" font-family="Noto Sans Arabic" font-size="9" fill="#9a917f">صعود</text>
+    <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset=".5" stop-color="#c8ff3d"/><stop offset="1" stop-color="#c8ff3d"/></linearGradient></defs>
+    <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1d2127" stroke-width="14" stroke-linecap="round"/>
+    <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#sg)" stroke-width="14" stroke-linecap="round" opacity=".9" style="filter:drop-shadow(0 0 6px rgba(200,255,61,.4))"/>
+    <g class="needle" style="transform:rotate(${rot}deg)"><line x1="100" y1="100" x2="100" y2="32" stroke="#f2f4f7" stroke-width="2.5" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #fff)"/></g>
+    <circle cx="100" cy="100" r="7" fill="#f2f4f7"/><circle cx="100" cy="100" r="3" fill="#07080a"/>
+    <text x="20" y="118" text-anchor="middle" font-family="Noto Sans Arabic" font-size="9" fill="#8a919e">هبوط</text><text x="180" y="118" text-anchor="middle" font-family="Noto Sans Arabic" font-size="9" fill="#8a919e">صعود</text>
   </svg>`;
 }
 function bigSpark(a){
@@ -589,10 +589,10 @@ function bigSpark(a){
   const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
   const lp=pts[pts.length-1];
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" preserveAspectRatio="none" style="display:block;height:120px;margin-top:10px" aria-hidden="true">
-    <defs><linearGradient id="bsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e2c47c" stop-opacity=".35"/><stop offset="1" stop-color="#e2c47c" stop-opacity="0"/></linearGradient></defs>
-    ${[.25,.5,.75].map(k=>`<line x1="0" x2="${w}" y1="${(h*k).toFixed(0)}" y2="${(h*k).toFixed(0)}" stroke="#1a160f" stroke-dasharray="2 6"/>`).join('')}
+    <defs><linearGradient id="bsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c8ff3d" stop-opacity=".35"/><stop offset="1" stop-color="#c8ff3d" stop-opacity="0"/></linearGradient></defs>
+    ${[.25,.5,.75].map(k=>`<line x1="0" x2="${w}" y1="${(h*k).toFixed(0)}" y2="${(h*k).toFixed(0)}" stroke="#1d2127" stroke-dasharray="2 6"/>`).join('')}
     <path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#bsg)"/>
-    <path d="${d}" fill="none" stroke="#e6c27a" stroke-width="2" style="filter:drop-shadow(0 0 6px rgba(226,196,124,.7))" vector-effect="non-scaling-stroke"/>
+    <path d="${d}" fill="none" stroke="#c8ff3d" stroke-width="2" style="filter:drop-shadow(0 0 6px rgba(200,255,61,.7))" vector-effect="non-scaling-stroke"/>
     <circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="4" fill="${col}"><animate attributeName="r" values="3;7;3" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.4;1" dur="1.6s" repeatCount="indefinite"/></circle>
   </svg>`;
 }
@@ -600,7 +600,7 @@ function confluence(A){ return enabledIds().map(id=>{ let ag=0,t=0; A.mtf.forEac
 function confRows(A){ return confluence(A).map((c,k)=>{ const col=c.p>=70?(A.sell?C.sell:C.buy):c.p>=50?C.gold:C.muted; return `<div class="conf-row"><span>${c.n}</span><div class="cbar"><i style="width:${c.p}%;background:${col};color:${col};animation-delay:${k*.08}s"></i></div><b class="num ltr" style="font-weight:500;color:${col}">${c.p}%</b></div>`; }).join(''); }
 function statStrip(a){ const sr=series(a,S.tf), n=sr.c.length-1, r=range24(a), ch=change24(a), t=TREND[trendOf(a)];
   const mtf=Object.keys(TFS).map(tf=>{ const b=votesFor(series(a,tf)).filter(v=>v.bear).length; return {tf,d:b>=4?-1:b<=2?1:0}; });
-  return `<div class="statstrip"><div>تغيّر 24س<b class="${ch>=0?'up':'dn'}">${pct(ch)}</b></div><div>أعلى 24س<b>${fp(a,r.hi)}</b></div><div>أدنى 24س<b>${fp(a,r.lo)}</b></div><div>ATR 14<b>${fmt(sr.atr[n],ASSETS[a].dec)}</b></div><div>RSI 14<b>${sr.rsi[n].toFixed(1)}</b></div><div>الاتجاه<b class="${t[1]}" style="font-family:var(--f-body)">${t[0]}</b></div><div>اتجاه الأطر<span class="mtfchips">${mtf.map(m=>`<span style="background:${m.d<0?'rgba(217,112,95,.16)':m.d>0?'rgba(108,197,150,.16)':'#1a160f'};color:${m.d<0?C.sell:m.d>0?C.buy:C.muted}">${m.tf} ${m.d<0?'↓':m.d>0?'↑':'–'}</span>`).join('')}</span></div></div>`; }
+  return `<div class="statstrip"><div>تغيّر 24س<b class="${ch>=0?'up':'dn'}">${pct(ch)}</b></div><div>أعلى 24س<b>${fp(a,r.hi)}</b></div><div>أدنى 24س<b>${fp(a,r.lo)}</b></div><div>ATR 14<b>${fmt(sr.atr[n],ASSETS[a].dec)}</b></div><div>RSI 14<b>${sr.rsi[n].toFixed(1)}</b></div><div>الاتجاه<b class="${t[1]}" style="font-family:var(--f-body)">${t[0]}</b></div><div>اتجاه الأطر<span class="mtfchips">${mtf.map(m=>`<span style="background:${m.d<0?'rgba(255,90,95,.16)':m.d>0?'rgba(200,255,61,.16)':'#1d2127'};color:${m.d<0?C.sell:m.d>0?C.buy:C.muted}">${m.tf} ${m.d<0?'↓':m.d>0?'↑':'–'}</span>`).join('')}</span></div></div>`; }
 AFTER.home = function(){
   const v=$('view');
   v.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>{ S.asset=el.dataset.open; }));
@@ -656,11 +656,11 @@ VIEWS.chart = function(){
       <div class="bar">
         <button class="assetsel" id="pickAsset" aria-label="تغيير الأصل"><b>${A.name}</b><span class="label num ltr">${A.sym}</span><b class="num ltr" style="font-weight:500" data-live="${a}">${fp(a,last(a))}</b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="seg" id="tfs" role="group" aria-label="الإطار الزمني">${Object.keys(TFS).map(t=>`<button data-tf="${t}" aria-pressed="${t===S.tf}">${t}</button>`).join('')}</div>
-        <button class="tog" data-show="ema20" aria-pressed="${S.ch.show.ema20}"><i style="color:#e2c47c"></i>EMA 20</button>
+        <button class="tog" data-show="ema20" aria-pressed="${S.ch.show.ema20}"><i style="color:#c8ff3d"></i>EMA 20</button>
         <button class="tog" data-show="ema50" aria-pressed="${S.ch.show.ema50}"><i style="color:#6ea8ff"></i>EMA 50</button>
         <button class="tog" data-show="rsi" aria-pressed="${S.ch.show.rsi}"><i style="color:#b48cff"></i>RSI</button>
-        <button class="tog" data-show="ict" aria-pressed="${S.ch.show.ict}"><i style="color:#d9705f"></i>طبقة ICT</button>
-        <button class="tog" data-show="lv" aria-pressed="${S.ch.show.lv}"><i style="color:#6cc596"></i>الخطة</button>
+        <button class="tog" data-show="ict" aria-pressed="${S.ch.show.ict}"><i style="color:#ff5a5f"></i>طبقة ICT</button>
+        <button class="tog" data-show="lv" aria-pressed="${S.ch.show.lv}"><i style="color:#c8ff3d"></i>الخطة</button>
         <span class="spacer"></span>
         <button class="tog" id="zin" aria-label="تكبير">+</button>
         <button class="tog" id="zout" aria-label="تصغير">−</button>
@@ -670,7 +670,7 @@ VIEWS.chart = function(){
       ${statStrip(a)}
       <div class="rail" id="rail" role="toolbar" aria-label="أدوات الرسم"></div>
       <div class="stage" id="stage"><canvas id="cv"></canvas><div class="ohlc" id="ohlc"></div><div class="hint" id="hint" hidden></div></div>
-      <div class="cfoot"><div class="legend"><span style="--c:#d9705f">وقف</span><span style="--c:#e2c47c">دخول</span><span style="--c:#6cc596">أهداف</span><span style="--c:#6ea8ff">سيولة</span></div><span class="spacer"></span><span>اسحب للتحريك · عجلة أو إصبعين للتكبير · <span class="num">Esc</span> مؤشر · <span class="num">Ctrl+Z</span> تراجع · <span class="num">Delete</span> حذف آخر رسم</span></div>
+      <div class="cfoot"><div class="legend"><span style="--c:#ff5a5f">وقف</span><span style="--c:#c8ff3d">دخول</span><span style="--c:#c8ff3d">أهداف</span><span style="--c:#6ea8ff">سيولة</span></div><span class="spacer"></span><span>اسحب للتحريك · عجلة أو إصبعين للتكبير · <span class="num">Esc</span> مؤشر · <span class="num">Ctrl+Z</span> تراجع · <span class="num">Delete</span> حذف آخر رسم</span></div>
     </section>
     <aside class="panel" id="cpanel" aria-label="التحليل"></aside>
   </div>`;
@@ -690,7 +690,7 @@ function panelHTML(){
         <div><span class="mut">الحجم المقترح</span><br><b class="num ltr" style="font-weight:500;font-size:15px">${fmt(sz.units, sz.units<10?3:1)}</b> <span class="mut">وحدة</span></div>
       </div>
       <button class="btn outline sm" id="alertEntry" style="width:100%;margin-top:10px">نبّهني عند الوصول لمنطقة الدخول</button>
-      <div style="margin-top:12px;border-radius:14px;padding:10px 12px;border:1px solid rgba(217,112,95,.35);background:rgba(217,112,95,.05);font-size:12.5px"><b class="dn">يُلغى إذا:</b> أغلقت شمعة <span class="ltr">${S.tf}</span> ${A.sell?'فوق':'تحت'} <span class="num ltr">${fp(a,A.sl)}</span> أو انكسر الهيكل عكس الاتجاه.</div>`; }
+      <div style="margin-top:12px;border-radius:14px;padding:10px 12px;border:1px solid rgba(255,90,95,.35);background:rgba(255,90,95,.05);font-size:12.5px"><b class="dn">يُلغى إذا:</b> أغلقت شمعة <span class="ltr">${S.tf}</span> ${A.sell?'فوق':'تحت'} <span class="num ltr">${fp(a,A.sl)}</span> أو انكسر الهيكل عكس الاتجاه.</div>`; }
   } else if(tab==='why'){
     body = !A ? '<p class="empty">شغّل التحليل لعرض الشروط.</p>' : `<ul class="list checks">${A.votes.map(v=>{const ok=v.bear===A.sell;return `<li><span><span class="${ok?'up':'dn'}">${ok?'✓':'✕'}</span> ${v.k}</span><span class="mut ${/^[-\d]/.test(v.v)?'num ltr':''}" style="font-size:12px">${v.v}</span></li>`;}).join('')}</ul>`;
   } else if(tab==='mtf'){
@@ -799,7 +799,7 @@ function fmtT(t){const d=new Date(t);if(TFS[S.tf]>=1440)return d.getDate()+'/'+(
 function chartDraw(){
   if(!cv||!W) return;
   const s=series(S.asset,S.tf), c=s.c, a=S.asset, dec=ASSETS[a].dec, A=planOf(a,S.tf);
-  layout(s); ctx.clearRect(0,0,W,H); const bgG=ctx.createRadialGradient(W*.45,H*.35,10,W*.45,H*.35,Math.max(W,H)*.8); bgG.addColorStop(0,'rgba(30,24,14,.92)'); bgG.addColorStop(1,'rgba(6,5,4,.96)'); ctx.fillStyle=bgG; ctx.fillRect(0,0,W,H); const NOW=performance.now();
+  layout(s); ctx.clearRect(0,0,W,H); const bgG=ctx.createRadialGradient(W*.45,H*.35,10,W*.45,H*.35,Math.max(W,H)*.8); bgG.addColorStop(0,'rgba(20,24,12,.92)'); bgG.addColorStop(1,'rgba(7,8,10,.96)'); ctx.fillStyle=bgG; ctx.fillRect(0,0,W,H); const NOW=performance.now();
   const step=niceStep((L.max-L.min)/6); ctx.font='11px "Inter", monospace'; ctx.textBaseline='middle'; ctx.textAlign='left';
   const sd = step<.01?4:step<.1?3:step<1?2:step<10?1:0;
   for(let v=Math.ceil(L.min/step)*step; v<=L.max; v+=step){ const y=Math.round(Y(v))+.5; if(y<L.y0-4||y>L.y1) continue; ctx.strokeStyle=C.grid; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(L.x1,y); ctx.stroke(); ctx.fillStyle=C.muted; ctx.fillText(fmt(v,sd),L.x1+8,y); }
@@ -808,24 +808,24 @@ function chartDraw(){
   ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(L.x1+.5,0); ctx.lineTo(L.x1+.5,H); ctx.moveTo(0,H-L.timeH+.5); ctx.lineTo(W,H-L.timeH+.5); ctx.stroke();
   ctx.save(); ctx.beginPath(); ctx.rect(0,L.y0-20,L.x1,L.y1-L.y0+20); ctx.clip();
   // watermark
-  ctx.fillStyle='rgba(226,196,124,.05)'; ctx.font='600 46px "Noto Sans Arabic", serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ASSETS[a].sym, L.x1/2, (L.y0+L.y1)/2);
+  ctx.fillStyle='rgba(200,255,61,.05)'; ctx.font='600 46px "Noto Sans Arabic", serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ASSETS[a].sym, L.x1/2, (L.y0+L.y1)/2);
   if(S.ch.show.ict){
-    s.fvgs.forEach(z=>{ const xa=X(z.i),ya=Y(z.top),yb=Y(z.bot); const fg=ctx.createLinearGradient(xa,0,L.x1,0); fg.addColorStop(0,z.dir<0?'rgba(217,112,95,.32)':'rgba(108,197,150,.32)'); fg.addColorStop(1,z.dir<0?'rgba(217,112,95,.03)':'rgba(108,197,150,.03)'); ctx.fillStyle=fg; ctx.strokeStyle=z.dir<0?'rgba(217,112,95,.45)':'rgba(108,197,150,.45)'; ctx.fillRect(xa,ya,L.x1-xa,yb-ya); ctx.setLineDash([3,3]); ctx.strokeRect(xa+.5,ya+.5,L.x1-xa,yb-ya); ctx.setLineDash([]); ctx.fillStyle=z.dir<0?'#ff8a8e':'#7fd9b3'; ctx.font='10px "Inter"'; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(z.dir<0?'FVG−':'FVG+',xa+4,ya+2); });
+    s.fvgs.forEach(z=>{ const xa=X(z.i),ya=Y(z.top),yb=Y(z.bot); const fg=ctx.createLinearGradient(xa,0,L.x1,0); fg.addColorStop(0,z.dir<0?'rgba(255,90,95,.32)':'rgba(200,255,61,.32)'); fg.addColorStop(1,z.dir<0?'rgba(255,90,95,.03)':'rgba(200,255,61,.03)'); ctx.fillStyle=fg; ctx.strokeStyle=z.dir<0?'rgba(255,90,95,.45)':'rgba(200,255,61,.45)'; ctx.fillRect(xa,ya,L.x1-xa,yb-ya); ctx.setLineDash([3,3]); ctx.strokeRect(xa+.5,ya+.5,L.x1-xa,yb-ya); ctx.setLineDash([]); ctx.fillStyle=z.dir<0?'#ff8a8e':'#7fd9b3'; ctx.font='10px "Inter"'; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(z.dir<0?'FVG−':'FVG+',xa+4,ya+2); });
     [['hi','BSL',s.sw.hi],['lo','SSL',s.sw.lo]].forEach(([k,lab,w])=>{ if(!w) return; const y=Math.round(Y(w.p))+.5; ctx.strokeStyle=C.liq; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(X(w.i),y); ctx.lineTo(L.x1,y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle=C.liq; ctx.font='10px "Inter"'; ctx.textAlign='left'; ctx.textBaseline=k==='hi'?'bottom':'top'; ctx.fillText(lab+' '+fmt(w.p,dec),X(w.i)+4,k==='hi'?y-2:y+2); });
   }
-  { let mv=0; for(let i=L.i0;i<=L.i1;i++) mv=Math.max(mv,c[i].v||0); const vh=(L.y1-L.y0)*.15, bv=Math.max(1,Math.floor(S.ch.bw*.62)); for(let i=L.i0;i<=L.i1;i++){ const d=c[i], hh=(d.v||0)/(mv||1)*vh, x=Math.round(X(i)); ctx.fillStyle=d.c>=d.o?'rgba(108,197,150,.22)':'rgba(217,112,95,.22)'; ctx.fillRect(x-Math.floor(bv/2),L.y1-hh,bv,hh);} ctx.fillStyle='rgba(163,155,141,.7)'; ctx.font='10px "Inter"'; ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.fillText('VOL',6,L.y1-2); }
+  { let mv=0; for(let i=L.i0;i<=L.i1;i++) mv=Math.max(mv,c[i].v||0); const vh=(L.y1-L.y0)*.15, bv=Math.max(1,Math.floor(S.ch.bw*.62)); for(let i=L.i0;i<=L.i1;i++){ const d=c[i], hh=(d.v||0)/(mv||1)*vh, x=Math.round(X(i)); ctx.fillStyle=d.c>=d.o?'rgba(200,255,61,.22)':'rgba(255,90,95,.22)'; ctx.fillRect(x-Math.floor(bv/2),L.y1-hh,bv,hh);} ctx.fillStyle='rgba(163,155,141,.7)'; ctx.font='10px "Inter"'; ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.fillText('VOL',6,L.y1-2); }
   const body=Math.max(1,Math.floor(S.ch.bw*.62));
   for(let i=L.i0;i<=L.i1;i++){ const d=c[i],x=Math.round(X(i)),col=d.c>=d.o?C.buy:C.sell; ctx.strokeStyle=col; ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x+.5,Y(d.h)); ctx.lineTo(x+.5,Y(d.l)); ctx.stroke(); const yo=Y(d.o),yc=Y(d.c); ctx.shadowColor=col; ctx.shadowBlur=S.ch.bw>4?9:0; ctx.fillRect(x-Math.floor(body/2),Math.min(yo,yc),body,Math.max(1,Math.abs(yc-yo))); ctx.shadowBlur=0; }
   { const lc0=c[c.length-1], lx=X(c.length-1), ly=Y(lc0.c), pu=.5+.5*Math.sin(NOW/320), lcol=lc0.c>=lc0.o?C.buy:C.sell; ctx.save(); ctx.globalAlpha=.35+.35*pu; ctx.strokeStyle=lcol; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(L.x1,ly); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; ctx.fillStyle=lcol; ctx.shadowColor=lcol; ctx.shadowBlur=18; ctx.beginPath(); ctx.arc(lx,ly,3.5,0,7); ctx.fill(); ctx.globalAlpha=.5*(1-pu); ctx.beginPath(); ctx.arc(lx,ly,4+10*pu,0,7); ctx.fill(); ctx.restore(); }
   const line=(arr,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.shadowColor=col;ctx.shadowBlur=10;ctx.beginPath();for(let i=L.i0;i<=L.i1;i++){const x=X(i),y=Y(arr[i]);i===L.i0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.lineWidth=1;ctx.shadowBlur=0;};
   if(S.ch.show.ema20) line(s.ema20,C.gold); if(S.ch.show.ema50) line(s.ema50,C.liq);
-  if(A&&S.ch.show.lv){ const xs=X(c.length-1)-S.ch.bw*8; ctx.fillStyle='rgba(226,196,124,.14)'; ctx.fillRect(xs,Y(A.hi),L.x1-xs,Y(A.lo)-Y(A.hi)); ctx.strokeStyle='rgba(226,196,124,.6)'; ctx.strokeRect(xs+.5,Y(A.hi)+.5,L.x1-xs,Y(A.lo)-Y(A.hi)); hl(A.sl,C.sell,xs,[]); A.tps.forEach(t=>hl(t,C.buy,xs,[5,4])); }
+  if(A&&S.ch.show.lv){ const xs=X(c.length-1)-S.ch.bw*8; ctx.fillStyle='rgba(200,255,61,.14)'; ctx.fillRect(xs,Y(A.hi),L.x1-xs,Y(A.lo)-Y(A.hi)); ctx.strokeStyle='rgba(200,255,61,.6)'; ctx.strokeRect(xs+.5,Y(A.hi)+.5,L.x1-xs,Y(A.lo)-Y(A.hi)); hl(A.sl,C.sell,xs,[]); A.tps.forEach(t=>hl(t,C.buy,xs,[5,4])); }
   getDrawings().forEach(d=>paint(d,false)); if(S.ch.draft) paint(S.ch.draft,true);
-  (S.positions||[]).filter(p=>p.a===a).forEach(p=>{ const y=Math.round(Y(p.entry))+.5; ctx.save(); ctx.strokeStyle='#f6f0e2'; ctx.setLineDash([6,4]); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(L.x1,y); ctx.stroke(); ctx.setLineDash([]); const st=posState(p); const txt=(p.sell?'بيع ':'شراء ')+(st.pnl>=0?'+$':'-$')+fmt(Math.abs(st.pnl),2); ctx.font='600 11px Noto Sans Arabic, sans-serif'; const tw=ctx.measureText(txt).width+16; ctx.fillStyle=st.pnl>=0?'rgba(108,197,150,.92)':'rgba(217,112,95,.92)'; ctx.fillRect(8,y-11,tw,22); ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(txt,16,y); ctx.restore(); });
+  (S.positions||[]).filter(p=>p.a===a).forEach(p=>{ const y=Math.round(Y(p.entry))+.5; ctx.save(); ctx.strokeStyle='#f2f4f7'; ctx.setLineDash([6,4]); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(L.x1,y); ctx.stroke(); ctx.setLineDash([]); const st=posState(p); const txt=(p.sell?'بيع ':'شراء ')+(st.pnl>=0?'+$':'-$')+fmt(Math.abs(st.pnl),2); ctx.font='600 11px Noto Sans Arabic, sans-serif'; const tw=ctx.measureText(txt).width+16; ctx.fillStyle=st.pnl>=0?'rgba(200,255,61,.92)':'rgba(255,90,95,.92)'; ctx.fillRect(8,y-11,tw,22); ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(txt,16,y); ctx.restore(); });
   ctx.restore();
-  const lc=c[c.length-1]; tag(lc.c, lc.c>=lc.o?C.buy:C.sell, '#060504');
-  if(A&&S.ch.show.lv){ tag(A.sl,C.sell,'#fff','SL'); tag(A.mid,C.gold,'#1a1305','IN'); A.tps.forEach((t,k)=>tag(t,C.buy,'#06140e','TP'+(k+1))); }
-  getDrawings().filter(d=>d.type==='hline').forEach(d=>tag(d.p,d.color,'#060504'));
+  const lc=c[c.length-1]; tag(lc.c, lc.c>=lc.o?C.buy:C.sell, '#07080a');
+  if(A&&S.ch.show.lv){ tag(A.sl,C.sell,'#fff','SL'); tag(A.mid,C.gold,'#0b0f02','IN'); A.tps.forEach((t,k)=>tag(t,C.buy,'#06140e','TP'+(k+1))); }
+  getDrawings().filter(d=>d.type==='hline').forEach(d=>tag(d.p,d.color,'#07080a'));
   if(S.ch.show.rsi){
     const t=L.rsiTop,b=L.rsiBot,ry=v=>t+(100-v)/100*(b-t);
     ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(0,t-3+.5); ctx.lineTo(W,t-3+.5); ctx.stroke();
@@ -835,9 +835,9 @@ function chartDraw(){
     ctx.fillStyle=C.muted; ctx.font='10px "Inter"'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText('70',L.x1+8,ry(70)); ctx.fillText('30',L.x1+8,ry(30));
     const hi=S.ch.hover?Math.min(c.length-1,Math.max(0,Math.round(I(S.ch.hover.x)))):c.length-1; ctx.fillStyle=C.rsi; ctx.textBaseline='top'; ctx.fillText('RSI 14  '+(s.rsi[hi]==null?'—':s.rsi[hi].toFixed(1)),8,t+4);
   }
-  if(S.ch.hover&&S.ch.tool!=='pen'){ const {x,y}=S.ch.hover; if(x<L.x1&&y<H-L.timeH){ ctx.strokeStyle='rgba(244,239,230,.35)'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H-L.timeH); if(y<L.y1){ctx.moveTo(0,y+.5);ctx.lineTo(L.x1,y+.5);} ctx.stroke(); ctx.setLineDash([]); if(y<L.y1) tag(P(y),'#2a2419',C.ivory); const ir=Math.round(I(x)); if(c[ir]){ const tx=fmtT(c[ir].t); ctx.font='11px "Inter"'; const tw=ctx.measureText(tx).width+12; ctx.fillStyle='#2a2419'; ctx.fillRect(x-tw/2,H-L.timeH+1,tw,L.timeH-2); ctx.fillStyle=C.ivory; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(tx,x,H-L.timeH/2);} } }
+  if(S.ch.hover&&S.ch.tool!=='pen'){ const {x,y}=S.ch.hover; if(x<L.x1&&y<H-L.timeH){ ctx.strokeStyle='rgba(242,244,247,.35)'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H-L.timeH); if(y<L.y1){ctx.moveTo(0,y+.5);ctx.lineTo(L.x1,y+.5);} ctx.stroke(); ctx.setLineDash([]); if(y<L.y1) tag(P(y),'#262b33',C.ivory); const ir=Math.round(I(x)); if(c[ir]){ const tx=fmtT(c[ir].t); ctx.font='11px "Inter"'; const tw=ctx.measureText(tx).width+12; ctx.fillStyle='#262b33'; ctx.fillRect(x-tw/2,H-L.timeH+1,tw,L.timeH-2); ctx.fillStyle=C.ivory; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(tx,x,H-L.timeH/2);} } }
   const i=S.ch.hover?Math.round(I(S.ch.hover.x)):c.length-1, d=c[Math.min(c.length-1,Math.max(0,i))];
-  if(d){ const col=d.c>=d.o?C.buy:C.sell, ix=c.indexOf(d); $('ohlc').innerHTML=`<span>${ASSETS[a].sym} · ${S.tf}</span><span>O <b>${fmt(d.o,dec)}</b></span><span>H <b>${fmt(d.h,dec)}</b></span><span>L <b>${fmt(d.l,dec)}</b></span><span>C <b style="color:${col}">${fmt(d.c,dec)}</b></span>${S.ch.show.ema20?`<span style="color:#e2c47c">EMA20 ${fmt(s.ema20[ix],dec)}</span>`:''}`; }
+  if(d){ const col=d.c>=d.o?C.buy:C.sell, ix=c.indexOf(d); $('ohlc').innerHTML=`<span>${ASSETS[a].sym} · ${S.tf}</span><span>O <b>${fmt(d.o,dec)}</b></span><span>H <b>${fmt(d.h,dec)}</b></span><span>L <b>${fmt(d.l,dec)}</b></span><span>C <b style="color:${col}">${fmt(d.c,dec)}</b></span>${S.ch.show.ema20?`<span style="color:#c8ff3d">EMA20 ${fmt(s.ema20[ix],dec)}</span>`:''}`; }
 }
 function hl(p,col,xs,dash){const y=Math.round(Y(p))+.5;ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(xs,y);ctx.lineTo(L.x1,y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;}
 function tag(p,bg,fg,label){ const y=Y(p); if(y<L.y0-10||y>L.y1+6) return; ctx.font='11px "Inter"'; let t=(label?label+' ':'')+fmt(p,ASSETS[S.asset].dec); ctx.fillStyle=bg; ctx.fillRect(L.x1+1,y-9,L.axisW-1,18); ctx.fillStyle=fg; ctx.textAlign='left'; ctx.textBaseline='middle'; while(ctx.measureText(t).width>L.axisW-8&&t.length>3) t=t.slice(0,-1); ctx.fillText(t,L.x1+5,y); }
@@ -855,7 +855,7 @@ function paint(d,draft){
     ctx.font='10.5px "Inter"'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillStyle=C.ivory; ctx.fillText('TP '+fmt(tp,dec)+'  2.0R',x1+5,(ye+yt)/2); ctx.fillText('SL '+fmt(d.a.p+(lg?-1:1)*risk,dec),x1+5,(ye+ys)/2); }
   else if(d.type==='text'){ ctx.font='600 14px Noto Sans Arabic, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.direction='rtl'; ctx.fillText(d.text,X(d.a.i),Y(d.a.p)); ctx.direction='ltr'; }
   else if(d.type==='pen'){ ctx.lineJoin='round'; ctx.lineCap='round'; ctx.beginPath(); d.pts.forEach((q,k)=>{const x=X(q.i),y=Y(q.p); k?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); }
-  else if(d.type==='measure'){ const x1=X(d.a.i),y1=Y(d.a.p),x2=X(d.b.i),y2=Y(d.b.p),up=d.b.p>=d.a.p,col=up?C.buy:C.sell; ctx.fillStyle=up?'rgba(108,197,150,.14)':'rgba(217,112,95,.14)'; ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)); ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); const df=d.b.p-d.a.p, pc=df/d.a.p*100, bars=Math.abs(Math.round(d.b.i-d.a.i)); const txt=(df>=0?'+':'')+fmt(df,dec)+'  ('+(pc>=0?'+':'')+pc.toFixed(2)+'%)  '+bars+' bars'; ctx.font='11px "Inter"'; const tw=ctx.measureText(txt).width+14,bx=(x1+x2)/2-tw/2,by=Math.min(y1,y2)-26; ctx.fillStyle='#060504'; ctx.fillRect(bx,by,tw,20); ctx.setLineDash([]); ctx.strokeRect(bx+.5,by+.5,tw,20); ctx.fillStyle=col; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,(x1+x2)/2,by+10); }
+  else if(d.type==='measure'){ const x1=X(d.a.i),y1=Y(d.a.p),x2=X(d.b.i),y2=Y(d.b.p),up=d.b.p>=d.a.p,col=up?C.buy:C.sell; ctx.fillStyle=up?'rgba(200,255,61,.14)':'rgba(255,90,95,.14)'; ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)); ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); const df=d.b.p-d.a.p, pc=df/d.a.p*100, bars=Math.abs(Math.round(d.b.i-d.a.i)); const txt=(df>=0?'+':'')+fmt(df,dec)+'  ('+(pc>=0?'+':'')+pc.toFixed(2)+'%)  '+bars+' bars'; ctx.font='11px "Inter"'; const tw=ctx.measureText(txt).width+14,bx=(x1+x2)/2-tw/2,by=Math.min(y1,y2)-26; ctx.fillStyle='#07080a'; ctx.fillRect(bx,by,tw,20); ctx.setLineDash([]); ctx.strokeRect(bx+.5,by+.5,tw,20); ctx.fillStyle=col; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,(x1+x2)/2,by+10); }
   ctx.setLineDash([]); ctx.lineWidth=1;
 }
 function segD(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));}
@@ -972,7 +972,7 @@ VIEWS.trades = function(){
 };
 function equitySVG(){ if(!JOURNAL.length) return '<p class="empty" style="padding:14px 0">لا توجد صفقات مغلقة بعد. كل إشارة يرصدها التطبيق تُسجَّل هنا تلقائياً.</p>'; let acc=0; const pts=[0,...JOURNAL.slice().reverse().map(j=>acc+=j.r)]; const w=600,h=140,lo=Math.min(0,...pts),hi=Math.max(...pts); const xy=pts.map((v,i)=>[(i/(pts.length-1))*(w-40)+30, h-16-(v-lo)/(hi-lo||1)*(h-30)]);
   const zy=h-16-(0-lo)/(hi-lo||1)*(h-30);
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="منحنى الأداء" style="display:block;direction:ltr"><line x1="30" y1="${zy}" x2="${w-10}" y2="${zy}" stroke="#2a2419" stroke-dasharray="3 4"/><text x="24" y="${zy+4}" text-anchor="end" font-family="Inter" font-size="10" fill="#9a917f">0R</text><text x="24" y="${xy.reduce((m,p)=>Math.min(m,p[1]),h)+4}" text-anchor="end" font-family="Inter" font-size="10" fill="#9a917f">${hi.toFixed(1)}R</text><polyline points="${xy.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#e2c47c" stroke-width="2"/><polyline points="30,${zy} ${xy.map(p=>p.join(',')).join(' ')} ${w-10},${zy}" fill="#e2c47c" opacity=".08"/>${xy.map((p,i)=>i?`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${pts[i]>=pts[i-1]?C.buy:C.sell}"/>`:'').join('')}</svg>`; }
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="منحنى الأداء" style="display:block;direction:ltr"><line x1="30" y1="${zy}" x2="${w-10}" y2="${zy}" stroke="#262b33" stroke-dasharray="3 4"/><text x="24" y="${zy+4}" text-anchor="end" font-family="Inter" font-size="10" fill="#8a919e">0R</text><text x="24" y="${xy.reduce((m,p)=>Math.min(m,p[1]),h)+4}" text-anchor="end" font-family="Inter" font-size="10" fill="#8a919e">${hi.toFixed(1)}R</text><polyline points="${xy.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#c8ff3d" stroke-width="2"/><polyline points="30,${zy} ${xy.map(p=>p.join(',')).join(' ')} ${w-10},${zy}" fill="#c8ff3d" opacity=".08"/>${xy.map((p,i)=>i?`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${pts[i]>=pts[i-1]?C.buy:C.sell}"/>`:'').join('')}</svg>`; }
 AFTER.trades = function(){
   const v=$('view');
   v.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{ S.tradesTab=b.dataset.tt; render(); });
@@ -1045,7 +1045,7 @@ VIEWS.agenda = function(){
   <section class="card pad" aria-label="الجلسات">
     <div class="h"><h2>الجلسات بتوقيت <span class="num">UTC</span></h2><span class="gold" style="font-size:13px">${s.kill?s.kill.n+' الآن':'لا كيل زون الآن'}</span></div>
     <div class="timeline ltr">
-      ${SESS.map((x,k)=>{ const segs = x.s<x.e ? [[x.s,x.e]] : [[x.s,24],[0,x.e]]; const on=inSess(s.h,x); return `<div class="tl-row" style="top:${k*28}px">${segs.map(([a,b])=>`<div class="tl-bar" style="left:${a/24*100}%;width:${(b-a)/24*100}%;background:${on?(x.n==='نيويورك'?C.gold:C.buy):'#2a2419'}"></div>`).join('')}<span class="tl-lab" style="left:${segs[0][0]/24*100}%;color:${on?C.ivory:C.muted}">${x.n}</span></div>`; }).join('')}
+      ${SESS.map((x,k)=>{ const segs = x.s<x.e ? [[x.s,x.e]] : [[x.s,24],[0,x.e]]; const on=inSess(s.h,x); return `<div class="tl-row" style="top:${k*28}px">${segs.map(([a,b])=>`<div class="tl-bar" style="left:${a/24*100}%;width:${(b-a)/24*100}%;background:${on?(x.n==='نيويورك'?C.gold:C.buy):'#262b33'}"></div>`).join('')}<span class="tl-lab" style="left:${segs[0][0]/24*100}%;color:${on?C.ivory:C.muted}">${x.n}</span></div>`; }).join('')}
       ${S.agendaDay===0?`<div class="tl-now" style="left:${nowPct}%" title="الآن"></div>`:''}
     </div>
     <div class="label num ltr" style="display:flex;justify-content:space-between;margin-top:4px"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
@@ -1070,7 +1070,7 @@ function addAlert(asset,cond,p,note){ const id=Date.now(); S.alerts.unshift({id,
 VIEWS.alerts = function(){
   const tab=S.alertsTab;
   const list = tab==='active' ? `<ul class="list">${S.alerts.map(x=>`<li style="display:grid;grid-template-columns:40px 1fr auto auto;gap:12px;align-items:center;padding:14px 18px">
-      <span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:${x.type==='price'?'rgba(226,196,124,.12)':x.type==='signal'?'rgba(108,197,150,.12)':'rgba(217,112,95,.12)'};color:${x.type==='price'?C.gold:x.type==='signal'?C.buy:C.sell}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${x.type==='price'?'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>':x.type==='signal'?'<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/>'}</svg></span>
+      <span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:${x.type==='price'?'rgba(200,255,61,.12)':x.type==='signal'?'rgba(200,255,61,.12)':'rgba(255,90,95,.12)'};color:${x.type==='price'?C.gold:x.type==='signal'?C.buy:C.sell}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${x.type==='price'?'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>':x.type==='signal'?'<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/>'}</svg></span>
       <span><b style="font-size:14.5px">${alertTitle(x)}</b><br><span class="label">${x.note?esc(x.note):(x.type==='price'?'السعر الآن '+fp(x.asset,last(x.asset)):'')}</span></span>
       <button class="switch" role="switch" aria-checked="${x.on}" data-tog="${x.id}" aria-label="تشغيل التنبيه"></button>
       <button class="mini" data-rm="${x.id}" aria-label="حذف التنبيه">×</button></li>`).join('') || '<li><p class="empty" style="padding:16px">لا توجد تنبيهات.</p></li>'}</ul>`
@@ -1154,7 +1154,7 @@ AFTER.prefs = function(){
 
 /* ---------- more (phone) ---------- */
 VIEWS.more = function(){
-  return `<section class="card"><ul class="list">${['agenda','alerts','prefs'].map(id=>{const r=ROUTES.find(x=>x.id===id);return `<li><a href="#${id}" style="display:flex;align-items:center;gap:14px;min-height:60px;padding:0 18px;color:var(--ivory);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e2c47c" stroke-width="1.7" aria-hidden="true">${r.icon}</svg><span style="flex:1">${r.name}</span><span class="mut">‹</span></a></li>`;}).join('')}</ul></section>
+  return `<section class="card"><ul class="list">${['agenda','alerts','prefs'].map(id=>{const r=ROUTES.find(x=>x.id===id);return `<li><a href="#${id}" style="display:flex;align-items:center;gap:14px;min-height:60px;padding:0 18px;color:var(--ivory);text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8ff3d" stroke-width="1.7" aria-hidden="true">${r.icon}</svg><span style="flex:1">${r.name}</span><span class="mut">‹</span></a></li>`;}).join('')}</ul></section>
   <p class="note">أسعار مباشرة · ليست نصيحة مالية.</p>`;
 };
 
@@ -1197,7 +1197,7 @@ function startFx(){
   const c=$('fx'); if(!c||matchMedia('(prefers-reduced-motion: reduce)').matches) return; const x=c.getContext('2d'); let w,h,ps;
   const init=()=>{ w=c.width=innerWidth; h=c.height=innerHeight; ps=[...Array(Math.min(90,Math.round(w*h/20000)))].map(()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.7+.3,v:Math.random()*.3+.05,a:Math.random()*.6+.25,t:Math.random()*6})); };
   init(); addEventListener('resize',init);
-  const loop=()=>{ x.clearRect(0,0,w,h); x.fillStyle='#e8c77f'; x.shadowColor='#e2c47c'; x.shadowBlur=10;
+  const loop=()=>{ x.clearRect(0,0,w,h); x.fillStyle='#e8c77f'; x.shadowColor='#c8ff3d'; x.shadowBlur=10;
     for(const p of ps){ p.y-=p.v; p.t+=.012; p.x+=Math.sin(p.t)*.18; if(p.y<-6){p.y=h+6;p.x=Math.random()*w;} x.globalAlpha=p.a*(.55+.45*Math.sin(p.t*3)); x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fill(); }
     requestAnimationFrame(loop); };
   loop();
@@ -1206,7 +1206,7 @@ function runScan(a,tf,done){
   const ov=document.createElement('div'); ov.className='scan'; ov.setAttribute('role','status');
   const steps=['قراءة الهيكل ومناطق ICT','الدعم والمقاومة وحركة السعر','وايكوف وموجات إليوت','توافق الأطر الثلاثة','حساب الدخول والوقف والأهداف'];
   const blips=[[30,40],[70,30],[55,72],[22,66],[78,60]].map(([l,t],k)=>`<i class="blip" style="left:${l}%;top:${t}%;animation-delay:${k*.22}s"></i>`).join('');
-  ov.innerHTML=`<div style="text-align:center;padding:16px"><div class="rad"><svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true" style="position:absolute;inset:0"><g fill="none" stroke="rgba(226,196,124,.35)"><circle cx="120" cy="120" r="118"/><circle cx="120" cy="120" r="84"/><circle cx="120" cy="120" r="50"/><path d="M120 2v236M2 120h236"/></g><circle cx="120" cy="120" r="4" fill="#e2c47c"/></svg><div class="sweep"></div>${blips}</div><div class="ttl">جارِ تحليل ${esc(ASSETS[a].name)} · <span class="num">${tf}</span></div><div class="steps">${steps.map(s=>`<div>${s}</div>`).join('')}</div></div>`;
+  ov.innerHTML=`<div style="text-align:center;padding:16px"><div class="rad"><svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true" style="position:absolute;inset:0"><g fill="none" stroke="rgba(200,255,61,.35)"><circle cx="120" cy="120" r="118"/><circle cx="120" cy="120" r="84"/><circle cx="120" cy="120" r="50"/><path d="M120 2v236M2 120h236"/></g><circle cx="120" cy="120" r="4" fill="#c8ff3d"/></svg><div class="sweep"></div>${blips}</div><div class="ttl">جارِ تحليل ${esc(ASSETS[a].name)} · <span class="num">${tf}</span></div><div class="steps">${steps.map(s=>`<div>${s}</div>`).join('')}</div></div>`;
   document.body.appendChild(ov);
   const st=ov.querySelectorAll('.steps div'); let k=0;
   const iv=setInterval(()=>{ if(k<st.length){ st[k++].classList.add('on'); } else { clearInterval(iv); analyze(a,tf); ov.style.transition='opacity .3s'; ov.style.opacity='0'; setTimeout(()=>{ ov.remove(); done(); },280); } },340);
@@ -1224,7 +1224,7 @@ function countUp(){
    ========================================================= */
 const ICONS = {
   GBP:['£','#c9b6ff','#5b3fc4'],
-  XAU:['Au','#f6d78b','#a77b2c'], XAG:['Ag','#e9ecf2','#7d8594'], DXY:['$','#9fd3a8','#2f7a4a'], EUR:['€','#9cc2ff','#2c5fb3'],
+  XAU:['Au','#d8ff6a','#a77b2c'], XAG:['Ag','#e9ecf2','#7d8594'], DXY:['$','#9fd3a8','#2f7a4a'], EUR:['€','#9cc2ff','#2c5fb3'],
   BTC:['₿','#ffc46b','#d9771c'], ETH:['Ξ','#c6b5ff','#6a4fd6'], SOL:['S','#8ff5d2','#7b3fe4'], XRP:['X','#d6dbe3','#3b4250']
 };
 function aicon(a,size){ const [t,c1,c2]=ICONS[a]||['?','#ccc','#666']; size=size||44; return `<span class="aicon" style="width:${size}px;height:${size}px;background:radial-gradient(circle at 30% 25%,${c1},${c2});font-size:${Math.round(size*.38)}px" aria-hidden="true">${t}</span>`; }
@@ -1275,7 +1275,7 @@ VIEWS.home = function(){
     </div>
   </header>
 
-  <div class="stories" role="list" aria-label="الأصول">${Object.keys(ASSETS).map(a=>{ const t=trendOf(a), an=S.analysis[a+'|'+S.tf]; const ring = an ? 'conic-gradient(#fbe9b7,#e2c47c,#8a6524,#fbe9b7)' : t==='up' ? 'conic-gradient(#6cc596,#9ff0cf,#6cc596)' : t==='down' ? 'conic-gradient(#d9705f,#ff9a9d,#d9705f)' : 'conic-gradient(#3a342b,#6b6355,#3a342b)';
+  <div class="stories" role="list" aria-label="الأصول">${Object.keys(ASSETS).map(a=>{ const t=trendOf(a), an=S.analysis[a+'|'+S.tf]; const ring = an ? 'conic-gradient(#e4ff9a,#c8ff3d,#8a6524,#e4ff9a)' : t==='up' ? 'conic-gradient(#c8ff3d,#9ff0cf,#c8ff3d)' : t==='down' ? 'conic-gradient(#ff5a5f,#ff9a9d,#ff5a5f)' : 'conic-gradient(#2f343c,#6b6355,#2f343c)';
     return `<button class="story ${a===S.asset?'on':''}" role="listitem" data-story="${a}"><span class="sring" style="background:${ring}">${aicon(a,52)}</span><span class="sname">${ASSETS[a].name}</span><span class="sval num ${change24(a)>=0?'up':'dn'}">${pct(change24(a))}</span></button>`; }).join('')}</div>
 
   <section aria-label="المفضلة">
@@ -1317,12 +1317,12 @@ VIEWS.home = function(){
   <section class="card pad" aria-label="نبض السوق">
     <div class="sechead" style="margin-bottom:0"><h2>نبض السوق</h2><span class="sub">${bull} صاعد · ${bear} هابط</span></div>
     ${sentiSVG(senti)}
-    <div class="heat" style="margin-top:12px">${Object.keys(ASSETS).map(k=>{const c=change24(k), al=Math.min(.55,.12+Math.abs(c)/6), bg=c>=0?`rgba(108,197,150,${al})`:`rgba(217,112,95,${al})`; return `<a class="tile" href="#chart" data-open="${k}" style="background:linear-gradient(160deg,${bg},rgba(6,5,4,.5));min-height:74px"><span class="n" style="font-size:12px">${ASSETS[k].name}</span><span class="c" style="font-size:14px">${pct(c)}</span></a>`;}).join('')}</div>
+    <div class="heat" style="margin-top:12px">${Object.keys(ASSETS).map(k=>{const c=change24(k), al=Math.min(.55,.12+Math.abs(c)/6), bg=c>=0?`rgba(200,255,61,${al})`:`rgba(255,90,95,${al})`; return `<a class="tile" href="#chart" data-open="${k}" style="background:linear-gradient(160deg,${bg},rgba(7,8,10,.5));min-height:74px"><span class="n" style="font-size:12px">${ASSETS[k].name}</span><span class="c" style="font-size:14px">${pct(c)}</span></a>`;}).join('')}</div>
   </section>
 
   <section aria-label="أقوى المناطق">
     <div class="sechead"><h2>أقوى مناطق ${ASSETS[OA].name}</h2><a href="#trades" data-tab="orders" style="font-size:13px">الكل</a></div>
-    <div style="display:grid;gap:10px">${O.map(o=>`<div class="card orow"><span class="obadge ${o.sell?'pdn':'pup'}">${o.sell?'بيع':'شراء'}</span><div style="flex:1"><b class="num ltr" style="font-weight:500">${fp(OA,o.lo)} – ${fp(OA,o.hi)}</b><div class="label">عائد <span class="num ltr">1:${o.rr.toFixed(1)}</span> · يبعد <span class="num ltr">${fp(OA,o.dist)}</span></div></div><div class="ostr"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#2a2419" stroke-width="3.5"/><circle class="garc" style="color:${o.strength>85?C.buy:C.gold}" cx="22" cy="22" r="18" fill="none" stroke="${o.strength>85?C.buy:C.gold}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(113*o.strength/100).toFixed(0)} 113" transform="rotate(-90 22 22)"/></svg><b class="num">${o.strength}</b></div></div>`).join('') || '<p class="empty">لا مناطق قوية قريبة الآن.</p>'}</div>
+    <div style="display:grid;gap:10px">${O.map(o=>`<div class="card orow"><span class="obadge ${o.sell?'pdn':'pup'}">${o.sell?'بيع':'شراء'}</span><div style="flex:1"><b class="num ltr" style="font-weight:500">${fp(OA,o.lo)} – ${fp(OA,o.hi)}</b><div class="label">عائد <span class="num ltr">1:${o.rr.toFixed(1)}</span> · يبعد <span class="num ltr">${fp(OA,o.dist)}</span></div></div><div class="ostr"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#262b33" stroke-width="3.5"/><circle class="garc" style="color:${o.strength>85?C.buy:C.gold}" cx="22" cy="22" r="18" fill="none" stroke="${o.strength>85?C.buy:C.gold}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(113*o.strength/100).toFixed(0)} 113" transform="rotate(-90 22 22)"/></svg><b class="num">${o.strength}</b></div></div>`).join('') || '<p class="empty">لا مناطق قوية قريبة الآن.</p>'}</div>
   </section>
   <p class="note" style="text-align:center">أسعار مباشرة وتحليل تعليمي · ليست نصيحة مالية</p>`;
 };
@@ -1368,7 +1368,7 @@ VIEWS.chart = function(){
     <div style="text-align:left"><div class="num ltr cprice" data-live="${a}" data-kind="raw">${fp(a,last(a))}</div><span class="chgpill sm ${ch>=0?'pup':'pdn'}" data-live="${a}" data-kind="chg">${pct(ch)}</span></div>
   </header>
   <div class="seg wide" id="tfs" role="group" aria-label="الإطار الزمني">${Object.keys(TFS).map(t=>`<button data-tf="${t}" aria-pressed="${t===S.tf}">${t}</button>`).join('')}</div>
-  <div class="hscroll">${[['ema20','EMA 20','#e2c47c'],['ema50','EMA 50','#6ea8ff'],['rsi','RSI','#b48cff'],['ict','ICT','#d9705f'],['lv','الخطة','#6cc596']].map(([k,n,c])=>`<button class="tog" data-show="${k}" aria-pressed="${S.ch.show[k]}"><i style="color:${c}"></i>${n}</button>`).join('')}<button class="tog" id="zfit">آخر الشموع</button></div>
+  <div class="hscroll">${[['ema20','EMA 20','#c8ff3d'],['ema50','EMA 50','#6ea8ff'],['rsi','RSI','#b48cff'],['ict','ICT','#ff5a5f'],['lv','الخطة','#c8ff3d']].map(([k,n,c])=>`<button class="tog" data-show="${k}" aria-pressed="${S.ch.show[k]}"><i style="color:${c}"></i>${n}</button>`).join('')}<button class="tog" id="zfit">آخر الشموع</button></div>
   <section class="card chartbox"><div class="stage" id="stage"><canvas id="cv"></canvas><div class="ohlc" id="ohlc"></div><div class="hint" id="hint" hidden></div></div></section>
   <div class="rail" id="rail" role="toolbar" aria-label="أدوات الرسم"></div>
   <div class="cactions">
@@ -1398,12 +1398,12 @@ function renderPanel(){}
 VIEWS.more = function(){
   const J=journalStats(), act=S.alerts.filter(a=>a.on).length;
   const tiles=[
-    ['trades','orders','الأوامر المعلقة','مناطق قوية جاهزة','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>','#e2c47c'],
-    ['trades','journal','سجل الصفقات',J.win+'% نجاح','<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>','#6cc596'],
+    ['trades','orders','الأوامر المعلقة','مناطق قوية جاهزة','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>','#c8ff3d'],
+    ['trades','journal','سجل الصفقات',J.win+'% نجاح','<path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>','#c8ff3d'],
     ['trades','calc','حاسبة المخاطرة','حجم الصفقة بدقة','<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h8M8 17h4"/>','#6ea8ff'],
-    ['alerts','','التنبيهات',act+' نشطة','<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>','#d9705f'],
+    ['alerts','','التنبيهات',act+' نشطة','<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>','#ff5a5f'],
     ['agenda','','الأجندة','الأخبار والجلسات','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','#b48cff'],
-    ['prefs','','الإعدادات','الحساب والمدارس','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>','#9a917f']
+    ['prefs','','الإعدادات','الحساب والمدارس','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>','#8a919e']
   ];
   return `<header class="apphead"><h1 class="ptitle">المزيد</h1></header>
   <section class="card lux pad profile"><span class="avatar big">ب</span><div style="flex:1"><b style="font-size:17px">${esc((S.session&&S.session.name)||'')}</b><div class="label">رصيد الحساب <span class="num ltr">$${fmt(S.prefs.balance,0)}</span> · مخاطرة <span class="num">${S.prefs.risk}%</span></div></div><span class="chgpill pup">PRO</span></section>
@@ -1494,7 +1494,7 @@ function posCard(p, full){
       <div style="display:flex;align-items:center;gap:10px">${aicon(p.a,38)}<div><b>${ASSETS[p.a].name}</b> <span class="obadge ${p.sell?'pdn':'pup'}" style="font-size:11px;padding:2px 8px">${p.sell?'بيع':'شراء'}</span><div class="label">دخول <span class="num ltr">${fp(p.a,p.entry)}</span> · <span class="ltr">${p.tf}</span></div></div></div>
       <div style="text-align:left"><b class="num ltr pospnl" data-pnl="${p.id}" style="font-size:19px;font-weight:500;color:${st.pnl>=0?C.buy:C.sell}">${st.pnl>=0?'+':'-'}$${fmt(Math.abs(st.pnl),2)}</b><div class="num ltr label" data-pr="${p.id}">${(st.r>=0?'+':'')+st.r.toFixed(2)}R</div></div>
     </div>
-    <div class="ptrack ltr" ${dir?'style="--l:rgba(108,197,150,.5);--r:rgba(217,112,95,.45)"':''}><span class="pz sl" style="${dir?'right':'left'}:0">SL</span><span class="pz tp" style="${dir?'left':'right'}:0">TP3</span>
+    <div class="ptrack ltr" ${dir?'style="--l:rgba(200,255,61,.5);--r:rgba(255,90,95,.45)"':''}><span class="pz sl" style="${dir?'right':'left'}:0">SL</span><span class="pz tp" style="${dir?'left':'right'}:0">TP3</span>
       <i class="pen" style="left:${pctEn}%"></i>${p.tps.slice(0,2).map(t=>`<i class="ptp" style="left:${pos(t)}%"></i>`).join('')}<b class="pnow" data-pnow="${p.id}" style="left:${pctNow}%"></b></div>
     ${full?`<div class="minigrid"><div>الوقف<b class="dn">${fp(p.a,p.sl)}</b></div><div>الهدف 1<b class="up">${fp(p.a,p.tps[0])}</b></div><div>الهدف 2<b class="up">${fp(p.a,p.tps[1])}</b></div><div>الهدف 3<b class="up">${fp(p.a,p.tps[2])}</b></div></div>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost sm" data-close="${p.id}" style="flex:1">إغلاق الصفقة الآن</button><a class="btn outline sm" href="#chart" data-open="${p.a}" style="flex:1">على الشارت</a></div>`:''}
@@ -1534,7 +1534,7 @@ function toast(title, body){ island(title, body, ''); }
 function runMultiScan(done){
   const ov=document.createElement('div'); ov.className='scan';
   const keys=Object.keys(ASSETS);
-  ov.innerHTML=`<div style="text-align:center;padding:16px;width:min(420px,100%)"><div class="rad"><svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true" style="position:absolute;inset:0"><g fill="none" stroke="rgba(226,196,124,.35)"><circle cx="120" cy="120" r="118"/><circle cx="120" cy="120" r="84"/><circle cx="120" cy="120" r="50"/><path d="M120 2v236M2 120h236"/></g></svg><div class="sweep"></div>${keys.map((k,i)=>{const g=i/keys.length*Math.PI*2, r=40+((i*37)%60); return `<span class="sblip" id="sb-${k}" style="left:${(50+Math.cos(g)*r/2.4).toFixed(1)}%;top:${(50+Math.sin(g)*r/2.4).toFixed(1)}%">${aicon(k,26)}</span>`;}).join('')}</div>
+  ov.innerHTML=`<div style="text-align:center;padding:16px;width:min(420px,100%)"><div class="rad"><svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true" style="position:absolute;inset:0"><g fill="none" stroke="rgba(200,255,61,.35)"><circle cx="120" cy="120" r="118"/><circle cx="120" cy="120" r="84"/><circle cx="120" cy="120" r="50"/><path d="M120 2v236M2 120h236"/></g></svg><div class="sweep"></div>${keys.map((k,i)=>{const g=i/keys.length*Math.PI*2, r=40+((i*37)%60); return `<span class="sblip" id="sb-${k}" style="left:${(50+Math.cos(g)*r/2.4).toFixed(1)}%;top:${(50+Math.sin(g)*r/2.4).toFixed(1)}%">${aicon(k,26)}</span>`;}).join('')}</div>
     <div class="ttl">مسح ${keys.length} أسواق · <span class="num">${S.tf}</span></div>
     <div class="scangrid">${keys.map(k=>`<div id="sr-${k}"><span>${ASSETS[k].name}</span><b class="num">…</b></div>`).join('')}</div></div>`;
   document.body.appendChild(ov);
@@ -1601,7 +1601,7 @@ AFTER.home = function(){ homeAfter(); const v=$('view'); v.querySelectorAll('[da
 
 /* ---------- extend more ---------- */
 const moreBase=VIEWS.more;
-VIEWS.more=function(){ let h=moreBase(); const extra=`<a class="mtile" href="#scanner" style="--tc:#e2c47c"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l6-6"/></svg></span><b>الماسح الذكي</b><span class="label">أفضل الفرص الآن</span></a><a class="mtile" href="#positions" style="--tc:#6cc596"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b>صفقاتي التجريبية</b><span class="label">${S.positions.length} مفتوحة</span></a>`; return h.replace('<div class="tilegrid">','<div class="tilegrid">'+extra); };
+VIEWS.more=function(){ let h=moreBase(); const extra=`<a class="mtile" href="#scanner" style="--tc:#c8ff3d"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l6-6"/></svg></span><b>الماسح الذكي</b><span class="label">أفضل الفرص الآن</span></a><a class="mtile" href="#positions" style="--tc:#c8ff3d"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><b>صفقاتي التجريبية</b><span class="label">${S.positions.length} مفتوحة</span></a>`; return h.replace('<div class="tilegrid">','<div class="tilegrid">'+extra); };
 
 /* ---------- extend chart header with candle countdown ---------- */
 const chartBase=VIEWS.chart;
@@ -1618,7 +1618,7 @@ function splash(){
   let seen=false; try{ seen=sessionStorage.getItem('mr-splash')==='1'; sessionStorage.setItem('mr-splash','1'); }catch(e){}
   if(seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const sp=document.createElement('div'); sp.className='splash';
-  sp.innerHTML=`<div style="text-align:center"><svg width="120" height="120" viewBox="0 0 72 72" aria-hidden="true"><circle class="sd" cx="36" cy="36" r="33" fill="none" stroke="#e2c47c" stroke-width="1.6"/><circle class="sd d2" cx="36" cy="36" r="22" fill="none" stroke="#e2c47c" stroke-width="1"/><path class="sd d3" d="M36 6v14M36 52v14M6 36h14M52 36h14" stroke="#e2c47c" stroke-width="1.6"/><path class="sd d4" d="M24 44l8-9 6 5 10-13" fill="none" stroke="#e2c47c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="spname">رادار <span>الأسواق</span></div><div class="spsub">MARKET · RADAR · PRO</div></div>`;
+  sp.innerHTML=`<div style="text-align:center"><svg width="120" height="120" viewBox="0 0 72 72" aria-hidden="true"><circle class="sd" cx="36" cy="36" r="33" fill="none" stroke="#c8ff3d" stroke-width="1.6"/><circle class="sd d2" cx="36" cy="36" r="22" fill="none" stroke="#c8ff3d" stroke-width="1"/><path class="sd d3" d="M36 6v14M36 52v14M6 36h14M52 36h14" stroke="#c8ff3d" stroke-width="1.6"/><path class="sd d4" d="M24 44l8-9 6 5 10-13" fill="none" stroke="#c8ff3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="spname">رادار <span>الأسواق</span></div><div class="spsub">MARKET · RADAR · PRO</div></div>`;
   document.body.appendChild(sp); setTimeout(()=>sp.classList.add('out'),1700); setTimeout(()=>sp.remove(),2300);
 }
 setInterval(()=>{ const c=$('cdown'); if(c) c.textContent=hms(candleLeft()); const n=$('nsCd'); if(n){ const ns=nextSession(); if(ns) n.textContent=hms(ns.dh*3600); } },1000);
@@ -1713,7 +1713,7 @@ const moreBase3 = VIEWS.more;
 VIEWS.more = function(){
   let h = moreBase3();
   h = h.replace(/<section class="card lux pad profile">[\s\S]*?<\/section>/, `<a class="card lux pad profile" href="#about" style="text-decoration:none;color:inherit">${photoAv(60,'ring')}<div style="flex:1"><b style="font-size:17px">${ME.name}</b><div class="label">${ME.role}</div></div><span class="gold">‹</span></a>`);
-  h = h.replace('<div class="tilegrid">', `<div class="tilegrid"><a class="mtile" href="#about" style="--tc:#e2c47c"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><b>عن المحلل</b><span class="label">${ME.name}</span></a><a class="mtile" href="#about" style="--tc:#e6c27a"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></span><b>كتابي</b><span class="label">اكتشف أسرار الذهب</span></a>`);
+  h = h.replace('<div class="tilegrid">', `<div class="tilegrid"><a class="mtile" href="#about" style="--tc:#c8ff3d"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><b>عن المحلل</b><span class="label">${ME.name}</span></a><a class="mtile" href="#about" style="--tc:#c8ff3d"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></span><b>كتابي</b><span class="label">اكتشف أسرار الذهب</span></a>`);
   return h;
 };
 
@@ -1747,23 +1747,23 @@ function splash(){
 function splash(){
   let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){}
   if(seen) return;
-  const ticks=[...Array(72)].map((_,i)=>{ const g=i/72*Math.PI*2, r1=i%6?146:139, r2=152; return `<line x1="${(160+Math.cos(g)*r1).toFixed(1)}" y1="${(160+Math.sin(g)*r1).toFixed(1)}" x2="${(160+Math.cos(g)*r2).toFixed(1)}" y2="${(160+Math.sin(g)*r2).toFixed(1)}" stroke="${i%6?'rgba(226,196,124,.35)':'#e9c36a'}" stroke-width="${i%6?1:2}"/>`; }).join('');
-  const candles=[...Array(26)].map((_,i)=>{ const x=8+i*12.2, h=14+((i*37)%40), y=70-((i*53)%30)+i*1.2, up=(i*7)%3!==0; return `<rect x="${x}" y="${y}" width="6" height="${h}" rx="1" fill="${up?'#6cc596':'#d9705f'}" opacity=".55"/><line x1="${x+3}" x2="${x+3}" y1="${y-6}" y2="${y+h+6}" stroke="${up?'#6cc596':'#d9705f'}" opacity=".45"/>`; }).join('');
+  const ticks=[...Array(72)].map((_,i)=>{ const g=i/72*Math.PI*2, r1=i%6?146:139, r2=152; return `<line x1="${(160+Math.cos(g)*r1).toFixed(1)}" y1="${(160+Math.sin(g)*r1).toFixed(1)}" x2="${(160+Math.cos(g)*r2).toFixed(1)}" y2="${(160+Math.sin(g)*r2).toFixed(1)}" stroke="${i%6?'rgba(200,255,61,.35)':'#b4ec2a'}" stroke-width="${i%6?1:2}"/>`; }).join('');
+  const candles=[...Array(26)].map((_,i)=>{ const x=8+i*12.2, h=14+((i*37)%40), y=70-((i*53)%30)+i*1.2, up=(i*7)%3!==0; return `<rect x="${x}" y="${y}" width="6" height="${h}" rx="1" fill="${up?'#c8ff3d':'#ff5a5f'}" opacity=".55"/><line x1="${x+3}" x2="${x+3}" y1="${y-6}" y2="${y+h+6}" stroke="${up?'#c8ff3d':'#ff5a5f'}" opacity=".45"/>`; }).join('');
   const w=document.createElement('div'); w.className='portal'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','مرحباً بك');
   w.innerHTML=`<div class="pframe">
     <div class="pglow"></div>
     <svg class="pcandles" viewBox="0 0 330 140" preserveAspectRatio="none" aria-hidden="true">${candles}</svg>
     <header class="ptop">
-      <span class="plogo"><svg width="26" height="26" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" fill="none" stroke="#e2c47c" stroke-width="2"/><path d="M24 44l8-9 6 5 10-13" fill="none" stroke="#e2c47c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="ltr">BAQER SNIPER</b></span>
+      <span class="plogo"><svg width="26" height="26" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="33" fill="none" stroke="#c8ff3d" stroke-width="2"/><path d="M24 44l8-9 6 5 10-13" fill="none" stroke="#c8ff3d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="ltr">BAQER SNIPER</b></span>
       <span class="plive"><i></i>الذهب <b class="num ltr" data-live="XAU" data-kind="raw">${fp('XAU',last('XAU'))}</b></span>
     </header>
 
     <div class="portrait">
       <svg class="pring" viewBox="0 0 320 320" aria-hidden="true">
-        <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b7"/><stop offset=".5" stop-color="#e2c47c"/><stop offset="1" stop-color="#7a5a20"/></linearGradient></defs>
+        <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4ff9a"/><stop offset=".5" stop-color="#c8ff3d"/><stop offset="1" stop-color="#7a5a20"/></linearGradient></defs>
         <g class="spin1">${ticks}</g>
         <circle cx="160" cy="160" r="132" fill="none" stroke="url(#pg)" stroke-width="3" stroke-dasharray="560 270" class="spin2" style="transform-origin:160px 160px"/>
-        <g class="spin3" style="transform-origin:160px 160px"><circle cx="160" cy="18" r="5" fill="#fbe9b7"/><circle cx="160" cy="18" r="11" fill="none" stroke="rgba(246,220,156,.5)"/></g>
+        <g class="spin3" style="transform-origin:160px 160px"><circle cx="160" cy="18" r="5" fill="#e4ff9a"/><circle cx="160" cy="18" r="11" fill="none" stroke="rgba(228,255,154,.5)"/></g>
       </svg>
       <div class="pphoto"><img src="${ME.photo}" alt="${ME.name}"><span class="psweep"></span></div>
       <span class="ptag t1">ICT · SMC</span><span class="ptag t2">Wyckoff</span><span class="ptag t3">Elliott</span>
@@ -1784,7 +1784,7 @@ function splash(){
     <div class="pslide" id="pslide">
       <span class="pstxt">اسحب للدخول</span>
       <span class="pchev" aria-hidden="true">‹‹‹</span>
-      <button class="pknob" id="pknob" aria-label="ادخل إلى التطبيق"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1a1305" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="pknob" id="pknob" aria-label="ادخل إلى التطبيق"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b0f02" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     </div>
     <div class="plinks"><button id="pAbout">من هو محمد باقر؟</button><span>·</span><span class="mut">تحليل تعليمي · لا ربح مضمون</span></div>
   </div>`;
@@ -1896,7 +1896,7 @@ const moreBase5 = VIEWS.more;
 VIEWS.more = function(){
   let h=moreBase5();
   const acct = S.session ? `<section class="card pad acct"><span class="avatar" style="width:44px;height:44px;font-size:17px">${esc(firstName().slice(0,1)||'؟')}</span><div style="flex:1;min-width:0"><b>${esc(S.session.name)}</b><div class="label ltr" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.session.email||'')}</div><div class="label"><span class="up">● بريد مؤكد</span></div></div><button class="btn ghost sm" id="logout">خروج</button></section>` : '';
-  const owner = S.isOwner ? `<a class="card lux pad ownercard" href="#admin"><span class="mti" style="--tc:#e2c47c;margin:0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span style="flex:1"><b style="font-size:16px">لوحة التحكم</b><br><span class="label">الإشارات الرسمية · الإعلان · الملف · الصيانة · المشتركون</span></span></a>` : '';
+  const owner = S.isOwner ? `<a class="card lux pad ownercard" href="#admin"><span class="mti" style="--tc:#c8ff3d;margin:0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span style="flex:1"><b style="font-size:16px">لوحة التحكم</b><br><span class="label">الإشارات الرسمية · الإعلان · الملف · الصيانة · المشتركون</span></span></a>` : '';
   return h.replace('<div class="tilegrid">', owner+acct+'<div class="tilegrid">');
 };
 const moreAfter5 = AFTER.more;
@@ -1904,7 +1904,7 @@ AFTER.more = function(){ moreAfter5(); const l=$('logout'); if(l) l.onclick=logo
 
 /* ---------- ADMIN ---------- */
 VIEWS.admin = function(){
-  if(!S.isOwner) return backTo('لوحة التحكم','more')+`<section class="card pad" style="text-align:center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#d9705f" stroke-width="1.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 style="font-family:var(--f-display);margin:8px 0 4px">هذه الصفحة للمالك فقط</h2><p class="mut" style="margin:0">لا يمكن لأي حساب آخر فتحها أو تعديل التطبيق.</p></section>`;
+  if(!S.isOwner) return backTo('لوحة التحكم','more')+`<section class="card pad" style="text-align:center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ff5a5f" stroke-width="1.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 style="font-family:var(--f-display);margin:8px 0 4px">هذه الصفحة للمالك فقط</h2><p class="mut" style="margin:0">لا يمكن لأي حساب آخر فتحها أو تعديل التطبيق.</p></section>`;
   const c=S.cfg;
   return backTo('لوحة التحكم','more')+`<div class="admin">
   <section class="card lux pad admhero">
@@ -2027,7 +2027,7 @@ openSheet = function(a, tf){
   closeSheet(true);
   const w=document.createElement('div'); w.className='sheetwrap'; w.id='sheet';
   const rows=A.votes.map(v=>`<div class="lrow"><span class="ldot" style="background:${v.bull?C.buy:v.bear?C.sell:C.muted}"></span><span class="mut">${esc(v.k)}</span><b style="font-weight:500;color:${v.bull?C.buy:v.bear?C.sell:C.muted}">${esc(v.v)}</b></div>`).join('');
-  const mt=A.mtf.map(m=>{ const b=frameBias(m.votes); return `<span style="background:${b==='bear'?'rgba(217,112,95,.16)':b==='bull'?'rgba(108,197,150,.16)':'#1a160f'};color:${b==='bear'?C.sell:b==='bull'?C.buy:C.muted}">${m.tf} ${b==='bear'?'↓':b==='bull'?'↑':'•'}</span>`; }).join('');
+  const mt=A.mtf.map(m=>{ const b=frameBias(m.votes); return `<span style="background:${b==='bear'?'rgba(255,90,95,.16)':b==='bull'?'rgba(200,255,61,.16)':'#1d2127'};color:${b==='bear'?C.sell:b==='bull'?C.buy:C.muted}">${m.tf} ${b==='bear'?'↓':b==='bull'?'↑':'•'}</span>`; }).join('');
   w.innerHTML=`<div class="sheet reveal" role="dialog" aria-label="نتيجة التحليل">
     <div class="handle"></div>
     <div class="decision"><div><div class="label">${ASSETS[a].name} · <span class="ltr">${tf}</span> · شموع مغلقة</div><h2 style="color:${C.gold}">${decTitle(A)}</h2><div class="label">لا توجد صفقة مؤكدة الآن</div></div>${gauge(A.conf, C.gold)}</div>
@@ -2093,14 +2093,14 @@ VIEWS.schools = function(){
   const cards=rs.map(r=>`<section class="card pad" id="sc-${r.id}" style="${S.schFocus===r.id?'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset':''}">
     <div class="sechead" style="margin-bottom:6px"><h2>${r.title.ar}</h2><span class="tag" style="color:${r.ready?biasCol(r.bias):C.muted}">${r.ready?BIAS_AR[r.bias]+' · '+r.strength+'%':'غير جاهز'}</span></div>
     <div class="cbar" style="margin:2px 0 10px"><i style="width:${r.strength}%;background:${biasCol(r.bias)};color:${biasCol(r.bias)}"></i></div>
-    <b style="color:var(--gold-hi,#e2c47c);font-size:14px">${esc(r.label.ar)}</b>
+    <b style="color:var(--gold-hi,#c8ff3d);font-size:14px">${esc(r.label.ar)}</b>
     <ul class="list" style="margin-top:6px">${r.lines.ar.map(l=>`<li style="padding:6px 0;font-size:13px;color:var(--muted)">${esc(l)}</li>`).join('')}</ul>
     ${r.levels.length?`<div class="chips" style="margin-top:8px">${r.levels.filter(q=>isFinite(q.price)).map(q=>`<span class="mchip">${esc(q.name)}<b>${fp(a,q.price)}</b></span>`).join('')}</div>`:''}
   </section>`).join('');
   const lv=[]; rs.forEach(r=>r.levels.forEach(q=>{ if(isFinite(q.price)) lv.push({n:q.name, s:r.title.ar, p:q.price}); }));
   lv.push({n:'السعر', s:'', p:price, now:true}); lv.sort((x,y)=>y.p-x.p);
   const ladder=`<section class="card pad"><div class="sechead"><h2>سلّم المستويات</h2><span class="sub">كل المدارس · <span class="ltr">${tf}</span></span></div>
-    <div class="list">${lv.map(q=>`<div class="lrow" style="${q.now?'background:rgba(226,196,124,.12);border-radius:10px;padding-inline:8px':''}"><span class="ldot" style="background:${q.now?C.gold:q.p>price?C.sell:C.buy}"></span><span class="${q.now?'gold':'mut'}">${esc(q.n)}${q.s?' · '+q.s:''}</span><b class="num ltr" style="font-weight:500;color:${q.now?C.gold:q.p>price?C.sell:C.buy}">${fp(a,q.p)}</b></div>`).join('')}</div>
+    <div class="list">${lv.map(q=>`<div class="lrow" style="${q.now?'background:rgba(200,255,61,.12);border-radius:10px;padding-inline:8px':''}"><span class="ldot" style="background:${q.now?C.gold:q.p>price?C.sell:C.buy}"></span><span class="${q.now?'gold':'mut'}">${esc(q.n)}${q.s?' · '+q.s:''}</span><b class="num ltr" style="font-weight:500;color:${q.now?C.gold:q.p>price?C.sell:C.buy}">${fp(a,q.p)}</b></div>`).join('')}</div>
   </section>`;
   return head+chips+tabs+summary+matrix+cards+ladder+`<p class="note">تحليل تعليمي من شموع مغلقة فقط · ليس نصيحة مالية. المدارس المفعّلة تُختار من الإعدادات.</p>`;
 };
@@ -2126,7 +2126,7 @@ VIEWS.chart = function(){ return chartBeforeSchools().replace('<div class="cacti
 const chartAfterSchools = AFTER.chart;
 AFTER.chart = function(){ chartAfterSchools(); const b=$('cSchools'); if(b) b.onclick=()=>openSchools(S.asset, S.tf); };
 const moreBeforeSchools = VIEWS.more;
-VIEWS.more = function(){ return moreBeforeSchools().replace('<div class="tilegrid">', `<div class="tilegrid"><a class="mtile" href="#schools" style="--tc:#e2c47c"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="14" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/></svg></span><b>المدارس والأطر</b><span class="label">5 مدارس · 3 أطر</span></a>`); };
+VIEWS.more = function(){ return moreBeforeSchools().replace('<div class="tilegrid">', `<div class="tilegrid"><a class="mtile" href="#schools" style="--tc:#c8ff3d"><span class="mti"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="14" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/></svg></span><b>المدارس والأطر</b><span class="label">5 مدارس · 3 أطر</span></a>`); };
 
 /* ---------- phone notifications (Web Push from the server monitor) ---------- */
 function b64uToU8(b){ const p='='.repeat((4-b.length%4)%4), s=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
@@ -2157,7 +2157,7 @@ function bootScreen(msg, err){
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
-  document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:#060504;color:#f6f0e2;font-family:Tahoma,Arial,sans-serif;text-align:center;padding:16px"><div><b style="color:#e2c47c;letter-spacing:.3em">BAQER SNIPER</b><p>افتح التطبيق من رابطه الرسمي</p><a style="color:#fbe9b7" href="https://baqersniper.pages.dev">baqersniper.pages.dev</a></div></div>';
+  document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:#07080a;color:#f2f4f7;font-family:Tahoma,Arial,sans-serif;text-align:center;padding:16px"><div><b style="color:#c8ff3d;letter-spacing:.3em">BAQER SNIPER</b><p>افتح التطبيق من رابطه الرسمي</p><a style="color:#e4ff9a" href="https://baqersniper.pages.dev">baqersniper.pages.dev</a></div></div>';
   throw new Error('wrong host');
 }
 navLinks(); updateSess(); startFx(); splash();
