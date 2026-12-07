@@ -2794,8 +2794,8 @@ const isMT = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.mode==='rea
 const mtLive = ()=> isMT() && MT.st && MT.st.connected;
 async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
   try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
-  if(['home','link','auto'].includes(S.route)) render(); return MT.st; }
-setInterval(()=>{ if(isMT() && ['home','link','auto'].includes(S.route)) mtStatus(true); }, 20000);
+  if(['home','link','auto','robot'].includes(S.route)) render(); return MT.st; }
+setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route)) mtStatus(true); }, 20000);
 const MT_ASSETS=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'];
 
 // Link page: MetaTrader -> token + steps + live status
@@ -2852,6 +2852,84 @@ AFTER.auto = (function(prev){ return function(){ prev(); if(!isMT()) return; mtS
 .mtc{border:1.5px solid rgba(200,255,61,.35)}
 `; document.head.appendChild(st); })();
 /* =================== end MT5 link =================== */
+
+/* ===================== ONE SWITCH: "حقيقي" sends every mode to the linked account ===================== */
+const realKind = ()=> isBinance() ? 'binance' : isMT() ? 'mt5' : '';
+const realName = ()=> realKind()==='binance' ? 'Binance' : 'MT5';
+const realOn = ()=> REAL.view==='real' && !!realKind();
+// auto trading follows the same switch as the home screen
+Object.defineProperty(AU, 'exec', { configurable:true, get:()=> realOn() ? 'real' : 'demo',
+  set:v=>{ REAL.view = (v==='real' && realKind()) ? 'real' : 'demo'; store.set('balView', REAL.view); } });
+async function mtSignal(body){ const r=await fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); const j=await r.json(); if(!r.ok) throw j; return j; }
+const realErr = j => (j&&(REAL_ERR[j.error]||j.error)) || 'خطأ في الاتصال';
+
+// Manual trades (analysis, daily, long term) go to the real account too
+function realSendPos(p, a, A){
+  if(realKind()==='mt5'){ if(!MT_ASSETS.includes(a)) return toast('غير متاح على MT5', ASSETS[a].name+' · الصفقة تجريبية فقط');
+    p.real={pending:true, mt:true}; store.set('positions',S.positions);
+    mtSignal({asset:a, side:A.sell?'SELL':'BUY', sl:A.sl, tp:A.tps[1], risk:S.prefs.risk})
+     .then(j=>{ p.real={mt:true, id:j.id}; store.set('positions',S.positions); island('أُرسلت إلى MT5',(A.sell?'بيع ':'شراء ')+ASSETS[a].name+' · وقف وهدف','buy'); })
+     .catch(j=>{ p.real={error:true}; store.set('positions',S.positions); toast('لم تُرسل إلى MT5', realErr(j)); });
+    return; }
+  if(A.sell || !REAL_ASSETS.includes(a)) return toast('Binance: شراء العملات الرقمية فقط', 'هذه الصفقة تجريبية');
+  p.real={pending:true}; store.set('positions',S.positions);
+  realOrder({asset:a, side:'BUY', usdt:AU.usdt}).then(o=>{ p.real={qty:o.qty, usdt:o.usdt, price:o.price, id:o.id}; store.set('positions',S.positions); island('تنفيذ حقيقي ✓','شراء '+ASSETS[a].name+' بـ $'+fmt(o.usdt,2)+' على Binance','buy'); REAL.at=0; })
+   .catch(j=>{ p.real={error:true}; store.set('positions',S.positions); toast('لم يُنفَّذ على Binance', realErr(j)); });
+}
+openPosition = (function(prev){ return function(a,A){ prev(a,A); if(!realOn() || !A || A._auto) return;
+  const p=S.positions[0]; if(!p || p.a!==a || p.real) return; realSendPos(p, a, A); }; })(openPosition);
+// closing in the app closes on MT5 too (Binance sells are handled by the Binance part)
+closePosition = (function(prev){ return function(id, why){ const p=S.positions.find(x=>x.id===id);
+  if(p && p.real && p.real.mt && p.real.id) mtSignal({asset:p.a, side:'CLOSE', ref:p.real.id}).catch(j=>toast('تعذّر الإغلاق على MT5', realErr(j)));
+  return prev(id, why); }; })(closePosition);
+
+// Fast robot on the real account
+rbStart = (function(prev){ return function(){
+  if(realOn()){
+    if(realKind()==='mt5'){ if(!MT_ASSETS.includes(RB.cfg.a)) return toast('غير متاح على MT5', ASSETS[RB.cfg.a].name);
+      if(RB.cfg.sec<60){ RB.cfg.sec=60; rbSave(); toast('المدة أصبحت دقيقة', 'أقل مدة على MT5 دقيقة واحدة ليصل الأمر وينفَّذ'); } }
+    else if(!REAL_ASSETS.includes(RB.cfg.a)) return toast('Binance: العملات الرقمية فقط', 'اختر BTC أو ETH أو SOL أو XRP');
+    if(!confirm('سيفتح الروبوت صفقات حقيقية على حسابك في '+realName()+' بمبلغ '+rbMoney(RB.cfg.amt)+' لكل صفقة. متابعة؟')) return;
+  }
+  return prev(); }; })(rbStart);
+rbOpen = (function(prev){ return function(){ prev(); const r=RB.run, tr=r&&r.tr; if(!tr || !realOn()) return;
+  if(realKind()==='mt5'){ const usd=tr.amt*RB_LEV, k=0.01;   // safety stop ≈ the trade amount
+    tr.real={pending:true, mt:true};
+    mtSignal({asset:tr.a, side:tr.sell?'SELL':'BUY', sl:tr.entry*(tr.sell?1+k:1-k), tp:tr.entry*(tr.sell?1-k:1+k), risk:1, usd})
+     .then(j=>{ tr.real={mt:true, id:j.id}; if(tr.closed) mtSignal({asset:tr.a, side:'CLOSE', ref:j.id}).catch(()=>{}); })
+     .catch(j=>{ tr.real={error:true}; toast('لم تُرسل إلى MT5', realErr(j)); });
+    return; }
+  if(tr.sell){ tr.real={skip:true}; island('Binance: شراء فقط','الإشارة بيع · هذه الصفقة تجريبية','sell'); return; }
+  tr.real={pending:true};
+  realOrder({asset:tr.a, side:'BUY', usdt:tr.amt}).then(o=>{ tr.real={qty:o.qty}; if(tr.closed) realOrder({asset:tr.a, side:'SELL', qty:o.qty}).catch(()=>{}); })
+   .catch(j=>{ tr.real={error:true}; toast('لم يُنفَّذ على Binance', realErr(j)); }); }; })(rbOpen);
+rbClose = (function(prev){ return function(why, stop){ const tr=RB.run&&RB.run.tr; if(tr){ tr.closed=true; const R=tr.real;
+    if(R && R.mt && R.id) mtSignal({asset:tr.a, side:'CLOSE', ref:R.id}).catch(j=>toast('تعذّر الإغلاق على MT5', realErr(j)));
+    if(R && R.qty>0) realOrder({asset:tr.a, side:'SELL', qty:R.qty}).then(()=>{ REAL.at=0; }).catch(j=>toast('تعذّر البيع على Binance', realErr(j))); }
+  return prev(why, stop); }; })(rbClose);
+
+// Execution switch on the robot and auto screens
+function execBox(){ const k=realKind();
+  return `<div class="rb-card"><h3>التنفيذ</h3><div class="rb-chs"><button class="rb-ch ${realOn()?'':'on'}" data-rx="demo">تجريبي</button><button class="rb-ch ${realOn()?'on':''}" data-rx="real">${k?'حقيقي · '+realName():'حقيقي'}</button></div>
+   <p class="rb-mu" style="font-size:12px;margin:8px 0 0">${!k?'<a href="#link" style="color:#c8ff3d">اربط حساباً حقيقياً</a> ليُنفَّذ على حسابك.':realOn()?(k==='mt5'?(MT.st&&MT.st.connected?'<b style="color:#c8ff3d">روبوت MT5 متصل</b> · كل الصفقات تذهب إلى حسابك':'<b style="color:#ff5a5f">روبوت MT5 غير متصل</b> · <a href="#link" style="color:#c8ff3d">شغّله في MT5</a>'):'Binance · شراء العملات الرقمية فقط'):'الصفقات على الرصيد التجريبي فقط.'}</p></div>`; }
+function bindExec(){ $('view').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{ const v=b.dataset.rx;
+  if(v==='real'){ if(!realKind()){ location.hash='#link'; return; } if(!confirm('كل الأنماط (الروبوت السريع والتداول الآلي والصفقات اليدوية) ستُنفَّذ على حسابك الحقيقي في '+realName()+'. متابعة؟')) return; }
+  REAL.view=v; store.set('balView',v); if(v==='real'){ if(isMT()) mtStatus(true); else realBalance(true); } render(); }); }
+VIEWS.robot = (function(prev){ return function(){ let h=prev();
+  if(RB.run){ return realOn()? h.replace('<div class="rb-lhead">', `<div class="rb-lhead"><span class="rb-chip">${rbI('check',12)} حقيقي · ${realName()}</span>`) : h; }
+  const A0='<div class="rb-card"><h3>الأصل</h3>'; h = h.includes(A0) ? h.replace(A0, execBox()+A0) : h.replace('<button class="btn rb-startbtn" id="rbStart">', execBox()+'<button class="btn rb-startbtn" id="rbStart">');
+  if(realOn()) h=h.replace(/<p class="rb-note">[^<]*<svg[\s\S]*?أموال تجريبية فقط[^<]*<\/p>/, `<p class="rb-note">${rbI('shield',16)} صفقات حقيقية على ${realName()}${realKind()==='mt5'?' · أقل مدة دقيقة · وقف أمان عند خسارة تقارب مبلغ الصفقة':' · شراء فقط · الرسوم تُخصم من كل صفقة'}.</p>`);
+  return h; }; })(VIEWS.robot);
+const rbOpenSig = ()=> Object.keys(ASSETS).map(a=>rbMarketOpen(a)?1:0).join('');
+AFTER.robot = (function(prev){ return function(){ prev(); bindExec(); if(isMT() && !MT.st) mtStatus();
+  if(!RB.run){ const sig=rbOpenSig(); clearTimeout(AFTER.robot._t); AFTER.robot._t=setTimeout(()=>{ if(S.route==='robot' && !RB.run && rbOpenSig()!==sig) render(); }, 2500); } }; })(AFTER.robot);
+VIEWS.auto = (function(prev){ return function(){ let h=prev();
+  if(isBinance()) return h;   // Binance keeps its box (with the USDT amount); it follows the same switch
+  const A='<div class="rb-card"><h3>الأصول</h3>', i=h.indexOf('<div class="rb-card"><h3>التنفيذ</h3>'), j=h.indexOf(A);
+  if(j>-1) h = (i>-1 && i<j ? h.slice(0,i) : h.slice(0,j)) + execBox() + h.slice(j);
+  return h; }; })(VIEWS.auto);
+AFTER.auto = (function(prev){ return function(){ prev(); bindExec(); }; })(AFTER.auto);
+/* =================== end one switch =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.

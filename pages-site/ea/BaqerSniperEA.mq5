@@ -15,7 +15,7 @@ input string Token         = "";                               // Personal token
 input string ServerUrl     = "https://baqersniper.pages.dev";  // App address
 input string SymbolSuffix  = "";                               // Broker suffix, e.g. ".m" or "pro"
 input double MaxRiskPct    = 2.0;                              // Never risk more than this % per trade
-input int    PollSeconds   = 5;                                // How often to ask the app for orders
+input int    PollSeconds   = 2;                                // How often to ask the app for orders
 input long   Magic         = 770077;                           // Magic number of the EA's trades
 
 CTrade trade;
@@ -107,18 +107,48 @@ void Report(string id, bool ok, ulong ticket, double price, string msg)
         + "&ticket=" + IntegerToString((long)ticket) + "&price=" + DoubleToString(price, 5) + "&msg=" + Enc(msg), body);
 }
 
-// line: id;symbol;side;risk;sl;tp
+// Close every position this EA opened for app order <id>
+void CloseRef(string id, string sym)
+{
+   int n = 0; bool ok = true; double px = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != Magic) continue;
+      if(PositionGetString(POSITION_COMMENT) != "BaqerSniper " + id) continue;
+      if(trade.PositionClose(t)) { n++; px = trade.ResultPrice(); } else ok = false;
+   }
+   Report(id + "-x", ok, 0, px, n > 0 ? "closed " + IntegerToString(n) : "nothing to close (stop/target already hit)");
+}
+
+// Lot size for a notional amount in USD (all symbols are XXXUSD)
+double LotsForUsd(string sym, double price, double usd)
+{
+   double cs = SymbolInfoDouble(sym, SYMBOL_TRADE_CONTRACT_SIZE);
+   if(cs <= 0 || price <= 0) return 0;
+   double lots = usd / (price * cs);
+   double step = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP), mn = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN), mx = SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX);
+   if(step <= 0) step = 0.01;
+   lots = MathFloor(lots / step) * step;
+   if(lots < mn) lots = mn;
+   if(lots > mx) lots = mx;
+   return NormalizeDouble(lots, 2);
+}
+
+// line: id;symbol;side;risk;sl;tp[;usd]     side = BUY | SELL | CLOSE
 void Execute(string line)
 {
-   string f[]; if(StringSplit(line, ';', f) < 6) return;
+   string f[]; int nf = StringSplit(line, ';', f); if(nf < 6) return;
    string id = f[0], sym = f[1] + SymbolSuffix, side = f[2];
+   if(side == "CLOSE") { CloseRef(id, sym); return; }
    double risk = StringToDouble(f[3]), sl = StringToDouble(f[4]), tp = StringToDouble(f[5]);
+   double usd = nf > 6 ? StringToDouble(f[6]) : 0;
    if(!SymbolSelect(sym, true)) { Report(id, false, 0, 0, "symbol " + sym + " not found - set SymbolSuffix"); return; }
    int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
    sl = NormalizeDouble(sl, digits); tp = NormalizeDouble(tp, digits);
    double price = side == "BUY" ? SymbolInfoDouble(sym, SYMBOL_ASK) : SymbolInfoDouble(sym, SYMBOL_BID);
    if((side == "BUY" && (sl >= price || tp <= price)) || (side == "SELL" && (sl <= price || tp >= price))) { Report(id, false, 0, price, "price already past stop/target"); return; }
-   double lots = LotsFor(sym, price, sl, risk);
+   double lots = usd > 0 ? LotsForUsd(sym, price, usd) : LotsFor(sym, price, sl, risk);
    if(lots <= 0) { Report(id, false, 0, price, "lot size error"); return; }
    bool ok = side == "BUY" ? trade.Buy(lots, sym, 0, sl, tp, "BaqerSniper " + id) : trade.Sell(lots, sym, 0, sl, tp, "BaqerSniper " + id);
    Report(id, ok, trade.ResultOrder(), trade.ResultPrice(), ok ? DoubleToString(lots, 2) + " lots" : trade.ResultRetcodeDescription());
