@@ -2997,6 +2997,81 @@ VIEWS.auto = (function(prev){ return function(){ const R=SR();
 (function(){ const st=document.createElement('style'); st.textContent='.strul{margin:0;padding:0 18px 0 0;font-size:12.5px;line-height:1.9;color:var(--muted);text-align:right}.strul b{color:#f2f4f7;font-weight:700}'; document.head.appendChild(st); })();
 /* =================== end strategy discipline =================== */
 
+/* ===================== SMART RADAR: tests each asset on recent history, trades only where the rules have an edge ===================== */
+const SM = { bt:{}, cool:{}, m1:{}, on: store.get('rbSmart', true) };
+TF_IV['1m'] = '1m';
+// 1-minute candles for trades shorter than 15 minutes (a 15m candle cannot tell which came first, stop or target)
+function smM1(a){ const c=SM.m1[a]; if(c && (c.busy || Date.now()-c.at<60000)) return c.s || null;
+  SM.m1[a]=Object.assign(c||{}, {busy:true});
+  fetchBars(a,'1m').then(bars=>{ const s={a, tf:'1m', c:bars}; derive(s); SM.m1[a]={s, at:Date.now()}; Object.keys(SM.bt).forEach(k=>{ if(k.startsWith(a+'|')) delete SM.bt[k]; }); if(S.route==='robot' && !RB.run) render(); })
+   .catch(()=>{ SM.m1[a]={s:null, at:Date.now(), fail:true}; });
+  return c && c.s || null; }
+function smData(a, sec){ if(sec<900){ const s=smM1(a); if(s && s.c.length>=80) return {s, bar:60}; } const s=series(a,'15m'); return s && s.c && s.c.length>=80 ? {s, bar:900} : null; }
+// k = stop size in ATRs of the data used, for the chosen trade time
+const smK = (sec, bar) => Math.max(bar===60?1:0.25, Math.min(3, Math.sqrt(sec/bar)));
+// the robot's rule on one bar: trend (EMA20/50) + momentum (close vs EMA20) + RSI not stretched
+function smSide(s, i){ const c=s.c[i].c, e20=s.ema20[i], e50=s.ema50[i], r=s.rsi[i]; if(r==null) return 0;
+  if(e20>e50 && c>e20 && r<68 && r>45) return 1; if(e20<e50 && c<e20 && r>32 && r<55) return -1; return 0; }
+// backtest: stop k·ATR, target 1.5·stop, a candle touching both counts as a loss, cost 0.05R per trade
+function smBacktest(a, sec){ const D=smData(a, sec); if(!D) return null; const s=D.s;
+  const k=smK(sec, D.bar), H=Math.max(1, Math.ceil(sec/D.bar)), out=[]; let i=60;
+  while(i < s.c.length-H-1){ const d=smSide(s,i); if(!d){ i++; continue; }
+    const en=s.c[i].c, st=k*s.atr[i], tp=1.5*st; let r=null;
+    for(let j=i+1; j<=i+H; j++){ const b=s.c[j];
+      const hitS = d>0 ? b.l<=en-st : b.h>=en+st, hitT = d>0 ? b.h>=en+tp : b.l<=en-tp;
+      if(hitS){ r=-1; break; } if(hitT){ r=1.5; break; } }
+    if(r==null){ const ex=s.c[i+H].c; r=Math.max(-1, Math.min(1.5, (ex-en)*d/(st||1))); }
+    out.push(r-0.05); i+=H; }
+  if(!out.length) return {n:0, win:0, exp:0, bar:D.bar};
+  const w=out.filter(x=>x>0).length; return {n:out.length, win:Math.round(w/out.length*100), exp:+(out.reduce((x,y)=>x+y,0)/out.length).toFixed(2), bar:D.bar}; }
+function smEdge(a){ const sec=RB.cfg.sec, key=a+'|'+sec, c=SM.bt[key]; if(c && Date.now()-c.at<120000) return c.r;
+  const r=smBacktest(a, sec); if(r) SM.bt[key]={r, at:Date.now()}; return r; }
+const smGood = e => !!(e && e.n>=12 && e.exp>0.03);
+// own results: an asset losing 4 of its last 6 robot trades rests 30 minutes
+function smCooling(a){ const t=SM.cool[a]; if(t && Date.now()<t) return true;
+  const h=RB.st.hist.filter(x=>x.a===a).slice(0,6); if(h.length>=6 && h.filter(x=>x.pnl<=0).length>=4 && (!t || Date.now()-t>1800000)){ SM.cool[a]=Date.now()+1800000; return true; } return false; }
+function smCheck(a){ if(!rbMarketOpen(a)) return 'السوق مغلق'; if(smCooling(a)) return 'استراحة 30 دقيقة بعد خسائر متتالية';
+  const e=smEdge(a); if(!smGood(e)) return e&&e.n? 'لا أفضلية تاريخية ('+e.win+'% · '+e.exp+'R)' : 'يجمع البيانات';
+  const D=smData(a, RB.cfg.sec); if(D){ const s=D.s, n=s.c.length-1, r=s.rsi[n]; if(r!=null && (r>72||r<28)) return 'السعر ممتد (RSI '+Math.round(r)+')';
+    if(!smSide(s, n)) return 'الشمعة الحالية لا تطابق القواعد'; }
+  return ''; }
+const smAllowed = a => (!realOn() || (realKind()==='mt5' ? MT_ASSETS.includes(a) : REAL_ASSETS.includes(a)));
+
+// decision: strategy + momentum (previous layer) AND a proven edge; smart mode picks the best asset itself
+rbDecide = (function(prev){ return function(a){ if(!SM.on) return prev(a);
+  const w=smCheck(a); if(w) return {wait:true, why:'الرادار الذكي: '+w+' · ينتظر'};
+  const d=prev(a); if(d.wait) return d; const e=smEdge(a), D=smData(a, RB.cfg.sec), sd=D?smSide(D.s, D.s.c.length-1):0;
+  if(sd && (sd<0)!==!!d.sell) return {wait:true, why:'الرادار الذكي: الاتجاه القصير عكس إشارة المدارس · ينتظر'};
+  d.why += ' · أفضلية '+e.win+'% · '+(e.exp>0?'+':'')+e.exp+'R'; return d; }; })(rbDecide);
+function smPick(){ let best=null;
+  Object.keys(ASSETS).filter(smAllowed).forEach(a=>{ const d=rbDecide(a); if(d.wait) return; const e=smEdge(a), sc=e.exp*(d.conf||50);
+    if(!best || sc>best.sc) best={a, sc}; });
+  return best && best.a; }
+rbOpen = (function(prev){ return function(){ const r=RB.run; if(!r) return;
+  if(SM.on && RB.cfg.auto){ const a=smPick(); if(a && a!==RB.cfg.a){ RB.cfg.a=a; rbSave(); } }
+  prev(); const tr=r.tr; if(!tr || !SM.on) return;
+  // volatility-sized exits instead of a fixed % of the amount
+  const D=smData(tr.a, tr.sec), at=D?D.s.atr[D.s.atr.length-1]:0;
+  if(at){ const dist=smK(tr.sec, D.bar)*at, loss=Math.min(tr.amt*0.5, dist*tr.units); tr.stop=-loss; tr.take=loss*1.5; tr.trail=loss; } }; })(rbOpen);
+// once the trade is up one stop-distance, the stop moves to break-even (+ a little)
+rbTick = (function(prev){ return function(){ const tr=RB.run&&RB.run.tr; if(tr && tr.trail && !tr.trailed){ const L=rbLive(); if(L.pnl>=tr.trail){ tr.trailed=true; tr.stop=tr.trail*0.1; } }
+  return prev(); }; })(rbTick);
+rbStart = (function(prev){ return function(){ if(SM.on && RB.cfg.auto){ const a=Object.keys(ASSETS).filter(smAllowed).find(x=>rbMarketOpen(x)); if(a && !rbMarketOpen(RB.cfg.a)){ RB.cfg.a=a; rbSave(); } } return prev(); }; })(rbStart);
+
+// the radar card on the robot screen
+function smCard(){ const rows=Object.keys(ASSETS).map(a=>{ const e=rbMarketOpen(a)?smEdge(a):null, ok=smGood(e)&&!smCooling(a);
+    return `<div class="rb-hrow"><span style="flex:1">${ASSETS[a].name}</span>${e&&e.n?`<span class="num ltr rb-mu" style="font-size:12px">${e.n} صفقة</span><b class="num ltr" style="min-width:46px;text-align:center">${e.win}%</b><b class="num ltr ${e.exp>0?'up':'dn'}" style="min-width:58px;text-align:left">${e.exp>0?'+':''}${e.exp}R</b>`:`<span class="rb-mu" style="font-size:12px">${rbMarketOpen(a)?'جارٍ الحساب':'مغلق'}</span>`}<span class="rb-badge ${ok?'up':''}" style="min-width:52px;text-align:center">${ok?'يتداول':(e&&e.n&&e.n<12?'عينة قليلة':'يتجنب')}</span></div>`; }).join('');
+  return `<div class="rb-card"><div class="rb-row"><h3 style="margin:0">الرادار الذكي</h3><div class="rb-chs" style="margin:0"><button class="rb-ch ${SM.on?'on':''}" data-sm="1">تشغيل</button><button class="rb-ch ${SM.on?'':'on'}" data-sm="0">إيقاف</button></div></div>
+   ${SM.on?`<p class="rb-mu" style="font-size:12px;margin:8px 0 6px">يختبر قواعد الروبوت على آخر الشموع لكل أصل (${rbSec(RB.cfg.sec)}) ولا يتداول إلا حيث كانت رابحة بعد التكاليف.</p>
+   <button class="rb-ch ${RB.cfg.auto?'on':''}" data-smauto style="margin-bottom:6px">${RB.cfg.auto?'✓ ':''}يختار الأصل الأفضل تلقائياً</button>
+   <div style="padding:2px 0">${rows}</div>`:''}</div>`; }
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run) return h;
+  const A0='<div class="rb-card"><h3>الأصل</h3>'; return h.includes(A0) ? h.replace(A0, smCard()+A0) : h; }; })(VIEWS.robot);
+AFTER.robot = (function(prev){ return function(){ prev(); const v=$('view');
+  v.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{ SM.on=b.dataset.sm==='1'; store.set('rbSmart',SM.on); render(); });
+  const au=v.querySelector('[data-smauto]'); if(au) au.onclick=()=>{ RB.cfg.auto=!RB.cfg.auto; rbSave(); render(); }; }; })(AFTER.robot);
+/* =================== end smart radar =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
