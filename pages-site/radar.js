@@ -2450,6 +2450,167 @@ navLinks = function(){ navLinksPrev(); const b=$('radarBtn'); if(b){ b.setAttrib
 `; document.head.appendChild(st); })();
 /* =================== end screens =================== */
 
+/* ===================== THREE MODES: fast auto · daily five schools (+ long term) · auto trading ===================== */
+const MI = {
+  fast:'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity=".45" d="M2 8.5h4.5M1 12h4M2 15.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M14.7 2.4c.4-.5 1.2-.2 1.1.5l-.8 6.3h4.6c.7 0 1 .8.6 1.3l-8.9 11.1c-.4.5-1.2.2-1.1-.5l.8-6.3H6.4c-.7 0-1-.8-.6-1.3z"/></svg>',
+  daily:'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".4" x="2.5" y="4" width="19" height="17" rx="4"/><rect x="6" y="13" width="2" height="5" rx="1"/><rect x="9.5" y="10" width="2" height="8" rx="1"/><rect x="13" y="12" width="2" height="6" rx="1"/><rect x="16.5" y="8" width="2" height="10" rx="1"/><rect x="7" y="2" width="2" height="4" rx="1"/><rect x="15" y="2" width="2" height="4" rx="1"/></svg>',
+  auto:'<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect opacity=".4" x="4" y="7" width="16" height="12" rx="4.5"/><rect x="11" y="2.5" width="2" height="4.5" rx="1"/><circle cx="12" cy="2.6" r="1.5"/><circle cx="9.2" cy="12.5" r="1.6"/><circle cx="14.8" cy="12.5" r="1.6"/><path d="M8.5 15.8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 13a10.5 10.5 0 0 1 3-7.5M22.5 13a10.5 10.5 0 0 0-3-7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>',
+  globe:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.6 3.9 5.8 3.9 9.5s-1.3 6.9-3.9 9.5c-2.6-2.6-3.9-5.8-3.9-9.5s1.3-6.9 3.9-9.5z"/></svg>'
+};
+const MODES3 = [
+  {id:'robot', name:'التداول الآلي السريع', sub:'ثوانٍ ← دقائق', ic:MI.fast,  bg:'linear-gradient(145deg,#e4ff8a,#c8ff3d 50%,#a6e01c)', fg:'#0b0f02'},
+  {id:'daily', name:'التداول اليومي', sub:'المدارس الخمس + المدى البعيد', ic:MI.daily, bg:'linear-gradient(145deg,#a996ff,#6a45f5)', fg:'#fff'},
+  {id:'auto',  name:'التداول الآلي', sub:'يفتح الصفقات المؤكدة وحده', ic:MI.auto, bg:'linear-gradient(145deg,#5ee0a8,#0ea371)', fg:'#fff'}
+];
+const mTile = (m,s)=>`<span class="m3i" style="width:${s}px;height:${s}px;background:${m.bg};color:${m.fg}">${m.ic}</span>`;
+ROUTES.push({id:'daily', name:'التداول اليومي', icon:''},{id:'auto', name:'التداول الآلي', icon:''});
+
+// Home: replace the six-mode grid with the three modes
+VIEWS.home = (function(prev){ return function(){ let h=prev();
+  const a=h.indexOf('<div class="rb-sec"><h2>أنماط التداول</h2>'), b=h.indexOf('</div>', h.indexOf('<div class="rb-modes">'));
+  let end=b; // close of rb-modes: find the matching end (tiles are buttons, no nested divs)
+  if(a>-1&&b>-1){ const grid=`<div class="rb-sec"><h2>أنماط التداول</h2></div>
+  <div class="m3">${MODES3.map(m=>`<a class="m3c" href="#${m.id}">${mTile(m,48)}<span class="m3t"><b>${m.name}</b><span>${m.sub}</span></span>${(m.id==='robot'&&RB.run)||(m.id==='auto'&&AU.on)?'<i class="rb-on" style="position:static"></i>':'<span class="rb-mu">‹</span>'}</a>`).join('')}</div>`;
+    h=h.slice(0,a)+grid+h.slice(end+6); }
+  return h; }; })(VIEWS.home);
+
+/* ---------- long term: technical (daily/weekly) + economy (dollar, risk, calendar, headlines) ---------- */
+const LT = { daily:{}, res:{}, at:0, busy:false };
+async function ltDaily(a){
+  const A=ASSETS[a];
+  try{ let bars;
+    if(A.src==='bn'){ const r=await fetch('https://api.binance.com/api/v3/klines?symbol='+A.id+'&interval=1d&limit=400',{cache:'no-store'}); if(!r.ok) throw 0; bars=(await r.json()).map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]})); }
+    else { const r=await fetch('https://biquote.io/api/'+A.id+'/ohlc?interval=1d',{cache:'no-store'}); if(!r.ok) throw 0; bars=toBarsBQ(await r.json()); }
+    if(bars.length>=40) return bars;
+  }catch(e){}
+  // fallback: daily candles built from the 4H series (~80 days)
+  const s=series(a,'4H'); if(!s) return []; const out=[];
+  s.c.forEach(b=>{ const d=Math.floor(b.t/864e5)*864e5, L=out[out.length-1]; if(L&&L.t===d){ L.h=Math.max(L.h,b.h); L.l=Math.min(L.l,b.l); L.c=b.c; } else out.push({t:d,o:b.o,h:b.h,l:b.l,c:b.c}); });
+  return out;
+}
+const ltP=v=>'<span class="num ltr">'+(v>=0?'+':'')+v.toFixed(1)+'%</span>';
+const chgN=(c,n)=>c.length>n? (c[c.length-1].c-c[c.length-1-n].c)/c[c.length-1-n].c*100 : 0;
+function ltHeadlineTone(){ const H=(S.headlines||[]).map(h=>String(h.title||h.t||'').toLowerCase()).join(' | ');
+  const n=re=>(H.match(re)||[]).length;
+  return { riskOff:n(/war|attack|crisis|recession|tariff|sanction|conflict|default|selloff|turmoil|حرب|أزمة|ركود|رسوم/g),
+           hawk:n(/hike|hawkish|hot inflation|inflation rises|strong jobs|yields rise|رفع الفائدة/g),
+           dove:n(/rate cut|cuts rates|dovish|cooling inflation|inflation eases|weak jobs|خفض الفائدة/g) }; }
+function ltAnalyze(a){
+  const d=LT.daily[a]; if(!d||d.length<30) return null;
+  const cs=d.map(x=>x.c), e20=ema(d,20), e50=ema(d,Math.min(50,d.length-1)), r=rsi(d,14), at=atr(d,14), n=d.length-1, px=last(a)||cs[n];
+  const atrD=at[n]||Math.abs(d[n].h-d[n].l);
+  // technical (−50..+50)
+  let tech=0; const why=[];
+  const up20=e20[n]>e20[n-5], aboveE50=px>e50[n], cross=e20[n]>e50[n];
+  tech += cross?14:-14; tech += aboveE50?10:-10; tech += up20?8:-8;
+  const m20=chgN(d,20), m5=chgN(d,5); tech += Math.max(-10,Math.min(10,m20*2)); tech += Math.max(-8,Math.min(8,m5*2));
+  why.push((cross?'المتوسط 20 يوماً فوق 50 يوماً (اتجاه صاعد)':'المتوسط 20 يوماً تحت 50 يوماً (اتجاه هابط)')+' · الزخم الشهري '+ltP(m20));
+  const rs=r[n]; if(rs!=null){ if(rs>72){ tech-=6; why.push('<span class="ltr">RSI</span> اليومي '+rs.toFixed(0)+' تشبّع شراء'); } else if(rs<28){ tech+=6; why.push('<span class="ltr">RSI</span> اليومي '+rs.toFixed(0)+' تشبّع بيع'); } }
+  let t4=null; try{ t4=trendOf(a); }catch(e){}
+  // economy / world (−50..+50)
+  let eco=0; const ed=LT.daily.EUR, usdWeak=ed? chgN(ed,20) : 0; // EUR/USD up = weaker dollar
+  const tone=ltHeadlineTone(), btc=LT.daily.BTC? chgN(LT.daily.BTC,20):0;
+  const fx=['XAU','XAG','EUR','GBP'].includes(a), crypto=ASSETS[a].cat==='crypto';
+  if(fx){ eco += Math.max(-18,Math.min(18,usdWeak*6)); why.push('الدولار '+(usdWeak>=0?'ضعيف':'قوي')+' خلال الشهر ('+ltP(usdWeak)+' لليورو/دولار) '+(usdWeak>=0?'يدعم':'يضغط على')+' '+ASSETS[a].name); }
+  if(a==='XAU'||a==='XAG'){ if(tone.riskOff){ eco+=Math.min(14,tone.riskOff*4); why.push('أخبار توتر عالمي ('+tone.riskOff+') ترفع الطلب على الملاذ الآمن'); } }
+  if(crypto){ eco += Math.max(-16,Math.min(16,btc*1.2)); why.push('شهية المخاطرة: بيتكوين '+ltP(btc)+' خلال الشهر'); if(tone.riskOff){ eco-=Math.min(10,tone.riskOff*3); why.push('أخبار توتر عالمي تضغط على الأصول عالية المخاطرة'); } eco += Math.max(-6,Math.min(6,usdWeak*3)); }
+  const rates = tone.dove-tone.hawk; if(rates){ const k=Math.max(-10,Math.min(10,rates*4)); eco += (fx||crypto)? k : 0; why.push(rates>0?'توقعات خفض الفائدة تُضعف الدولار':'توقعات تشديد الفائدة تقوّي الدولار'); }
+  const wk=Date.now()+7*864e5, big=EVENTS.filter(e=>e.imp===3 && e.t>Date.now() && e.t<wk && ['USD','EUR','GBP','CNY'].includes(e.cur));
+  // combine
+  const score=Math.round(tech+eco), sell=score<0, abs=Math.abs(score);
+  let conf=Math.min(92, Math.round(40+abs*0.55)); if(big.length){ conf=Math.max(30,conf-Math.min(15,big.length*3)); why.push(big.length+' أحداث اقتصادية قوية هذا الأسبوع ('+[...new Set(big.map(e=>e.cur))].join('، ')+') · تذبذب متوقع'); }
+  const strong = abs>=45 && (t4? (sell?t4==='down':t4==='up') : true);
+  const horizon = abs<18 ? null : strong ? '1 – 3 أشهر' : '2 – 6 أسابيع';
+  const k=strong?1.6:1.2, sl= sell? px+2*k*atrD : px-2*k*atrD, tps=[1,2,3.5].map(m=> sell? px-m*2*k*atrD : px+m*2*k*atrD);
+  return { a, sell, score, tech:Math.round(tech), eco:Math.round(eco), conf, horizon, wait:!horizon, entry:px, sl, tps, why, events:big.slice(0,3), days:d.length, src:d.length>=200?'يومي':'يومي (من شموع 4 ساعات)' };
+}
+async function ltRun(force){
+  if(LT.busy || (!force && Date.now()-LT.at<10*60000)) return; LT.busy=true;
+  const list=Object.keys(ASSETS);
+  for(const a of list){ LT.daily[a]=await ltDaily(a); }
+  list.forEach(a=>{ LT.res[a]=ltAnalyze(a); }); LT.at=Date.now(); LT.busy=false;
+  if(S.route==='daily') render();
+}
+function ltOpen(a){ const R=LT.res[a]; if(!R||R.wait) return;
+  openPosition(a, {tf:'1D', sell:R.sell, sl:R.sl, tps:R.tps.slice()}); location.hash='#positions'; }
+
+/* ---------- daily (five schools) with the long-term tab ---------- */
+S.dTab = S.dTab || 'day'; S.dTf = S.dTf || '1H';
+VIEWS.daily = function(){
+  const tab=S.dTab, m=MODES3[1];
+  const head=`${backTo('التداول اليومي')}<div class="rb-hero">${mTile(m,56)}<div><b>التداول اليومي</b><span>إجماع المدارس الخمس على كل الأصول · وفي الداخل صفقات المدى البعيد المبنية على الاقتصاد والتحليل الفني.</span></div></div>
+   <div class="rb-seg dtabs"><${tab==='day'?'b':'button data-dtab="day"'}>اليومي · المدارس الخمس</${tab==='day'?'b':'button'}><${tab==='long'?'b':'button data-dtab="long"'}>المدى البعيد</${tab==='long'?'b':'button'}></div>`;
+  if(tab==='day'){
+    const tf=S.dTf, rows=Object.keys(ASSETS).map(a=>{ let A=null; try{ A=analyze(a,tf); }catch(e){} return A; }).filter(Boolean).sort((x,y)=>(y.wait?0:1)-(x.wait?0:1)||y.conf-x.conf);
+    return `<section class="rb-home">${head}
+    <div class="rb-seg" style="align-self:flex-start">${Object.keys(TFS).map(t=>t===tf?`<b class="num">${t}</b>`:`<button class="num" data-dtf="${t}">${t}</button>`).join('')}</div>
+    <div class="rb-card" style="padding:2px 14px">${rows.map(A=>{ const a=A.a, n=A.votes.length, k=A.bias==='neutral'?0:A.agree;
+      return `<div class="rb-mrow">${aicon(a,38)}<a href="#analysis" data-an="${a}" data-antf="${tf}" style="flex:1;min-width:0;color:inherit;text-decoration:none"><b>${ASSETS[a].name}</b><span class="rb-mu" style="display:block;font-size:11.5px">${decTitle(A)}</span></a>
+       <span style="text-align:left"><span class="rb-badge ${A.bias==='neutral'?'':A.sell?'dn':'up'}">${k}/${n} · ${A.conf}</span>${!A.wait&&A.tps.length===3?`<button class="rb-ch" data-dopen="${a}" style="display:block;margin-top:6px;min-height:30px;font-size:12px">فتح صفقة</button>`:''}</span></div>`; }).join('')}</div>
+    <p class="rb-note">${rbI('layers',16)} الصفقة تُفتح فقط عندما تؤكدها المدارس الخمس (دخول، وقف، 3 أهداف).</p></section>`;
+  }
+  if(!LT.at){ ltRun(); return `<section class="rb-home">${head}<div class="rb-wait"><div class="miniradar" style="margin:0 auto 12px;width:70px;height:70px"><span></span></div><b>يحلل الاقتصاد والاتجاه طويل المدى…</b></div></section>`; }
+  const res=Object.values(LT.res).filter(Boolean).sort((x,y)=>(y.wait?0:1)-(x.wait?0:1)||y.conf-x.conf);
+  const usd=LT.daily.EUR? chgN(LT.daily.EUR,20):0, tone=ltHeadlineTone(), big=EVENTS.filter(e=>e.imp===3&&e.t>Date.now()&&e.t<Date.now()+7*864e5).length;
+  return `<section class="rb-home">${head}
+   <div class="rb-card"><div class="rb-row"><b style="display:flex;gap:8px;align-items:center"><span style="color:#8b7bff">${MI.globe}</span> الاقتصاد والعالم الآن</b><button class="rb-ch" id="ltRe" style="min-height:30px;font-size:12px">تحديث</button></div>
+    <div class="rb-stats" style="margin-top:10px"><div><b class="num ${usd>=0?'dn':'up'}">${usd>=0?'ضعيف':'قوي'}</b><span>الدولار (شهر)</span></div><div><b class="num ${tone.riskOff?'dn':'up'}">${tone.riskOff?'حذر':'هادئ'}</b><span>المزاج العالمي</span></div><div><b class="num">${big}</b><span>أحداث قوية (أسبوع)</span></div></div></div>
+   ${res.map(R=>{ const a=R.a; return `<div class="rb-card lt">
+    <div class="rb-row"><span style="display:flex;gap:10px;align-items:center">${aicon(a,38)}<span><b>${ASSETS[a].name}</b><span class="rb-mu" style="display:block;font-size:11.5px">${R.wait?'لا اتجاه طويل واضح':'مدة متوقعة: '+R.horizon}</span></span></span>
+     <span class="rb-badge ${R.wait?'':R.sell?'dn':'up'}">${R.wait?'انتظار':(R.sell?'بيع':'شراء')+' · '+R.conf}</span></div>
+    <div class="ltbars"><span>فني</span><div class="rb-bar"><i style="width:${Math.min(100,Math.abs(R.tech)*2)}%;background:${R.tech>=0?'#c8ff3d':'#ff5a5f'}"></i></div><span>اقتصادي</span><div class="rb-bar"><i style="width:${Math.min(100,Math.abs(R.eco)*2)}%;background:${R.eco>=0?'#c8ff3d':'#ff5a5f'}"></i></div></div>
+    <ul class="ltwhy">${R.why.slice(0,4).map(w=>`<li>${w}</li>`).join('')}</ul>
+    ${R.wait?'':`<div class="rb-stats"><div><b class="num ltr">${fp(a,R.entry)}</b><span>الدخول</span></div><div><b class="num ltr dn">${fp(a,R.sl)}</b><span>الوقف</span></div><div><b class="num ltr up">${fp(a,R.tps[2])}</b><span>الهدف البعيد</span></div></div>
+    <button class="btn rb-startbtn" data-lt="${a}" style="margin-top:10px;min-height:50px;font-size:15px">فتح صفقة مدى بعيد (تجريبي)</button>`}
+    <span class="rb-mu" style="font-size:11px">البيانات: ${R.src} · ${R.days} يوماً</span></div>`; }).join('')}
+   <p class="rb-note">${rbI('shield',16)} تحليل تعليمي يجمع الاتجاه اليومي والأسبوعي مع الدولار ومزاج الأخبار والتقويم الاقتصادي. ليس نصيحة مالية.</p></section>`;
+};
+AFTER.daily = function(){ const v=$('view');
+  v.querySelectorAll('[data-dtab]').forEach(b=>b.onclick=()=>{ S.dTab=b.dataset.dtab; render(); });
+  v.querySelectorAll('[data-dtf]').forEach(b=>b.onclick=()=>{ S.dTf=b.dataset.dtf; render(); });
+  v.querySelectorAll('[data-an]').forEach(b=>b.addEventListener('click',()=>{ S.asset=b.dataset.an; if(b.dataset.antf) S.anTf=b.dataset.antf; }));
+  v.querySelectorAll('[data-dopen]').forEach(b=>b.onclick=()=>{ const a=b.dataset.dopen, A=S.analysis[a+'|'+S.dTf]; if(A&&!A.wait){ openPosition(a,A); location.hash='#positions'; } });
+  v.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>ltOpen(b.dataset.lt));
+  const r=$('ltRe'); if(r) r.onclick=()=>{ LT.at=0; ltRun(true); render(); };
+};
+
+/* ---------- auto trading: opens confirmed five-school setups by itself (demo) ---------- */
+const AU = Object.assign({on:false, tf:'1H', assets:['XAU','BTC','EUR'], log:[]}, store.get('autoTrade',{}));
+const auSave=()=>store.set('autoTrade',{on:AU.on, tf:AU.tf, assets:AU.assets, log:AU.log.slice(0,30)});
+function auCheck(){ if(!AU.on) return;
+  AU.assets.forEach(a=>{ if(!ASSETS[a]||!rbMarketOpen(a)) return; if(S.positions.some(p=>p.a===a)) return;
+    let A=null; try{ A=analyze(a,AU.tf); }catch(e){} if(!A||A.wait||!A.tps||A.tps.length!==3||A.active) return;
+    const key=a+'|'+AU.tf+'|'+A.barT; if(AU.log.some(x=>x.key===key)) return;
+    openPosition(a,A); AU.log.unshift({key, a, sell:A.sell, t:Date.now(), conf:A.conf}); auSave(); });
+}
+setInterval(auCheck, 5000);
+VIEWS.auto = function(){ const m=MODES3[2];
+  return `<section class="rb-home">${backTo('التداول الآلي')}
+  <div class="rb-hero">${mTile(m,56)}<div><b>التداول الآلي</b><span>يراقب الأسواق ويفتح وحده كل صفقة تؤكدها المدارس الخمس، ويغلقها عند الوقف أو الهدف.</span></div></div>
+  <button class="btn ${AU.on?'rb-stop':'rb-startbtn'}" id="auTog">${AU.on?'إيقاف التداول الآلي':'تشغيل التداول الآلي'}</button>
+  ${AU.on?`<span class="rb-pill" style="align-self:center"><i class="rb-dot"></i> يعمل · ${AU.assets.length} أصول · إطار <span class="num ltr">${AU.tf}</span></span>`:''}
+  <div class="rb-card"><h3>الأصول</h3><div class="rb-chs">${Object.keys(ASSETS).map(a=>`<button class="rb-ch ${AU.assets.includes(a)?'on':''}" data-aua="${a}">${ASSETS[a].name}</button>`).join('')}</div></div>
+  <div class="rb-card"><h3>الإطار الزمني</h3><div class="rb-chs">${Object.keys(TFS).map(t=>`<button class="rb-ch num ${AU.tf===t?'on':''}" data-autf="${t}">${t}</button>`).join('')}</div></div>
+  <div class="rb-stats"><div><b class="num">${S.positions.length}</b><span>مفتوحة</span></div><div><b class="num">${AU.log.length}</b><span>فتحها الآلي</span></div><div><b class="num">${S.prefs.risk}%</b><span>المخاطرة</span></div></div>
+  ${AU.log.length?`<div class="rb-sec"><h2>آخر ما فتحه</h2><a href="#positions">صفقاتي</a></div><div class="rb-card" style="padding:4px 14px">${AU.log.slice(0,8).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${hhmm(x.t)}</small></span><b class="num">${x.conf}</b></div>`).join('')}</div>`:''}
+  <p class="rb-note">${rbI('shield',16)} حساب تجريبي فقط · يعمل ما دام التطبيق مفتوحاً · المخاطرة لكل صفقة من الإعدادات.</p></section>`; };
+AFTER.auto = function(){ const v=$('view');
+  const t=$('auTog'); if(t) t.onclick=()=>{ AU.on=!AU.on; auSave(); if(AU.on) auCheck(); render(); };
+  v.querySelectorAll('[data-aua]').forEach(b=>b.onclick=()=>{ const a=b.dataset.aua, i=AU.assets.indexOf(a); i>-1?AU.assets.splice(i,1):AU.assets.push(a); auSave(); render(); });
+  v.querySelectorAll('[data-autf]').forEach(b=>b.onclick=()=>{ AU.tf=b.dataset.autf; auSave(); render(); });
+};
+(function(){ const st=document.createElement('style'); st.textContent=`
+.m3{display:flex;flex-direction:column;gap:10px}
+.m3c{display:flex;align-items:center;gap:14px;padding:14px;border-radius:22px;background:#15181d;border:1px solid #1d2127;color:var(--ivory);text-decoration:none}
+.m3c:active{transform:scale(.98)}.m3t{flex:1;min-width:0}.m3t b{display:block;font-size:15.5px}.m3t span{font-size:12px;color:var(--muted)}
+.m3i{display:grid;place-items:center;border-radius:16px;flex:none;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px rgba(0,0,0,.35)}
+.m3i::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%)}.m3i svg{position:relative}
+.dtabs{align-self:stretch}.dtabs b,.dtabs button{flex:1;justify-content:center;padding:9px 6px;font-size:13px}
+.lt .ltbars{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:12px 0 6px;font-size:12px;color:var(--muted)}.lt .ltbars .rb-bar{margin:0}
+.ltwhy{margin:6px 0 10px;padding:0 18px 0 0;font-size:12.5px;line-height:1.75;color:#c7ccd4}
+`; document.head.appendChild(st); })();
+/* =================== end three modes =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
