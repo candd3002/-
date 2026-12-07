@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baqer Sniper · الروبوت السريع (نموذج 2)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=El+Messiri:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#0a0a0b;--bg2:#100f0d;--card:rgba(30,27,22,.62);--card2:rgba(18,16,14,.86);
+  --line:rgba(212,175,106,.16);--line2:rgba(255,255,255,.06);
+  --gold:#d4af6a;--hi:#f6dc9c;--lo:#a37c36;--ivory:#f4efe6;--muted:#a39b8d;--dim:#6d665b;
+  --up:#3fb68b;--down:#e5484d;--blue:#6ea8ff;
+  --gg:linear-gradient(135deg,#f6dc9c 0%,#d4af6a 48%,#a37c36 100%);
+  --num:'DM Mono',ui-monospace,monospace;--disp:'El Messiri',Tajawal,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050505;font-family:Tajawal,system-ui,sans-serif;color:var(--ivory);-webkit-font-smoothing:antialiased}
+svg{display:block}
+.n{font-family:var(--num);direction:ltr;unicode-bidi:isolate;font-feature-settings:"tnum"}
+.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--muted)}.gold{color:var(--gold)}
+
+/* gallery */
+.gallery{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;padding:48px 32px}
+.shot{display:flex;flex-direction:column;align-items:center;gap:16px}
+.shot h3{font:700 16px Tajawal;color:var(--muted);letter-spacing:.02em}
+.shot h3 b{color:var(--hi);font-family:var(--num);margin-left:6px}
+
+/* device */
+.phone{width:402px;height:874px;border-radius:62px;padding:11px;background:linear-gradient(145deg,#3a342a,#14120f 40%,#2a251d);box-shadow:0 0 0 1.5px #48402f inset,0 40px 90px rgba(0,0,0,.7),0 0 0 1px #000}
+.screen{position:relative;width:100%;height:100%;border-radius:52px;overflow:hidden;background:var(--bg)}
+.screen::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(60% 38% at 85% 0%,rgba(212,175,106,.16),transparent 70%),radial-gradient(50% 30% at 0% 100%,rgba(163,124,54,.10),transparent 70%)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:5}
+.sbar{position:relative;z-index:4;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;direction:ltr;font:600 16px -apple-system,"SF Pro Text",Tajawal,sans-serif}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.body{position:relative;z-index:1;height:calc(100% - 54px);overflow:hidden;padding:4px 18px 120px}
+
+/* common */
+.row{display:flex;align-items:center}
+.sb{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;backdrop-filter:blur(16px)}
+.card.flat{background:var(--card2);border-color:var(--line2)}
+.lbl{font-size:12.5px;color:var(--muted);font-weight:500}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 10px}
+.sec h4{font:700 16px Tajawal}
+.sec a{font-size:12.5px;color:var(--gold);font-weight:700;text-decoration:none}
+.ib{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--ivory);position:relative}
+.ib .dot{position:absolute;top:10px;right:11px;width:7px;height:7px;border-radius:50%;background:var(--down);box-shadow:0 0 0 2px var(--bg)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:700 11px Tajawal;padding:4px 9px;border-radius:999px;background:rgba(212,175,106,.12);color:var(--hi);border:1px solid var(--line)}
+.chip.up{background:rgba(63,182,139,.12);color:var(--up);border-color:rgba(63,182,139,.25)}
+.chip.down{background:rgba(229,72,77,.12);color:var(--down);border-color:rgba(229,72,77,.25)}
+.chip.ghost{background:rgba(255,255,255,.04);color:var(--muted);border-color:var(--line2)}
+.pulse{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:pl 1.6s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(63,182,139,.55)}100%{box-shadow:0 0 0 8px rgba(63,182,139,0)}}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:58px;border:0;border-radius:18px;font:800 17px Tajawal;color:#1a1408;background:var(--gg);box-shadow:0 10px 30px rgba(212,175,106,.28),inset 0 1px 0 rgba(255,255,255,.5);position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);animation:sh 3.4s infinite}
+@keyframes sh{60%,100%{transform:translateX(120%)}}
+.btn.stop{background:rgba(229,72,77,.10);color:#ff6b70;border:1px solid rgba(229,72,77,.35);box-shadow:none}
+.btn.stop::after{display:none}
+.aic{border-radius:50%;display:grid;place-items:center;font:700 13px var(--num);color:#1a1408;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 4px rgba(0,0,0,.25)}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
+.hdr h1{font:700 21px var(--disp)}
+.tick{height:18px}
+
+/* tabbar */
+.tabbar{position:absolute;z-index:6;left:14px;right:14px;bottom:26px;height:72px;border-radius:28px;background:rgba(16,15,13,.88);border:1px solid var(--line);backdrop-filter:blur(20px);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--dim);text-decoration:none}
+.tabbar a.on{color:var(--hi)}
+.tabbar a.on svg{filter:drop-shadow(0 0 8px rgba(246,220,156,.45))}
+.fab{width:64px;height:64px;margin:-34px auto 0;border-radius:22px;background:var(--gg);display:grid;place-items:center;color:#1a1408;transform:rotate(45deg);box-shadow:0 0 0 7px var(--bg),0 0 0 8px var(--line),0 14px 30px rgba(212,175,106,.4)}
+.fab svg{transform:rotate(-45deg)}
+.homebar{position:absolute;z-index:7;bottom:8px;left:50%;transform:translateX(-50%);width:138px;height:5px;border-radius:3px;background:rgba(244,239,230,.85)}
+
+/* home */
+.greet{display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;padding:2px;background:conic-gradient(from 200deg,#f6dc9c,#a37c36,#f6dc9c,#a37c36,#f6dc9c)}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--bg);display:block}
+.bal{padding:18px 18px 12px;background:linear-gradient(160deg,rgba(246,220,156,.10),rgba(30,27,22,.7) 45%);overflow:hidden;position:relative}
+.bal .amt{font:500 34px var(--num);letter-spacing:-.02em;margin:6px 0 2px;text-align:right}
+.bal .amt small{font-size:20px;color:var(--muted)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2);margin-top:6px;padding-top:10px}
+.stats3>div{text-align:center}
+.stats3>div+div{border-right:1px solid var(--line2)}
+.stats3 b{display:block;font:500 15px var(--num);margin-top:3px}
+.hero{display:flex;align-items:center;gap:14px;padding:14px;margin-top:12px;border-color:rgba(212,175,106,.35);background:linear-gradient(110deg,rgba(212,175,106,.16),rgba(30,27,22,.75) 60%);position:relative;overflow:hidden}
+.hero .ico{width:58px;height:58px;border-radius:18px;background:var(--gg);display:grid;place-items:center;color:#1a1408;flex:none;box-shadow:0 8px 22px rgba(212,175,106,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+.hero h5{font:800 16.5px Tajawal}
+.hero p{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.hero .go{margin-right:auto;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--hi)}
+.hero .wave{position:absolute;left:-10px;bottom:-6px;opacity:.18}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tool{background:var(--card2);border:1px solid var(--line2);border-radius:20px;padding:11px 6px 10px;text-align:center}
+.tool .ti{width:40px;height:40px;margin:0 auto 7px;border-radius:15px;display:grid;place-items:center;color:var(--hi);background:linear-gradient(160deg,rgba(212,175,106,.20),rgba(212,175,106,.05));border:1px solid var(--line)}
+.tool b{display:block;font-size:12.5px;font-weight:800}
+.tool span{display:block;font:500 10px var(--num);color:var(--dim);margin-top:3px;direction:ltr}
+.mkt{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line2)}
+.mkt:last-child{border:0}
+.mkt .nm b{display:block;font:500 14px var(--num);direction:ltr;text-align:right}
+.mkt .nm span{font-size:11.5px;color:var(--muted)}
+.mkt .pr{margin-right:auto;text-align:left}
+.mkt .pr b{display:block;font:500 14px var(--num)}
+.mkt .pr span{font:500 11.5px var(--num)}
+
+/* robot setup */
+.engine{position:relative;height:176px;display:grid;place-items:center;margin:0 0 6px}
+.engine .core{position:absolute;width:86px;height:86px;border-radius:28px;background:var(--gg);display:grid;place-items:center;color:#1a1408;box-shadow:0 18px 50px rgba(212,175,106,.38),inset 0 1px 0 rgba(255,255,255,.55);transform:rotate(45deg)}
+.engine .core svg{transform:rotate(-45deg)}
+.engine .st{position:absolute;bottom:0;left:0;right:0;text-align:center}
+.assets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.as{display:flex;align-items:center;gap:6px;padding:7px 6px;min-width:0;border-radius:15px;background:var(--card2);border:1px solid var(--line2)}
+.as.on{border-color:var(--gold);background:linear-gradient(160deg,rgba(212,175,106,.18),rgba(18,16,14,.9))}
+.as b{font:500 11.5px var(--num)}
+.as span{display:block;font:400 9.5px var(--num);color:var(--muted)}
+.set{margin-bottom:8px;padding:12px 16px}
+.set .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.set .val{font:500 22px var(--num);color:var(--hi)}
+.set .val small{font:500 12px Tajawal;color:var(--muted);margin-right:3px}
+.slider{position:relative;height:30px;direction:ltr}
+.slider .trk{position:absolute;top:13px;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.08)}
+.slider .fill{position:absolute;top:13px;left:0;height:4px;border-radius:2px;background:var(--gg)}
+.slider .knob{position:absolute;top:4px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(212,175,106,.25),0 4px 10px rgba(0,0,0,.5)}
+.ticks{display:flex;justify-content:space-between;direction:ltr;font:400 10.5px var(--num);color:var(--dim);margin-top:2px}
+.ticks .on{color:var(--hi)}
+.stake{display:flex;align-items:center;gap:10px}
+.step{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--ivory)}
+.stake .v{flex:1;text-align:center;font:500 22px var(--num)}
+.qs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.qs span{text-align:center;padding:7px 0;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid var(--line2);font:500 12px var(--num);color:var(--muted)}
+.qs span.on{color:var(--hi);border-color:var(--gold);background:rgba(212,175,106,.12)}
+.tg{display:flex;align-items:center;gap:12px;padding:8px 0}
+.tg+.tg{border-top:1px solid var(--line2)}
+.tg .gi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(212,175,106,.10);color:var(--gold);flex:none}
+.tg b{display:block;font-size:13.5px;font-weight:700}
+.tg span{font-size:11.5px;color:var(--muted)}
+.sw{margin-right:auto;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.1);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#cfc8bb;transition:.2s}
+.sw.on{background:var(--gg)}
+.sw.on::after{right:21px;background:#fff}
+
+/* running */
+.asrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.asrow .p{margin-right:auto;text-align:left}
+.asrow .p b{display:block;font:500 20px var(--num)}
+.chartc{padding:0;overflow:hidden;position:relative}
+.chartc .ov{position:absolute;top:12px;right:12px;display:flex;gap:6px;z-index:2}
+.tfs{display:flex;gap:4px;position:absolute;top:12px;left:12px;z-index:2;direction:ltr}
+.tfs span{font:500 10.5px var(--num);padding:4px 7px;border-radius:8px;color:var(--dim)}
+.tfs span.on{background:rgba(212,175,106,.15);color:var(--hi)}
+.pos{display:flex;align-items:center;gap:14px;margin-top:10px;padding:14px}
+.ring{position:relative;width:76px;height:76px;flex:none}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .t b{font:500 24px var(--num);color:var(--hi);line-height:1}
+.ring .t span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+.pos .pl{font:500 28px var(--num);line-height:1.1}
+.kv{display:grid;grid-template-columns:repeat(3,auto);gap:2px 14px;margin-top:6px}
+.kv span{font-size:10.5px;color:var(--dim)}
+.kv b{font:500 12px var(--num);color:var(--ivory)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px;padding:12px 4px}
+.strip>div{text-align:center}
+.strip>div+div{border-right:1px solid var(--line2)}
+.strip b{display:block;font:500 16px var(--num);margin-top:2px}
+.trd{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.trd:last-child{border:0}
+.trd .di{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
+.trd .di.b{background:rgba(63,182,139,.12);color:var(--up)}
+.trd .di.s{background:rgba(229,72,77,.12);color:var(--down)}
+.trd b{display:block;font-size:13px;font-weight:700}
+.trd span{font:400 11px var(--num);color:var(--dim)}
+.trd .r{margin-right:auto;text-align:left}
+.trd .r b{font:500 14px var(--num)}
+.new{animation:nw .6s ease-out}
+@keyframes nw{from{background:rgba(212,175,106,.18)}to{background:transparent}}
+
+/* report */
+.seg{display:flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line2);margin-bottom:12px}
+.seg span{flex:1;text-align:center;padding:8px 0;border-radius:10px;font-size:13px;font-weight:700;color:var(--muted)}
+.seg span.on{background:rgba(212,175,106,.16);color:var(--hi);box-shadow:inset 0 0 0 1px var(--line)}
+.net{font:500 34px var(--num);text-align:right;margin:4px 0 0}
+.duo{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:10px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.mini>div>span{display:block;font-size:11px;color:var(--muted)}
+.mini b{font:500 15px var(--num)}
+.bar{display:grid;grid-template-columns:92px 1fr 40px;align-items:center;gap:10px;padding:6px 0;font-size:12.5px;font-weight:700}
+.bar .tr{height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;direction:ltr}
+.bar .tr i{display:block;height:100%;border-radius:4px;background:var(--gg)}
+.bar b{font:500 12px var(--num);text-align:left;color:var(--hi)}
+.disc{font-size:10.5px;color:var(--dim);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+
+<!-- ============ ICON SPRITE (24px grid, 1.6 stroke, round caps) ============ -->
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset=".5" stop-color="#d4af6a"/><stop offset="1" stop-color="#a37c36"/></linearGradient>
+  <linearGradient id="gUpA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb68b" stop-opacity=".35"/><stop offset="1" stop-color="#3fb68b" stop-opacity="0"/></linearGradient>
+  <linearGradient id="gGoldA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4af6a" stop-opacity=".38"/><stop offset="1" stop-color="#d4af6a" stop-opacity="0"/></linearGradient>
+ </defs>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-5.5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.5H5A1.5 1.5 0 0 1 3.5 19z"/></symbol>
+ <symbol id="i-markets" viewBox="0 0 24 24"><path d="M4 20.5h16"/><rect x="5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6.5" width="3" height="11" rx="1"/><rect x="16" y="9" width="3" height="8.5" rx="1"/></symbol>
+ <symbol id="i-candles" viewBox="0 0 24 24"><path d="M7 3.5v3M7 15.5v4M17 4.5v4M17 16.5v3"/><rect x="5" y="6.5" width="4" height="9" rx="1"/><rect x="15" y="8.5" width="4" height="8" rx="1"/></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7.5V6a2 2 0 0 0-2-2H5.5A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20H19a2 2 0 0 0 2-2v-8.5a2 2 0 0 0-2-2H5.5A2.5 2.5 0 0 1 3 5"/><circle cx="16.5" cy="13.75" r="1.25"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2.8 5.4 13.1a.6.6 0 0 0 .5 1h5.4l-1 7.1 7.8-10.3a.6.6 0 0 0-.5-1h-5.4z"/></symbol>
+ <symbol id="i-boltf" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M13.6 2.3c.4-.5 1.1-.1 1 .5l-.9 6.4h4.9c.6 0 .9.7.6 1.1l-8.7 11.4c-.4.5-1.1.1-1-.5l.9-6.4H5.5c-.6 0-.9-.7-.6-1.1z"/></symbol>
+ <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V5"/><circle cx="12" cy="3.8" r="1.2"/><circle cx="9.3" cy="13" r="1.3"/><circle cx="14.7" cy="13" r="1.3"/><path d="M10 16.4h4M2.5 12v3M21.5 12v3"/></symbol>
+ <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3"/></symbol>
+ <symbol id="i-clock15" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M12 7v5h4"/></symbol>
+ <symbol id="i-auto" viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5"/><path d="M5 3.5v4h4M19 20.5v-4h-4"/><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-long" viewBox="0 0 24 24"><path d="M3.5 18.5 9 13l3.5 3.5L20 9"/><path d="M15 9h5v5"/><path d="M3.5 21h17" opacity=".45"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+ <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.6c0-.8.9-1.3 1.6-.9l9.6 6.4c.6.4.6 1.3 0 1.7l-9.6 6.4c-.7.5-1.6 0-1.6-.8z"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+ <symbol id="i-cap" viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9.5M10.2 16v-4M13.8 16v-6M17.5 16V6"/></symbol>
+ <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5L12 12.5 3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1.1.9-1.1 1.6v.4"/><circle cx="12" cy="16.7" r=".6" fill="currentColor"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+ <symbol id="i-arrup" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+ <symbol id="i-arrdn" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
+ <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/></symbol>
+ <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M19 6.5l1.5-1.5"/></symbol>
+</defs>
+</svg>
+
+<div class="gallery" id="gallery"></div>
+
+<script>
+/* ---------------- helpers ---------------- */
+const I=(id,s=22,w=1.6,c='')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" class="${c}"><use href="#i-${id}"/></svg>`;
+const fmt=(v,d=2)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(v,d=2)=>(v>=0?'+':'−')+'$'+fmt(Math.abs(v),d);
+let seed=7;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+const ASSETS={
+  XAU:{t:'Au',sym:'XAUUSD',ar:'الذهب',c1:'#f6d78b',c2:'#a77b2c',p:2648.84,ch:.62},
+  BTC:{t:'₿',sym:'BTCUSD',ar:'بيتكوين',c1:'#ffc46b',c2:'#d9771c',p:97412.5,ch:1.84},
+  EUR:{t:'€',sym:'EURUSD',ar:'يورو',c1:'#9cc2ff',c2:'#2c5fb3',p:1.0563,ch:-.21},
+  ETH:{t:'Ξ',sym:'ETHUSD',ar:'إيثريوم',c1:'#c6b5ff',c2:'#6a4fd6',p:3712.4,ch:2.37}
+};
+const aic=(k,s=40)=>{const a=ASSETS[k];return `<span class="aic" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.36)}px;background:radial-gradient(circle at 30% 25%,${a.c1},${a.c2})">${a.t}</span>`};
+function series(n,start,vol,drift=0){const o=[];let v=start;for(let i=0;i<n;i++){v+= (rnd()-.5+drift)*vol;o.push(v)}return o}
+function spark(vals,w,h,col,fillId){const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
+  const pts=vals.map((v,i)=>[(i/(vals.length-1))*w,h-2-((v-mn)/r)*(h-4)]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="direction:ltr">${fillId?`<path d="${d}L${w} ${h}L0 ${h}Z" fill="url(#${fillId})"/>`:''}<path d="${d}" fill="none" stroke="${col}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;}
+const sbar=()=>`<div class="island"></div><div class="sbar"><span>9:41</span><span class="r">
+ <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx=".8" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx=".8" fill="#fff"/></svg>
+ <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.6 6.6 0 0 1 9.2 0l-1.4 1.4a4.6 4.6 0 0 0-6.4 0zM1 4.4a10 10 0 0 1 14 0l-1.4 1.4a8 8 0 0 0-11.2 0z" fill="#fff"/></svg>
+ <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#fff" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="#fff" opacity=".45"/></svg></span></div>`;
+const tabbar=(on)=>`<nav class="tabbar">
+ <a class="${on==='home'?'on':''}">${I('home',23)}الرئيسية</a>
+ <a class="${on==='mk'?'on':''}">${I('markets',23)}الأسواق</a>
+ <div><div class="fab">${I('boltf',28)}</div></div>
+ <a class="${on==='ch'?'on':''}">${I('candles',23)}الشارت</a>
+ <a class="${on==='more'?'on':''}">${I('grid',23)}المزيد</a></nav><div class="homebar"></div>`;
+const phone=(id,label,num,inner,tab)=>`<div class="shot"><div class="phone" id="${id}"><div class="screen">${sbar()}<div class="body">${inner}</div>${tab?tabbar(tab):'<div class="homebar"></div>'}</div></div><h3><b>${num}</b>${label}</h3></div>`;
+const ring=(frac,size,sw,col='url(#gGold)',track='rgba(255,255,255,.07)')=>{const r=(size-sw)/2,c=2*Math.PI*r;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${sw}"/><circle class="arc" cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}"/></svg>`};
+
+/* ---------------- 1. HOME ---------------- */
+const eq=series(48,10000,60,.12);
+const home=`
+<div class="hdr">
+  <div class="greet"><div class="av"><img src="../../pages-site/assets/me.jpg" alt=""></div><div><div class="lbl">مساء الخير</div><div style="font:700 18px var(--disp)">باقر</div></div></div>
+  <div class="row" style="gap:8px"><div class="ib">${I('wallet',20)}</div><div class="ib">${I('bell',20)}<span class="dot"></span></div></div>
+</div>
+<div class="card bal">
+  <div class="row sb"><span class="lbl">الرصيد التجريبي</span><span class="chip">${I('shield',12,2)}حساب تجريبي</span></div>
+  <div class="amt n">$10,482<small>.60</small></div>
+  <div class="row sb"><span class="up n" style="font-size:13px">▲ +$482.60 (+4.83%)</span><span class="lbl">اليوم</span></div>
+  <div style="margin:8px -18px 0">${spark(eq,366,44,'#d4af6a','gGoldA')}</div>
+  <div class="stats3"><div><span class="lbl">صفقات اليوم</span><b class="n">127</b></div><div><span class="lbl">نسبة الربح</span><b class="n up">68.5%</b></div><div><span class="lbl">متوسط المدة</span><b class="n">14s</b></div></div>
+</div>
+<div class="card hero">
+  <div class="ico">${I('boltf',30)}</div>
+  <div><h5>الروبوت السريع</h5><p>صفقات من 5 إلى 60 ثانية<br>بقرار من المدارس الخمس</p></div>
+  <div class="go">${I('chev',18,2)}</div>
+  <svg class="wave" width="200" height="60" viewBox="0 0 200 60"><path d="M0 40 L20 40 L28 12 L36 52 L44 26 L52 40 L80 40 L88 18 L96 48 L104 40 L200 40" fill="none" stroke="#f6dc9c" stroke-width="2"/></svg>
+</div>
+<div class="sec"><h4>أدوات التداول</h4><a>عرض الكل</a></div>
+<div class="tools">
+  <div class="tool"><div class="ti">${I('robot',22)}</div><b>الروبوت الآلي</b><span>24/7</span></div>
+  <div class="tool"><div class="ti">${I('target',22)}</div><b>ضربات سريعة</b><span>1m · 15m</span></div>
+  <div class="tool"><div class="ti">${I('clock15',22)}</div><b>15 دقيقة</b><span>15m · 1H</span></div>
+  <div class="tool"><div class="ti">${I('auto',22)}</div><b>التداول الآلي</b><span>AUTO</span></div>
+  <div class="tool"><div class="ti">${I('long',22)}</div><b>المدى البعيد</b><span>4H · 1D</span></div>
+  <div class="tool"><div class="ti">${I('layers',22)}</div><b>تحليل المدارس</b><span>5 SCHOOLS</span></div>
+</div>
+`;
+
+/* ---------------- 2. ROBOT SETUP ---------------- */
+const engineSvg=()=>{let s='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=92,r2=i%5?86:82;s+=`<line x1="${104+Math.cos(a)*r1}" y1="${104+Math.sin(a)*r1}" x2="${104+Math.cos(a)*r2}" y2="${104+Math.sin(a)*r2}" stroke="${i<20?'#d4af6a':'rgba(255,255,255,.12)'}" stroke-width="${i%5?1.2:2}" stroke-linecap="round"/>`}
+ return `<svg width="176" height="176" viewBox="0 0 208 208" style="position:absolute;transform:rotate(-90deg)">${s}<circle cx="104" cy="104" r="74" fill="none" stroke="rgba(212,175,106,.18)" stroke-dasharray="2 6"/></svg>`};
+const setup=`
+<div class="hdr"><div class="ib">${I('chevr',20,2)}</div><h1>الروبوت السريع</h1><div class="ib">${I('help',20)}</div></div>
+<div class="engine">${engineSvg()}<div class="core">${I('boltf',40)}</div></div>
+<div style="text-align:center;margin:0 0 12px"><span class="chip ghost">${I('shield',12,2)}جاهز · أموال تجريبية</span></div>
+<div class="assets">${['XAU','BTC','EUR','ETH'].map((k,i)=>`<div class="as ${i?'':'on'}">${aic(k,24)}<div><b>${k}</b><span class="n ${ASSETS[k].ch>0?'up':'down'}">${ASSETS[k].ch>0?'+':''}${ASSETS[k].ch}%</span></div></div>`).join('')}</div>
+<div class="card set">
+  <div class="top"><span class="lbl row" style="gap:6px">${I('timer',16)}مدة الصفقة</span><span class="val"><span class="n">20</span><small>ثانية</small></span></div>
+  <div class="slider"><div class="trk"></div><div class="fill" style="width:42%"></div><div class="knob" style="left:42%"></div></div>
+  <div class="ticks"><span>5s</span><span>10s</span><span class="on">20s</span><span>30s</span><span>45s</span><span>60s</span></div>
+</div>
+<div class="card set">
+  <div class="top" style="margin-bottom:10px"><span class="lbl row" style="gap:6px">${I('wallet',16)}حجم الصفقة</span><span class="lbl">≈ <span class="n">0.5%</span> من الرصيد</span></div>
+  <div class="stake"><div class="step">${I('minus',18,2)}</div><div class="v n">$50.00</div><div class="step">${I('plus',18,2)}</div></div>
+  <div class="qs"><span class="n">$10</span><span class="n on">$50</span><span class="n">$100</span><span class="n">$250</span></div>
+</div>
+<div class="card set" style="padding:6px 16px">
+  <div class="tg"><div class="gi">${I('layers',18)}</div><div><b>فلتر المدارس</b><span>يدخل فقط عند اتفاق 3 من 5</span></div><div class="sw on"></div></div>
+  <div class="tg"><div class="gi">${I('shield',18)}</div><div><b>حد الخسارة اليومي</b><span>يتوقف عند <span class="n down">−$200</span></span></div><div class="sw on"></div></div>
+</div>
+<div style="margin-top:12px"><button class="btn">${I('play',20)}تشغيل الروبوت</button></div>`;
+
+/* ---------------- 3. RUNNING ---------------- */
+function candles(n,start,vol){const o=[];let c=start;for(let i=0;i<n;i++){const op=c;c=op+(rnd()-.47)*vol;const h=Math.max(op,c)+rnd()*vol*.5,l=Math.min(op,c)-rnd()*vol*.5;o.push({o:op,h,l,c})}return o}
+function chartSvg(cs,W,H,entry,tp,sl){
+  const pad={t:44,b:22,l:8,r:58};const mn=Math.min(sl,...cs.map(x=>x.l)),mx=Math.max(tp,...cs.map(x=>x.h));const R=mx-mn;
+  const y=v=>pad.t+(1-(v-mn)/R)*(H-pad.t-pad.b);const cw=(W-pad.l-pad.r)/cs.length;
+  let g='';for(let i=0;i<5;i++){const v=mn+R*i/4,yy=y(v);g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.045)"/><text x="${W-pad.r+8}" y="${yy+3.5}" fill="#6d665b" font-size="10" font-family="DM Mono">${fmt(v)}</text>`}
+  const ei=cs.length-9;
+  let body='';cs.forEach((k,i)=>{const x=pad.l+i*cw+cw/2,up=k.c>=k.o,col=up?'#3fb68b':'#e5484d';
+    body+=`<line x1="${x}" x2="${x}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${col}" stroke-width="1"/><rect x="${x-cw*.32}" y="${y(Math.max(k.o,k.c))}" width="${cw*.64}" height="${Math.max(1.2,Math.abs(y(k.o)-y(k.c)))}" rx="1" fill="${col}"/>`});
+  const xe=pad.l+ei*cw+cw/2,xr=W-pad.r,last=cs[cs.length-1].c;
+  const zone=`<rect x="${xe}" y="${y(tp)}" width="${xr-xe}" height="${y(entry)-y(tp)}" fill="rgba(63,182,139,.10)"/><rect x="${xe}" y="${y(entry)}" width="${xr-xe}" height="${y(sl)-y(entry)}" fill="rgba(229,72,77,.09)"/>
+   <line x1="${xe}" x2="${xr}" y1="${y(tp)}" y2="${y(tp)}" stroke="#3fb68b" stroke-width="1" opacity=".7"/><line x1="${xe}" x2="${xr}" y1="${y(sl)}" y2="${y(sl)}" stroke="#e5484d" stroke-width="1" opacity=".7"/>
+   <line x1="${pad.l}" x2="${xr}" y1="${y(entry)}" y2="${y(entry)}" stroke="#d4af6a" stroke-dasharray="4 4" stroke-width="1.2"/>
+   <circle cx="${xe}" cy="${y(entry)}" r="4.5" fill="#0a0a0b" stroke="#f6dc9c" stroke-width="2"/>
+   <text x="${xe+8}" y="${y(tp)+13}" fill="#3fb68b" font-size="9.5" font-family="Tajawal" font-weight="700">TP</text><text x="${xe+8}" y="${y(sl)-5}" fill="#e5484d" font-size="9.5" font-family="Tajawal" font-weight="700">SL</text>`;
+  const tag=(v,c,tc)=>`<rect x="${xr+2}" y="${y(v)-9}" width="${pad.r-4}" height="18" rx="5" fill="${c}"/><text x="${xr+6}" y="${y(v)+3.5}" fill="${tc}" font-size="10" font-family="DM Mono" font-weight="500">${fmt(v)}</text>`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr">${g}${zone}${body}<line x1="${pad.l}" x2="${xr}" y1="${y(last)}" y2="${y(last)}" stroke="#3fb68b" stroke-width=".8" opacity=".6"/>${tag(entry,'#d4af6a','#1a1408')}${tag(last,'#3fb68b','#04140d')}</svg>`;
+}
+seed=21;const cs=candles(46,2646.2,.55);const entry=cs[cs.length-9].c;const tp=entry+1.1,sl=entry-.9;
+cs[cs.length-1].o=entry+.3;cs[cs.length-1].c=entry+.68;cs[cs.length-1].l=Math.min(cs[cs.length-1].l,entry+.22);cs[cs.length-1].h=Math.max(cs[cs.length-1].h,cs[cs.length-1].c);
+const TR=[['b','18:42:31','12s',4.10],['s','18:42:14','8s',2.75],['b','18:41:58','15s',-3.00],['s','18:41:39','6s',1.90]];
+const trow=(t,cls='')=>`<div class="trd ${cls}"><div class="di ${t[0]}">${I(t[0]==='b'?'arrup':'arrdn',18,2)}</div><div><b>${t[0]==='b'?'شراء':'بيع'} · XAUUSD</b><span>${t[1]} · ${t[2]}</span></div><div class="r"><b class="n ${t[3]>=0?'up':'down'}">${sgn(t[3])}</b></div></div>`;
+const running=`
+<div class="hdr"><div class="ib">${I('chevr',20,2)}</div><h1>الروبوت السريع</h1><span class="chip up"><span class="pulse"></span>يعمل · <span class="n" id="uptime">04:12</span></span></div>
+<div class="asrow">${aic('XAU',40)}<div><b class="n" style="font-size:15px;font-weight:500">XAUUSD</b><div class="lbl">الذهب · فوري</div></div><div class="p"><b class="n" id="px">${fmt(cs[cs.length-1].c)}</b><span class="n up" style="font-size:12px">+0.62%</span></div></div>
+<div class="card chartc"><div class="ov"><span class="chip up">${I('arrup',12,2.2)}شراء · <span class="n">$50</span></span></div><div class="tfs"><span class="on">5s</span><span>15s</span><span>1m</span></div><div id="chart">${chartSvg(cs,364,196,entry,tp,sl)}</div></div>
+<div class="card pos">
+  <div class="ring">${ring(.35,76,6)}<div class="t"><div><b class="n" id="cd">07</b><span>ثانية</span></div></div></div>
+  <div style="flex:1"><div class="row sb"><span class="lbl">الصفقة الحالية</span><span class="chip ghost">4/5 مدارس</span></div>
+   <div class="pl n up" id="pl">+$3.40</div>
+   <div class="kv"><span>الدخول</span><span>الحالي</span><span>الهدف</span><b class="n">${fmt(entry)}</b><b class="n" id="px2">${fmt(cs[cs.length-1].c)}</b><b class="n up">${fmt(tp)}</b></div></div>
+</div>
+<div class="card flat strip"><div><span class="lbl">الصفقات</span><b class="n" id="sN">23</b></div><div><span class="lbl">رابحة</span><b class="n up" id="sW">16</b></div><div><span class="lbl">النسبة</span><b class="n" id="sR">70%</b></div><div><span class="lbl">الصافي</span><b class="n up" id="sP">+$41.20</b></div></div>
+<div class="card flat" style="margin-top:10px;padding:2px 14px" id="trades">${TR.slice(0,2).map(t=>trow(t)).join('')}</div>
+<div style="margin-top:12px"><button class="btn stop">${I('stop',18)}إيقاف الروبوت</button></div>`;
+
+/* ---------------- 4. REPORT ---------------- */
+seed=5;const eq2=series(60,0,3.2,.14);
+function eqChart(vals,W,H){const mn=Math.min(0,...vals),mx=Math.max(...vals),R=mx-mn;const y=v=>8+(1-(v-mn)/R)*(H-28);
+  const d=vals.map((v,i)=>(i?'L':'M')+(i/(vals.length-1)*W).toFixed(1)+' '+y(v).toFixed(1)).join('');
+  const lab=['10:00','12:00','14:00','16:00','18:00'].map((t,i)=>`<text x="${i*(W-30)/4}" y="${H-4}" fill="#6d665b" font-size="9.5" font-family="DM Mono">${t}</text>`).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="direction:ltr"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 4"/><path d="${d}L${W} ${y(mn)}L0 ${y(mn)}Z" fill="url(#gUpA)"/><path d="${d}" fill="none" stroke="#3fb68b" stroke-width="2" stroke-linejoin="round"/><circle cx="${W}" cy="${y(vals[vals.length-1])}" r="4" fill="#3fb68b" stroke="#0a0a0b" stroke-width="2"/>${lab}</svg>`}
+const report=`
+<div class="hdr"><div class="ib">${I('chevr',20,2)}</div><h1>تقرير الروبوت</h1><div class="ib">${I('history',20)}</div></div>
+<div class="seg"><span class="on">اليوم</span><span>الأسبوع</span><span>الشهر</span></div>
+<div class="card">
+  <div class="row sb"><span class="lbl">صافي الربح التجريبي</span><span class="chip up">${I('arrup',12,2.2)}<span class="n">+4.83%</span></span></div>
+  <div class="net n up">+$482.60</div>
+  <div style="margin:10px -4px 0">${eqChart(eq2,334,130)}</div>
+</div>
+<div class="card" style="margin-top:10px">
+  <div class="duo">
+    <div class="ring" style="width:96px;height:96px">${ring(.685,96,9,'#3fb68b','rgba(229,72,77,.35)')}<div class="t"><div><b class="n" style="font-size:22px;color:var(--ivory)">68.5%</b><span>نسبة الربح</span></div></div></div>
+    <div class="mini"><div><span>رابحة / خاسرة</span><b class="n"><span class="up">87</span> / <span class="down">40</span></b></div><div><span>متوسط المدة</span><b class="n">14.2s</b></div><div><span>أفضل صفقة</span><b class="n up">+$9.80</b></div><div><span>أسوأ صفقة</span><b class="n down">−$6.00</b></div></div>
+  </div>
+</div>
+<div class="sec" style="margin-top:16px"><h4>دقة كل مدرسة</h4><span class="lbl">عند الاتفاق</span></div>
+<div class="card flat" style="padding:10px 16px">
+  ${[['ICT + SMC',78],['الدعم والمقاومة',71],['حركة السعر',66],['وايكوف',62],['إليوت + فيبو',58]].map(([n,v])=>`<div class="bar"><span>${n}</span><div class="tr"><i style="width:${v}%"></i></div><b>${v}%</b></div>`).join('')}
+</div>
+<div class="disc">أموال تجريبية · تحليل تعليمي وليس نصيحة مالية</div>`;
+
+document.getElementById('gallery').innerHTML=
+  phone('s1','الرئيسية','01',home,'home')+
+  phone('s2','إعداد الروبوت السريع','02',setup,'')+
+  phone('s3','الروبوت أثناء العمل','03',running,'')+
+  phone('s4','تقرير الأداء','04',report,'');
+
+/* ---------------- live simulation (interactive demo) ---------------- */
+if(!/static/.test(location.search)){
+  let cd=7,dur=20,pl=3.40,n=23,w=16,net=41.20,px=cs[cs.length-1].c,up=252;
+  const $=id=>document.getElementById(id),arc=document.querySelector('#s3 .ring .arc'),C=2*Math.PI*35;
+  setInterval(()=>{
+    up++;$('uptime').textContent=String(Math.floor(up/60)).padStart(2,'0')+':'+String(up%60).padStart(2,'0');
+    px+= (Math.random()-.45)*.18;pl=(px-entry)*5;cd--;
+    if(cd<=0){n++;if(pl>=0)w++;net+=pl;const d=Math.random()<.5?'b':'s',t=new Date();
+      const row=[d,t.toTimeString().slice(0,8),dur+'s',+pl.toFixed(2)];const box=$('trades');box.insertAdjacentHTML('afterbegin',trow(row,'new'));box.lastElementChild.remove();
+      $('sN').textContent=n;$('sW').textContent=w;$('sR').textContent=Math.round(w/n*100)+'%';$('sP').textContent=sgn(net);$('sP').className='n '+(net>=0?'up':'down');
+      cd=dur;px=entry+(Math.random()-.5)*.2;}
+    $('cd').textContent=String(cd).padStart(2,'0');arc.style.strokeDashoffset=C*(1-cd/dur);
+    $('pl').textContent=sgn(pl);$('pl').className='pl n '+(pl>=0?'up':'down');
+    $('px').textContent=fmt(px);$('px2').textContent=fmt(px);
+  },1000);
+}
+</script>
+</body>
+</html>
