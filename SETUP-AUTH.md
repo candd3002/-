@@ -44,3 +44,11 @@ Sessions last 30 days. Changing `AUTH_SECRET` signs everybody out.
   never returned to the browser. Changing `AUTH_SECRET` makes stored keys unreadable (customers re-link).
 - `MAX_ORDER_USDT` (optional, default 100): the largest real order the server will place per trade.
 - MetaTrader 4/5 and OANDA links are saved as "pending" (no live execution yet).
+
+## Free MetaTrader 5 link (no subscription)
+- Customer: Link account → Real → MetaTrader 5 → saves login/server and receives a personal token.
+- They download `/ea/BaqerSniperEA.mq5` from the app, put it in MT5 `MQL5/Experts`, allow WebRequest for
+  `https://baqersniper.pages.dev` (Tools → Options → Expert Advisors), attach it to a chart with the token.
+- The EA polls `/api/ea/poll` every few seconds, executes queued orders (stop, target, lot size from the risk %)
+  and reports to `/api/ea/report`. No password ever leaves MT5. Re-linking issues a new token.
+- `MAX_RISK_PCT` (optional, default 2): the highest risk % per trade the server will send.
