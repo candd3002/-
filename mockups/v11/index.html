@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Baqer Sniper · v11 Pulse</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--a1:#00e5ff;--a2:#7b5cff;--a3:#ff2fd0;--g:linear-gradient(120deg,var(--a1),var(--a2) 52%,var(--a3));
+--bg:#040407;--tx:#f5f6fa;--mu:#8b8d9c;--di:#5c5e6c;--ln:rgba(255,255,255,.08);--up:#2ee6a0;--dn:#ff4d6a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--tx);font-family:'Noto Sans Arabic',sans-serif;-webkit-font-smoothing:antialiased}
+svg{display:block}
+.n{font-family:'Space Grotesk',sans-serif;direction:ltr;unicode-bidi:isolate;letter-spacing:-.02em}
+.board{width:1840px;padding:80px 90px 90px;position:relative;overflow:hidden;background:
+ radial-gradient(40% 50% at 85% 10%,rgba(123,92,255,.35),transparent 70%),
+ radial-gradient(35% 45% at 10% 90%,rgba(0,229,255,.22),transparent 70%),
+ radial-gradient(30% 35% at 55% 100%,rgba(255,47,208,.2),transparent 70%),#000}
+.board::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:60px 60px;mask:radial-gradient(70% 70% at 50% 40%,#000,transparent)}
+.bh{position:relative;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:60px}
+.bh h1{font:900 64px 'Noto Sans Arabic';line-height:1.1}
+.bh h1 span{background:var(--g);-webkit-background-clip:text;color:transparent}
+.bh p{color:var(--mu);font-size:20px;margin-top:12px}
+.tag{font:600 14px 'Space Grotesk';letter-spacing:.3em;color:var(--a1);direction:ltr}
+.phones{position:relative;display:flex;gap:40px;justify-content:center}
+.ph{width:402px;height:874px;border-radius:66px;padding:11px;flex:none;position:relative;
+ background:linear-gradient(150deg,#55565e,#17171b 30%,#3c3d44 55%,#0e0e11 80%,#2a2a30);
+ box-shadow:inset 0 0 0 1.5px #3d3e45,inset 0 0 0 4px #09090b,0 60px 120px rgba(0,0,0,.8),0 0 80px rgba(123,92,255,.18)}
+.sc{position:relative;width:100%;height:100%;border-radius:56px;overflow:hidden;background:var(--bg)}
+.isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:30}
+.sbar{position:relative;z-index:29;height:56px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 38px;direction:ltr;font:600 16px -apple-system,Inter,sans-serif}
+.hb{position:absolute;z-index:31;bottom:8px;left:50%;transform:translateX(-50%);width:138px;height:5px;border-radius:3px;background:#fff}
+.bd{position:relative;z-index:2;padding:4px 20px 0;height:calc(100% - 56px)}
+.glow{position:absolute;z-index:0;border-radius:50%;filter:blur(60px);pointer-events:none}
+.gc{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid var(--ln);border-radius:26px;backdrop-filter:blur(20px)}
+.gb{position:relative;border-radius:26px;background:#0b0b12}
+.gb::before{content:"";position:absolute;inset:-1.5px;border-radius:27.5px;background:var(--g);z-index:-1}
+.row{display:flex;align-items:center}.sb{justify-content:space-between}
+.mu{color:var(--mu)}.up{color:var(--up)}.dn{color:var(--dn)}
+.ib{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--ln);position:relative}
+.gt{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font:700 11.5px 'Noto Sans Arabic';white-space:nowrap}
+.btn{height:60px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px 'Noto Sans Arabic';color:#05050a;background:var(--g);box-shadow:0 10px 40px rgba(123,92,255,.55),0 0 0 1px rgba(255,255,255,.2) inset}
+.nav{position:absolute;z-index:20;left:16px;right:16px;bottom:26px;height:72px;border-radius:28px;background:rgba(18,18,26,.75);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:space-around;box-shadow:0 20px 40px rgba(0,0,0,.6)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10.5px 'Noto Sans Arabic';color:var(--di);width:56px}
+.nav a.on{color:#fff}.nav a.on svg{filter:drop-shadow(0 0 6px var(--a1))}
+.fab{width:66px;height:66px;margin-top:-34px;border-radius:24px;background:var(--g);display:grid;place-items:center;box-shadow:0 0 0 5px var(--bg),0 12px 40px rgba(123,92,255,.8),0 0 30px rgba(0,229,255,.5)}
+.tile{border-radius:22px;padding:14px 12px;position:relative;overflow:hidden}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;position:relative}
+.cap{text-align:center;margin-top:24px}.cap b{display:block;font:800 19px 'Noto Sans Arabic'}.cap span{font:600 12px 'Space Grotesk';color:var(--di);letter-spacing:.25em}
+/* orb */
+.orb{position:relative;border-radius:50%;display:grid;place-items:center}
+.orb .core{position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#b5f6ff 10%,var(--a1) 28%,var(--a2) 60%,#1a0b4a 100%);box-shadow:0 0 40px var(--a2),0 0 90px rgba(0,229,255,.5),inset -10px -14px 30px rgba(255,47,208,.6)}
+.orb .r{position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.12)}
+.orb .r.a{inset:6%;border-color:transparent;border-top-color:var(--a1);border-right-color:var(--a2);filter:drop-shadow(0 0 6px var(--a1))}
+.orb .r.b{inset:0;border-style:dashed;border-color:rgba(255,255,255,.12)}
+.orb .r.c{inset:-8%;border-color:transparent;border-bottom-color:var(--a3);border-left-color:rgba(255,47,208,.3);filter:drop-shadow(0 0 6px var(--a3))}
+.sch{flex:1;border-radius:14px;padding:8px 4px;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--ln)}
+.sch b{display:block;font:700 11px 'Space Grotesk';letter-spacing:.04em}
+.sch i{display:block;height:4px;border-radius:2px;margin:6px 6px 0;background:rgba(255,255,255,.08);overflow:hidden;font-style:normal}
+.sch i::after{content:"";display:block;height:100%;width:var(--w);background:var(--g);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="board" id="b1">
+ <div class="bh">
+  <div><div class="tag">BAQER SNIPER · PULSE</div><h1>قوة <span>الضربة</span> في جيبك</h1><p>أسود عميق · طاقة كهربائية · روبوت يفتح ويغلق خلال ثوانٍ</p></div>
+  <div class="row" style="gap:16px" id="sw"></div>
+ </div>
+ <div class="phones" id="phones"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const I={
+bolt:(s=24,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}"><path d="M13.2 2.3 4.6 13.1c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l8.6-10.8c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z"/></svg>`,
+home:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1Z"/></svg>`,
+chart:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>`,
+brain:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1ZM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg>`,
+user:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" stroke-linecap="round"/></svg>`,
+bell:(s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 21h4"/></svg>`,
+back:(s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`,
+x:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+robot:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 4v4M9 13v1M15 13v1M9.5 17h5"/><circle cx="12" cy="3.5" r="1.2" fill="currentColor"/></svg>`,
+clock:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+target:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>`,
+mount:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m2.5 20 7-12 4 6.5 2.5-3.5 5.5 9ZM16 4.5v4M16 4.5l3 1.2-3 1.3"/></svg>`,
+layers:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5" stroke-linecap="round"/></svg>`,
+loop:(s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></svg>`,
+check:(s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
+shield:(s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.5 3.2 8 7.5 9 4.3-1 7.5-4.5 7.5-9V6Z"/><path d="m9 12 2 2 4-4" stroke-linecap="round"/></svg>`,
+crown:(s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7.5 7.5 11 12 4l4.5 7L21 7.5 19 18H5Z"/><rect x="5" y="19.2" width="14" height="1.8" rx=".9"/></svg>`,
+};
+const sbar=()=>`<div class="sbar"><span>9:41</span><span class="row" style="gap:6px"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.2-1.2A10 10 0 0 0 8 .8 10 10 0 0 0 .8 3.7L2 4.9a8.4 8.4 0 0 1 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2A6.7 6.7 0 0 0 8 4.2c-1.8 0-3.5.7-4.8 1.9l1.2 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.3c-.6 0-1.1.2-1.5.6L8 11.3l1.5-1.5c-.4-.4-.9-.6-1.5-.6Z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#fff" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2.5" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#fff" opacity=".5"/></svg></span></div>`;
+const phone=(id,inner,cap,en)=>`<div><div class="ph" id="${id}"><div class="sc"><div class="isl"></div>${sbar()}${inner}<div class="hb"></div></div></div><div class="cap"><b>${cap}</b><span>${en}</span></div></div>`;
+const nav=on=>`<div class="nav">${[['home','الرئيسية'],['chart','الأسواق'],['fab'],['brain','المدارس'],['user','حسابي']].map((x,i)=>x[0]==='fab'?`<div class="fab">${I.bolt(30,'#05050a')}</div>`:`<a class="${i===on?'on':''}">${I[x[0]](23)}<span>${x[1]}</span></a>`).join('')}</div>`;
+// deterministic rand
+let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function spark(w,h,n,up=1){let v=50,p=[];for(let i=0;i<n;i++){v+=(R()-.42*up-.08)*8;p.push(v)}const mn=Math.min(...p),mx=Math.max(...p);return p.map((y,i)=>[i/(n-1)*w,h-4-(y-mn)/(mx-mn)*(h-10)])}
+function area(w,h,n,id){const p=spark(w,h,n);const d=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');const l=p[p.length-1];
+return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><defs><linearGradient id="${id}l" x1="0" x2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset=".55" stop-color="var(--a2)"/><stop offset="1" stop-color="var(--a3)"/></linearGradient><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a2)" stop-opacity=".35"/><stop offset="1" stop-color="var(--a2)" stop-opacity="0"/></linearGradient><filter id="${id}g"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="${d}L${w},${h}L0,${h}Z" fill="url(#${id}f)"/><path d="${d}" fill="none" stroke="url(#${id}l)" stroke-width="5" opacity=".6" filter="url(#${id}g)"/><path d="${d}" fill="none" stroke="url(#${id}l)" stroke-width="2.4" stroke-linecap="round"/><circle cx="${l[0]}" cy="${l[1]}" r="9" fill="var(--a3)" opacity=".3"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="#fff" stroke="var(--a3)" stroke-width="2.5"/></svg>`}
+function candles(w,h,n){let o=100,cs=[];for(let i=0;i<n;i++){const c=o+(R()-.45)*6;const hi=Math.max(o,c)+R()*3,lo=Math.min(o,c)-R()*3;cs.push([o,c,hi,lo]);o=c}
+const mn=Math.min(...cs.map(c=>c[3])),mx=Math.max(...cs.map(c=>c[2]));const Y=v=>8+(mx-v)/(mx-mn)*(h-16);const cw=w/n;
+let s=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><defs><filter id="cg"><feGaussianBlur stdDeviation="2.5"/></filter></defs>`;
+for(let g=1;g<5;g++)s+=`<line x1="0" x2="${w}" y1="${g*h/5}" y2="${g*h/5}" stroke="rgba(255,255,255,.05)" stroke-dasharray="3 5"/>`;
+cs.forEach((c,i)=>{const x=i*cw+cw/2,u=c[1]>=c[0],col=u?'var(--up)':'var(--dn)';s+=`<line x1="${x}" x2="${x}" y1="${Y(c[2])}" y2="${Y(c[3])}" stroke="${col}" stroke-width="1.2" opacity=".8"/><rect x="${x-cw*.32}" y="${Y(Math.max(c[0],c[1]))}" width="${cw*.64}" height="${Math.max(1.5,Math.abs(Y(c[0])-Y(c[1])))}" rx="1.2" fill="${col}" ${i>n-4?'':''}/>`});
+const last=cs[n-1][1],ey=Y(cs[n-7][1]),ly=Y(last);
+s+=`<line x1="0" x2="${w}" y1="${ey}" y2="${ey}" stroke="var(--a1)" stroke-width="1.2" stroke-dasharray="5 4"/><line x1="0" x2="${w}" y1="${ey-34}" y2="${ey-34}" stroke="var(--up)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><line x1="0" x2="${w}" y1="${ey+28}" y2="${ey+28}" stroke="var(--dn)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/>`;
+s+=`<circle cx="${(n-1)*cw+cw/2}" cy="${ly}" r="10" fill="var(--a1)" opacity=".25" filter="url(#cg)"/><circle cx="${(n-1)*cw+cw/2}" cy="${ly}" r="4" fill="#fff"/></svg>`;return {svg:s,ey,ly}}
+const ring=(s,p,txt,sub)=>{const r=s/2-8,C=2*Math.PI*r;return `<div style="position:relative;width:${s}px;height:${s}px"><svg width="${s}" height="${s}" style="transform:rotate(-90deg)"><defs><linearGradient id="rg${s}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset=".5" stop-color="var(--a2)"/><stop offset="1" stop-color="var(--a3)"/></linearGradient></defs><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="7"/><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="url(#rg${s})" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" style="filter:drop-shadow(0 0 8px var(--a2))"/></svg><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="n" style="font-size:${s*.3}px;font-weight:700;line-height:1">${txt}</div><div style="font-size:11px;color:var(--mu);margin-top:2px">${sub}</div></div></div>`};
+
+/* ---------- 1. HOME ---------- */
+const tiles=[['robot','الروبوت الآلي','يعمل 24/7','#00e5ff','#0077ff',1],['target','ضربات سريعة','1M · 15M','#ff2fd0','#ff6a3d'],['clock','15 دقيقة','يومي','#7b5cff','#c04dff'],['mount','طويل المدى','أسابيع','#ffb020','#ff5e3a'],['loop','التداول الآلي','نسخ ذكي','#2ee6a0','#00b3ff'],['layers','المدارس الخمس','تحليل موحد','#a78bfa','#00e5ff']];
+const home=`<div class="glow" style="width:300px;height:300px;top:-60px;right:-80px;background:rgba(123,92,255,.5)"></div><div class="glow" style="width:240px;height:240px;top:260px;left:-120px;background:rgba(0,229,255,.25)"></div>
+<div class="bd">
+ <div class="row sb" style="height:52px"><div class="row" style="gap:12px"><div style="width:46px;height:46px;border-radius:16px;padding:2px;background:var(--g)"><div style="width:100%;height:100%;border-radius:14px;background:#14141c;display:grid;place-items:center;font:800 18px 'Noto Sans Arabic'">ب</div></div><div><div style="font-size:12px" class="mu">مساء الخير 👋</div><div style="font:800 18px 'Noto Sans Arabic'">باقر</div></div></div><div class="row" style="gap:10px"><div class="ib">${I.bell()}<i style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--a3);box-shadow:0 0 8px var(--a3)"></i></div></div></div>
+ <div style="margin-top:12px"><div class="row sb"><span class="mu" style="font-size:13px">إجمالي الرصيد · تجريبي</span><span class="pill" style="background:rgba(46,230,160,.12);color:var(--up)"><span class="n">+4.83%</span> اليوم</span></div>
+ <div class="n" style="font-size:52px;font-weight:700;margin-top:4px;text-align:right;text-shadow:0 0 40px rgba(123,92,255,.6)">$10,482<span style="color:var(--mu);font-size:30px">.60</span></div>
+ <div style="margin:6px -20px 0">${area(402,72,40,'h')}</div></div>
+ <div class="gb" style="margin-top:14px;padding:16px;overflow:hidden">
+  <div class="glow" style="width:180px;height:180px;left:-40px;top:-40px;background:rgba(0,229,255,.35);filter:blur(40px)"></div>
+  <div class="row" style="gap:14px;position:relative">
+   <div class="orb" style="width:84px;height:84px;flex:none"><div class="r c"></div><div class="r b"></div><div class="r a"></div><div class="core"></div><div style="position:relative;z-index:2;color:#fff;filter:drop-shadow(0 0 6px #fff)">${I.bolt(26,'#fff')}</div></div>
+   <div style="flex:1"><div class="row" style="gap:8px"><b style="font:900 19px 'Noto Sans Arabic'">الروبوت السريع</b><span class="pill" style="background:rgba(255,47,208,.15);color:#ff7fe3;height:22px;font-size:10.5px">جديد</span></div><div class="mu" style="font-size:12.5px;margin-top:3px">يفتح ويغلق الصفقة خلال <b class="n" style="color:#fff">5–60</b> ثانية</div>
+   <div class="row" style="gap:6px;margin-top:10px"><span class="pill" style="background:rgba(255,255,255,.06);color:#cfd0da">${I.shield(13)} أموال تجريبية</span><span class="pill" style="background:rgba(0,229,255,.1);color:var(--a1)">5 مدارس</span></div></div>
+  </div>
+  <div class="btn" style="height:52px;margin-top:14px;font-size:16px">${I.bolt(20,'#05050a')} ابدأ الضربة الآن</div>
+ </div>
+ <div class="row sb" style="margin:16px 2px 10px"><b style="font:800 17px 'Noto Sans Arabic'">أنماط التداول</b><span class="gt" style="font:700 13px 'Noto Sans Arabic'">عرض الكل</span></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${tiles.slice(0,3).map(t=>`<div class="tile gc"><div class="ic" style="background:linear-gradient(140deg,${t[3]},${t[4]});box-shadow:0 8px 20px ${t[3]}55,inset 0 1px 0 rgba(255,255,255,.4)">${I[t[0]](22)}</div><b style="display:block;font:800 12.5px 'Noto Sans Arabic';margin-top:10px;white-space:nowrap">${t[1]}</b><span class="mu" style="font-size:11px">${t[2]}</span>${t[5]?`<span style="position:absolute;top:14px;left:12px;width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up)"></span>`:''}</div>`).join('')}</div>
+</div>${nav(0)}`;
+
+/* ---------- 2. ROBOT SETUP ---------- */
+const setup=`<div class="glow" style="width:360px;height:360px;top:90px;left:20px;background:rgba(123,92,255,.45)"></div><div class="glow" style="width:200px;height:200px;top:200px;right:-60px;background:rgba(255,47,208,.3)"></div>
+<div class="bd">
+ <div class="row sb" style="height:48px"><div class="ib">${I.back()}</div><b style="font:800 18px 'Noto Sans Arabic'">الروبوت السريع</b><div class="ib">${I.x()}</div></div>
+ <div style="display:grid;place-items:center;margin-top:8px;position:relative">
+  <div class="orb" style="width:230px;height:230px"><div class="r c"></div><div class="r b"></div><div class="r a"></div>
+   ${Array.from({length:60},(_,i)=>`<i style="position:absolute;left:50%;top:50%;width:2px;height:${i%5?6:11}px;background:${i<22?'var(--a1)':'rgba(255,255,255,.18)'};transform:translate(-50%,-50%) rotate(${i*6}deg) translateY(-${i%5?128:126}px);border-radius:1px;${i<22?'box-shadow:0 0 6px var(--a1)':''}"></i>`).join('')}
+   <div class="core"></div>
+   <div style="position:relative;z-index:2;text-align:center"><div class="n" style="font-size:54px;font-weight:700;line-height:1;text-shadow:0 2px 20px rgba(0,0,0,.4)">15<span style="font-size:22px">s</span></div><div style="font:700 12px 'Noto Sans Arabic';opacity:.85">مدة الصفقة</div></div>
+  </div>
+ </div>
+ <div class="row" style="justify-content:center;gap:8px;margin-top:20px">${['5s','15s','30s','60s'].map((t,i)=>`<span class="n" style="height:36px;padding:0 16px;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:600;${i===1?'background:var(--g);color:#05050a;box-shadow:0 6px 20px rgba(123,92,255,.5)':'background:rgba(255,255,255,.05);border:1px solid var(--ln);color:#cfd0da'}">${t}</span>`).join('')}</div>
+ <div class="gc" style="margin-top:16px;padding:14px 16px"><div class="row sb"><span class="mu" style="font-size:12.5px">مبلغ كل صفقة</span><span class="n" style="font-size:22px;font-weight:700">$50</span></div>
+  <div style="position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:12px"><div style="position:absolute;right:0;top:0;bottom:0;width:38%;border-radius:4px;background:var(--g);box-shadow:0 0 12px var(--a2)"></div><div style="position:absolute;right:38%;top:50%;width:22px;height:22px;transform:translate(50%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(123,92,255,.4),0 0 16px var(--a2)"></div></div></div>
+ <div class="gc" style="margin-top:10px;padding:12px"><div class="row sb" style="margin-bottom:10px"><span style="font:700 13px 'Noto Sans Arabic'">إجماع المدارس</span><span class="pill" style="background:rgba(46,230,160,.12);color:var(--up)">صعود · <span class="n">4/5</span></span></div>
+  <div class="row" style="gap:6px">${[['ICT',90],['SNR',80],['PA',75],['WYK',40],['ELL',70]].map(s=>`<div class="sch"><b>${s[0]}</b><i style="--w:${s[1]}%"></i></div>`).join('')}</div></div>
+ <div class="row" style="gap:8px;margin-top:10px">${[['shield','وقف يومي','$40'],['target','هدف يومي','$120'],['robot','الحد','30 صفقة']].map(r=>`<div class="gc" style="flex:1;padding:10px;border-radius:18px;text-align:center"><span style="color:var(--a1);display:inline-block">${I[r[0]](18)}</span><div class="n" style="font-size:15px;font-weight:700;margin-top:2px">${r[2]}</div><div class="mu" style="font-size:10.5px">${r[1]}</div></div>`).join('')}</div>
+ <div style="position:relative;height:64px;margin-top:14px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;padding:6px;overflow:hidden">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(123,92,255,.25));"></div>
+  <div style="width:52px;height:52px;border-radius:17px;background:var(--g);display:grid;place-items:center;box-shadow:0 0 24px var(--a2);position:relative">${I.bolt(26,'#05050a')}</div>
+  <span style="flex:1;text-align:center;font:800 16px 'Noto Sans Arabic';position:relative;letter-spacing:.02em">اسحب لإطلاق الروبوت  ‹‹‹</span>
+ </div>
+</div>`;
+
+/* ---------- 3. LIVE ---------- */
+seed=21;const cd=candles(362,210,34);
+const live=`<div class="glow" style="width:280px;height:280px;top:380px;right:-60px;background:rgba(46,230,160,.25)"></div>
+<div class="bd">
+ <div class="row sb" style="height:48px"><div class="ib">${I.back()}</div><div style="text-align:center"><b style="font:800 17px 'Noto Sans Arabic'">الروبوت يعمل</b><div class="row" style="gap:6px;justify-content:center;font-size:11.5px;color:var(--up)"><i style="width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up)"></i><span class="n">04:12</span> · مباشر</div></div><div class="ib" style="color:var(--dn)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></div></div>
+ <div class="row sb" style="margin-top:10px"><div class="row" style="gap:10px"><div style="width:38px;height:38px;border-radius:12px;background:linear-gradient(140deg,#ffd76a,#e8a020);display:grid;place-items:center;font:800 13px 'Space Grotesk';color:#3a2600">Au</div><div><b class="n" style="font-size:16px">XAUUSD</b><div class="mu" style="font-size:11px">ذهب / دولار</div></div></div><div style="text-align:left"><div class="n" style="font-size:18px;font-weight:700">2,645.58</div><div class="n up" style="font-size:12px">+0.62%</div></div></div>
+ <div style="position:relative;margin-top:12px;height:210px">${cd.svg}
+  <span class="pill n" style="position:absolute;left:0;top:${cd.ey-13}px;background:var(--a1);color:#05050a;height:22px;font-size:10.5px">ENTRY 2,644.90</span>
+  <span class="pill n" style="position:absolute;left:0;top:${cd.ey-46}px;background:rgba(46,230,160,.18);color:var(--up);height:20px;font-size:10px">TP</span>
+  <span class="pill n" style="position:absolute;left:0;top:${cd.ey+17}px;background:rgba(255,77,106,.18);color:var(--dn);height:20px;font-size:10px">SL</span>
+ </div>
+ <div class="gb" style="margin-top:14px;padding:16px;overflow:hidden">
+  <div class="glow" style="width:200px;height:200px;right:-60px;top:-60px;background:rgba(46,230,160,.35);filter:blur(40px)"></div>
+  <div class="row sb" style="position:relative">
+   <div><div class="row" style="gap:6px"><span class="pill" style="background:rgba(46,230,160,.15);color:var(--up)">شراء ↗</span><span class="mu n" style="font-size:12px">$50 · #24</span></div>
+   <div class="n" style="font-size:44px;font-weight:700;color:var(--up);margin-top:6px;text-shadow:0 0 30px rgba(46,230,160,.6);text-align:right">+$3.40</div>
+   <div class="mu n" style="font-size:11.5px">IN 2,644.90 → TP 2,646.00</div></div>
+   ${ring(104,.53,'07','ثانية')}
+  </div>
+ </div>
+ <div class="row" style="gap:8px;margin-top:10px">${[['+$41.20','الصافي','var(--up)'],['70%','نسبة الفوز','#fff'],['23','صفقة','#fff']].map(s=>`<div class="gc" style="flex:1;padding:10px;text-align:center;border-radius:18px"><div class="n" style="font-size:18px;font-weight:700;color:${s[2]}">${s[0]}</div><div class="mu" style="font-size:11px">${s[1]}</div></div>`).join('')}</div>
+ ${[['شراء','12s','+$4.10',1],['بيع','8s','+$2.75',1],['شراء','21s','−$1.90',0]].map(t=>`<div class="row sb" style="padding:11px 4px;border-bottom:1px solid var(--ln)"><div class="row" style="gap:10px"><span style="width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:${t[3]?'rgba(46,230,160,.12)':'rgba(255,77,106,.12)'};color:${t[3]?'var(--up)':'var(--dn)'};font-weight:800">${t[3]?'↗':'↘'}</span><div><b style="font-size:13px">XAUUSD · ${t[0]}</b><div class="mu n" style="font-size:11px;text-align:right">${t[1]}</div></div></div><b class="n ${t[3]?'up':'dn'}" style="font-size:15px">${t[2]}</b></div>`).join('')}
+</div>`;
+
+/* ---------- 4. PLANS ---------- */
+const feat=['الروبوت السريع بلا حدود','الأنماط الستة كاملة','تحليل المدارس الخمس','تنبيهات فورية على الجوال'];
+const plans=`<div class="glow" style="width:340px;height:340px;top:120px;left:30px;background:rgba(123,92,255,.4)"></div>
+<div class="bd">
+ <div class="row sb" style="height:48px"><div class="ib">${I.x()}</div><span class="pill" style="background:rgba(0,229,255,.1);color:var(--a1)">تجربة مجانية 7 أيام</span></div>
+ <h2 style="font:900 30px 'Noto Sans Arabic';line-height:1.2;margin-top:6px">اطلق <span class="gt">القوة الكاملة</span><br>لتداولك</h2>
+ <div class="row" style="margin-top:16px;padding:4px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--ln)"><span style="flex:1;text-align:center;height:38px;line-height:38px;border-radius:12px;background:rgba(255,255,255,.1);font:700 13.5px 'Noto Sans Arabic'">سنوي <span class="gt">−20%</span></span><span style="flex:1;text-align:center;font:600 13.5px 'Noto Sans Arabic'" class="mu">شهري</span></div>
+ <div class="gb" style="margin-top:16px;padding:18px;overflow:hidden">
+  <div class="glow" style="width:220px;height:220px;left:-60px;bottom:-80px;background:rgba(255,47,208,.35);filter:blur(50px)"></div>
+  <div class="row sb" style="position:relative"><div class="row" style="gap:10px"><div class="ic" style="background:var(--g);box-shadow:0 0 20px var(--a2)">${I.bolt(22,'#05050a')}</div><div><b style="font:900 20px 'Space Grotesk'">PRO</b><div class="mu" style="font-size:11.5px">للمتداول النشط</div></div></div><span class="pill" style="background:var(--g);color:#05050a">الأكثر طلباً</span></div>
+  <div class="row" style="align-items:baseline;gap:8px;margin-top:14px;position:relative"><span class="n" style="font-size:46px;font-weight:700">$15.20</span><span class="mu" style="font-size:13px">/ شهرياً</span><s class="n di" style="font-size:14px;color:var(--di)">$19</s></div>
+  <div style="margin-top:10px;position:relative">${feat.map(f=>`<div class="row" style="gap:10px;padding:3px 0;font-size:13.5px"><span style="width:20px;height:20px;border-radius:7px;display:grid;place-items:center;background:rgba(0,229,255,.14);color:var(--a1)">${I.check(13)}</span>${f}</div>`).join('')}</div>
+ </div>
+ <div class="row" style="gap:10px;margin-top:12px">${[['crown','VIP','$39','#ffd76a','إشارات المحلل + دعم خاص'],['user','مجاني','$0','#8b8d9c','20 صفقة يومياً']].map(p=>`<div class="gc" style="flex:1;padding:14px;border-radius:22px"><div class="row sb"><b style="font:800 15px 'Noto Sans Arabic'">${p[1]}</b><span style="color:${p[3]}">${I[p[0]](18)}</span></div><div class="n" style="font-size:24px;font-weight:700;margin-top:6px">${p[2]}</div><div class="mu" style="font-size:11px;margin-top:2px">${p[4]}</div></div>`).join('')}</div>
+ <div class="btn" style="margin-top:14px">ابدأ التجربة المجانية</div>
+ <div class="mu" style="text-align:center;font-size:11px;margin-top:8px">إلغاء في أي وقت · دفع آمن</div>
+</div>`;
+
+$('#phones').innerHTML=phone('p1',home,'الرئيسية','HOME')+phone('p2',setup,'إعداد الروبوت','ROBOT SETUP')+phone('p3',live,'الروبوت مباشر','LIVE STRIKE')+phone('p4',plans,'الاشتراك','PLANS');
+$('#sw').innerHTML=['#040407','var(--a1)','var(--a2)','var(--a3)','#2ee6a0','#ff4d6a'].map(c=>`<div style="text-align:center"><div style="width:76px;height:76px;border-radius:22px;background:${c};border:1px solid rgba(255,255,255,.12);box-shadow:0 0 30px ${c.startsWith('#')?c+'66':c}"></div></div>`).join('');
+const v=new URLSearchParams(location.search).get('v');
+if(v==='fire'){const r=document.documentElement.style;r.setProperty('--a1','#ffb800');r.setProperty('--a2','#ff5a1f');r.setProperty('--a3','#ff1f5a')}
+if(v==='ice'){const r=document.documentElement.style;r.setProperty('--a1','#7df9ff');r.setProperty('--a2','#2f7bff');r.setProperty('--a3','#9d7bff')}
+</script>
+</body>
+</html>
