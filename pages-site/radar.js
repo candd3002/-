@@ -3256,14 +3256,14 @@ AFTER.positions = (function(prev){ return function(){ if(prev) prev(); bindPend(
 
 /* ===================== HOME: daily (five schools) + long term, organized ===================== */
 S.hTab = store.get('hTab', 'day');
-const pxBox = (a, A)=> `<div class="hpx"><span>دخول<b class="num ltr">${fp(a,A.mid!=null?A.mid:A.entry)}</b></span><span>وقف<b class="num ltr dn">${fp(a,A.sl)}</b></span><span>هدف<b class="num ltr up">${fp(a,A.tps[A.tps.length>2?1:0])}</b></span><span>الآن<b class="num ltr">${fp(a,last(a))}</b></span></div>`;
+const pxBox = (a, A)=> `<div class="hpx"><span>دخول<b class="num ltr">${fp(a,A.mid!=null?A.mid:A.entry)}</b></span><span>وقف<b class="num ltr dn">${fp(a,A.sl)}</b></span><span>هدف<b class="num ltr up">${fp(a,A.tps[A.tps.length>2?1:0])}</b></span><span>الآن<b class="num ltr" data-live="${a}" data-kind="raw">${fp(a,last(a))}</b></span></div>`;
 function homeDay(){ const tf=S.dTf||'1H';
   const all=Object.keys(ASSETS).map(a=>{ let A=null; try{ A=analyze(a,tf); }catch(e){} return A; }).filter(Boolean);
   const ready=all.filter(A=>!A.wait && A.tps && A.tps.length===3).sort((x,y)=>y.conf-x.conf).slice(0,3);
   if(ready.length) return ready.map(A=>{ const a=A.a, pd=S.pend.some(p=>p.a===a), op=S.positions.some(p=>p.a===a);
     return `<div class="hsig">${aicon(a,40)}<div class="hsig-m"><div class="rb-row"><b>${ASSETS[a].name}</b><span class="rb-badge ${A.sell?'dn':'up'}">${A.sell?'بيع':'شراء'} · ${A.agree}/${A.votes.length} مدارس</span></div>
       ${pxBox(a,A)}
-      <div class="rb-row" style="margin-top:8px"><span class="rb-mu" style="font-size:11.5px">ثقة <b class="num">${A.conf}</b> · إطار <span class="num ltr">${tf}</span></span>${op?'<span class="rb-badge up">صفقة مفتوحة</span>':`<button class="rb-ch ${pd?'on':''}" data-hpend="${a}" style="min-height:32px;font-size:12.5px">${pd?'أمر معلق ✓':'أمر معلق'}</button>`}</div></div></div>`; }).join('');
+      <div class="rb-row" style="margin-top:8px"><span class="rb-mu" style="font-size:11.5px">الثقة <b class="num">${A.conf}</b> · <span class="num ltr">${tf}</span></span>${op?'<span class="rb-badge up">صفقة مفتوحة</span>':`<button class="rb-ch ${pd?'on':''}" data-hpend="${a}" style="min-height:32px;font-size:12.5px">${pd?'أمر معلق ✓':'أمر معلق'}</button>`}</div></div></div>`; }).join('');
   const near=all.filter(A=>A.bias!=='neutral').sort((x,y)=>y.agree-x.agree||y.conf-x.conf).slice(0,3);
   return `<div class="hempty">${rbI('layers',22)}<b>لا توجد صفقة مؤكدة الآن على إطار <span class="num ltr">${tf}</span></b><span>المدارس تراقب، وأقرب الأصول للتأكيد:</span></div>
    ${near.map(A=>`<div class="rb-hrow">${aicon(A.a,30)}<span style="flex:1">${ASSETS[A.a].name}</span><span class="rb-mu" style="font-size:12px">الميل ${A.sell?'هابط':'صاعد'}</span><span class="rb-badge">${A.agree}/${A.votes.length}</span></div>`).join('')}`; }
@@ -3295,6 +3295,89 @@ ltRun = (function(prev){ return async function(force){ await prev(force); if(S.r
 .hbars{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;margin-top:10px;font-size:11px;color:#8a919e}.hbars i{display:block;height:6px;border-radius:3px;background:#1d2127;overflow:hidden}.hbars em{display:block;height:100%;border-radius:3px}
 .hempty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px 6px}.hempty svg{color:#c8ff3d}.hempty b{font-size:14px}.hempty span{font-size:12px;color:#8a919e}`; document.head.appendChild(st); })();
 /* =================== end home trading =================== */
+
+/* ===================== ORDER FLOW: live DOM (order book) + footprint from Binance, linked to the trades ===================== */
+// Order flow exists only on a central exchange. Crypto: Binance spot. Gold and euro: Binance proxies (PAXG = 1 oz gold token, EUR/USDT).
+const OF_SYM = { BTC:'btcusdt', ETH:'ethusdt', SOL:'solusdt', XRP:'xrpusdt', XAU:'paxgusdt', EUR:'eurusdt' };
+const OF_PROXY = { XAU:'PAXG (توكن أونصة الذهب)', EUR:'EUR/USDT' };
+const OF = { ws:null, book:{}, fp:{}, cvd:{}, at:{}, a: store.get('ofA','BTC') };
+function ofStep(px){ const raw=px*0.0003, p=Math.pow(10, Math.floor(Math.log10(raw))), m=raw/p; return (m<2?1:m<5?2:5)*p; }
+function ofConnect(){ if(OF.ws || document.visibilityState!=='visible') return;
+  const st=Object.values(OF_SYM).map(s=>s+'@depth20@1000ms/'+s+'@aggTrade').join('/');
+  try{ OF.ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+st); }catch(e){ return; }
+  OF.ws.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } const s=m.stream||'', d=m.data||{}, a=Object.keys(OF_SYM).find(k=>s.startsWith(OF_SYM[k]+'@')); if(!a) return;
+    if(s.includes('@depth')){ OF.book[a]={bids:(d.bids||[]).map(x=>[+x[0],+x[1]]), asks:(d.asks||[]).map(x=>[+x[0],+x[1]]), t:Date.now()}; return; }
+    const px=+d.p, q=+d.q, buy=!d.m, t=+d.T||Date.now(); if(!(px>0)) return; OF.lp=OF.lp||{}; OF.lp[a]=px;
+    const mn=Math.floor(t/60000), F=OF.fp[a]=OF.fp[a]||{}, step=OF.at[a]||(OF.at[a]=ofStep(px)), lv=Math.round(px/step)*step;
+    const c=F[mn]=F[mn]||{lv:{}, b:0, s:0, h:px, l:px}; const L=c.lv[lv]=c.lv[lv]||{b:0,s:0};
+    if(buy){ L.b+=q; c.b+=q; } else { L.s+=q; c.s+=q; } c.h=Math.max(c.h,px); c.l=Math.min(c.l,px);
+    OF.cvd[a]=(OF.cvd[a]||0)+(buy?q:-q);
+    Object.keys(F).forEach(k=>{ if(+k<mn-15) delete F[k]; }); };
+  OF.ws.onclose=()=>{ OF.ws=null; setTimeout(ofConnect, 4000); };
+  OF.ws.onerror=()=>{ try{ OF.ws.close(); }catch(e){} }; }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') ofConnect(); else if(OF.ws){ const w=OF.ws; OF.ws=null; w.onclose=null; w.close(); } });
+setTimeout(ofConnect, 1500);
+// bias: book imbalance (top 20) + delta of the last 3 minutes  -> +1 buyers, -1 sellers, 0 balanced
+function ofBias(a){ const B=OF.book[a], F=OF.fp[a]; if(!B || Date.now()-B.t>15000) return null;
+  const bv=B.bids.reduce((x,y)=>x+y[1],0), av=B.asks.reduce((x,y)=>x+y[1],0), imb=(bv-av)/((bv+av)||1);
+  let b=0, s=0; const mn=Math.floor(Date.now()/60000); if(F) for(let k=mn-2;k<=mn;k++){ if(F[k]){ b+=F[k].b; s+=F[k].s; } }
+  const dl=(b-s)/((b+s)||1), score=imb*0.5+dl*0.5;
+  return {imb, dl, score, bias: score>0.12?1 : score<-0.12?-1 : 0}; }
+const ofTxt = o => !o ? 'لا بيانات' : o.bias>0 ? 'المشترون يسيطرون' : o.bias<0 ? 'البائعون يسيطرون' : 'متوازن';
+// link: trades show whether order flow agrees; the fast robot will not enter against it
+function ofBadge(a, sell){ if(!OF_SYM[a]) return ''; const o=ofBias(a); if(!o) return '';
+  if(!o.bias) return '<span class="rb-badge" title="تدفق الأوامر">التدفق متوازن</span>';
+  const ok=(o.bias<0)===!!sell; return `<span class="rb-badge ${ok?'up':'dn'}">${ok?'التدفق يؤكد ✓':'التدفق يعاكس'}</span>`; }
+rbDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait || !OF_SYM[a]) return d; const o=ofBias(a);
+  if(o && o.bias && (o.bias<0)!==!!d.sell) return {wait:true, why:'تدفق الأوامر يعاكس الإشارة ('+ofTxt(o)+') · ينتظر'};
+  if(o && o.bias) d.why += ' · التدفق يؤكد'; return d; }; })(rbDecide);
+// the order-flow card: DOM ladder + 1-minute footprint
+function ofCard(){ const a=OF.a, B=OF.book[a], F=OF.fp[a]||{}, o=ofBias(a), px=(OF.lp&&OF.lp[a]) || (B&&B.bids[0]&&B.asks[0]&&(B.bids[0][0]+B.asks[0][0])/2) || last(a);
+  const chips=Object.keys(OF_SYM).map(k=>`<button class="rb-ch ${k===a?'on':''}" data-ofa="${k}">${ASSETS[k]?ASSETS[k].name:k}</button>`).join('');
+  let dom='<div class="rb-mu" style="text-align:center;padding:16px;font-size:12.5px">جارٍ الاتصال بدفتر الأوامر…</div>';
+  if(B && B.bids.length){ const asks=B.asks.slice(0,7).reverse(), bids=B.bids.slice(0,7), mx=Math.max(...asks.concat(bids).map(x=>x[1]))||1;
+    const row=(x,side)=>`<div class="ofr ${side}"><i style="width:${Math.round(x[1]/mx*100)}%"></i><span class="num ltr">${fp(a,x[0])}</span><b class="num ltr">${x[1]>=1000?fmt(x[1]/1000,1)+'K':fmt(x[1],x[1]<10?3:1)}</b></div>`;
+    dom=`<div class="ofdom">${asks.map(x=>row(x,'ask')).join('')}<div class="ofmid num ltr">${fp(a,px)}</div>${bids.map(x=>row(x,'bid')).join('')}</div>`; }
+  const mins=Object.keys(F).map(Number).sort((x,y)=>y-x).slice(0,4).reverse();
+  let foot='<div class="rb-mu" style="text-align:center;padding:12px;font-size:12.5px">ينتظر الصفقات المنفذة…</div>';
+  if(mins.length && px){ const step=OF.at[a]||ofStep(px), c0=Math.round(px/step)*step, lv=[]; for(let i=4;i>=-4;i--) lv.push(+(c0+i*step).toFixed(8));
+    const mxv=Math.max(1e-9,...mins.flatMap(m=>Object.values(F[m].lv).map(v=>v.b+v.s)));
+    foot=`<div class="offp" style="grid-template-columns:auto repeat(${mins.length},1fr)"><span></span>${mins.map(m=>`<span class="ofh num">${new Date(m*60000).toTimeString().slice(0,5)}</span>`).join('')}
+      ${lv.map(L=>`<span class="ofl num ltr">${fp(a,L)}</span>${mins.map(m=>{ const k=Object.keys(F[m].lv).find(x=>Math.abs(+x-L)<step/2), v=k?F[m].lv[k]:null; if(!v) return '<span class="ofc"></span>';
+        const t=v.b+v.s, al=Math.min(.6,.12+t/mxv*.5), col=v.b>=v.s?`rgba(200,255,61,${al})`:`rgba(255,90,95,${al})`; return `<span class="ofc num ltr" style="background:${col}">${fmt(v.s,v.s<10?2:0)}×${fmt(v.b,v.b<10?2:0)}</span>`; }).join('')}`).join('')}
+      <span class="ofl">الدلتا</span>${mins.map(m=>{ const dd=F[m].b-F[m].s; return `<span class="ofc num ltr ${dd>=0?'up':'dn'}" style="font-weight:700">${dd>=0?'+':''}${fmt(dd,Math.abs(dd)<10?2:0)}</span>`; }).join('')}</div>`; }
+  return `<div class="rb-card ofcard" id="ofCard"><div class="rb-row"><h3 style="margin:0">تدفق الأوامر · مباشر</h3><span class="rb-badge ${o&&o.bias>0?'up':o&&o.bias<0?'dn':''}">${ofTxt(o)}</span></div>
+   <div class="rb-chs" style="margin:10px 0">${chips}</div>
+   ${o?`<div class="ofbar"><span>بائعون</span><div><i style="width:${Math.round(50+o.score*50)}%"></i></div><span>مشترون</span></div>`:''}
+   <div class="ofgrid"><div><div class="ofttl">دفتر الأوامر (DOM)</div>${dom}</div><div><div class="ofttl">الفوت برنت · دقيقة (بيع × شراء)</div>${foot}</div></div>
+   <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من Binance مباشرة${OF_PROXY[a]?' · '+ASSETS[a].name+' عبر '+OF_PROXY[a]+' كمؤشر تقريبي':''}. الروبوت السريع لا يدخل عكس التدفق، وصفقات اليوم تُظهر هل التدفق يؤكدها.</p></div>`; }
+setInterval(()=>{ if(S.route!=='home') return; const el=$('ofCard'); if(!el) return; const t=document.createElement('div'); t.innerHTML=ofCard(); el.replaceWith(t.firstElementChild); bindOf(); }, 1000);
+function bindOf(){ $('view').querySelectorAll('[data-ofa]').forEach(b=>b.onclick=()=>{ OF.a=b.dataset.ofa; store.set('ofA',OF.a); const el=$('ofCard'); if(el){ const t=document.createElement('div'); t.innerHTML=ofCard(); el.replaceWith(t.firstElementChild); bindOf(); } }); }
+
+// ---- Home, arranged: balance · quick icons · today's trades (live, pending orders) · order flow · trading modes
+function homePend(){ if(!S.pend.length) return '';
+  return `<div class="hpend">${S.pend.map(p=>`<div class="rb-hrow"><span class="rb-badge ${p.sell?'dn':'up'}">${p.sell?'↓ بيع':'↑ شراء'}</span><span style="flex:1;min-width:0"><b style="font-size:13px">${ASSETS[p.a].name}</b> <small class="rb-mu">أمر ${p.type==='limit'?'محدد':'إيقاف'} عند <span class="num ltr">${fp(p.a,p.entry)}</span></small></span>
+    <b class="num ltr" data-live="${p.a}" data-kind="raw" style="font-size:12.5px">${fp(p.a,last(p.a))}</b><button class="rb-ch" data-pcancel="${p.id}" style="min-height:28px;font-size:11.5px;padding:0 10px">إلغاء</button></div>`).join('')}</div>`; }
+homeTrade = (function(prev){ return function(){ let h=prev();
+  const P=homePend(); if(P) h=h.replace('<p class="rb-mu" style="font-size:11.5px;margin:10px 0 0">', `<div class="ofttl" style="margin:2px 0 -4px">الأوامر المعلقة</div>${P}<p class="rb-mu" style="font-size:11.5px;margin:10px 0 0">`);
+  return h.replace('<h2>صفقات اليوم</h2>', '<h2>صفقات اليوم <i class="rb-on" style="position:static;display:inline-block;vertical-align:middle;margin-inline-start:6px"></i></h2>'); }; })(homeTrade);
+VIEWS.home = (function(prev){ return function(){ let h=prev();
+  h=h.replace(/<a class="rb-fast"[\s\S]*?<\/a>/, '');                       // the modes list already opens the fast robot
+  h=h.replace(/<div class="rb-sec" style="margin-top:14px"><h2>أقوى فرصة الآن<\/h2>[\s\S]*?<\/a>\s*$/, '');   // replaced by today's trades
+  const M='<div class="rb-sec"><h2>أنماط التداول</h2>'; if(h.includes(M)) h=h.replace(M, `<div class="rb-sec"><h2>تدفق الأوامر</h2></div>${ofCard()}`+M);
+  return h; }; })(VIEWS.home);
+homeDay = (function(prev){ return function(){ const h=prev(), R='<div class="rb-row" style="margin-top:8px">';
+  return h.split('<div class="hsig">').map((ch,i)=>{ if(!i) return ch; const m=ch.match(/data-hpend="(\w+)"/) || ch.match(/<b>([^<]+)<\/b>/); const a=m && ASSETS[m[1]] ? m[1] : Object.keys(ASSETS).find(k=>ch.includes('<b>'+ASSETS[k].name+'</b>'));
+    const A=a && S.analysis[a+'|'+(S.dTf||'1H')], b=A?ofBadge(a,A.sell):''; return b ? ch.replace(R, `<div style="margin-top:8px">${b}</div>`+R) : ch; }).join('<div class="hsig">'); }; })(homeDay);
+AFTER.home = (function(prev){ return function(){ prev(); bindOf(); bindPend(); ofConnect(); }; })(AFTER.home);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.ofgrid{display:grid;grid-template-columns:1fr;gap:12px}.ofttl{font-size:11.5px;color:#8a919e;margin-bottom:6px;font-weight:700}
+.ofdom{display:flex;flex-direction:column;gap:2px}.ofr{position:relative;display:flex;justify-content:space-between;padding:3px 8px;border-radius:6px;font-size:11.5px;overflow:hidden}.ofr i{position:absolute;top:0;bottom:0;right:0}.ofr.ask i{background:rgba(255,90,95,.18)}.ofr.bid i{background:rgba(200,255,61,.16)}.ofr span,.ofr b{position:relative}.ofr.ask span{color:#ff5a5f}.ofr.bid span{color:#c8ff3d}
+.ofmid{text-align:center;font-weight:800;font-size:13px;padding:4px;border-top:1px solid #262b33;border-bottom:1px solid #262b33;margin:2px 0}
+.offp{display:grid;gap:2px;font-size:10.5px}.ofh{text-align:center;color:#8a919e}.ofl{color:#8a919e;padding:2px 4px;white-space:nowrap}.ofc{text-align:center;border-radius:4px;padding:2px 1px;background:#0e1013;white-space:nowrap;overflow:hidden}
+.ofbar{display:flex;align-items:center;gap:8px;font-size:11px;color:#8a919e;margin-bottom:10px}.ofbar div{flex:1;height:8px;border-radius:4px;background:rgba(255,90,95,.55);overflow:hidden;direction:rtl}.ofbar i{display:block;height:100%;background:#c8ff3d;border-radius:4px}
+.hpend{display:flex;flex-direction:column}`; document.head.appendChild(st); })();
+/* =================== end order flow =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
