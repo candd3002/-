@@ -3192,6 +3192,68 @@ AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelecto
 })();
 /* =================== end auto-update =================== */
 
+/* ===================== ORGANIZED: fast robot = scalping school only · daily = five schools with pending orders ===================== */
+// ---- Fast robot: one button. It studies every open market with the scalping school, enters, takes profit, exits, repeats.
+const SCALP_SCHOOL = FS.filter(x=>x.tp);
+function rbSimple(){ const c=RB.cfg; c.auto=true; c.fs='auto'; c.always=false; c.sec=600; c.n=0; SM.on=true; store.set('rbSmart',true); rbSave(); }
+rbStart = (function(prev){ return function(){ rbSimple(); return prev(); }; })(rbStart);
+VIEWS.robot = (function(prev){ return function(){ const r=RB.run;
+  if(r){ let h=prev();
+    return h.replace(/<span class="rb-pill" style="align-self:flex-start">[\s\S]*?<\/span>/, `<span class="rb-pill" style="align-self:flex-start">${rbI('target',14)} مدرسة السكالب</span>`); }
+  const c=RB.cfg, st=rbStats();
+  return `<section class="rb-setup">${backTo('الروبوت السريع')}
+   <div class="rb-hero">${rbTile('bolt',56,30)}<div><b>الروبوت السريع</b><span>شغّله مرة واحدة: يدرس كل الأسواق المفتوحة بمدرسة السكالب، يدخل الصفقة المدروسة، يجني الربح ويخرج، ثم يبحث عن التالية.</span></div></div>
+   <div class="rb-card"><h3>مدرسة السكالب</h3><div class="scl">${SCALP_SCHOOL.map(x=>`<span class="sci">${rbI(x.ik,15)} ${x.name}</span>`).join('')}</div>
+    <p class="rb-mu" style="font-size:12px;margin:8px 0 0">يختبر الطرق الخمس على آخر شموع كل أصل، ويتداول فقط بالطريقة والأصل اللذين أثبتا ربحاً بعد التكاليف. الوقف والهدف حسب حركة السوق، والوقف ينتقل للدخول عند التقدم.</p></div>
+   <div class="rb-card"><h3>مبلغ الصفقة</h3><div class="rb-chs">${RB_AMTS.map(s=>`<button class="rb-ch ${c.amt===s?'on':''}" data-amt="${s}">$${s}</button>`).join('')}</div>
+    <p class="rb-mu" style="font-size:12px;margin:8px 0 0">${realOn()?`<b style="color:#c8ff3d">حقيقي · ${realName()}</b>`:'تجريبي'} · الرصيد التجريبي ${rbMoney(RB.st.bal)} · غيّر الحساب من الرئيسية</p></div>
+   <button class="btn rb-startbtn" id="rbStart">${rbI('boltS',20)} تشغيل الروبوت</button>
+   <div class="rb-stats"><div><b class="num">${st.n}</b><span>صفقات</span></div><div><b class="num up">${st.win}%</b><span>نجاح</span></div><div><b class="num ltr ${st.net>=0?'up':'dn'}">${st.net>=0?'+':''}${rbMoney(st.net)}</b><span>الصافي</span></div></div>
+   ${rbHist(8)}</section>`; }; })(VIEWS.robot);
+
+// ---- Daily: the five schools with prices; entries are pending orders at the schools' entry price
+S.pend = store.get('pending', []);
+const pendSave = ()=> store.set('pending', S.pend);
+const PEND_LIFE = {'15m':6*3600e3, '1H':24*3600e3, '4H':72*3600e3};
+function pendAdd(a, A){ const px=last(a); if(!px || !A || A.wait || !A.tps || A.tps.length!==3) return;
+  if(S.pend.some(p=>p.a===a) || S.positions.some(p=>p.a===a)){ toast('يوجد أمر أو صفقة على '+ASSETS[a].name, 'ألغِ القديم أولاً'); return; }
+  const e=A.mid, sell=A.sell;
+  if(Math.abs(px-e) <= 0.08*(A.risk||Math.abs(e-A.sl))){ openPosition(a, A); island('السعر عند الدخول','فُتحت الصفقة مباشرة','buy'); return 'open'; }
+  const type = sell ? (e>px?'limit':'stop') : (e<px?'limit':'stop');
+  S.pend.unshift({id:Date.now(), a, tf:A.tf, sell, entry:e, sl:A.sl, tps:A.tps.slice(), type, at:Date.now(), exp:Date.now()+(PEND_LIFE[A.tf]||864e5)});
+  pendSave(); island('أمر معلق ✓', (sell?'بيع ':'شراء ')+(type==='limit'?'محدد':'إيقاف')+' '+ASSETS[a].name+' عند '+fp(a,e), sell?'sell':'buy'); return 'pending'; }
+function pendCheck(){ if(!S.pend.length) return; let ch=false;
+  S.pend.slice().forEach(p=>{ const px=last(p.a); if(!px) return;
+    const cancel=(m)=>{ S.pend=S.pend.filter(x=>x.id!==p.id); ch=true; if(m) toast('أُلغي الأمر المعلق', ASSETS[p.a].name+' · '+m); };
+    if(Date.now()>p.exp) return cancel('انتهت صلاحيته');
+    if(p.sell ? px>=p.sl : px<=p.sl) return cancel('وصل السعر للوقف قبل الدخول');
+    if(p.sell ? px<=p.tps[0] : px>=p.tps[0]) return cancel('تحرك السعر للهدف دون دخول');
+    const hit = p.type==='limit' ? (p.sell ? px>=p.entry : px<=p.entry) : (p.sell ? px<=p.entry : px>=p.entry);
+    if(hit){ cancel(''); openPosition(p.a, {tf:p.tf, sell:p.sell, sl:p.sl, tps:p.tps}); island('تفعّل الأمر المعلق', (p.sell?'بيع ':'شراء ')+ASSETS[p.a].name+' عند '+fp(p.a,px), p.sell?'sell':'buy'); } });
+  if(ch){ pendSave(); if(['daily','positions'].includes(S.route)) render(); } }
+setInterval(pendCheck, 2000);
+function pendList(){ if(!S.pend.length) return '';
+  return `<div class="rb-sec"><h2>الأوامر المعلقة</h2></div><div class="rb-card" style="padding:4px 14px">${S.pend.map(p=>`<div class="rb-hrow"><span class="rb-badge ${p.sell?'dn':'up'}">${p.sell?'بيع':'شراء'} ${p.type==='limit'?'محدد':'إيقاف'}</span>
+    <span style="flex:1;min-width:0">${ASSETS[p.a].name} <small class="rb-mu">· ${p.tf}</small><small class="rb-mu" style="display:block">دخول <span class="num ltr">${fp(p.a,p.entry)}</span> · الآن <span class="num ltr">${fp(p.a,last(p.a))}</span></small></span>
+    <button class="rb-ch" data-pcancel="${p.id}" style="min-height:30px;font-size:12px">إلغاء</button></div>`).join('')}</div>`; }
+function bindPend(){ $('view').querySelectorAll('[data-pcancel]').forEach(b=>b.onclick=()=>{ S.pend=S.pend.filter(x=>x.id!==+b.dataset.pcancel); pendSave(); render(); }); }
+VIEWS.daily = (function(prev){ return function(){ let h=prev(); if(S.dTab!=='day') return h; const tf=S.dTf;
+  h=h.replace(/<button class="rb-ch" data-dopen="(\w+)"[^>]*>فتح صفقة<\/button><\/span><\/div>/g, (m,a)=>{ const A=S.analysis[a+'|'+tf]; if(!A||A.wait) return m;
+    const pd=S.pend.some(p=>p.a===a);
+    return `<button class="rb-ch ${pd?'on':''}" data-dpend="${a}" style="display:block;margin-top:6px;min-height:30px;font-size:12px">${pd?'أمر معلق ✓':'أمر معلق'}</button></span></div>
+     <div class="dpx"><span>دخول<b class="num ltr">${fp(a,A.mid)}</b></span><span>وقف<b class="num ltr dn">${fp(a,A.sl)}</b></span>${A.tps.map((t,i)=>`<span>هدف ${i+1}<b class="num ltr up">${fp(a,t)}</b></span>`).join('')}<span>الآن<b class="num ltr">${fp(a,last(a))}</b></span></div>`; });
+  const N='<p class="rb-note">'+rbI('layers',16)+' الصفقة تُفتح فقط';
+  h=h.replace(N, pendList()+N);
+  return h.replace('(دخول، وقف، 3 أهداف).', '(دخول، وقف، 3 أهداف). «أمر معلق» ينتظر وصول السعر لسعر الدخول ثم يفتح الصفقة، ويُلغى إذا وصل السعر للوقف أو الهدف قبل الدخول. يعمل والتطبيق مفتوح.'); }; })(VIEWS.daily);
+AFTER.daily = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-dpend]').forEach(b=>b.onclick=()=>{ const a=b.dataset.dpend, A=S.analysis[a+'|'+S.dTf]; if(S.pend.some(p=>p.a===a)) return; const r=pendAdd(a,A); if(r==='open') location.hash='#positions'; else render(); }); bindPend(); }; })(AFTER.daily);
+VIEWS.positions = (function(prev){ return function(){ const h=prev(), L=pendList(); if(!L) return h; const i=h.indexOf('</header>'); return i>-1 ? h.slice(0,i+9)+'<div style="padding:0 16px">'+L+'</div>'+h.slice(i+9) : h+L; }; })(VIEWS.positions);
+AFTER.positions = (function(prev){ return function(){ if(prev) prev(); bindPend(); }; })(AFTER.positions);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.scl{display:flex;flex-wrap:wrap;gap:6px}.sci{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;background:#0e1013;border:1px solid #262b33;font-size:12.5px;color:#f2f4f7}.sci svg{color:#c8ff3d}
+.dpx{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px 0;margin-top:-4px;border-bottom:1px solid #1d2127}.dpx span{flex:1 1 30%;background:#0e1013;border-radius:10px;padding:6px 8px;font-size:11px;color:#8a919e;display:flex;flex-direction:column;gap:2px}.dpx b{font-size:12.5px;color:#f2f4f7}.dpx b.up{color:#c8ff3d}.dpx b.dn{color:#ff5a5f}
+.rb-live #rbLeft{display:none}`; document.head.appendChild(st); })();
+/* =================== end organized =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
