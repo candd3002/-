@@ -3072,6 +3072,88 @@ AFTER.robot = (function(prev){ return function(){ prev(); const v=$('view');
   const au=v.querySelector('[data-smauto]'); if(au) au.onclick=()=>{ RB.cfg.auto=!RB.cfg.auto; rbSave(); render(); }; }; })(AFTER.robot);
 /* =================== end smart radar =================== */
 
+/* ===================== FAST STRATEGIES (fast robot only): well-known scalping rules on 1-minute candles ===================== */
+const FS = [
+  {id:'auto',  name:'الأفضل تلقائياً', sub:'يختار لكل أصل الاستراتيجية الأعلى نتيجة', ik:'boltS'},
+  {id:'emav',  name:'EMA 9/21 + VWAP', sub:'تقاطع المتوسطين مع السعر فوق/تحت VWAP', ik:'chart', tp:1.5},
+  {id:'vrsi',  name:'VWAP + RSI', sub:'ارتداد RSI عبر 50 مع اتجاه VWAP والمتوسطات', ik:'target', tp:1.5},
+  {id:'rsi2',  name:'RSI(2) ارتداد', sub:'تشبّع قصير جداً مع الاتجاه (EMA50) · هدف أقرب', ik:'loop', tp:1},
+  {id:'bbsq',  name:'انفجار بولينجر', sub:'ضيق النطاق ثم إغلاق خارج الحزمة', ik:'layers', tp:2},
+  {id:'mom',   name:'الزخم + الاتجاه', sub:'EMA20/50 + الزخم + RSI غير ممتد', ik:'mount', tp:1.5},
+  {id:'schools', name:'المدارس الخمس', sub:'كالسابق: الاستراتيجية العامة + الرادار', ik:'shield'}
+];
+const FSById = id => FS.find(x=>x.id===id) || FS[0];
+RB.cfg.fs = RB.cfg.fs || 'auto';
+// extra indicators on a series, computed once
+function fxOf(s){ if(s._fx && s._fx.n===s.c.length) return s._fx; const c=s.c, n=c.length, k9=2/10, k21=2/22;
+  const e9=[], e21=[], vw=[], r2=new Array(n).fill(null), bu=[], bl=[], bw=[]; let a9=c[0].c, a21=c[0].c, pv=0, vv=0, day=-1, g=0, l=0;
+  for(let i=0;i<n;i++){ const b=c[i]; a9=i?b.c*k9+a9*(1-k9):b.c; a21=i?b.c*k21+a21*(1-k21):b.c; e9.push(a9); e21.push(a21);
+    const d=Math.floor(b.t/864e5); if(d!==day){ day=d; pv=0; vv=0; } const tp=(b.h+b.l+b.c)/3, v=b.v||1; pv+=tp*v; vv+=v; vw.push(pv/vv);
+    if(i){ const ch=b.c-c[i-1].c; g=(g+Math.max(ch,0))/2; l=(l+Math.max(-ch,0))/2; if(i>=2) r2[i]=100-100/(1+g/(l||1e-9)); }
+    if(i>=19){ let m=0; for(let j=i-19;j<=i;j++) m+=c[j].c; m/=20; let sd=0; for(let j=i-19;j<=i;j++) sd+=(c[j].c-m)**2; sd=Math.sqrt(sd/20); bu.push(m+2*sd); bl.push(m-2*sd); bw.push(4*sd/m); } else { bu.push(null); bl.push(null); bw.push(null); } }
+  return s._fx={n, e9, e21, vw, r2, bu, bl, bw}; }
+// +1 buy, -1 sell, 0 nothing, on bar i
+function fsSide(id, s, i){ const f=fxOf(s), c=s.c[i].c; if(i<60) return 0;
+  if(id==='emav'){ const up=f.e9[i]>f.e21[i], x=[1,2,3].some(k=>(f.e9[i-k]>f.e21[i-k])!==up); if(!x) return 0; if(up && c>f.vw[i]) return 1; if(!up && c<f.vw[i]) return -1; return 0; }
+  if(id==='vrsi'){ const r=s.rsi[i], rp=s.rsi[i-1]; if(r==null||rp==null) return 0;
+    if(c>f.vw[i] && f.e9[i]>f.e21[i] && rp<50 && r>=50) return 1; if(c<f.vw[i] && f.e9[i]<f.e21[i] && rp>50 && r<=50) return -1; return 0; }
+  if(id==='rsi2'){ const r=f.r2[i]; if(r==null) return 0; if(c>s.ema50[i] && r<10) return 1; if(c<s.ema50[i] && r>90) return -1; return 0; }
+  if(id==='bbsq'){ if(f.bw[i-1]==null) return 0; const w=f.bw.slice(i-50,i-1).filter(x=>x!=null); if(!w.length) return 0;
+    const sq=f.bw[i-1] <= Math.min(...w)*1.15; if(!sq) return 0; if(c>f.bu[i]) return 1; if(c<f.bl[i]) return -1; return 0; }
+  if(id==='mom') return smSide(s, i);
+  return 0; }
+function fsBacktest(a, sec, id){ const D=smData(a, sec); if(!D) return null; const s=D.s, tpR=FSById(id).tp||1.5;
+  const k=smK(sec, D.bar), H=Math.max(1, Math.ceil(sec/D.bar)), out=[]; let i=60;
+  while(i < s.c.length-H-1){ const d=fsSide(id, s, i); if(!d){ i++; continue; }
+    const en=s.c[i].c, st=k*s.atr[i], tp=tpR*st; let r=null;
+    for(let j=i+1;j<=i+H;j++){ const b=s.c[j]; const hS=d>0?b.l<=en-st:b.h>=en+st, hT=d>0?b.h>=en+tp:b.l<=en-tp; if(hS){ r=-1; break; } if(hT){ r=tpR; break; } }
+    if(r==null){ r=Math.max(-1, Math.min(tpR, (s.c[i+H].c-en)*d/(st||1))); }
+    out.push(r-0.05); i+=H; }
+  if(!out.length) return {n:0, win:0, exp:0, id};
+  const w=out.filter(x=>x>0).length; return {n:out.length, win:Math.round(w/out.length*100), exp:+(out.reduce((x,y)=>x+y,0)/out.length).toFixed(2), id}; }
+// edge of the chosen fast strategy; "auto" = the best one for this asset
+smEdge = (function(prev){ return function(a){ const fs=RB.cfg.fs; if(fs==='schools') return prev(a);
+  const sec=RB.cfg.sec, key=a+'|'+sec+'|'+fs, c=SM.bt[key]; if(c && Date.now()-c.at<120000) return c.r;
+  let r=null; if(fs==='auto'){ FS.filter(x=>x.tp).forEach(x=>{ const e=fsBacktest(a, sec, x.id); if(e && e.n>=12 && (!r || e.exp>r.exp)) r=e; }); if(!r) r=fsBacktest(a, sec, 'mom'); }
+  else r=fsBacktest(a, sec, fs);
+  if(r) SM.bt[key]={r, at:Date.now()}; return r; }; })(smEdge);
+// decision: the fast strategy on the current 1-minute candle (schools skipped), only where it has an edge
+rbDecide = (function(prev){ return function(a){ const fs=RB.cfg.fs; if(fs==='schools') return prev(a);
+  if(!rbMarketOpen(a)) return {wait:true, why:'السوق مغلق'};
+  if(smCooling(a)) return {wait:true, why:'استراحة 30 دقيقة بعد خسائر متتالية · ينتظر'};
+  const e=smEdge(a); if(!smGood(e)) return {wait:true, why:(e&&e.n?'لا أفضلية حالياً ('+e.win+'% · '+e.exp+'R)':'يجمع البيانات')+' · ينتظر'};
+  const D=smData(a, RB.cfg.sec); if(!D) return {wait:true, why:'يجمع البيانات · ينتظر'};
+  const d=fsSide(e.id, D.s, D.s.c.length-1), st=FSById(e.id);
+  if(!d) return {wait:true, why:st.name+': لا إشارة على الشمعة الحالية · ينتظر'};
+  return {sell:d<0, fs:e.id, why:st.name+' · نجاح '+e.win+'% · '+(e.exp>0?'+':'')+e.exp+'R لكل صفقة', conf:Math.min(95, 50+e.win/2)}; }; })(rbDecide);
+// the target follows the strategy (RSI(2) aims closer, Bollinger further)
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs==='schools' || !tr.stop) return;
+  const e=smEdge(tr.a), st=FSById(e&&e.id); if(st.tp){ tr.take=-tr.stop*st.tp; tr.fs=st.id; } }; })(rbOpen);
+// one decision per candle: after a trade, do not re-enter on the same 1-minute signal
+const fsLastBar = {};
+rbDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait || RB.cfg.fs==='schools') return d;
+  const D=smData(a, RB.cfg.sec), t=D?D.s.c[D.s.c.length-1].t:0; if(fsLastBar[a]===t) return {wait:true, why:'تم التداول على هذه الإشارة · ينتظر شمعة جديدة'}; return d; }; })(rbDecide);
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(tr){ const D=smData(tr.a, tr.sec); if(D) fsLastBar[tr.a]=D.s.c[D.s.c.length-1].t; } }; })(rbOpen);
+
+// picker on the robot screen
+function fsCard(){ const a=RB.cfg.a, cur=RB.cfg.fs;
+  return `<div class="rb-card"><h3>استراتيجية التداول السريع</h3><div class="fsl">${FS.map(x=>{ let e=null; if(x.tp && rbMarketOpen(a)) e=fsBacktest(a, RB.cfg.sec, x.id);
+    return `<button class="fsi ${cur===x.id?'on':''}" data-fs="${x.id}"><span class="fsic">${rbI(x.ik,18)}</span><span style="flex:1;min-width:0"><b>${x.name}</b><small>${x.sub}</small></span>${e&&e.n?`<span class="fsr"><b class="num ltr ${e.exp>0?'up':'dn'}">${e.exp>0?'+':''}${e.exp}R</b><small class="num">${e.win}% · ${e.n}</small></span>`:''}</button>`; }).join('')}</div>
+   <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">النتائج: اختبار على آخر شموع ${ASSETS[a].name} لمدة ${rbSec(RB.cfg.sec)}، بعد التكاليف. ليست ضماناً للمستقبل.</p></div>`; }
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run) return h;
+  const A0='<div class="rb-card"><h3>الأصل</h3>'; return h.includes(A0) ? h.replace(A0, fsCard()+A0) : h; }; })(VIEWS.robot);
+AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{ RB.cfg.fs=b.dataset.fs; rbSave(); render(); }); }; })(AFTER.robot);
+// the fast robot shows its own strategy, not the general one
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.fs==='schools') return h; const st=FSById(RB.cfg.fs);
+  return h.replace(/<a class="rb-pill" href="#strategies"[\s\S]*?<\/a>/, `<span class="rb-pill" style="align-self:flex-start">${rbI(st.ik,14)} سريع: ${st.name}</span>`)
+          .replace(/<p class="rb-note" style="margin:0">[\s\S]*?<\/p>/, ''); }; })(VIEWS.robot);
+(function(){ const st=document.createElement('style'); st.textContent=`
+.fsl{display:flex;flex-direction:column;gap:8px}.fsi{display:flex;align-items:center;gap:10px;text-align:right;padding:10px 12px;border-radius:16px;background:#0e1013;border:1px solid #262b33;color:#f2f4f7;font:inherit;cursor:pointer}
+.fsi.on{border-color:#c8ff3d;background:rgba(200,255,61,.08)}.fsi b{display:block;font-size:14px}.fsi small{display:block;font-size:11.5px;color:#8a919e;line-height:1.5}
+.fsic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#15181d;color:#c8ff3d;flex:none}.fsi.on .fsic{background:#c8ff3d;color:#0b0f02}
+.fsr{text-align:left;flex:none}.fsr b{font-size:13px}.fsr small{font-size:11px}`; document.head.appendChild(st); })();
+/* =================== end fast strategies =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
