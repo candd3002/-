@@ -3777,7 +3777,7 @@ secPreload = (function(prev){ return async function(a){ await prev(a); const d=S
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
   return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">53%</b><span>نجاح</span>')
           .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقرأ 18 معلومة، منها من يشتري ومن يبيع في كل ثانية، ويقدّر ربحها، ويدخل فقط في الإشارات القوية. لا يغلق بوقت ثابت: يلحق السعر بوقف متحرك، فإذا رجع السعر عن أفضل ربح وصل إليه يغلق فوراً ويحفظ الربح، والصفقة الخاسرة تُغلق بسرعة (أقصى مدة 20 ثانية). الحجم يرتفع تدريجياً: يبدأ 50 ضعف الرصيد، ويزيد 25 كلما ربح الحساب 10%، حتى 100 ضعف، ويرجع 25 إذا نزل الحساب 10%: يكبر عندما يكون السوق هادئاً ويصغر عندما يكون سريعاً، ويُحسب من الرصيد الجديد قبل كل صفقة (ربح تراكمي).')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. يتداول البيتكوين والإيثريوم في نفس الوقت (حوالي 170 صفقة في الساعة). 10$ وصلت 100$ بعد حوالي ساعتين تداول، و1,000$ بعد حوالي 4 ساعات، ولا يوم خاسر من 60. وعلى آخر 12 ساعة اليوم ربح في 10 ساعات من 11. الخطر: أكبر هبوط 30%، وأسوأ صفقة -12% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. يتداول البيتكوين والإيثريوم في نفس الوقت (حوالي 170 صفقة في الساعة). 10$ وصلت 100$ بعد حوالي ساعة تداول، و1,000$ بعد حوالي ساعتين، ولا يوم خاسر من 60. وعلى آخر 12 ساعة اليوم ربح في 10 ساعات من 11. الخطر عالٍ جداً: الحجم 100 إلى 200 ضعف الرصيد، أكبر هبوط 60%، وأسوأ صفقة -24% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
 
@@ -3950,9 +3950,14 @@ function secTrailCheck(a, x){ const d=SEC.d[a], b=d&&d.b; if(!b || b.length<2) r
 rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec') return; const d=SEC.d[tr.a];
   tr.trU=(d&&d.v)||tr.entry*0.00002; tr.trBest=0; tr.trSec=Math.floor(Date.now()/1000); }; })(rbOpen);
 rbTick = (function(prev){ return function(){ const r=RB.run, tr=r&&r.tr; if(tr && RB.cfg.fs==='sec' && tr.trU==null && tr.entry){ const d=SEC.d[tr.a]; tr.trU=(d&&d.v)||tr.entry*0.00002; tr.trBest=0; tr.trSec=Math.floor(tr.t/1000); }
-  if(tr && RB.cfg.fs==='sec' && tr.trU && secTrailCheck(tr.a, tr)) return rbClose(tr.trBest>0?'وقف متحرك (ربح محفوظ)':'وقف متحرك'); return prev(); }; })(rbTick);
+  if(tr && RB.cfg.fs==='sec' && tr.trU && secTrailCheck(tr.a, tr)) return rbClose(rbLive().pnl>0?'وقف متحرك (ربح محفوظ)':'وقف متحرك'); return prev(); }; })(rbTick);
 secXOpen = (function(prev){ return function(a){ prev(a); const x=SEC.x[a]; if(x && x.trU==null){ const d=SEC.d[a]; x.trU=(d&&d.v)||x.entry*0.00002; x.trBest=0; x.trSec=Math.floor(Date.now()/1000); } }; })(secXOpen);
 setInterval(()=>{ if(RB.cfg.fs!=='sec') return; for(const a of Object.keys(SEC.x)){ const x=SEC.x[a]; if(x && x.trU && secTrailCheck(a, x)){ const px=last(a); if(px) secXClose(a, px, 'وقف متحرك'); } } }, 250);
+// Bigger lot (demo account allows 1:500): ramp 100x -> 200x the balance, stronger Kelly. Tested on the 2 unseen months:
+// $10->100 ~0.8 h, ->1000 ~1.6 h, but max drop 60% and worst trade -24% (was 30% / -12%).
+Object.assign(RAMP, {start:100, step:50, cut:50, max:200}); SEC.kelly=0.3;
+secCap = (function(prev){ return function(){ const st=RB.st; if(st.rcap!=null && st.rcap<RAMP.start) st.rcap=RAMP.start; return prev(); }; })(secCap);
+SEC_PLAN.forEach(r=>{ r[2]=Math.min(200,r[2]*2); r[3]=+(r[3]*2).toFixed(3); r[4]=+(r[4]*2).toFixed(3); r[5]=Math.max(0.2,+(r[5]/2).toFixed(1)); });
 /* =================== end seconds v10 =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
