@@ -3983,14 +3983,16 @@ SEC_NORMAL.gmin=0.5; SEC_BOLD.gmin=0.8; SEC.fastMin=1.0; secMode();
 // Tested on daily closes since 2017 (SOL since 2020): hold the coin while the last daily close is above its 50-day average, stay
 // out otherwise. It wins mainly by sitting out the big crashes. Robust for 30-70 day averages and in both halves of the data.
 // Runs on its own demo portfolio ($1,000 split in three), checked when the app is open; it is not the seconds robot.
-const DT = { a:['BTC','ETH','SOL'], n:50, st:{},
-  test:{BTC:{x:86, y26:16, bh26:-46, dd:63}, ETH:{x:66, y26:25, bh26:-52, dd:64}, SOL:{x:134, y26:-15, bh26:-51, dd:69}} };
-function dtPort(){ let p=store.get('dtPort',null); if(!p||!p.slot){ p={start:Date.now(), slot:{}, pos:{}, hist:[]}; DT.a.forEach(a=>p.slot[a]=1000/DT.a.length); store.set('dtPort',p); } return p; }
+const DT = { a:['BTC','ETH','SOL','XAU'], n:50, st:{}, rule:{XAU:{mom:120}},
+  test:{BTC:{x:86, y26:16, bh26:-46, dd:63}, ETH:{x:66, y26:25, bh26:-52, dd:64}, SOL:{x:134, y26:-15, bh26:-51, dd:69}, XAU:{x:7.6, y26:-1, bh26:-13, dd:29}} };
+function dtPort(){ let p=store.get('dtPort',null); if(p&&p.slot&&!p.slot.XAU&&!Object.keys(p.pos||{}).length&&!(p.hist||[]).length) p=null; if(!p||!p.slot){ p={start:Date.now(), slot:{}, pos:{}, hist:[]}; DT.a.forEach(a=>p.slot[a]=1000/DT.a.length); store.set('dtPort',p); } return p; }
 async function dtLoad(){ for(const a of DT.a){ try{
-  const j=await (await fetch('https://api.binance.com/api/v3/klines?symbol='+ASSETS[a].id+'&interval=1d&limit=200',{cache:'no-store'})).json();
-  const k=j.filter(b=>b[0]+864e5<=Date.now()), c=k.map(b=>+b[4]); if(c.length<DT.n+5) continue; const on=[], ma=[];
-  for(let i=DT.n-1;i<c.length;i++){ let sm=0; for(let q=i-DT.n+1;q<=i;q++) sm+=c[q]; ma.push(sm/DT.n); on.push(c[i]>sm/DT.n); }
-  const L=on.length-1; let i=L; while(i>0 && on[i-1]===on[L]) i--; DT.st[a]={on:on[L], ma:ma[L], close:c[L], since:k[DT.n-1+i][0]+864e5};
+  let k;
+  if(ASSETS[a].src==='bq'){ const j=await (await fetch('https://biquote.io/api/'+ASSETS[a].id+'/ohlc?interval=1d&limit=500',{cache:'no-store'})).json(); k=(j.bars||[]).slice().reverse().map(b=>[Date.parse(b.openTime),0,0,0,b.close]); }
+  else k=await (await fetch('https://api.binance.com/api/v3/klines?symbol='+ASSETS[a].id+'&interval=1d&limit=200',{cache:'no-store'})).json();
+  k=k.filter(b=>b[0]+864e5<=Date.now()); const c=k.map(b=>+b[4]), R=DT.rule[a], n=R?R.mom:DT.n; if(c.length<n+5) continue; const on=[], ma=[];
+  for(let i=n;i<c.length;i++){ if(R){ ma.push(c[i-n]); on.push(c[i]>c[i-n]); } else { let sm=0; for(let q=i-n+1;q<=i;q++) sm+=c[q]; ma.push(sm/n); on.push(c[i]>sm/n); } }
+  const L=on.length-1; let i=L; while(i>0 && on[i-1]===on[L]) i--; DT.st[a]={on:on[L], ma:ma[L], close:c[L], since:k[n+i][0]+864e5};
  }catch(e){} } dtSync(); const el=document.getElementById('dtcard'); if(el) el.outerHTML=dtHtml(); }
 function dtSync(){ const p=dtPort(); for(const a of DT.a){ const g=DT.st[a]; if(!g) continue; const px=last(a)||g.close; const ps=p.pos[a];
   if(g.on && !ps){ p.pos[a]={units:p.slot[a]/px, entry:px, t:Date.now()}; }
@@ -4001,10 +4003,10 @@ function dtHtml(){ const p=dtPort(); let tot=0; const rows=DT.a.map(a=>{ const g
   const since=g?new Date(g.since).toISOString().slice(0,10):'';
   return `<tr><td>${ASSETS[a].name}</td><td>${sig}<br><small class="rb-mu num">${since}</small></td><td class="num ltr">${secM(val)}</td><td class="num"><small>×${T.x} منذ البداية<br>2026: <span class="num ltr ${T.y26>=0?'up':'dn'}">${T.y26>0?'+':''}${T.y26}%</span> (العملة <span class="num ltr">${T.bh26}%</span>)</small></td></tr>`; }).join('');
   return `<div class="rb-card" id="dtcard"><h3>الاتجاه اليومي (لكل عملة)</h3>
-   <p class="rb-mu" style="font-size:12.5px;margin:4px 0 8px">يشتري العملة ويحتفظ بها ما دام إغلاق اليوم فوق متوسط آخر 50 يوماً، ويخرج إذا نزل تحته. صفقات قليلة (أسابيع)، وربحه الأساسي من تجنّب الانهيارات الكبيرة. محفظة تجريبية مستقلة بدأت بـ 1,000$.</p>
+   <p class="rb-mu" style="font-size:12.5px;margin:4px 0 8px">العملات الرقمية: يشتري ويحتفظ ما دام إغلاق اليوم فوق متوسط آخر 50 يوماً. الذهب: يشتري ما دام إغلاقه أعلى من إغلاقه قبل 120 يوم تداول. ويخرج عندما يختل الشرط. صفقات قليلة (أسابيع)، وربحه الأساسي من تجنّب الانهيارات الكبيرة. محفظة تجريبية مستقلة بدأت بـ 1,000$ مقسّمة على 4.</p>
    <table style="width:100%;font-size:13px;border-collapse:collapse"><tr class="rb-mu"><td>العملة</td><td>الحالة</td><td>القيمة</td><td>الاختبار</td></tr>${rows}</table>
    <div style="margin-top:8px"><b>المحفظة: <span class="num ltr ${tot>=1000?'up':'dn'}">${secM(tot)}</span></b></div>
-   <p class="rb-mu" style="font-size:11.5px;margin:6px 0 0">اختبار على بيانات يومية حقيقية منذ 2017 (سولانا منذ 2020). أكبر هبوط في الاختبار 63–69%، وفي بعض السنوات خسر (مثل 2018 و2022). تجريبي فقط.</p></div>`; }
+   <p class="rb-mu" style="font-size:11.5px;margin:6px 0 0">اختبار على بيانات يومية حقيقية: العملات منذ 2017 (سولانا منذ 2020)، والذهب منذ 2005. أكبر هبوط: العملات 63–69%، والذهب 29% (الذهب نفسه 46%). في بعض السنوات خسر. تجريبي فقط.</p></div>`; }
 VIEWS.robot = (function(prev){ return function(){ const h=prev(); const i=h.lastIndexOf('</section>'); return i>-1 ? h.slice(0,i)+dtHtml()+h.slice(i) : h+dtHtml(); }; })(VIEWS.robot);
 setTimeout(dtLoad, 3000); setInterval(dtLoad, 30*60000);
 /* =================== end daily trend =================== */
