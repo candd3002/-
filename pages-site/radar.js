@@ -3574,6 +3574,52 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; 
 (function(){ const st=document.createElement('style'); st.textContent=`.vwl{display:flex;flex-direction:column;gap:6px;margin-top:8px}.vwm{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#f2f4f7}.vwm b{min-width:70px}.vwm i{flex:1;height:6px;border-radius:4px;background:linear-gradient(90deg,#c8ff3d var(--p),#262b33 var(--p))}`; document.head.appendChild(st); })();
 /* =================== end fast robot v2 =================== */
 
+/* ===================== FAST ROBOT: several positions at once + size that grows with the balance ===================== */
+RB.cfg.legs = RB.cfg.legs || 5; RB.cfg.comp = RB.cfg.comp !== false; RB.cfg.riskPct = RB.cfg.riskPct || 5;
+QK.push('XAU');   // gold: on request, fewer tests so far (little 1-minute history available)
+const rbBal = ()=> (realOn() && typeof MT!=='undefined' && MT.st && MT.st.hb && MT.st.hb.bal>0) ? +MT.st.hb.bal : RB.st.bal;
+// total size: risk% of the balance (grows as the balance grows) or 20% of the amount, split over the positions
+vwSize = function(){ const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='vwap' || !tr.entry) return;
+  const q=/صفقة سريعة/.test(tr.why||''), g=q?vwQuick(tr.a):vwSignal(tr.a); if(!g || !(g.atr>0)) return;
+  const st=(q?1:VW.k)*g.atr, bal=rbBal(), comp=RB.cfg.comp, risk=comp ? bal*RB.cfg.riskPct/100 : VW_RISK*tr.amt;
+  const maxU=(comp ? bal : tr.amt)*RB_LEV/tr.entry, total=Math.min(maxU, risk/st), n=Math.max(1, RB.cfg.legs|0);
+  tr.units=total/n; tr.legs=[{entry:tr.entry, units:tr.units, t:Date.now()}]; tr.legN=n; tr.risk=risk; };
+// the other positions open one by one, a second apart, at the live price (like a robot filling an order)
+rbOpen = (function(prev){ return function(){ prev(); const r=RB.run, tr=r&&r.tr; if(!tr || !tr.legs || tr.legN<2) return;
+  let k=1; const add=()=>{ if(!RB.run || RB.run.tr!==tr || tr.closed || k>=tr.legN) return; const px=last(tr.a); if(!px) return;
+    const leg={entry:px, units:tr.units, t:Date.now()}; tr.legs.push(leg); k++;
+    if(realOn() && realKind()==='mt5'){ const kk=0.01; leg.real={pending:true};
+      mtSignal({asset:tr.a, side:tr.sell?'SELL':'BUY', sl:px*(tr.sell?1+kk:1-kk), tp:px*(tr.sell?1-kk:1+kk), risk:1, usd:leg.units*px})
+       .then(j=>{ leg.real={id:j.id}; if(tr.closed) mtSignal({asset:tr.a, side:'CLOSE', ref:j.id}).catch(()=>{}); }).catch(()=>{ leg.real={error:true}; }); }
+    if(S.route==='robot') render(); setTimeout(add, 1000); };
+  setTimeout(add, 1000); }; })(rbOpen);
+rbLive = (function(prev){ return function(){ const L=prev(), tr=RB.run&&RB.run.tr; if(!tr || !tr.legs) return L; const d=tr.sell?-1:1;
+  L.pnl=tr.legs.reduce((s,g)=>s+(L.px-g.entry)*d*g.units, 0)-(tr.fee||0); return L; }; })(rbLive);
+rbClose = (function(prev){ return function(why, stop){ const tr=RB.run&&RB.run.tr; if(tr && tr.legs){ tr.closed=true;
+    tr.legs.slice(1).forEach(g=>{ if(g.real && g.real.id) mtSignal({asset:tr.a, side:'CLOSE', ref:g.real.id}).catch(()=>{}); }); }
+  return prev(why, stop); }; })(rbClose);
+// open positions list (each with its entry, live price and result)
+const lotTxt = (a,u)=> ASSETS[a].cat==='fx' ? (a==='XAU'? (u/100).toFixed(2) : a==='XAG' ? (u/5000).toFixed(2) : (u/100000).toFixed(2))+' لوت' : (u<1?u.toFixed(4):u.toFixed(2));
+function legRows(){ const tr=RB.run&&RB.run.tr; if(!tr || !tr.legs) return ''; const px=last(tr.a), d=tr.sell?-1:1;
+  return tr.legs.map(g=>{ const p=(px-g.entry)*d*g.units; return `<div class="lgr"><span><b class="${tr.sell?'dn':'up'}">${ASSETS[tr.a].sym.replace('/','')} ${tr.sell?'sell':'buy'} ${lotTxt(tr.a,g.units)}</b><small class="num ltr">${fp(tr.a,g.entry)} → ${fp(tr.a,px)}</small></span><b class="num ltr ${p>=0?'up':'dn'}">${p>=0?'+':''}${fmt(p,2)}</b></div>`; }).join(''); }
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run;
+  if(r && r.tr && r.tr.legs){ const box=`<div class="rb-card lgc"><div class="rb-row"><h3 style="margin:0">الصفقات المفتوحة</h3><span class="rb-mu num">${r.tr.legs.length} / ${r.tr.legN}</span></div><div id="lgList">${legRows()}</div></div>`;
+    const i=h.indexOf('<div class="rb-stats"'); return i>-1 ? h.slice(0,i)+box+h.slice(i) : h+box; }
+  if(r || RB.cfg.fs!=='vwap') return h; const c=RB.cfg;
+  const card=`<div class="rb-card"><h3>عدد الصفقات معاً</h3><div class="rb-chs">${[1,3,5,10].map(n=>`<button class="rb-ch ${c.legs===n?'on':''}" data-legs="${n}">${n}</button>`).join('')}</div>
+    <div class="rb-row" style="margin-top:12px"><div><h3 style="margin:0">مضاعفة الرصيد</h3><span class="rb-mu" style="font-size:12px">${c.comp?'حجم الصفقات يكبر كلما كبر الرصيد':'حجم ثابت حسب مبلغ الصفقة'}</span></div>
+     <div class="rb-chs" style="margin:0;flex:none"><button class="rb-ch ${c.comp?'on':''}" data-comp="1">تشغيل</button><button class="rb-ch ${c.comp?'':'on'}" data-comp="0">إيقاف</button></div></div>
+    ${c.comp?`<div class="rb-chs" style="margin-top:10px">${[2,5,10].map(p=>`<button class="rb-ch ${c.riskPct===p?'on':''}" data-rp="${p}">مخاطرة ${p}%</button>`).join('')}</div>
+    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">كل جولة تخاطر بـ ${c.riskPct}% من الرصيد (${rbMoney(rbBal()*c.riskPct/100)} الآن). الربح يكبر الصفقات التالية والخسارة تصغّرها. ${c.riskPct>=10?'<b style="color:#ff5a5f">10% مخاطرة عالية: 5 خسائر متتالية تُنقص الرصيد 40%.</b>':''}</p>`:''}</div>`;
+  const A0='<button class="btn rb-startbtn" id="rbStart">'; return h.includes(A0) ? h.replace(A0, card+A0) : h; }; })(VIEWS.robot);
+AFTER.robot = (function(prev){ return function(){ prev(); const v=$('view');
+  v.querySelectorAll('[data-legs]').forEach(b=>b.onclick=()=>{ RB.cfg.legs=+b.dataset.legs; rbSave(); render(); });
+  v.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{ RB.cfg.comp=b.dataset.comp==='1'; rbSave(); render(); });
+  v.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{ RB.cfg.riskPct=+b.dataset.rp; rbSave(); render(); }); }; })(AFTER.robot);
+rbPaint = (function(prev){ return function(){ prev(); const e=$('lgList'); if(e) e.innerHTML=legRows(); }; })(rbPaint);
+(function(){ const st=document.createElement('style'); st.textContent=`.lgc{padding:12px 14px}.lgr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #1d2127}.lgr:first-child{border-top:0}.lgr span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.lgr span b{font-size:12.5px}.lgr small{font-size:11.5px;color:#8a919e}.lgr>b{font-size:14px}.lgr .up{color:#5aa9ff}.lgr .dn{color:#ff5a5f}`; document.head.appendChild(st); })();
+/* =================== end several positions =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
