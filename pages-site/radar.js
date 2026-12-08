@@ -2263,7 +2263,7 @@ VIEWS.home = function(){
   const hr=new Date().getHours(), hi=hr<12?'صباح الخير':'مساء الخير', real=ac.broker&&ac.broker.mode==='real';
   return `<section class="rb-home">
   <header class="rb-top"><div class="rb-me"><img src="assets/me.jpg" alt=""><div><span>${hi}</span><b>${nm?nm.replace(/[<>&"]/g,''):'باقر'}</b></div></div>
-   <div class="rb-ibs">${ac.plan==='trial'&&ac.daysLeft!=null?`<span class="rb-trial">تجربة · ${ac.daysLeft} ${ac.daysLeft===1?'يوم':'أيام'}</span>`:''}<a class="rb-ib" href="#alerts" aria-label="التنبيهات">${rbI('bell',20)}</a></div></header>
+   <div class="rb-ibs">${ac.plan==='trial'&&ac.daysLeft!=null?`<span class="rb-trial">تجربة · ${ac.daysLeft} ${ac.daysLeft===1?'يوم':'أيام'}</span>`:''}<a class="rb-ib" href="#alerts" aria-label="التنبيهات">${rbI('bell',20)}</a><button class="rb-ib" id="rbOut" aria-label="تسجيل الخروج" title="تسجيل الخروج"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div></header>
   <div class="rb-bal"><div class="rb-row"><span class="rb-mu">إجمالي الرصيد</span><div class="rb-seg"><b>تجريبي</b><button id="rbReal">${rbI('lock',12)} حقيقي</button></div></div>
    <div class="rb-big num ltr">$${fmt(Math.floor(bal),0)}<small>.${String(Math.round((bal%1)*100)).padStart(2,'0')}</small></div>
    <div class="rb-row" style="justify-content:flex-start;gap:10px"><span class="rb-chip ${st.today>=0?'':'dn'} num ltr">${st.today>=0?'↗':'↘'} ${Math.abs(pc).toFixed(2)}%</span><span class="rb-mu"><span class="num ltr ${st.today>=0?'up':'dn'}">${st.today>=0?'+':''}${rbMoney(st.today)}</span> اليوم</span></div>
@@ -3461,6 +3461,9 @@ AFTER.link = (function(prev){ return function(){ prev();
 (function(){ const st=document.createElement('style'); st.textContent=`.qc{border:1.5px solid #c8ff3d}.qcd summary{cursor:pointer;font-weight:600;font-size:14px;color:#c7ccd4;padding:4px 0}.qcd[open] summary{margin-bottom:10px}.qcd>.rb-card{margin:0;border:0;padding:0;background:transparent}`; document.head.appendChild(st); })();
 /* =================== end link quick connect =================== */
 
+/* home: sign-out icon */
+AFTER.home = (function(prev){ return function(){ prev(); const o=$('rbOut'); if(o) o.onclick=()=>{ if(confirm('تسجيل الخروج من التطبيق؟')) logout(); }; }; })(AFTER.home);
+(function(){ const st=document.createElement('style'); st.textContent='#rbOut{color:#ff5a5f;border:0;cursor:pointer;font:inherit}'; document.head.appendChild(st); })();
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
