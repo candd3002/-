@@ -4149,7 +4149,7 @@ function rxCtl(sec, live){ const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.t
   c.innerHTML=`<div class="rx-top"><span class="rx-av ${live?'on':''}">${RXI.robot(28)}</span><div class="rx-t"><b>${live?'الروبوت يعمل':'الروبوت متوقف'}</b><span>${RB.cfg.style==='sec'?'تداول الثواني · بيتكوين وإيثريوم':'ارتداد VWAP'} · ${realOn()?'حقيقي · '+realName():'تجريبي'}</span></div>
    <a class="rx-hl ${lv}" href="#control"><i></i>${lv==='ok'?'كل شيء سليم':lv==='warn'?'تنبيه':'مشكلة'}</a></div>
    ${realOn()&&realKind()==='mt5'?`<div><div class="rx-sub">رصيد حساب MT5 (${MT.st&&MT.st.connected?'متصل':'غير متصل'})</div><div class="rx-bal num ltr" style="text-align:right">${MT.st&&MT.st.hb?fmt(MT.st.hb.eq,2)+' '+(MT.st.hb.cur||''):'…'}</div><div class="rx-sub">الأرقام تحت هي محاكاة التطبيق. النتيجة الحقيقية هي رصيد MT5 وسجل History فيه.</div>${(()=>{ const R=((MT.st&&MT.st.reports)||[]).slice(0,4), q=MT.st&&MT.st.queued, e=v=>String(v||'').replace(/[<>&"]/g,''), tm=t=>new Date(t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  return `<div class="rx-sub" style="margin-top:6px;display:grid;gap:3px">${R.length?'<b>ردود MT5:</b>'+R.map(r=>`<span class="ltr" style="direction:ltr;text-align:right;${r.ok?'':'color:#ff5a5f'}">${r.ok?'✓':'✗'} ${/-x$/.test(r.id||'')?'close':'open'} · ${e(r.msg)} · ${tm(r.t)}</span>`).join(''):'لم يصل أي أمر إلى MT5 بعد'}${q?'<span>في الانتظار: '+q+'</span>':''}</div>`; })()}</div>`
+  return `<div class="rx-sub" style="margin-top:6px;display:grid;gap:3px">${R.length?'<b>ردود MT5:</b>'+R.map(r=>`<span class="ltr" style="direction:ltr;text-align:right;${r.ok?'':'color:#ff5a5f'}">${r.ok?'✓':'✗'} ${/-x$/.test(r.id||'')?'close':'open'} · ${e(r.msg)} · ${tm(r.t)}</span>`).join(''):'لم يصل أي أمر إلى MT5 بعد'}${q?'<span>في الانتظار: '+q+'</span>':''}</div>`; })()}${mtMatch()}</div>`
    :`<div><div class="rx-sub">الرصيد التجريبي</div><div class="rx-bal num ltr" style="text-align:right">${rbMoney(bal)}</div></div>`}`;
   return c; }
 AFTER.robot = (function(prev){ return function(){ prev(); try{ const v=$('view'), setup=v.querySelector('section.rb-setup'), live=v.querySelector('section.rb-live'), s=setup||live; if(!s || s._rx) return; s._rx=1;
@@ -4235,6 +4235,25 @@ secXOpen = (function(prev){ return function(a){ const had=!!SEC.x[a]; prev(a); c
    .catch(j=>{ x.real={error:true}; HM&&HM.err&&HM.err.push&&HM.err.push({t:Date.now(),m:'MT5: '+realErr(j)}); }); }; })(secXOpen);
 secXClose = (function(prev){ return function(a, px, why){ const x=SEC.x[a]; if(x){ x.closed=true; const R=x.real; if(R && R.mt && R.id) mtSignal({asset:a, side:'CLOSE', ref:R.id}).catch(j=>toast('تعذّر الإغلاق على MT5', realErr(j))); }
   return prev(a, px, why); }; })(secXClose);
+
+// MT5 match: every app trade keeps its MT5 order ids; the EA reports (fill / close price) are matched to it
+MT.rep = {};
+mtStatus = (function(prev){ return async function(force){ const st=await prev(force); try{ ((st&&st.reports)||[]).forEach(r=>{ if(r && r.id) MT.rep[r.id]=r; }); }catch(e){} return st; }; })(mtStatus);
+const mtIdsOf = o => { const ids=[]; if(o && o.real && o.real.id) ids.push(o.real.id); (o&&o.legs||[]).forEach(g=>{ if(g.real && g.real.id) ids.push(g.real.id); }); return ids; };
+rbClose = (function(prev){ return function(why, stop){ const tr=RB.run&&RB.run.tr, ids=mtIdsOf(tr), h0=RB.st.hist[0]; const out=prev(why, stop);
+  if(ids.length && RB.st.hist[0] && RB.st.hist[0]!==h0){ RB.st.hist[0].mt=ids; rbSave(); } return out; }; })(rbClose);
+secXClose = (function(prev){ return function(a, px, why){ const ids=mtIdsOf(SEC.x[a]), h0=RB.st.hist[0]; const out=prev(a, px, why);
+  if(ids.length && RB.st.hist[0] && RB.st.hist[0]!==h0){ RB.st.hist[0].mt=ids; rbSave(); } return out; }; })(secXClose);
+SECR.max = 100; rbStart = (function(prev){ return function(){ const b=RB.acct&&RB.acct.broker; SECR.max = b && /demo/i.test(b.server||'') ? 2000 : 100; return prev.apply(this, arguments); }; })(rbStart);
+try{ window.__rx=Object.assign(window.__rx||{}, {MT, RB, mtMatch:()=>mtMatch()}); }catch(e){}
+function mtMatch(){ const H=(RB.st.hist||[]).filter(h=>h.mt).slice(0,8); if(!H.length) return '';
+  const e=v=>String(v==null?'':v).replace(/[<>&"]/g,''), f=v=>v>0?(+v).toFixed(v>10000?1:2):'—';
+  const rows=H.map(h=>{ const id=h.mt[0], o=MT.rep[id], c=MT.rep[id+'-x'], dir=h.sell?-1:1, nm=(ASSETS[h.a]||{}).name||h.a;
+    if(!o) return `<span>${nm} ${h.sell?'بيع':'شراء'} · لم يصل رد MT5 بعد</span>`;
+    if(!o.ok) return `<span style="color:#ff5a5f">${nm} · لم يُنفَّذ في MT5: ${e(o.msg)}</span>`;
+    const pts=c&&c.price>0&&o.price>0 ? (c.price-o.price)*dir : null, app=(h.exit-h.entry)*dir;
+    return `<span class="ltr" style="direction:ltr;text-align:right">${e(h.a)} ${h.sell?'SELL':'BUY'} · app ${f(h.entry)}→${f(h.exit)} (${app>=0?'+':''}${app.toFixed(2)}) · MT5 ${f(o.price)}→${c?f(c.price):'…'}${pts!=null?` <b style="color:${pts>=0?'#c8ff3d':'#ff5a5f'}">(${pts>=0?'+':''}${pts.toFixed(2)})</b>`:''}</span>`; }).join('');
+  return `<div class="rx-sub" style="margin-top:8px;display:grid;gap:4px"><b>مطابقة الصفقات (التطبيق ← MT5) بالنقاط:</b>${rows}</div>`; }
 
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };

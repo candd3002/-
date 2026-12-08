@@ -61,5 +61,5 @@ export async function onRequest({ request, env }) {
     if (conn && a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
     return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
   }
-  return json({ ok: true, connected: eaConnected(st), hb: st.hb, queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 10), token: a.broker.eaToken || null });
+  return json({ ok: true, connected: eaConnected(st), hb: st.hb, queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
 }
