@@ -4274,6 +4274,20 @@ function mtApply(){ let ch=false; const C={BTC:1, ETH:1, SOL:1, XRP:1, XAU:100, 
   if(ch){ rbSave(); if(S.route==='robot') render(); } }
 mtStatus = (function(prev){ return async function(force){ const st=await prev(force); try{ mtApply(); }catch(e){} return st; }; })(mtStatus);
 
+// MT5 mode: the open trade shows MT5's lots and fill prices, and a profit from those (not the simulation's size)
+function mtLegs(tr){ const C={BTC:1, ETH:1, SOL:1, XRP:1, XAU:100, XAG:5000}, cs=C[tr.a]||1;
+  return (tr.legs&&tr.legs.length?tr.legs:[{}]).map((g,i)=>{ const R=i===0?tr.real:g.real, id=R&&R.id, o=id&&MT.rep[id];
+    return { id, st: !R||R.pending ? 'يُرسل…' : R.error ? 'لم يُرسل' : !o ? 'بانتظار MT5…' : !o.ok ? 'رفض: '+String(o.msg||'').replace(/[<>&"]/g,'') : '', fill:o&&o.ok?o.price:0, lots:o&&o.ok?(parseFloat(o.msg)||0.01):0, cs }; }); }
+function mtLivePnl(tr){ const px=last(tr.a), d=tr.sell?-1:1; return mtLegs(tr).reduce((s,l)=>s+(l.fill?(px-l.fill)*d*l.lots*l.cs:0),0); }
+legRows = (function(prev){ return function(){ const tr=RB.run&&RB.run.tr; if(!tr || !mtReal()) return prev(); const px=last(tr.a), d=tr.sell?-1:1;
+  return mtLegs(tr).map(l=>{ const p=l.fill?(px-l.fill)*d*l.lots*l.cs:0; return `<div class="lgr"><span><b class="${tr.sell?'dn':'up'}">${ASSETS[tr.a].sym.replace('/','')} ${tr.sell?'sell':'buy'} ${l.lots?l.lots.toFixed(2)+' لوت':''} MT5</b><small class="num ltr">${l.fill?fp(tr.a,l.fill)+' → '+fp(tr.a,px):l.st}</small></span><b class="num ltr ${p>=0?'up':'dn'}">${l.fill?(p>=0?'+':'')+fmt(p,2):'—'}</b></div>`; }).join(''); }; })(legRows);
+rbPaint = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr, p=$('rbPnl'); if(!tr || !p || !mtReal()) return; const v=mtLivePnl(tr);
+  p.textContent=(v>=0?'+':'')+v.toFixed(2)+'$ MT5'; p.className='num ltr rb-pnl '+(v>=0?'up':'dn'); }; })(rbPaint);
+
+secXHtml = (function(prev){ return function(){ if(!mtReal()) return prev(); const L=Object.values(SEC.x); if(!L.length) return prev();
+  return L.map(x=>{ const l=mtLegs(x)[0], px=last(x.a)||x.entry, p=l.fill?(px-l.fill)*(x.sell?-1:1)*l.lots*l.cs:0, left=Math.max(0,Math.ceil((x.end-Date.now())/1000));
+    return `<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a].name} <small class="rb-mu">صفقة ثانية · ${l.lots?l.lots.toFixed(2)+' لوت MT5':l.st} · ${left} ث</small></span><b class="num ltr ${p>=0?'up':'dn'}">${l.fill?(p>=0?'+':'')+p.toFixed(2)+'$':'—'}</b></div>`; }).join(''); }; })(secXHtml);
+
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
 function accSave(){ store.set('mtAccts', ACC.list.slice(0,8)); }
