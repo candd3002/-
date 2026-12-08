@@ -4296,8 +4296,8 @@ const accWant = ()=>{ const b=RB.acct&&RB.acct.broker; return realOn() && isMT()
 function accUse(key){ if(key===ACCK.key || RB.run) return; rbSave(); ACCK.key=key;
   const hb=MT.st&&MT.st.hb; RB.st = key==='demo' ? store.get('robot', {bal:RB_START, hist:[]}) : store.get('robot@'+key, {bal: hb&&hb.bal>0 ? +hb.bal : 0, hist:[]});
   RB.st.hist = RB.st.hist || []; if(['robot','home'].includes(S.route)) render(); }
-setInterval(()=>{ try{ accUse(accWant()); (RB.st.hist||[]).forEach(h=>{ if(h.pend && !MTP.some(q=>q.h===h) && Date.now()-h.t>120000){ delete h.pend; h.realDone=1; h.why=(h.why||'')+' · لم تصل نتيجة MT5'; } }); }catch(e){} }, 1000);
-rbStart = (function(prev){ return function(){ try{ accUse(accWant()); }catch(e){} return prev.apply(this, arguments); }; })(rbStart);
+setInterval(()=>{ try{ const hb=MT.st&&MT.st.hb; if(ACCK.key!=='demo' && hb && hb.bal>0) RB.st.bal=+hb.bal; accUse(accWant()); (RB.st.hist||[]).forEach(h=>{ if(h.pend && !MTP.some(q=>q.h===h) && Date.now()-h.t>120000){ delete h.pend; h.realDone=1; h.why=(h.why||'')+' · لم تصل نتيجة MT5'; } }); }catch(e){} }, 1000);
+rbStart = (function(prev){ return function(){ try{ accUse(accWant()); if(ACCK.key!=='demo'){ const hb=MT.st&&MT.st.hb; RB.st.bal = hb&&hb.bal>0 ? +hb.bal : RB.st.bal; if(!(RB.st.bal>=RB.cfg.amt)) RB.st.bal=Math.max(RB.cfg.amt, 1); } }catch(e){} return prev.apply(this, arguments); }; })(rbStart);
 
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
