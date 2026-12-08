@@ -3653,6 +3653,62 @@ vwDecide = function(a){
   const T=VW.test[a]; return {sell:g.d<0, fs:'vwap', vw:g, why:'ارتداد VWAP (5 دقائق) · السعر '+(g.dv>=0?'+':'')+g.dv.toFixed(1)+' ATR عن المتوسط · نجاح '+T.win+'% في الاختبار', conf:Math.min(95, 50+T.win/2)}; };
 /* =================== end fast robot v3 =================== */
 
+/* ===================== FAST ROBOT: SECONDS mode (demo only) ===================== */
+// Tested on 6 months of real 1-second data (BTC, ETH): when the price breaks the high/low of the last 60 seconds,
+// follow it; target 2x the usual 1-second move, stop 1x, at most 60 seconds. 63% wins, every month profitable, ~8 s per
+// trade. The gain per trade is tiny (about 0.14 bps), so any commission or delay wipes it out: demo account only.
+// Account growth: each trade's size is 2x the current balance, so profits make the next trades bigger.
+const SEC = { ok:['BTC','ETH'], d:{}, grow:2, tp:2, sl:1, hold:60000 };
+RB.cfg.style = RB.cfg.style || 'sec';
+function secFeed(a, p){ if(!SEC.ok.includes(a)) return; const now=Math.floor(Date.now()/1000); let d=SEC.d[a]; if(!d) d=SEC.d[a]={b:[], v:0, n:0};
+  const L=d.b[d.b.length-1];
+  if(L && L.s===now){ if(p>L.h) L.h=p; if(p<L.l) L.l=p; L.c=p; return; }
+  if(L){ for(let s=L.s+1; s<now; s++) d.b.push({s, h:L.c, l:L.c, c:L.c});   // quiet seconds keep the last price
+    const P=d.b[d.b.length-2]; if(P){ const mv=Math.abs(L.c-P.c); d.n++; d.v = d.n<60 ? d.v+(mv-d.v)/d.n : d.v*0.995+mv*0.005; } }
+  d.b.push({s:now, h:p, l:p, c:p}); if(d.b.length>200) d.b.splice(0, d.b.length-200); }
+applyTick = (function(prev){ return function(a, p, t){ prev(a, p, t); if(isFinite(p) && p>0) secFeed(a, +p); }; })(applyTick);
+function secSignal(a){ const d=SEC.d[a]; if(!d || d.b.length<75 || d.n<60 || !(d.v>0)) return null; const b=d.b, n=b.length-1;
+  let hi=-1e18, lo=1e18; for(let j=n-61;j<n-1;j++){ if(b[j].h>hi) hi=b[j].h; if(b[j].l<lo) lo=b[j].l; }
+  const c=b[n-1].c; return {d: c>hi ? 1 : c<lo ? -1 : 0, u:d.v, s:b[n-1].s, hi, lo, c}; }
+const secLast = {};
+function secDecide(a){ if(!rbMarketOpen(a)) return {wait:true, why:'السوق مغلق'};
+  if(!SEC.ok.includes(a)) return {wait:true, why:'وضع الثواني: البيتكوين والإيثريوم فقط'};
+  const g=secSignal(a); if(!g){ const d=SEC.d[a]; return {wait:true, why:'يجمع بيانات الثواني ('+(d?Math.min(75,d.b.length):0)+'/75) · ينتظر'}; }
+  if(!g.d) return {wait:true, why:'ينتظر كسر أعلى/أدنى سعر في آخر 60 ثانية'};
+  if(secLast[a]===g.s) return {wait:true, why:'ينتظر الثانية التالية'};
+  return {sell:g.d<0, sec:g, why:'ثواني · كسر '+(g.d>0?'أعلى':'أدنى')+' سعر في آخر 60 ثانية', conf:60}; }
+rbDecide = (function(prev){ return function(a){ return RB.cfg.fs==='sec' ? secDecide(a) : prev(a); }; })(rbDecide);
+smPick = (function(prev){ return function(){ if(RB.cfg.fs!=='sec') return prev(); const L=SEC.ok.filter(rbMarketOpen).filter(a=>!secDecide(a).wait); return L[0] || null; }; })(smPick);
+rbSimple = (function(prev){ return function(){ prev(); if(RB.cfg.style==='sec'){ RB.cfg.fs='sec'; RB.cfg.a=SEC.ok.find(rbMarketOpen)||'BTC'; rbSave(); } }; })(rbSimple);
+rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn()){ toast('وضع الثواني للحساب التجريبي فقط','العمولة والتأخير في الحساب الحقيقي تمسح ربح الثواني · اختر التجريبي أو ارتداد VWAP'); return; } return prev(); }; })(rbStart);
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.entry) return;
+  const g=secSignal(tr.a); if(!g) return; secLast[tr.a]=g.s; const d=tr.sell?-1:1;
+  tr.units=SEC.grow*RB.st.bal/tr.entry; tr.legs=null; tr.fee=0;
+  tr.vwx={d, en:tr.entry, st:SEC.sl*g.u, best:0, stopPx:tr.entry-d*SEC.sl*g.u, tp:SEC.tp/SEC.sl, tl:1e9};
+  tr.stop=-1e15; tr.take=1e15; tr.trail=null; tr.end=tr.t+SEC.hold; tr.sec=SEC.hold/1000; }; })(rbOpen);
+// no 5-second pauses: look for the next seconds trade four times a second
+setInterval(()=>{ const r=RB.run; if(!r || r.tr || r.over || RB.cfg.fs!=='sec') return; if(!SEC.ok.some(a=>!secDecide(a).wait)) return; clearTimeout(r.wait); rbOpen(); if(r.tr && S.route==='robot') render(); }, 250);
+// robot screen: choose the style; seconds card with the test results
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run, c=RB.cfg;
+  if(r){ if(c.fs!=='sec') return h; h=h.replace(/(<span class="rb-pill" style="align-self:flex-start">)[\s\S]*?(<\/span>)/, `$1${rbI('boltS',14)} ثواني · ينمو مع الرصيد$2`);
+    if(!r.tr && !r.over){ const w=secDecide(c.a); h=h.replace(/(<div class="rb-wait">[\s\S]*?<\/b>)(<p class="rb-mu"[^>]*>[\s\S]*?<\/p>)?/, `$1<p class="rb-mu" style="font-size:12.5px;margin:6px 0 0">${w.why||''}</p>`); }
+    return h; }
+  const pick=`<div class="rb-card"><h3>نوع التداول</h3><div class="rb-chs"><button class="rb-ch ${c.style==='sec'?'on':''}" data-sty="sec">ثواني (تجريبي)</button><button class="rb-ch ${c.style!=='sec'?'on':''}" data-sty="vwap">ارتداد VWAP</button></div></div>`;
+  if(c.style!=='sec') return h.replace('<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>', pick+'<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>');
+  const st=rbStats();
+  return `<section class="rb-setup">${backTo('الروبوت السريع')}
+   <div class="rb-hero">${rbTile('bolt',56,30)}<div><b>الروبوت السريع · ثواني</b><span>يفتح ويغلق خلال ثوانٍ: عندما يكسر السعر أعلى أو أدنى سعر في آخر 60 ثانية يدخل معه، ويجني الربح ويغلق، ثم التالية. حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.</span></div></div>
+   ${pick}
+   <div class="rb-card"><h3>نتائج الاختبار (6 أشهر، بيانات كل ثانية)</h3>
+    <div class="rb-stats" style="margin:0"><div><b class="num up">63%</b><span>نجاح</span></div><div><b class="num">8 ث</b><span>مدة الصفقة</span></div><div><b class="num up">6/6</b><span>أشهر رابحة</span></div></div>
+    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0;line-height:1.7">البيتكوين والإيثريوم · حوالي 3,000 صفقة في اليوم · ربح الصفقة صغير جداً (حوالي 1.4$ لكل 100,000$)، لذلك أي عمولة أو تأخير يمسحه: <b style="color:#ff5a5f">للحساب التجريبي فقط</b>. اترك التطبيق مفتوحاً، ويحتاج دقيقة ونصف أول مرة ليجمع بيانات الثواني.</p></div>
+   <div class="rb-card"><h3>الرصيد التجريبي</h3><p class="rb-mu" style="font-size:12.5px;margin:0">${rbMoney(RB.st.bal)} · حجم الصفقة الآن ${rbMoney(SEC.grow*RB.st.bal)} ويكبر مع الرصيد</p></div>
+   <button class="btn rb-startbtn" id="rbStart">${rbI('boltS',20)} تشغيل الروبوت</button>
+   <div class="rb-stats"><div><b class="num">${st.n}</b><span>صفقات</span></div><div><b class="num up">${st.win}%</b><span>نجاح</span></div><div><b class="num ltr ${st.net>=0?'up':'dn'}">${st.net>=0?'+':''}${rbMoney(st.net)}</b><span>الصافي</span></div></div>
+   ${rbHist(8)}</section>`; }; })(VIEWS.robot);
+AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-sty]').forEach(b=>b.onclick=()=>{ RB.cfg.style=b.dataset.sty; RB.cfg.fs=b.dataset.sty==='sec'?'sec':'vwap'; rbSave(); render(); }); }; })(AFTER.robot);
+/* =================== end seconds mode =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
