@@ -4225,6 +4225,48 @@ mtSignal = (function(prev){ return function(body){ if(RB.run && RB.cfg.style==='
     if(++SECR.n > SECR.max){ setTimeout(()=>{ toast('توقف الروبوت الحقيقي', 'وصل إلى '+SECR.max+' صفقة'); rbStop(); }, 0); return Promise.reject({error:'حد الصفقات'}); }
     body=Object.assign({}, body, {usd:1}); }   // usd 1 -> the EA uses the broker's minimum lot
   return prev(body); }; })(mtSignal);
+// Account picker: choose the account before the robot starts
+const ACC = { list: store.get('mtAccts', []) };
+function accSave(){ store.set('mtAccts', ACC.list.slice(0,8)); }
+function accAdd(login, server, label){ login=String(login||'').trim(); server=String(server||'').trim(); if(!/^\d{3,20}$/.test(login) || !server) return false;
+  const o=ACC.list.find(x=>x.login===login && x.server===server); if(o){ if(label) o.label=label; } else ACC.list.push({login, server, label:label||(/demo/i.test(server)?'تجريبي':'حقيقي')}); accSave(); return true; }
+function accSync(){ const b=RB.acct&&RB.acct.broker; if(b && b.mode==='real' && (b.provider==='mt5'||b.provider==='mt4') && b.login) accAdd(b.login, b.server);
+  const h=MT.st&&MT.st.hb; if(h && h.login && h.srv) accAdd(h.login, h.srv); }
+const accEsc = s=>String(s==null?'':s).replace(/[<>&"]/g,'');
+function accPick(go){ if(document.getElementById('accp')) return; accSync();
+  const b=RB.acct&&RB.acct.broker, cur=realOn()&&isMT()&&b?b.login:'demo', hb=MT.st&&MT.st.hb;
+  const ov=document.createElement('div'); ov.id='accp'; ov.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px;direction:rtl';
+  const row=(id,t,s,on)=>`<button data-acc="${id}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:right;padding:14px;border-radius:18px;background:${on?'rgba(200,255,61,.12)':'#1a1d22'};border:1px solid ${on?'#c8ff3d':'rgba(255,255,255,.08)'};color:inherit;font:inherit;cursor:pointer"><span style="width:18px;height:18px;border-radius:50%;border:2px solid ${on?'#c8ff3d':'#555'};background:${on?'#c8ff3d':'transparent'};flex:none"></span><span style="flex:1"><b style="display:block">${t}</b><span class="rb-mu" style="font-size:12.5px">${s}</span></span></button>`;
+  const draw=sel=>{ ov.innerHTML=`<div style="width:100%;max-width:440px;max-height:88vh;overflow:auto;border-radius:26px;padding:20px;background:linear-gradient(180deg,#15181c,#0e1013);border:1px solid rgba(200,255,61,.2);display:grid;gap:10px">
+   <div style="display:flex;gap:12px;align-items:center"><span class="rx-av">${RXI.robot(26)}</span><b style="font-size:17px">اختر الحساب قبل التشغيل</b></div>
+   ${row('demo','تجريبي التطبيق','محاكاة · رصيد '+rbMoney(RB.bal!=null?RB.bal:10000), sel==='demo')}
+   ${ACC.list.map((a,i)=>row(i, accEsc(a.label)+' · '+accEsc(a.login), accEsc(a.server)+(hb&&hb.login===a.login?' · مفتوح الآن في MT5'+(MT.st.connected?' ✓':''):''), sel===i)).join('')}
+   <details><summary class="rb-mu" style="cursor:pointer;padding:6px 2px">+ إضافة حساب MT5</summary><div style="display:grid;gap:8px;margin-top:8px">
+    <input class="rb-in" id="accL" dir="ltr" inputmode="numeric" placeholder="رقم الحساب (Login)"><input class="rb-in" id="accS" dir="ltr" placeholder="السيرفر مثل Tickmill-Demo">
+    <button class="btn ghost" id="accAdd" style="justify-content:center;min-height:42px">حفظ الحساب</button></div></details>
+   <p class="rb-mu" id="accM" style="margin:0;font-size:12.5px;line-height:1.7;min-height:16px">${sel!=='demo'?'تأكد أن MT5 على الكمبيوتر مسجّل على هذا الحساب والروبوت (EA) شغّال عليه.':''}</p>
+   <button class="rx-go btn rb-startbtn" id="accGo"><span class="ic">${RXI.play(16)}</span>تشغيل الروبوت</button>
+   <button class="btn ghost" id="accNo" style="justify-content:center;min-height:44px">إلغاء</button></div>`;
+    ov.querySelectorAll('[data-acc]').forEach(x=>x.onclick=()=>{ const v=x.dataset.acc; draw(v==='demo'?'demo':+v); });
+    ov.querySelector('#accAdd').onclick=()=>{ if(accAdd(ov.querySelector('#accL').value, ov.querySelector('#accS').value)) draw(ACC.list.length-1); else ov.querySelector('#accM').textContent='اكتب رقم الحساب والسيرفر كما في MT5.'; };
+    ov.querySelector('#accNo').onclick=()=>ov.remove();
+    ov.querySelector('#accGo').onclick=async()=>{ const m=ov.querySelector('#accM'), btn=ov.querySelector('#accGo');
+      if(sel==='demo'){ REAL.view='demo'; store.set('balView','demo'); ov.remove(); go(); return; }
+      const a=ACC.list[sel]; if(!a) return; btn.disabled=true;
+      try{ const bb=RB.acct&&RB.acct.broker;
+        if(!(bb && bb.mode==='real' && bb.provider==='mt5' && bb.login===a.login && bb.server===a.server)){ m.textContent='جارٍ التبديل إلى الحساب…';
+          const r=await fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'real',provider:'mt5',login:a.login,server:a.server})});
+          const j=await r.json(); if(!r.ok) throw j; RB.acct=Object.assign(RB.acct||{}, j); MT.st=null; }
+        REAL.view='real'; store.set('balView','real'); const st=await mtStatus(true); const h=st&&st.hb;
+        if(!st||!st.connected){ if(!confirm('الروبوت (EA) في MT5 غير متصل الآن. شغّل MT5 على الكمبيوتر أولاً. التشغيل على أي حال؟')){ btn.disabled=false; m.textContent=''; return; } }
+        else if(h && h.login && h.login!==a.login){ if(!confirm('MT5 على الكمبيوتر مسجّل على حساب '+h.login+' وليس '+a.login+'. الصفقات تُنفَّذ على الحساب المفتوح في MT5. متابعة؟')){ btn.disabled=false; m.textContent='بدّل الحساب في MT5: ملف ← تسجيل الدخول إلى حساب التداول.'; return; } }
+        ov.remove(); render(); go(); }
+      catch(j){ btn.disabled=false; m.textContent='تعذّر التبديل'+(j&&j.error?' ['+accEsc(j.error).slice(0,30)+']':''); } }; };
+  draw(cur==='demo'?'demo':Math.max(0,ACC.list.findIndex(x=>x.login===cur)));
+  document.body.appendChild(ov); }
+rbStart = (function(prev){ return function(){ if(RB.run || !S.isOwner || rbStart._ok) return prev.apply(this, arguments);
+  accPick(()=>{ rbStart._ok=1; try{ rbStart(); } finally{ rbStart._ok=0; } }); }; })(rbStart);
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){

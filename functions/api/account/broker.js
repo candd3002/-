@@ -9,7 +9,7 @@
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../../../lib/account.js";
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
-import { newEaToken } from "../../../lib/ea-bridge.js";
+import { newEaToken, eaFromToken } from "../../../lib/ea-bridge.js";
 import { maReady, maCreate, maDelete, maInfo, maFind } from "../../../lib/metaapi.js";
 import { oandaVerify, oandaTokenOk } from "../../../lib/oanda.js";
 import { hostPub, hostQueue } from "../../../lib/host.js";
@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (r.error) return json({ error: r.error }, 400);
     a.broker = r.broker; await dropKeys(env, s.email);
     // MetaTrader: free link through the customer's own expert advisor (token shown once in the app)
-    if (a.broker.mode === "real" && (a.broker.provider === "mt5" || a.broker.provider === "mt4")) { a.broker.status = "waiting_ea"; a.broker.eaToken = await newEaToken(env, s.email); }
+    if (a.broker.mode === "real" && (a.broker.provider === "mt5" || a.broker.provider === "mt4")) { a.broker.status = "waiting_ea"; a.broker.eaToken = (old && old.eaToken && !b.newToken && (await eaFromToken(env, old.eaToken))) ? old.eaToken : await newEaToken(env, s.email); }
   }
   if (old && old.maId && !(a.broker && a.broker.via === "cloud") && (!a.broker || a.broker.maId !== old.maId)) await maDelete(env, old.maId);
   await saveAccount(env, a);
