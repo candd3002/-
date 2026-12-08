@@ -13,6 +13,11 @@ export async function onRequest({ request, env }) {
   // direct (cloud) link: live figures from MetaApi
   if (a.broker.via === "cloud") {
     let st = await eaState(env, s.email);
+    if (a.broker.status === "failed" && !a.broker.maId) {
+      // an account the customer added at MetaApi themselves (or a late setup) fixes a failed link
+      let m = null; try { m = await maFind(env, a.broker.login, a.broker.server); } catch (e) {}
+      if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; a.broker.status = "connecting"; delete a.broker.error; await saveAccount(env, a); }
+    }
     if (a.broker.status === "failed") return json({ ok: true, cloud: true, connected: false, error: a.broker.error || "metaapi_error", reports: (st.rep || []).slice(0, 10), token: null });
     if (!a.broker.maId) {
       // the background setup may have been cut short: pick the account up from MetaApi by login + server
@@ -20,7 +25,7 @@ export async function onRequest({ request, env }) {
       if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; await saveAccount(env, a); }
       else {
         const since = Date.now() - (parseInt(a.broker.linkId, 36) || a.broker.linkedAt || Date.now());
-        if (since > 4 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
+        if (since > 10 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
         return json({ ok: true, cloud: true, connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
       }
     }
