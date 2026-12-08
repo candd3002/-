@@ -2305,7 +2305,7 @@ VIEWS.robot = function(){
    ${rbHist(10)}</section>`;
 };
 function rbHist(n){ const h=RB.st.hist.slice(0,n); if(!h.length) return '';
-  return `<div class="rb-sec"><h2>آخر الصفقات</h2></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${rbMoney(x.pnl)}</b></div>`).join('')}</div>`; }
+  return `<div class="rb-sec" style="display:flex;justify-content:space-between;align-items:center"><h2>آخر الصفقات</h2><button id="rbExport" class="rb-chip" style="border:0;cursor:pointer">نسخ السجل</button></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${rbMoney(x.pnl)}</b></div>`).join('')}</div>`; }
 AFTER.robot = function(){ const v=$('view'), c=RB.cfg;
   const pick=(attr,key,num)=>v.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>{ c[key]=num?+b.getAttribute(attr):b.getAttribute(attr); rbSave(); render(); });
   pick('data-a','a'); pick('data-sec','sec',1); pick('data-amt','amt',1); pick('data-n','n',1);
@@ -3801,7 +3801,7 @@ function secPlanBox(){ const b=RB.st.bal, k=Math.max(0, SEC_PLAN.findIndex(r=>b<
     <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من اختبار شهرين لم يرهما الروبوت بإغلاق واقعي، يبدأ من 10$ (تجريبي، بلا عمولة). الأوقات تقريبية، وفي بعض الأيام يخسر أو يتوقف. الأرقام فوق الجدول هي حجم الصفقة القادمة الآن.</p>
     ${RB.run?'':`<div class="rb-chs" style="margin-top:10px"><button class="rb-ch" id="sec10">ابدأ من 10$</button><button class="rb-ch" id="sec100">ابدأ من 100$</button><button class="rb-ch" id="sec1000">ابدأ من 1,000$</button></div>`}</div>`; }
 rbHist = function(n){ const h=RB.st.hist.slice(0,n); if(!h.length) return '';
-  return `<div class="rb-sec"><h2>آخر الصفقات</h2></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${x.units?x.units.toFixed(3)+' لوت · ':''}${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${secM(x.pnl)}</b></div>`).join('')}</div>`; };
+  return `<div class="rb-sec" style="display:flex;justify-content:space-between;align-items:center"><h2>آخر الصفقات</h2><button id="rbExport" class="rb-chip" style="border:0;cursor:pointer">نسخ السجل</button></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${x.units?x.units.toFixed(3)+' لوت · ':''}${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${secM(x.pnl)}</b></div>`).join('')}</div>`; };
 AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec10'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 10$ ومسح سجل الصفقات؟')) return; RB.st={bal:10, hist:[]}; rbSave(); render(); }; }; })(AFTER.robot);
 /* =================== end seconds v4 =================== */
 
@@ -4039,6 +4039,11 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden || !RB.r
   if(RB.run.tr) rbClose('أُغلقت: التطبيق خرج من الشاشة'); });
 /* =================== end on-screen only =================== */
 
+document.addEventListener('click', async e=>{ if(!e.target.closest||!e.target.closest('#rbExport')) return;
+  const h=(RB.st.hist||[]).slice(0,200).map(x=>[x.a,x.sell?'S':'B',x.t||0,x.sec,x.entry,x.exit||0,+(+x.pnl).toFixed(4),x.units||0]);
+  const txt='LOG1 '+JSON.stringify({bal:+(+RB.st.bal).toFixed(4),now:Date.now(),h});
+  try{ if(navigator.share) await navigator.share({text:txt}); else { await navigator.clipboard.writeText(txt); toast('تم النسخ','الصق السجل في المحادثة'); } }
+  catch(_){ try{ await navigator.clipboard.writeText(txt); toast('تم النسخ','الصق السجل في المحادثة'); }catch(__){ prompt('انسخ السجل:',txt); } } });
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
