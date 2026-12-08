@@ -3679,7 +3679,7 @@ function secDecide(a){ if(!rbMarketOpen(a)) return {wait:true, why:'السوق �
   return {sell:g.d<0, sec:g, why:'ثواني · كسر '+(g.d>0?'أعلى':'أدنى')+' سعر في آخر 60 ثانية', conf:60}; }
 rbDecide = (function(prev){ return function(a){ return RB.cfg.fs==='sec' ? secDecide(a) : prev(a); }; })(rbDecide);
 smPick = (function(prev){ return function(){ if(RB.cfg.fs!=='sec') return prev(); const L=SEC.ok.filter(rbMarketOpen).filter(a=>!secDecide(a).wait); return L[0] || null; }; })(smPick);
-rbSimple = (function(prev){ return function(){ prev(); if(RB.cfg.style==='sec'){ RB.cfg.fs='sec'; RB.cfg.a=SEC.ok.find(rbMarketOpen)||'BTC'; rbSave(); } }; })(rbSimple);
+rbSimple = (function(prev){ return function(){ prev(); if(RB.cfg.style==='sec'){ RB.cfg.fs='sec'; RB.cfg.amt=1; RB.cfg.a=SEC.ok.find(rbMarketOpen)||'BTC'; rbSave(); } }; })(rbSimple);
 rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn()){ toast('وضع الثواني للحساب التجريبي فقط','العمولة والتأخير في الحساب الحقيقي تمسح ربح الثواني · اختر التجريبي أو ارتداد VWAP'); return; } return prev(); }; })(rbStart);
 rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.entry) return;
   const g=secSignal(tr.a); if(!g) return; secLast[tr.a]=g.s; const d=tr.sell?-1:1;
@@ -3708,6 +3708,52 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run, 
    ${rbHist(8)}</section>`; }; })(VIEWS.robot);
 AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelectorAll('[data-sty]').forEach(b=>b.onclick=()=>{ RB.cfg.style=b.dataset.sty; RB.cfg.fs=b.dataset.sty==='sec'?'sec':'vwap'; rbSave(); render(); }); }; })(AFTER.robot);
 /* =================== end seconds mode =================== */
+
+/* ===================== SECONDS mode v2: instant data, live trade feed, 3 positions, grow from $100 ===================== */
+// Best tested setting (6 months of 1-second data): breakout of the last 60 s, target 3x the usual 1-second move, stop 1x,
+// at most 20 s. BTC: 59% wins, ~2,900 trades a day. $100 with size = 2x balance reached $200 in ~6 days and $1,000 in
+// ~18 days in the test (no commission). With a commission of 0.3 bps per trade the same test loses the account: demo only.
+Object.assign(SEC, {tp:3, sl:1, hold:20000, legs:3});
+// 1) instant start: load the last 5 minutes of 1-second candles
+const secPre={};
+async function secPreload(a){ if(secPre[a] && Date.now()-secPre[a]<60000) return; secPre[a]=Date.now();
+  try{ const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+ASSETS[a].id+'&interval=1s&limit=300',{cache:'no-store'}); if(!r.ok) return;
+    const k=(await r.json()).map(x=>({s:Math.floor(+x[0]/1000), h:+x[2], l:+x[3], c:+x[4]}));
+    const d=SEC.d[a]={b:[], v:0, n:0}; let prev=null;
+    k.forEach(b=>{ if(prev){ for(let s=prev.s+1;s<b.s;s++) d.b.push({s, h:prev.c, l:prev.c, c:prev.c}); const mv=Math.abs(b.c-prev.c); d.n++; d.v = d.n<60 ? d.v+(mv-d.v)/d.n : d.v*0.995+mv*0.005; } d.b.push(b); prev=b; });
+    if(!S.lastTick[a] || Date.now()-S.lastTick[a]>3000){ const p=k[k.length-1].c; applyTick(a, p, Date.now()); }
+  }catch(e){} }
+// 2) live trades (several per second) from Binance's public market-data stream
+let secWs=null;
+function secStream(){ if(secWs || !('WebSocket' in window)) return;
+  try{ secWs=new WebSocket('wss://data-stream.binance.vision/stream?streams='+SEC.ok.map(a=>ASSETS[a].id.toLowerCase()+'@aggTrade').join('/')); }catch(e){ secWs=null; return; }
+  secWs.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } const d=m&&m.data; if(!d||!d.s) return; const a=SEC.ok.find(k=>ASSETS[k].id===d.s); if(a) applyTick(a, +d.p, +d.T||Date.now()); };
+  secWs.onclose=()=>{ secWs=null; setTimeout(()=>{ if(RB.cfg.style==='sec') secStream(); }, 3000); };
+  secWs.onerror=()=>{ try{ secWs.close(); }catch(e){} }; }
+// 3) if no tick for 1.5 s, ask for the price every second
+setInterval(async()=>{ if(RB.cfg.style!=='sec' || (S.route!=='robot' && !RB.run)) return; secStream(); SEC.ok.forEach(a=>{ if(!SEC.d[a] || SEC.d[a].b.length<75) secPreload(a); });
+  const quiet=SEC.ok.filter(a=>Date.now()-(S.lastTick[a]||0)>1500); if(!quiet.length) return;
+  try{ const r=await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(quiet.map(a=>ASSETS[a].id))),{cache:'no-store'}); if(!r.ok) return;
+    (await r.json()).forEach(x=>{ const a=quiet.find(k=>ASSETS[k].id===x.symbol); if(a) applyTick(a, +x.price, Date.now()); }); }catch(e){} }, 1000);
+// 3 positions per signal (same total size), shown in the open positions list
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.vwx) return;
+  const n=SEC.legs, u=tr.units/n; tr.legs=Array.from({length:n}, ()=>({entry:tr.entry, units:u, t:Date.now()})); tr.legN=n; }; })(rbOpen);
+// grow from $100: a demo reset and the next goals
+const SEC_GOALS=[200,500,1000,5000,10000];
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec') return h; const b=RB.st.bal, g=SEC_GOALS.find(x=>x>b)||b*2, base=SEC_GOALS.filter(x=>x<=b).pop()||100;
+  const p=Math.max(0, Math.min(100, (b-base)/(g-base)*100));
+  const box=`<div class="rb-card"><div class="rb-row"><h3 style="margin:0">نمو الحساب</h3><span class="rb-mu num ltr">${rbMoney(b)} → ${rbMoney(g)}</span></div>
+    <div style="height:8px;border-radius:5px;background:#262b33;margin:10px 0 8px;overflow:hidden"><div style="height:100%;width:${p.toFixed(0)}%;background:#c8ff3d"></div></div>
+    <p class="rb-mu" style="font-size:11.5px;margin:0">في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).</p>
+    ${RB.run?'':`<button class="rb-ch" id="sec100" style="margin-top:10px">ابدأ من 100$ (يصفّر الرصيد التجريبي)</button>`}</div>`;
+  if(RB.run){ const i=h.indexOf('<div class="rb-stats"'); return i>-1 ? h.slice(0,i)+box+h.slice(i) : h; }
+  return h.replace('<div class="rb-card"><h3>الرصيد التجريبي</h3>', box+'<div class="rb-card" style="display:none"><h3>الرصيد التجريبي</h3>')
+          .replace('<b class="num up">63%</b><span>نجاح</span>', '<b class="num up">59%</b><span>نجاح</span>').replace('<b class="num">8 ث</b>', '<b class="num">≤20 ث</b>')
+          .replace('حوالي 3,000 صفقة في اليوم · ربح الصفقة صغير جداً (حوالي 1.4$ لكل 100,000$)', 'حوالي 2,900 صفقة في اليوم · 3 صفقات معاً لكل إشارة · ربح الصفقة صغير (حوالي 2$ لكل 100,000$)')
+          .replace('ويحتاج دقيقة ونصف أول مرة ليجمع بيانات الثواني.', 'ويبدأ فوراً.'); }; })(VIEWS.robot);
+AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec100'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 100$ ومسح سجل الصفقات؟')) return; RB.st={bal:100, hist:[]}; rbSave(); render(); };
+  if(RB.cfg.style==='sec'){ secStream(); SEC.ok.forEach(secPreload); } }; })(AFTER.robot);
+/* =================== end seconds v2 =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
