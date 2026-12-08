@@ -4042,8 +4042,11 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden || !RB.r
 document.addEventListener('click', async e=>{ if(!e.target.closest||!e.target.closest('#rbExport')) return;
   const h=(RB.st.hist||[]).slice(0,200).map(x=>[x.a,x.sell?'S':'B',x.t||0,x.sec,x.entry,x.exit||0,+(+x.pnl).toFixed(4),x.units||0]);
   const txt='LOG1 '+JSON.stringify({bal:+(+RB.st.bal).toFixed(4),now:Date.now(),h});
-  try{ if(navigator.share) await navigator.share({text:txt}); else { await navigator.clipboard.writeText(txt); toast('تم النسخ','الصق السجل في المحادثة'); } }
-  catch(_){ try{ await navigator.clipboard.writeText(txt); toast('تم النسخ','الصق السجل في المحادثة'); }catch(__){ prompt('انسخ السجل:',txt); } } });
+  const ov=document.createElement('div'); ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);display:flex;flex-direction:column;gap:10px;padding:20px;direction:rtl';
+  ov.innerHTML='<b style="color:#fff">السجل — انسخه كله والصقه في المحادثة (يبدأ بـ LOG1)</b><textarea readonly style="flex:1;width:100%;font:11px monospace;direction:ltr"></textarea><div style="display:flex;gap:8px"><button data-c style="flex:1;padding:12px">نسخ</button><button data-x style="flex:1;padding:12px">إغلاق</button></div>';
+  const ta=ov.querySelector('textarea'); ta.value=txt; document.body.appendChild(ov); ta.focus(); ta.select(); ta.setSelectionRange(0,txt.length);
+  const cp=async()=>{ ta.select(); ta.setSelectionRange(0,txt.length); let ok=false; try{ await navigator.clipboard.writeText(txt); ok=true; }catch(_){ try{ ok=document.execCommand('copy'); }catch(__){} } ov.querySelector('[data-c]').textContent=ok?'تم النسخ ✓':'حدّد النص وانسخه يدوياً'; };
+  ov.querySelector('[data-c]').onclick=cp; ov.querySelector('[data-x]').onclick=()=>ov.remove(); cp(); });
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
