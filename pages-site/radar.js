@@ -3799,7 +3799,7 @@ function secPlanBox(){ const b=RB.st.bal, k=Math.max(0, SEC_PLAN.findIndex(r=>b<
     <p class="rb-mu" style="font-size:11.5px;margin:0;line-height:1.8">كيف يعمل: عندما يكسر السعر أعلى أو أدنى سعر في آخر 60 ثانية يقرأ 18 معلومة: قوة الكسر، من يشتري ومن يبيع، حجم التداول، الاتجاه، الزخم، حركة العملة الأخرى، الساعة، ونتائج آخر الإشارات. يدخل فقط إذا كانت الإشارة قوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. إذا كان السوق سريعاً جداً لا يدخل. بعد كل صفقة يحسب اللوت من الرصيد الجديد.</p>
     <table style="width:100%;font-size:11.5px;margin-top:10px;border-collapse:collapse;text-align:center"><tr class="rb-mu"><td>المرحلة</td><td>لوت BTC</td><td>ربح الصفقة</td><td>خسارة الصفقة</td><td>الوقت</td></tr>${rows}</table>
     <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من اختبار شهرين لم يرهما الروبوت بإغلاق واقعي، يبدأ من 10$ (تجريبي، بلا عمولة). الأوقات تقريبية، وفي بعض الأيام يخسر أو يتوقف. الأرقام فوق الجدول هي حجم الصفقة القادمة الآن.</p>
-    ${RB.run?'':`<div class="rb-chs" style="margin-top:10px"><button class="rb-ch" id="sec10">ابدأ من 10$</button><button class="rb-ch" id="sec100">ابدأ من 100$</button></div>`}</div>`; }
+    ${RB.run?'':`<div class="rb-chs" style="margin-top:10px"><button class="rb-ch" id="sec10">ابدأ من 10$</button><button class="rb-ch" id="sec100">ابدأ من 100$</button><button class="rb-ch" id="sec1000">ابدأ من 1,000$</button></div>`}</div>`; }
 rbHist = function(n){ const h=RB.st.hist.slice(0,n); if(!h.length) return '';
   return `<div class="rb-sec"><h2>آخر الصفقات</h2></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${x.units?x.units.toFixed(3)+' لوت · ':''}${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${secM(x.pnl)}</b></div>`).join('')}</div>`; };
 AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec10'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 10$ ومسح سجل الصفقات؟')) return; RB.st={bal:10, hist:[]}; rbSave(); render(); }; }; })(AFTER.robot);
@@ -3910,6 +3910,8 @@ function secCap(){ const st=RB.st, b=st.bal; if(st.rcap==null || st.rref==null){
   return st.rcap; }
 secDecide = (function(prev){ return function(a){ SEC.cap=secCap(); const d=prev(a); return d; }; })(secDecide);
 /* =================== end seconds v8 =================== */
+AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec1000'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 1,000$ ومسح سجل الصفقات؟')) return; RB.st={bal:1000, hist:[]}; rbSave(); render(); }; }; })(AFTER.robot);
+
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
