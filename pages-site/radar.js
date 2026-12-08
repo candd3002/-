@@ -3776,16 +3776,16 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 secPreload = (function(prev){ return async function(a){ await prev(a); const d=SEC.d[a]; if(d) secEma(d); }; })(secPreload);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
   return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">53%</b><span>نجاح</span>')
-          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقرأ 18 معلومة، منها من يشتري ومن يبيع في كل ثانية، ويقدّر ربحها، ويدخل فقط في الإشارات القوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. الحجم يرتفع تدريجياً: يبدأ 30 ضعف الرصيد، ويزيد 10 كلما ربح الحساب 10%، حتى 100 ضعف، ويرجع إذا نزل الحساب 8%: يكبر عندما يكون السوق هادئاً ويصغر عندما يكون سريعاً، ويُحسب من الرصيد الجديد قبل كل صفقة (ربح تراكمي).')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. 10$ وصلت 100$ بعد حوالي 19 ساعة تداول، و1,000$ بعد حوالي 37 ساعة. أكبر هبوط 38%، وأسوأ صفقة -18% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
+          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقرأ 18 معلومة، منها من يشتري ومن يبيع في كل ثانية، ويقدّر ربحها، ويدخل فقط في الإشارات القوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. الحجم يرتفع تدريجياً: يبدأ 50 ضعف الرصيد، ويزيد 25 كلما ربح الحساب 10%، حتى 100 ضعف، ويرجع 25 إذا نزل الحساب 10%: يكبر عندما يكون السوق هادئاً ويصغر عندما يكون سريعاً، ويُحسب من الرصيد الجديد قبل كل صفقة (ربح تراكمي).')
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. 10$ وصلت 100$ بعد حوالي 10 ساعات تداول، و1,000$ بعد حوالي 28 ساعة. الخطر عالٍ: أكبر هبوط 48%، وأسوأ صفقة -19% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
 
 /* ===================== SECONDS mode v4: growth plan (compounding, lot per stage) ===================== */
 // Study on the 2 unseen months, starting at $10, size 100x balance recomputed before every trade:
 // [from, to, BTC lot, average win $, average loss $, hours of trading]
-const SEC_PLAN=[[10,20,55,0.07,0.029,2],[20,50,71,0.142,0.054,8],[50,100,64,0.222,0.062,9],[100,200,52,0.419,0.162,10],[200,500,88,1.25,0.268,6],
-  [500,1000,100,4.69,0.825,2],[1000,2000,100,7.34,1.67,4],[2000,5000,100,13.4,1.45,6],[5000,10000,90,69.6,31.9,2]];
+const SEC_PLAN=[[10,20,88,0.117,0.055,2],[20,50,100,0.25,0.095,2],[50,100,89,0.371,0.152,6],[100,200,100,0.799,0.241,4],[200,500,99,1.8,0.564,9],
+  [500,1000,85,2.88,0.86,5],[1000,2000,100,7.46,3.3,4],[2000,5000,100,19.3,2.02,4],[5000,10000,100,37.1,8.38,4]];
 function secPx(){ const d=SEC.d.BTC, b=d&&d.b; return b&&b.length?b[b.length-1].c:60000; }
 const secM = v => (v<0?'-':'')+'$'+fmt(Math.abs(v), Math.abs(v)<1?3:2);
 function secNext(){ const d=SEC.d.BTC, b=d&&d.b, px=b&&b.length?b[b.length-1].c:0, bal=RB.st.bal; if(!px) return null;
@@ -3898,7 +3898,7 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 // Starts at 30x the balance. Every +10% from the last step it adds 10x (up to 100x, the 1:100 limit). If the balance falls
 // 8% below its best it takes 20x back off (not below 30x). Test on 2 unseen months: $10 -> $1000 in ~37 h, biggest drop 38%
 // (fixed 100x: 26 h but 53%).
-const RAMP = {start:30, step:10, up:0.10, down:0.08, cut:20, max:100};
+const RAMP = {start:50, step:25, up:0.10, down:0.10, cut:25, max:100};
 function secCap(){ const st=RB.st, b=st.bal; if(st.rcap==null || st.rref==null){ st.rcap=RAMP.start; st.rref=b; st.rpeak=b; }
   st.rpeak=Math.max(st.rpeak||b, b);
   if(b>=st.rref*(1+RAMP.up) && st.rcap<RAMP.max){ st.rcap=Math.min(RAMP.max, st.rcap+RAMP.step); st.rref=b; }
