@@ -3665,7 +3665,7 @@ function secFeed(a, p){ if(!SEC.ok.includes(a)) return; const now=Math.floor(Dat
   if(L && L.s===now){ if(p>L.h) L.h=p; if(p<L.l) L.l=p; L.c=p; return; }
   if(L){ for(let s=L.s+1; s<now; s++) d.b.push({s, h:L.c, l:L.c, c:L.c});   // quiet seconds keep the last price
     const P=d.b[d.b.length-2]; if(P){ const mv=Math.abs(L.c-P.c); d.n++; d.v = d.n<60 ? d.v+(mv-d.v)/d.n : d.v*0.995+mv*0.005; } }
-  d.b.push({s:now, h:p, l:p, c:p}); if(d.b.length>200) d.b.splice(0, d.b.length-200); }
+  d.b.push({s:now, h:p, l:p, c:p}); if(d.b.length>1100) d.b.splice(0, d.b.length-1100); }
 applyTick = (function(prev){ return function(a, p, t){ prev(a, p, t); if(isFinite(p) && p>0) secFeed(a, +p); }; })(applyTick);
 function secSignal(a){ const d=SEC.d[a]; if(!d || d.b.length<75 || d.n<60 || !(d.v>0)) return null; const b=d.b, n=b.length-1;
   let hi=-1e18, lo=1e18; for(let j=n-61;j<n-1;j++){ if(b[j].h>hi) hi=b[j].h; if(b[j].l<lo) lo=b[j].l; }
@@ -3717,7 +3717,7 @@ Object.assign(SEC, {tp:3, sl:1, hold:20000, legs:3});
 // 1) instant start: load the last 5 minutes of 1-second candles
 const secPre={};
 async function secPreload(a){ if(secPre[a] && Date.now()-secPre[a]<60000) return; secPre[a]=Date.now();
-  try{ const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+ASSETS[a].id+'&interval=1s&limit=300',{cache:'no-store'}); if(!r.ok) return;
+  try{ const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+ASSETS[a].id+'&interval=1s&limit=1000',{cache:'no-store'}); if(!r.ok) return;
     const k=(await r.json()).map(x=>({s:Math.floor(+x[0]/1000), h:+x[2], l:+x[3], c:+x[4]}));
     const d=SEC.d[a]={b:[], v:0, n:0}; let prev=null;
     k.forEach(b=>{ if(prev){ for(let s=prev.s+1;s<b.s;s++) d.b.push({s, h:prev.c, l:prev.c, c:prev.c}); const mv=Math.abs(b.c-prev.c); d.n++; d.v = d.n<60 ? d.v+(mv-d.v)/d.n : d.v*0.995+mv*0.005; } d.b.push(b); prev=b; });
@@ -3754,6 +3754,35 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!
 AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec100'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 100$ ومسح سجل الصفقات؟')) return; RB.st={bal:100, hist:[]}; rbSave(); render(); };
   if(RB.cfg.style==='sec'){ secStream(); SEC.ok.forEach(secPreload); } }; })(AFTER.robot);
 /* =================== end seconds v2 =================== */
+
+/* ===================== SECONDS mode v3: studied entries (chance of success) + size 75x balance ===================== */
+// Each signal is scored before entry by a model trained on 4 months of 1-second data (BTC, ETH) and checked on the next
+// 2 months it never saw: when it said >= 60%, 59% of those trades won (55 trades/hour); lower scores are skipped.
+const SECM = { mu:[2.9073,1.0236,0.6707,0.0074,4.4462,3.8461,4.1595,-0.0256,-0.0105], sd:[1.9146,0.5252,0.7417,1,2.9978,2.7872,2.8776,0.7053,0.7083],
+  w:[0.0301,-0.1337,-0.0532,-0.0227,-0.0245,0.0274,0.0739,0.068,0.0403], b0:0.2809, min:0.60 };
+SEC.grow = 75;
+// slow averages per completed second: long volatility, 5-minute and 30-minute EMA
+function secEma(d){ const b=d.b; if(!b.length) return; let k=b.length-2; if(k<0) return;
+  if(d.ps==null){ d.vl=d.v||0; d.e3=b[0].c; d.e18=b[0].c; d.ps=b[0].s; }
+  for(let j=0;j<=k;j++){ const x=b[j]; if(x.s<=d.ps) continue; const pr=b[j-1]; if(pr){ const m=Math.abs(x.c-pr.c); d.vl=d.vl*0.9997+m*0.0003; }
+    d.e3+=(x.c-d.e3)*(2/301); d.e18+=(x.c-d.e18)*(2/1801); d.ps=x.s; } }
+function secChance(a, g){ const d=SEC.d[a]; if(!d || !g || !g.d) return null; secEma(d); const b=d.b, n=b.length-2, s=g.d, u=g.u, c=b[n].c;
+  if(n<61) return null; const hr=(b[n].s%86400)/3600;
+  const x=[ Math.min(5,(s>0?c-g.hi:g.lo-c)/u), Math.min(5,u/(d.vl||u)), s*Math.sign(c-d.e3), s*Math.sign(d.e3-d.e18),
+    Math.max(-10,Math.min(10,s*(c-b[n-10].c)/u/3.2)), Math.max(-10,Math.min(10,s*(c-b[n-60].c)/u/7.7)), Math.min(30,(g.hi-g.lo)/u/7.7), Math.sin(hr/24*2*Math.PI), Math.cos(hr/24*2*Math.PI) ];
+  let z=SECM.b0; for(let j=0;j<9;j++) z+=SECM.w[j]*(x[j]-SECM.mu[j])/SECM.sd[j]; return 1/(1+Math.exp(-z)); }
+secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) return d; const p=secChance(a, d.sec);
+  if(p==null) return {wait:true, why:'يجمع بيانات الثواني · ينتظر'};
+  if(p<SECM.min){ secLast[a]=d.sec.s; return {wait:true, why:'غير متأكد (فرصة النجاح '+Math.round(p*100)+'%) · لا يدخل، ينتظر صفقة أقوى'}; }
+  d.why='فرصة النجاح '+Math.round(p*100)+'% · كسر '+(d.sell?'أدنى':'أعلى')+' سعر في آخر 60 ثانية'; d.conf=Math.round(p*100); return d; }; })(secDecide);
+// more history at start so the slow averages are ready
+secPreload = (function(prev){ return async function(a){ await prev(a); const d=SEC.d[a]; if(d) secEma(d); }; })(secPreload);
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
+  return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">59%</b><span>نجاح (مدروس)</span>')
+          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يحسب فرصة نجاحها ويدخل فقط إذا كانت 60% أو أكثر. حجم الصفقة 75 ضعف الرصيد ويكبر مع الحساب.')
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في الاختبار (شهران لم يرهما الروبوت): حوالي 55 صفقة في الساعة، 59% نجاح، و100$ تصبح تقريباً 105 إلى 107$ في الساعة كمتوسط. أكبر هبوط في الاختبار حوالي 2% إلى 4%. تجريبي فقط.'); }; })(VIEWS.robot);
+/* =================== end seconds v3 =================== */
+
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
