@@ -4,11 +4,18 @@ import { getAccount, saveAccount } from "../../../lib/account.js";
 import { eaState, eaConnected, newEaToken } from "../../../lib/ea-bridge.js";
 import { maInfo, maPositions, maState, maFind, maDeploy } from "../../../lib/metaapi.js";
 import { flushCloud } from "../../../lib/cloud-trade.js";
+import { oandaInfo } from "../../../lib/oanda.js";
+import { loadKeys } from "../../../lib/broker-real.js";
 export async function onRequest({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
   if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
   const a = await getAccount(env, s.email);
+  if (a && a.broker && a.broker.via === "oanda") {
+    const st = await eaState(env, s.email), k = await loadKeys(env, s.email);
+    try { const i = await oandaInfo(a.broker, k && k.key); return json({ ok: true, cloud: true, oanda: true, connected: true, hb: Object.assign({ t: Date.now() }, i), reports: (st.rep || []).slice(0, 10), token: null }); }
+    catch (e) { return json({ ok: true, cloud: true, oanda: true, connected: false, error: e.status === 401 ? "key_rejected" : "oanda_error", reports: (st.rep || []).slice(0, 10), token: null }); }
+  }
   if (!a || !a.broker || !["mt5", "mt4"].includes(a.broker.provider)) return json({ error: "no_mt_account" }, 400);
   // direct (cloud) link: live figures from MetaApi
   if (a.broker.via === "cloud") {

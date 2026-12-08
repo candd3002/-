@@ -3,12 +3,15 @@ import { json, readSession } from "../../../lib/auth.js";
 import { getAccount } from "../../../lib/account.js";
 import { eaState, eaSave, EA_SYMBOLS } from "../../../lib/ea-bridge.js";
 import { cloudSignal } from "../../../lib/cloud-trade.js";
+import { oandaSignal } from "../../../lib/oanda.js";
+import { loadKeys } from "../../../lib/broker-real.js";
 export async function onRequestPost({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
   if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
   let b; try { b = await request.json(); } catch (e) { return json({ error: "bad_json" }, 400); }
   const a = await getAccount(env, s.email);
+  if (a && a.broker && a.broker.via === "oanda") { const k = await loadKeys(env, s.email); if (!k) return json({ error: "no_real_account" }, 400); return oandaSignal(env, s.email, a.broker, k.key, b && b.asset, b || {}); }
   if (!a || !a.broker || !["mt5", "mt4"].includes(a.broker.provider)) return json({ error: "no_mt_account" }, 400);
   const sym = EA_SYMBOLS[b && b.asset]; if (!sym) return json({ error: "bad_asset" }, 400);
   if (a.broker.via === "cloud") return cloudSignal(env, s.email, a, sym, b);
