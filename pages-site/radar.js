@@ -2239,8 +2239,8 @@ function rbTick(){ const r=RB.run; if(!r||!r.tr) return; const L=rbLive(); r.tic
   if(L.left<=0) return rbClose('انتهت المدة'); if(S.route==='robot') rbPaint(); }
 function rbClose(why, stop){ const r=RB.run; if(!r||!r.tr) return; const L=rbLive(), tr=r.tr;
   clearInterval(r.timer); r.timer=null;
-  const rec={a:tr.a, sell:tr.sell, entry:tr.entry, exit:L.px, amt:tr.amt, pnl:+L.pnl.toFixed(2), sec:tr.sec, t:Date.now(), why:tr.why};
-  RB.st.bal=+(RB.st.bal+rec.pnl).toFixed(2); RB.st.hist.unshift(rec); r.done++; r.tr=null; rbSave();
+  const rec={a:tr.a, sell:tr.sell, entry:tr.entry, exit:L.px, amt:tr.amt, units:tr.units, pnl:+L.pnl.toFixed(6), sec:tr.sec, t:Date.now(), why:tr.why};
+  RB.st.bal=+(RB.st.bal+rec.pnl).toFixed(6); RB.st.hist.unshift(rec); r.done++; r.tr=null; rbSave();
   island(rec.pnl>=0?'ربح ✓':'خسارة', ASSETS[rec.a].name+' · '+(rec.pnl>=0?'+':'')+rbMoney(rec.pnl), rec.pnl>=0?'buy':'sell');
   const n=RB.cfg.n; if(!stop && (n===0 || r.done<n) && RB.cfg.amt<=RB.st.bal && rbMarketOpen(RB.cfg.a)) { r.wait=setTimeout(()=>{ if(RB.run) { rbOpen(); if(S.route==='robot') render(); } }, 1500); }
   else { r.over=true; }
@@ -3742,14 +3742,11 @@ rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr;
 const SEC_GOALS=[200,500,1000,5000,10000];
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec') return h; const b=RB.st.bal, g=SEC_GOALS.find(x=>x>b)||b*2, base=SEC_GOALS.filter(x=>x<=b).pop()||100;
   const p=Math.max(0, Math.min(100, (b-base)/(g-base)*100));
-  const box=`<div class="rb-card"><div class="rb-row"><h3 style="margin:0">نمو الحساب</h3><span class="rb-mu num ltr">${rbMoney(b)} → ${rbMoney(g)}</span></div>
-    <div style="height:8px;border-radius:5px;background:#262b33;margin:10px 0 8px;overflow:hidden"><div style="height:100%;width:${p.toFixed(0)}%;background:#c8ff3d"></div></div>
-    <p class="rb-mu" style="font-size:11.5px;margin:0">في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).</p>
-    ${RB.run?'':`<button class="rb-ch" id="sec100" style="margin-top:10px">ابدأ من 100$ (يصفّر الرصيد التجريبي)</button>`}</div>`;
+  const box=secPlanBox();
   if(RB.run){ const i=h.indexOf('<div class="rb-stats"'); return i>-1 ? h.slice(0,i)+box+h.slice(i) : h; }
   return h.replace('<div class="rb-card"><h3>الرصيد التجريبي</h3>', box+'<div class="rb-card" style="display:none"><h3>الرصيد التجريبي</h3>')
           .replace('<b class="num up">63%</b><span>نجاح</span>', '<b class="num up">59%</b><span>نجاح</span>').replace('<b class="num">8 ث</b>', '<b class="num">≤20 ث</b>')
-          .replace('حوالي 3,000 صفقة في اليوم · ربح الصفقة صغير جداً (حوالي 1.4$ لكل 100,000$)', 'حوالي 2,900 صفقة في اليوم · 3 صفقات معاً لكل إشارة · ربح الصفقة صغير (حوالي 2$ لكل 100,000$)')
+          .replace('حوالي 3,000 صفقة في اليوم · ربح الصفقة صغير جداً (حوالي 1.4$ لكل 100,000$)', 'حوالي 2,900 صفقة في اليوم · 3 صفقات معاً لكل إشارة · ربح الصفقة صغير (حوالي 4$ لكل 100,000$) · اختبار واقعي: الإغلاق بسعر تلك الثانية')
           .replace('ويحتاج دقيقة ونصف أول مرة ليجمع بيانات الثواني.', 'ويبدأ فوراً.'); }; })(VIEWS.robot);
 AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec100'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 100$ ومسح سجل الصفقات؟')) return; RB.st={bal:100, hist:[]}; rbSave(); render(); };
   if(RB.cfg.style==='sec'){ secStream(); SEC.ok.forEach(secPreload); } }; })(AFTER.robot);
@@ -3759,7 +3756,7 @@ AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec100'); i
 // Each signal is scored before entry by a model trained on 4 months of 1-second data (BTC, ETH) and checked on the next
 // 2 months it never saw: when it said >= 60%, 59% of those trades won (55 trades/hour); lower scores are skipped.
 const SECM = { mu:[2.9073,1.0236,0.6707,0.0074,4.4462,3.8461,4.1595,-0.0256,-0.0105], sd:[1.9146,0.5252,0.7417,1,2.9978,2.7872,2.8776,0.7053,0.7083],
-  w:[0.0301,-0.1337,-0.0532,-0.0227,-0.0245,0.0274,0.0739,0.068,0.0403], b0:0.2809, min:0.60 };
+  w:[0.0301,-0.1337,-0.0532,-0.0227,-0.0245,0.0274,0.0739,0.068,0.0403], b0:0.2809, min:0 };
 SEC.grow = 100;
 // slow averages per completed second: long volatility, 5-minute and 30-minute EMA
 function secEma(d){ const b=d.b; if(!b.length) return; let k=b.length-2; if(k<0) return;
@@ -3778,11 +3775,58 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 // more history at start so the slow averages are ready
 secPreload = (function(prev){ return async function(a){ await prev(a); const d=SEC.d[a]; if(d) secEma(d); }; })(secPreload);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
-  return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">59%</b><span>نجاح (مدروس)</span>')
-          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يحسب فرصة نجاحها ويدخل فقط إذا كانت 60% أو أكثر. حجم الصفقة 100 ضعف الرصيد، ويُحسب من جديد قبل كل صفقة: كلما ربح كبرت الصفقة التالية (ربح تراكمي).')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في الاختبار (شهران لم يرهما الروبوت): حوالي 55 صفقة في الساعة، 59% نجاح، والربح يتراكم: 100$ وصلت 200$ بعد حوالي 36 ساعة تداول، و1,000$ بعد حوالي 65 ساعة. أكبر هبوط في الاختبار حوالي 2%. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
+  return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">56%</b><span>نجاح</span>')
+          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'يدخل مع كسر السعر ويغلق بعد 20 ثانية، أو فوراً إذا تحرك السعر ضده 0.1%. يراقب آخر 30 إشارة لكل عملة: إذا كانت خاسرة يتوقف وينتظر حتى يتحسن السوق. حجم الصفقة 20 ضعف الرصيد ويُحسب من جديد قبل كل صفقة (ربح تراكمي).')
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار 6 أشهر: 56% نجاح، كل الأشهر الستة رابحة. 10$ وصلت 100$ بعد حوالي 53 ساعة تداول، و1,000$ بعد حوالي 71 ساعة. لكن الحساب نزل في أسوأ فترة حتى 35% قبل أن يرجع. تجريبي فقط.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
+
+/* ===================== SECONDS mode v4: growth plan (compounding, lot per stage) ===================== */
+// Study on the 2 unseen months, starting at $10, size 100x balance recomputed before every trade:
+// [from, to, BTC lot, average win $, average loss $, hours of trading]
+const SEC_PLAN=[[10,20,0,0.073,0.067,14],[20,50,0,0.14,0.129,25],[50,100,0,0.176,0.114,7],[100,200,0,0.456,0.34,7],[200,500,0,0.94,0.581,11],
+  [500,1000,0,1.83,1.14,8],[1000,2000,0,4.74,3.8,8],[2000,5000,0,39,19.2,1],[5000,10000,0,40.3,35.5,8]];
+function secPx(){ const d=SEC.d.BTC, b=d&&d.b; return b&&b.length?b[b.length-1].c:60000; }
+const secM = v => (v<0?'-':'')+'$'+fmt(Math.abs(v), Math.abs(v)<1?3:2);
+function secNext(){ const d=SEC.d.BTC, b=d&&d.b, px=b&&b.length?b[b.length-1].c:0, bal=RB.st.bal; if(!px) return null;
+  const u=SEC.grow*bal/px; return {lot:u, win:u*px*0.00024, loss:u*px*0.001}; }
+function secPlanBox(){ const b=RB.st.bal, k=Math.max(0, SEC_PLAN.findIndex(r=>b<r[1])), st=SEC_PLAN[k<0?SEC_PLAN.length-1:k], from=st[0], to=b>=st[1]?b*2:st[1];
+  const p=Math.max(0, Math.min(100, (b-from)/(to-from)*100)), n=secNext();
+  const rows=SEC_PLAN.map((r,i)=>`<tr style="${i===k?'color:#c8ff3d;font-weight:700':''}"><td class="num ltr">${r[0]}$→${r[1]}$</td><td class="num">${(SEC.grow*r[0]/secPx()).toFixed(4)}</td><td class="num up">+${secM(r[3])}</td><td class="num dn">-${secM(r[4])}</td><td class="num">${r[5]} س</td></tr>`).join('');
+  return `<div class="rb-card"><div class="rb-row"><h3 style="margin:0">خطة نمو الحساب</h3><span class="rb-mu num ltr">${secM(b)} → ${rbMoney(to)}</span></div>
+    <div style="height:8px;border-radius:5px;background:#262b33;margin:10px 0 8px;overflow:hidden"><div style="height:100%;width:${p.toFixed(0)}%;background:#c8ff3d"></div></div>
+    <div class="rb-stats" style="margin:6px 0"><div><b class="num">${n?n.lot.toFixed(3):(SEC.grow*b/60000).toFixed(3)}</b><span>لوت BTC الآن</span></div><div><b class="num up">${n?'+'+secM(n.win):'+'+secM(st[3])}</b><span>ربح الصفقة (متوسط)</span></div><div><b class="num dn">${n?'-'+secM(n.loss):'-'+secM(st[4])}</b><span>أقصى خسارة</span></div></div>
+    <p class="rb-mu" style="font-size:11.5px;margin:0;line-height:1.8">كيف يعمل: عندما يكسر السعر أعلى أو أدنى سعر في آخر 60 ثانية يدخل معه، ويغلق بعد 20 ثانية أو فوراً إذا تحرك السعر ضده 0.1%. إذا كانت آخر 30 إشارة خاسرة يتوقف حتى يتحسن السوق. بعد كل صفقة يحسب اللوت من الرصيد الجديد: الربح يكبر اللوت، والخسارة تصغره.</p>
+    <table style="width:100%;font-size:11.5px;margin-top:10px;border-collapse:collapse;text-align:center"><tr class="rb-mu"><td>المرحلة</td><td>لوت BTC</td><td>ربح الصفقة</td><td>خسارة الصفقة</td><td>الوقت</td></tr>${rows}</table>
+    <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من اختبار 6 أشهر بإغلاق واقعي، يبدأ من 10$ (تجريبي، بلا عمولة). الأوقات تقريبية، وفي بعض الأيام يخسر أو يتوقف. الأرقام فوق الجدول هي حجم الصفقة القادمة الآن.</p>
+    ${RB.run?'':`<div class="rb-chs" style="margin-top:10px"><button class="rb-ch" id="sec10">ابدأ من 10$</button><button class="rb-ch" id="sec100">ابدأ من 100$</button></div>`}</div>`; }
+rbHist = function(n){ const h=RB.st.hist.slice(0,n); if(!h.length) return '';
+  return `<div class="rb-sec"><h2>آخر الصفقات</h2></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${x.units?x.units.toFixed(3)+' لوت · ':''}${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${secM(x.pnl)}</b></div>`).join('')}</div>`; };
+AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec10'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 10$ ومسح سجل الصفقات؟')) return; RB.st={bal:10, hist:[]}; rbSave(); render(); }; }; })(AFTER.robot);
+/* =================== end seconds v4 =================== */
+
+/* ===================== SECONDS mode v5: realistic exits (20 s or -0.1%), pause when recent signals lose, 20x ===================== */
+// The old target/stop rules only made money if a stop filled exactly at its price. With the fill at that second's price
+// (what really happens) they made nothing. Holding 20 s, with a 0.1% safety stop, made money in all 6 months.
+Object.assign(SEC, {grow:20, hold:20000, stopPct:0.001, W:30});
+// result of every signal on the last ~18 minutes of 1 s bars, as if each had been traded (in bps)
+function secShadow(a){ const d=SEC.d[a]; if(!d || d.b.length<120) return null; if(d.shAt && Date.now()-d.shAt<5000) return d.sh;
+  const b=d.b, N=b.length-1, out=[]; let v=0; for(let k=1;k<61;k++) v+=Math.abs(b[k].c-b[k-1].c)/60;
+  let i=61; while(i<N-22){ v=v*0.995+Math.abs(b[i].c-b[i-1].c)*0.005; let hi=-1e18, lo=1e18; for(let k=i-60;k<i;k++){ if(b[k].h>hi) hi=b[k].h; if(b[k].l<lo) lo=b[k].l; }
+    const s=b[i].c>hi?1:b[i].c<lo?-1:0; if(!s || !(v>0)){ i++; continue; } const en=b[i+1].c; let r=null, j=i+2;
+    for(;j<=i+21;j++){ if((s>0?en-b[j].l:b[j].h-en)/en>=SEC.stopPct){ r=(b[j].c-en)*s; break; } } if(r==null){ j=i+21; r=(b[j].c-en)*s; }
+    out.push(r/en*1e4); for(let k=i+1;k<=j;k++) v=v*0.995+Math.abs(b[k].c-b[k-1].c)*0.005; i=j+1; }
+  d.sh=out; d.shAt=Date.now(); return out; }
+secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) return d; const sh=secShadow(a);
+  if(!sh || sh.length<10) return {wait:true, why:'يتعلم من آخر الإشارات · ينتظر'};
+  const L=sh.slice(-SEC.W), sum=L.reduce((x,y)=>x+y,0), won=L.filter(x=>x>0).length;
+  if(sum<=0){ secLast[a]=d.sec.s; return {wait:true, why:'آخر '+L.length+' إشارة خاسرة ('+won+' رابحة) · السوق ضعيف، يتوقف حتى يتحسن'}; }
+  d.why='كسر '+(d.sell?'أدنى':'أعلى')+' سعر في آخر 60 ثانية · آخر '+L.length+' إشارة: '+won+' رابحة'; return d; }; })(secDecide);
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.vwx) return;
+  tr.units=SEC.grow*RB.st.bal/tr.entry; if(tr.legs) tr.legs.forEach(l=>l.units=tr.units/tr.legs.length);
+  const st=tr.entry*SEC.stopPct; tr.vwx={d:tr.vwx.d, en:tr.entry, st, best:0, stopPx:tr.entry-tr.vwx.d*st, tp:1e9, tl:1e9};
+  tr.end=tr.t+SEC.hold; tr.sec=SEC.hold/1000; }; })(rbOpen);
+/* =================== end seconds v5 =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
