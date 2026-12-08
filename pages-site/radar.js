@@ -4009,6 +4009,25 @@ VIEWS.robot = (function(prev){ return function(){ const h=prev(); const i=h.last
 setTimeout(dtLoad, 3000); setInterval(dtLoad, 30*60000);
 /* =================== end daily trend =================== */
 
+/* ===================== keep the robot running: screen wake lock + paused-time notice ===================== */
+// A phone pauses a web page when the screen locks or another app is opened, so the robot cannot trade then. While the robot
+// runs, ask the phone to keep the screen on, and when the page comes back, say how long it was paused.
+const KEEP = { lock:null, hidAt:0, paused:0 };
+async function keepAwake(){ try{ if(RB.run && 'wakeLock' in navigator && !KEEP.lock){ KEEP.lock=await navigator.wakeLock.request('screen'); KEEP.lock.addEventListener('release',()=>{ KEEP.lock=null; }); } }catch(e){} }
+function keepRelease(){ try{ if(KEEP.lock){ KEEP.lock.release(); KEEP.lock=null; } }catch(e){} }
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){ KEEP.hidAt=Date.now(); return; }
+  if(RB.run && KEEP.hidAt){ const m=Math.round((Date.now()-KEEP.hidAt)/60000); KEEP.paused+=Date.now()-KEEP.hidAt;
+    if(m>=1) toast('الروبوت كان متوقفاً '+m+' دقيقة','الهاتف يوقف التطبيق عند قفل الشاشة أو فتح تطبيق آخر · اترك التطبيق مفتوحاً والشاشة تعمل'); }
+  KEEP.hidAt=0; keepAwake(); });
+rbStart = (function(prev){ return function(){ prev(); KEEP.paused=0; keepAwake(); }; })(rbStart);
+rbStop = (function(prev){ return function(){ prev(); keepRelease(); }; })(rbStop);
+setInterval(()=>{ if(RB.run) keepAwake(); else keepRelease(); }, 15000);
+VIEWS.robot = (function(prev){ return function(){ const h=prev(); if(!RB.run) return h; const i=h.indexOf('<div class="rb-stats"');
+  const note=`<p class="rb-mu" style="font-size:12px;margin:6px 0;text-align:center">${'wakeLock' in navigator?'الشاشة ستبقى تعمل أثناء التداول':'اترك الشاشة تعمل'} · إذا قفلت الشاشة أو فتحت تطبيقاً آخر يتوقف الروبوت${KEEP.paused>60000?' · توقف حتى الآن '+Math.round(KEEP.paused/60000)+' دقيقة':''}</p>`;
+  return i>-1 ? h.slice(0,i)+note+h.slice(i) : h; }; })(VIEWS.robot);
+/* =================== end keep running =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
