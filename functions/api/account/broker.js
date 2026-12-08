@@ -32,6 +32,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     try { m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider, tx, tries: 4 }); }
     catch (e) { err = e; }
     if (!m) { let f = null; try { f = await maFind(env, r.broker.login, r.broker.server); } catch (x) {} if (f && f.id) m = f; }
+    if (err) console.log("metaapi link error", err.code, err.detail || err.message);
     if (!m) {
       if (err && err.code !== "metaapi_slow") return json({ error: err.code || "metaapi_error", detail: err.detail || "" }, 400);
       return json({ ok: true, pending: true });
