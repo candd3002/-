@@ -1,0 +1,48 @@
+// MetaApi direct link: password goes only to MetaApi, never to KV; signals become market orders with lots.
+import assert from "node:assert";
+import { pickSymbol, lotsFor } from "../lib/metaapi.js";
+import { cloudSignal } from "../lib/cloud-trade.js";
+assert.strictEqual(pickSymbol(["EURUSD", "XAUUSD.raw", "XAUUSDm"], "XAUUSD"), "XAUUSDm");
+assert.strictEqual(pickSymbol(["EURUSD.r", "GOLD"], "XAUUSD"), "GOLD");
+assert.strictEqual(pickSymbol(["EURUSD"], "BTCUSD"), null);
+assert.strictEqual(lotsFor({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01 }, 2000, { usd: 5000 }), 0.02);
+assert.strictEqual(lotsFor({ contractSize: 100000, volumeStep: 0.01, minVolume: 0.01 }, 1.1, { riskPct: 1, balance: 10000, sl: 1.099 }), 1);
+assert.strictEqual(lotsFor({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01 }, 2000, { usd: 1 }), 0.01, "minimum lot");
+
+const kv = new Map(), env = { METAAPI_TOKEN: "t", AUTH_KV: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } };
+const sent = [];
+globalThis.fetch = async (url, o) => { const u = String(url), body = o && o.body ? JSON.parse(o.body) : null; sent.push([u, body]);
+  const R = (j, st) => new Response(JSON.stringify(j), { status: st || 200, headers: { "content-type": "application/json" } });
+  if (u.endsWith("/symbols")) return R(["EURUSD", "XAUUSD.raw"]);
+  if (u.includes("/specification")) return R({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100 });
+  if (u.includes("/current-price")) return R({ bid: 2000, ask: 2000.3 });
+  if (u.endsWith("/account-information")) return R({ balance: 10000, equity: 10000, currency: "USD" });
+  if (u.endsWith("/positions")) return R([{ id: "p1", symbol: "XAUUSD.raw", clientId: "BS_abc123" }, { id: "p2", symbol: "XAUUSD.raw", clientId: "BS_zzz" }]);
+  if (u.endsWith("/trade")) return R({ numericCode: 10009, stringCode: "TRADE_RETCODE_DONE", positionId: "9" });
+  if (u.endsWith("/users/current/accounts")) return R({ id: "ma1", state: "DEPLOYING" }, 201);
+  return R({}, 404); };
+const a = { email: "c@x.com", broker: { mode: "real", provider: "mt5", via: "cloud", maId: "ma1", region: "new-york" } };
+let r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUY", sl: 1980, tp: 2040, usd: 5000 });
+let j = await r.json(); assert.ok(j.ok, JSON.stringify(j));
+const tr = sent.find(x => x[0].endsWith("/trade"))[1];
+assert.deepStrictEqual([tr.actionType, tr.symbol, tr.volume, tr.stopLoss, tr.takeProfit], ["ORDER_TYPE_BUY", "XAUUSD.raw", 0.02, 1980, 2040]);
+r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "SELL", sl: 1990, tp: 1950 }); assert.strictEqual(r.status, 400, "stop on the wrong side is refused");
+sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "CLOSE", ref: "abc123" }); j = await r.json();
+assert.strictEqual(j.closed, 1); assert.deepStrictEqual(sent.find(x => x[0].endsWith("/trade"))[1], { actionType: "POSITION_CLOSE_ID", positionId: "p1" });
+
+// linking: password reaches MetaApi only
+const { onRequestPost } = await import("../functions/api/account/broker.js");
+const { sign } = await import("../lib/auth.js");
+env.AUTH_SECRET = "s".repeat(32);
+const auth = await import("../lib/auth.js");
+const ck = "bs_s=" + await sign(env.AUTH_SECRET, { k: "s", e: "d@x.com", n: "D", x: Date.now() + 864e5 });
+if (ck) {
+  sent.length = 0;
+  const req = new Request("https://x/api/account/broker", { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify({ mode: "real", provider: "mt5", login: "55999838", server: "Tickmill-Live", password: "Secr3t!pw" }) });
+  r = await onRequestPost({ request: req, env }); j = await r.json();
+  assert.strictEqual(j.broker.via, "cloud"); assert.strictEqual(j.broker.status, "active");
+  assert.strictEqual(sent.find(x => x[0].endsWith("/users/current/accounts"))[1].password, "Secr3t!pw");
+  for (const v of kv.values()) assert.ok(!String(v).includes("Secr3t"), "password never in KV");
+  assert.ok(!JSON.stringify(j).includes("Secr3t"));
+}
+console.log("cloud ok", ck ? "(+link)" : "(link skipped)");

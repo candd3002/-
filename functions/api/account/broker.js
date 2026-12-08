@@ -4,11 +4,13 @@
 //   { mode: "real", provider: "mt5"|"mt4", login, server }  -> free link via the customer's MT5 expert advisor (token)
 //   { mode: "real", provider: "oanda", login }                  -> saved as "pending"
 //   { mode: "none" }                                         -> unlink
-// Trading passwords are never accepted; Binance keys are stored encrypted and never returned.
+//   { mode: "real", provider: "mt5"|"mt4", login, server, password } -> direct link through MetaApi (password goes only to MetaApi)
+// Trading passwords are never stored here; Binance keys are stored encrypted and never returned.
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../../../lib/account.js";
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
 import { newEaToken } from "../../../lib/ea-bridge.js";
+import { maReady, maCreate, maDelete, maInfo } from "../../../lib/metaapi.js";
 export async function onRequestPost({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -16,7 +18,20 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (e) { return json({ error: "bad_json" }, 400); }
   const a = (await getAccount(env, s.email)) || (await ensureAccount(env, s.email, s.name));
   let balances;
+  const old = a.broker;
   if (b && b.mode === "none") { a.broker = null; await dropKeys(env, s.email); }
+  else if (b && b.mode === "real" && (b.provider === "mt5" || b.provider === "mt4") && b.password) {
+    if (!maReady(env)) return json({ error: "cloud_off" }, 503);
+    const pw = String(b.password); delete b.password;
+    const r = makeBroker(b); if (r.error) return json({ error: r.error }, 400);
+    if (pw.length < 4 || pw.length > 64) return json({ error: "bad_password" }, 400);
+    let m; try { m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider }); }
+    catch (e) { return json({ error: e.code || "metaapi_error" }, 400); }
+    if (old && old.maId && old.maId !== m.id) await maDelete(env, old.maId);
+    await dropKeys(env, s.email);
+    a.broker = Object.assign(r.broker, { via: "cloud", maId: m.id, region: m.region, status: "connecting" });
+    try { const i = await maInfo(env, a.broker); if (i && i.balance != null) a.broker.status = "active"; } catch (e) {}
+  }
   else if (b && b.mode === "real" && b.provider === "binance") {
     if ("password" in b) return json({ error: "no_password" }, 400);
     const keys = { key: cleanKey(b.apiKey), secret: cleanKey(b.apiSecret) };
@@ -34,7 +49,9 @@ export async function onRequestPost({ request, env }) {
     // MetaTrader: free link through the customer's own expert advisor (token shown once in the app)
     if (a.broker.mode === "real" && (a.broker.provider === "mt5" || a.broker.provider === "mt4")) { a.broker.status = "waiting_ea"; a.broker.eaToken = await newEaToken(env, s.email); }
   }
+  if (old && old.maId && (!a.broker || a.broker.maId !== old.maId)) await maDelete(env, old.maId);
   await saveAccount(env, a);
-  return json({ ok: true, ...status(a, s.owner), balances });
+  const out = status(a, s.owner); if (out.broker) out.broker = Object.assign({}, out.broker, { maId: undefined });
+  return json({ ok: true, ...out, balances });
 }
 export function onRequest() { return json({ error: "POST only" }, 405); }

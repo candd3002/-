@@ -2703,7 +2703,8 @@ VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt
   <button class="rb-card rb-mrow lopt ${LINK.mode==='real'?'on':''}" data-lm="real">${rbTile('globe',44,22)}<span style="flex:1;text-align:right"><b>حساب حقيقي</b><span class="rb-mu" style="display:block;font-size:12px">MetaTrader 5 / 4 · Binance · OANDA</span></span></button>
   ${LINK.mode==='real'?`<div class="rb-card"><h3>المنصة / الوسيط</h3><div class="rb-chs">${Object.keys(P).map(k=>`<button class="rb-ch ${LINK.prov===k?'on':''}" data-lp="${k}">${P[k]}</button>`).join('')}</div>
    <label class="rb-lab">رقم الحساب (Login)</label><input class="rb-in" id="lkLogin" dir="ltr" autocomplete="off" maxlength="40" value="${br&&br.mode==='real'?String(br.login||'').replace(/[<>&"]/g,''):''}">
-   ${LINK.prov==='mt4'||LINK.prov==='mt5'?`<label class="rb-lab">السيرفر (Server)</label><input class="rb-in" id="lkServer" dir="ltr" autocomplete="off" maxlength="60" placeholder="Broker-Live">`:''}
+   ${LINK.prov==='mt4'||LINK.prov==='mt5'?`<label class="rb-lab">السيرفر (Server)</label><input class="rb-in" id="lkServer" dir="ltr" autocomplete="off" maxlength="60" placeholder="مثال: Tickmill-Live">
+   <label class="rb-lab">كلمة مرور التداول (Password)</label><input class="rb-in" id="lkPass" type="password" dir="ltr" autocomplete="new-password" maxlength="64" placeholder="كلمة مرور حساب MT5">`:''}
    <p class="rb-note">${rbI('shield',16)} لا نطلب كلمة مرور التداول أبداً. يُحفظ رقم الحساب والسيرفر فقط، ويبقى الحساب "قيد التفعيل" حتى يُشغَّل الربط الآمن مع الوسيط؛ حتى ذلك الحين يتداول الروبوت على التجريبي.</p></div>`:''}
   <button class="btn rb-startbtn" id="lkSave">${LINK.mode==='demo'?'ربط الحساب التجريبي':'حفظ الحساب الحقيقي'}</button>
   <p class="rb-mu" id="lkMsg" style="text-align:center;font-size:13px;min-height:18px;margin:0"></p></section>`;
@@ -2712,12 +2713,12 @@ AFTER.link = function(){ const v=$('view');
   v.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{ LINK.mode=b.dataset.lm; render(); });
   v.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{ LINK.prov=b.dataset.lp; render(); });
   const sv=$('lkSave'); if(!sv) return;
-  sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()};
-    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
-    sv.disabled=true; msg.textContent='جارٍ الربط…';
+  sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()}; const pw=(($('lkPass')||{}).value||''); if(pw && LINK.mode==='real') body.password=pw; if($('lkPass')) $('lkPass').value='';
+    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
+    sv.disabled=true; msg.textContent=body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…';
     fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
      .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }))
-     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم حفظ الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':'قيد التفعيل', 'buy'); location.hash='#account'; })
+     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'متصل مباشرة بحسابك':'قيد التفعيل'), 'buy'); MT.st=null; location.hash='#account'; })
      .catch(j=>{ sv.disabled=false; msg.textContent=E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.'; }); };
 };
 AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
@@ -2829,6 +2830,13 @@ const MT_ASSETS=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'];
 
 // Link page: MetaTrader -> token + steps + live status
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h; const br=RB.acct.broker, st=MT.st; if(!st) mtStatus();
+  if(br.via==='cloud' || (st&&st.cloud)){ const ok=st&&st.connected;
+    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">MetaTrader · ربط مباشر</b><span class="rb-badge ${ok?'up':''}">${ok?'متصل':'جارٍ الاتصال…'}</span></div>
+     ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات التطبيق</span></div></div>`:`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">يُشغَّل حسابك في السحابة لأول مرة، قد يستغرق دقيقة إلى دقيقتين.</p>`}
+     <p class="rb-note">${rbI('shield',16)} لا حاجة لكمبيوتر أو روبوت EA. الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. لتفعيل التداول الحقيقي: من الرئيسية اختر «حقيقي» وشغّل التداول الآلي أو الروبوت.</p>
+     ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
+    if(ok) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
+    const j=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return j>-1? h.slice(0,j)+cc+h.slice(j) : h; }
   const tok=(st&&st.token)||br.eaToken||'';
   const card=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">تشغيل الربط المجاني مع MetaTrader 5</b><span class="rb-badge ${st&&st.connected?'up':''}">${st&&st.connected?'متصل':'بانتظار الاتصال'}</span></div>
    ${st&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات الروبوت</span></div></div>`:''}
@@ -2843,14 +2851,14 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) retur
   const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h; }; })(VIEWS.link);
 AFTER.link = (function(prev){ return function(){ prev(); const c=$('mtCopy'); if(c) c.onclick=()=>{ const t=$('mtTok').textContent; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>island('تم نسخ الرمز','الصقه في خانة Token في MT5','buy')).catch(()=>{ const r=document.createRange(); r.selectNodeContents($('mtTok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }; if(isMT()) mtStatus(); }; })(AFTER.link);
 // MetaTrader 4: the expert advisor is for MT5
-VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} ربط مجاني بدون اشتراك وبدون كلمة مرور: بعد الحفظ تحصل على رمز شخصي وروبوت (EA) تضعه في MetaTrader 5 عندك فينفّذ صفقات التطبيق.${LINK.prov==='mt4'?' الروبوت الحالي لـ MT5؛ نسخة MT4 لاحقاً.':''}</p></div>`).replace('حفظ الحساب الحقيقي','حفظ والحصول على الرمز'); return h; }; })(VIEWS.link);
+VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} اكتب رقم الحساب والسيرفر وكلمة مرور التداول كما في إيميل الوسيط، فيتصل التطبيق بحسابك مباشرة بدون كمبيوتر. كلمة المرور تُرسل مرة واحدة مشفّرة إلى خدمة الربط بـ MetaTrader ولا تُحفظ في خوادمنا. (بدون كلمة مرور: تحصل على رمز وروبوت EA تشغّله في MT5 عندك.)</p></div>`).replace('حفظ الحساب الحقيقي','ربط الحساب'); return h; }; })(VIEWS.link);
 
 // Home: real balance from MT5
 VIEWS.home = (function(prev){ return function(){ let h=prev(); if(REAL.view!=='real' || !isMT()) return h;
   const a=h.indexOf('<div class="rb-bal"'), b=h.indexOf('<div class="rb-qa">'); if(a<0||b<0) return h; const st=MT.st; if(!st) mtStatus();
   const card=`<div class="rb-bal" style="padding-bottom:14px">${balSeg()}
    <div class="rb-big num ltr">${st&&st.hb?fmt(st.hb.eq,2)+' <small>'+(st.hb.cur||'')+'</small>':'…'}</div>
-   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${st&&st.connected?'MT5 · متصل':'MT5 · غير متصل'}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>'}</span></div></div>`;
+   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${st&&st.connected?'MT5 · متصل':'MT5 · غير متصل'}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':(RB.acct.broker.via==='cloud'?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
   return h.slice(0,a)+card+h.slice(b); }; })(VIEWS.home);
 const realBalancePrev = realBalance; realBalance = function(force){ if(isMT()) return mtStatus(force); return realBalancePrev(force); };
 

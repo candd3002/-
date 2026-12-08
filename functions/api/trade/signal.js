@@ -2,6 +2,7 @@
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount } from "../../../lib/account.js";
 import { eaState, eaSave, EA_SYMBOLS } from "../../../lib/ea-bridge.js";
+import { cloudSignal } from "../../../lib/cloud-trade.js";
 export async function onRequestPost({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -10,6 +11,7 @@ export async function onRequestPost({ request, env }) {
   const a = await getAccount(env, s.email);
   if (!a || !a.broker || !["mt5", "mt4"].includes(a.broker.provider)) return json({ error: "no_mt_account" }, 400);
   const sym = EA_SYMBOLS[b && b.asset]; if (!sym) return json({ error: "bad_asset" }, 400);
+  if (a.broker.via === "cloud") return cloudSignal(env, s.email, a, sym, b);
   if (b.side === "CLOSE") {
     const ref = String(b.ref || "").replace(/[^a-z0-9]/g, "").slice(0, 20); if (!ref) return json({ error: "bad_ref" }, 400);
     const st = await eaState(env, s.email);
