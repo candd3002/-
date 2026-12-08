@@ -4196,6 +4196,23 @@ function ctlBody(){ const c=hmChecks(), h=RB.st.hist||[], st=rbStats(), now=Date
 VIEWS.control = function(){ if(!S.isOwner) return backTo('مراقبة النظام','robot')+`<section class="card pad" style="text-align:center"><b>هذه الصفحة للمالك فقط</b><p class="label">سجّل الدخول بإيميل المالك ثم افتحها.</p></section>`;
   return backTo('مراقبة النظام','robot')+`<div id="ctlBody">${ctlBody()}</div><p class="label" style="text-align:center">الرابط: baqersniper.pages.dev/#control · يتحدث كل ثانيتين · البيانات من هذا الجهاز</p>`; };
 AFTER.control = function(){ clearInterval(HM.ui); HM.ui=setInterval(()=>{ if(S.route!=='control') return clearInterval(HM.ui); const b=$('ctlBody'); if(b && S.isOwner) b.innerHTML=ctlBody(); }, 2000); };
+// ---- keep the screen on for the whole app session; asked every time the app opens ----
+const AWAKE = { want:false };
+async function appAwake(){ if(!('wakeLock' in navigator) || document.hidden) return false; try{ if(!KEEP.lock){ KEEP.lock=await navigator.wakeLock.request('screen'); KEEP.lock.addEventListener('release',()=>{ KEEP.lock=null; }); } return true; }catch(e){ return false; } }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AWAKE.want) appAwake(); });
+keepAwake = (function(prev){ return async function(){ if(AWAKE.want) return appAwake(); return prev(); }; })(keepAwake);
+function awakeAsk(){ if(document.getElementById('awk')) return; const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  const ov=document.createElement('div'); ov.id='awk'; ov.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px;direction:rtl';
+  ov.innerHTML=`<div style="width:100%;max-width:440px;border-radius:26px;padding:20px;background:linear-gradient(180deg,#15181c,#0e1013);border:1px solid rgba(200,255,61,.2);display:grid;gap:12px">
+   <div style="display:flex;gap:12px;align-items:center"><span class="rx-av">${RXI.robot(26)}</span><b style="font-size:17px">إبقاء الشاشة تعمل</b></div>
+   <p class="rb-mu" style="margin:0;line-height:1.8">الروبوت يتداول بالثواني، ويتوقف إذا انطفأت الشاشة أو خرجت من التطبيق. اسمح بإبقاء الشاشة تعمل أثناء استخدام التطبيق.</p>
+   <p class="rb-mu" style="margin:0;line-height:1.8;font-size:12.5px">${ios?'ولضمان أكبر في الآيفون: الإعدادات ← شاشة العرض والإضاءة ← القفل التلقائي ← <b>أبداً</b>.':'ولضمان أكبر: الإعدادات ← الشاشة ← مهلة الشاشة ← أطول مدة.'} ولا تخرج إلى تطبيق آخر أثناء عمل الروبوت: المتصفح يوقف أي صفحة ليست على الشاشة.</p>
+   <button class="rx-go btn rb-startbtn" id="awkYes"><span class="ic">${RXI.play(16)}</span>السماح بإبقاء الشاشة تعمل</button>
+   <button class="btn ghost" id="awkNo" style="justify-content:center;min-height:46px">ليس الآن</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#awkYes').onclick=async()=>{ AWAKE.want=true; const ok=await appAwake(); ov.remove(); toast(ok?'الشاشة ستبقى تعمل':'لم يسمح المتصفح', ok?'ما دام التطبيق مفتوحاً على الشاشة':'غيّر القفل التلقائي من إعدادات الهاتف'); };
+  ov.querySelector('#awkNo').onclick=()=>ov.remove(); }
+setTimeout(()=>{ if(!document.hidden) awakeAsk(); }, 1500);
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
