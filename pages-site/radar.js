@@ -3212,12 +3212,15 @@ AFTER.robot = (function(prev){ return function(){ prev(); $('view').querySelecto
   let pending=false;
   async function check(){ try{ const r=await fetch('/index.html?u='+Date.now(),{cache:'no-store',credentials:'same-origin'}); if(!r.ok) return;
       const v=((await r.text()).match(/radar\.js\?v=(\d+)/)||[])[1]; if(!v || v===v0) return;
-      if(!RB.run){ location.reload(); return; }
+      // reload once per new version only (an old cached page must never cause a reload loop)
+      let tried=''; try{ tried=sessionStorage.getItem('upd-tried')||''; }catch(e){}
+      if(tried===v) return;
+      if(!RB.run){ try{ sessionStorage.setItem('upd-tried',v); }catch(e){} location.replace(location.pathname+'?r='+v+location.hash); return; }
       if(!pending){ pending=true; island('تحديث جديد للتطبيق','سيُحمَّل بعد إيقاف الروبوت','buy'); }
     }catch(e){} }
-  setInterval(()=>{ if(pending && !RB.run) location.reload(); }, 3000);
+  setInterval(()=>{ if(pending && !RB.run){ pending=false; check(); } }, 3000);
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') check(); });
-  setInterval(check, 5*60000); setTimeout(check, 15000);
+  setInterval(check, 5*60000); setTimeout(check, 90000);
 })();
 /* =================== end auto-update =================== */
 
@@ -3296,7 +3299,7 @@ function homeDay(){ const tf=S.dTf||'1H';
   const near=all.filter(A=>A.bias!=='neutral').sort((x,y)=>y.agree-x.agree||y.conf-x.conf).slice(0,3);
   return `<div class="hempty">${rbI('layers',22)}<b>لا توجد صفقة مؤكدة الآن على إطار <span class="num ltr">${tf}</span></b><span>المدارس تراقب، وأقرب الأصول للتأكيد:</span></div>
    ${near.map(A=>`<div class="rb-hrow">${aicon(A.a,30)}<span style="flex:1">${ASSETS[A.a].name}</span><span class="rb-mu" style="font-size:12px">الميل ${A.sell?'هابط':'صاعد'}</span><span class="rb-badge">${A.agree}/${A.votes.length}</span></div>`).join('')}`; }
-function homeLong(){ if(!LT.at){ ltRun(); return `<div class="hempty"><div class="miniradar" style="width:46px;height:46px"><span></span></div><b>يحلل الاقتصاد والاتجاه طويل المدى…</b></div>`; }
+function homeLong(){ if(!LT.at){ if(!LT.busy) setTimeout(()=>ltRun(),0); return `<div class="hempty"><div class="miniradar" style="width:46px;height:46px"><span></span></div><b>يحلل الاقتصاد والاتجاه طويل المدى…</b></div>`; }
   const res=Object.values(LT.res).filter(Boolean), ready=res.filter(R=>!R.wait).sort((x,y)=>y.conf-x.conf).slice(0,3);
   if(!ready.length) return `<div class="hempty">${rbI('mount',22)}<b>لا توجد صفقة مدى بعيد مؤكدة الآن</b><span>يُعاد التحليل كل 10 دقائق (الاقتصاد، الدولار، الأخبار، الاتجاه اليومي والأسبوعي).</span></div>`;
   return ready.map(R=>{ const a=R.a, op=S.positions.some(p=>p.a===a);
@@ -3316,7 +3319,7 @@ AFTER.home = (function(prev){ return function(){ prev(); const v=$('view');
   v.querySelectorAll('[data-hall]').forEach(b=>b.addEventListener('click',()=>{ S.dTab=b.dataset.hall; }));
   v.querySelectorAll('[data-hpend]').forEach(b=>b.onclick=()=>{ const a=b.dataset.hpend, A=S.analysis[a+'|'+(S.dTf||'1H')]; if(S.pend.some(p=>p.a===a)) return; const r=pendAdd(a,A); if(r==='open') location.hash='#positions'; else render(); });
   v.querySelectorAll('[data-hlt]').forEach(b=>b.onclick=()=>ltOpen(b.dataset.hlt)); }; })(AFTER.home);
-ltRun = (function(prev){ return async function(force){ await prev(force); if(S.route==='home' && S.hTab==='long') render(); }; })(ltRun);
+ltRun = (function(prev){ return async function(force){ const at0=LT.at; await prev(force); if(LT.at!==at0 && S.route==='home' && S.hTab==='long') render(); }; })(ltRun);
 (function(){ const st=document.createElement('style'); st.textContent=`
 .htr{display:flex;flex-direction:column;gap:12px}.hseg{align-self:stretch}.hseg b,.hseg button{flex:1;justify-content:center;padding:9px 6px;font-size:13px}
 .hsig{display:flex;gap:10px;min-width:0;overflow:hidden;align-items:flex-start;padding:12px;border-radius:18px;background:#0e1013;border:1px solid #1d2127}.hsig-m{flex:1;min-width:0}.hsig-m>.rb-row b{font-size:15px}
