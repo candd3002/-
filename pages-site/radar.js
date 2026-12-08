@@ -3776,26 +3776,26 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 secPreload = (function(prev){ return async function(a){ await prev(a); const d=SEC.d[a]; if(d) secEma(d); }; })(secPreload);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
   return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">53%</b><span>نجاح</span>')
-          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقرأ 18 معلومة، منها من يشتري ومن يبيع في كل ثانية، ويقدّر ربحها، ويدخل فقط في الإشارات القوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. الحجم حتى 100 ضعف الرصيد (أقصى ما تسمح به رافعة 1:100): يكبر عندما يكون السوق هادئاً ويصغر عندما يكون سريعاً، ويُحسب من الرصيد الجديد قبل كل صفقة (ربح تراكمي).')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. 10$ وصلت 100$ بعد حوالي 8 ساعات تداول، و1,000$ بعد حوالي 26 ساعة. لكن الخطر عالٍ: أكبر هبوط 53%، وأسوأ صفقة -19% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
+          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقرأ 18 معلومة، منها من يشتري ومن يبيع في كل ثانية، ويقدّر ربحها، ويدخل فقط في الإشارات القوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. الحجم يرتفع تدريجياً: يبدأ 30 ضعف الرصيد، ويزيد 10 كلما ربح الحساب 10%، حتى 100 ضعف، ويرجع إذا نزل الحساب 8%: يكبر عندما يكون السوق هادئاً ويصغر عندما يكون سريعاً، ويُحسب من الرصيد الجديد قبل كل صفقة (ربح تراكمي).')
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. 10$ وصلت 100$ بعد حوالي 19 ساعة تداول، و1,000$ بعد حوالي 37 ساعة. أكبر هبوط 38%، وأسوأ صفقة -18% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
 
 /* ===================== SECONDS mode v4: growth plan (compounding, lot per stage) ===================== */
 // Study on the 2 unseen months, starting at $10, size 100x balance recomputed before every trade:
 // [from, to, BTC lot, average win $, average loss $, hours of trading]
-const SEC_PLAN=[[10,20,0,0.137,0.054,1],[20,50,0,0.269,0.113,3],[50,100,0,0.42,0.193,5],[100,200,0,0.89,0.154,3],[200,500,0,1.34,0.309,11],
-  [500,1000,0,4.53,1.77,4],[1000,2000,0,6.88,2.1,4],[2000,5000,0,14.9,3.1,6],[5000,10000,0,44,7.55,2]];
+const SEC_PLAN=[[10,20,55,0.07,0.029,2],[20,50,71,0.142,0.054,8],[50,100,64,0.222,0.062,9],[100,200,52,0.419,0.162,10],[200,500,88,1.25,0.268,6],
+  [500,1000,100,4.69,0.825,2],[1000,2000,100,7.34,1.67,4],[2000,5000,100,13.4,1.45,6],[5000,10000,90,69.6,31.9,2]];
 function secPx(){ const d=SEC.d.BTC, b=d&&d.b; return b&&b.length?b[b.length-1].c:60000; }
 const secM = v => (v<0?'-':'')+'$'+fmt(Math.abs(v), Math.abs(v)<1?3:2);
 function secNext(){ const d=SEC.d.BTC, b=d&&d.b, px=b&&b.length?b[b.length-1].c:0, bal=RB.st.bal; if(!px) return null;
-  const u=100*bal/px; return {lot:u, win:u*px*0.00013, loss:u*px*0.001}; }
+  const u=(RB.st.rcap||RAMP.start)*bal/px; return {lot:u, win:u*px*0.00013, loss:u*px*0.001}; }
 function secPlanBox(){ const b=RB.st.bal, k=Math.max(0, SEC_PLAN.findIndex(r=>b<r[1])), st=SEC_PLAN[k<0?SEC_PLAN.length-1:k], from=st[0], to=b>=st[1]?b*2:st[1];
   const p=Math.max(0, Math.min(100, (b-from)/(to-from)*100)), n=secNext();
-  const rows=SEC_PLAN.map((r,i)=>`<tr style="${i===k?'color:#c8ff3d;font-weight:700':''}"><td class="num ltr">${r[0]}$→${r[1]}$</td><td class="num">${(100*r[0]/secPx()).toFixed(4)}</td><td class="num up">+${secM(r[3])}</td><td class="num dn">-${secM(r[4])}</td><td class="num">${r[5]} س</td></tr>`).join('');
+  const rows=SEC_PLAN.map((r,i)=>`<tr style="${i===k?'color:#c8ff3d;font-weight:700':''}"><td class="num ltr">${r[0]}$→${r[1]}$</td><td class="num">${(r[2]*r[0]/secPx()).toFixed(4)}</td><td class="num up">+${secM(r[3])}</td><td class="num dn">-${secM(r[4])}</td><td class="num">${r[5]} س</td></tr>`).join('');
   return `<div class="rb-card"><div class="rb-row"><h3 style="margin:0">خطة نمو الحساب</h3><span class="rb-mu num ltr">${secM(b)} → ${rbMoney(to)}</span></div>
     <div style="height:8px;border-radius:5px;background:#262b33;margin:10px 0 8px;overflow:hidden"><div style="height:100%;width:${p.toFixed(0)}%;background:#c8ff3d"></div></div>
-    <div class="rb-stats" style="margin:6px 0"><div><b class="num">${n?n.lot.toFixed(3):(SEC.grow*b/60000).toFixed(3)}</b><span>لوت BTC الآن</span></div><div><b class="num up">${n?'+'+secM(n.win):'+'+secM(st[3])}</b><span>ربح الصفقة (متوسط)</span></div><div><b class="num dn">${n?'-'+secM(n.loss):'-'+secM(st[4])}</b><span>أقصى خسارة</span></div></div>
+    <div class="rb-stats" style="margin:6px 0"><div><b class="num">${n?n.lot.toFixed(3):(SEC.grow*b/60000).toFixed(3)}</b><span>لوت BTC الآن (مستوى ${RB.st.rcap||RAMP.start}x)</span></div><div><b class="num up">${n?'+'+secM(n.win):'+'+secM(st[3])}</b><span>ربح الصفقة (متوسط)</span></div><div><b class="num dn">${n?'-'+secM(n.loss):'-'+secM(st[4])}</b><span>أقصى خسارة</span></div></div>
     <p class="rb-mu" style="font-size:11.5px;margin:0;line-height:1.8">كيف يعمل: عندما يكسر السعر أعلى أو أدنى سعر في آخر 60 ثانية يقرأ 18 معلومة: قوة الكسر، من يشتري ومن يبيع، حجم التداول، الاتجاه، الزخم، حركة العملة الأخرى، الساعة، ونتائج آخر الإشارات. يدخل فقط إذا كانت الإشارة قوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. إذا كان السوق سريعاً جداً لا يدخل. بعد كل صفقة يحسب اللوت من الرصيد الجديد.</p>
     <table style="width:100%;font-size:11.5px;margin-top:10px;border-collapse:collapse;text-align:center"><tr class="rb-mu"><td>المرحلة</td><td>لوت BTC</td><td>ربح الصفقة</td><td>خسارة الصفقة</td><td>الوقت</td></tr>${rows}</table>
     <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من اختبار شهرين لم يرهما الروبوت بإغلاق واقعي، يبدأ من 10$ (تجريبي، بلا عمولة). الأوقات تقريبية، وفي بعض الأيام يخسر أو يتوقف. الأرقام فوق الجدول هي حجم الصفقة القادمة الآن.</p>
@@ -3893,6 +3893,19 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
   d.why='إشارة قوية ('+pct+'%) · '+(buy?'المشترون أقوى':'البائعون أقوى')+' · حجم '+Math.round(m)+' ضعف الرصيد'; return d; }; })(secDecide);
 /* =================== end seconds v7 =================== */
 
+
+/* ===================== SECONDS mode v8: lot raised step by step ===================== */
+// Starts at 30x the balance. Every +10% from the last step it adds 10x (up to 100x, the 1:100 limit). If the balance falls
+// 8% below its best it takes 20x back off (not below 30x). Test on 2 unseen months: $10 -> $1000 in ~37 h, biggest drop 38%
+// (fixed 100x: 26 h but 53%).
+const RAMP = {start:30, step:10, up:0.10, down:0.08, cut:20, max:100};
+function secCap(){ const st=RB.st, b=st.bal; if(st.rcap==null || st.rref==null){ st.rcap=RAMP.start; st.rref=b; st.rpeak=b; }
+  st.rpeak=Math.max(st.rpeak||b, b);
+  if(b>=st.rref*(1+RAMP.up) && st.rcap<RAMP.max){ st.rcap=Math.min(RAMP.max, st.rcap+RAMP.step); st.rref=b; }
+  if(b<=st.rpeak*(1-RAMP.down) && st.rcap>RAMP.start){ st.rcap=Math.max(RAMP.start, st.rcap-RAMP.cut); st.rref=b; }
+  return st.rcap; }
+secDecide = (function(prev){ return function(a){ SEC.cap=secCap(); const d=prev(a); return d; }; })(secDecide);
+/* =================== end seconds v8 =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
