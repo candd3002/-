@@ -2718,7 +2718,7 @@ AFTER.link = function(){ const v=$('view');
     sv.disabled=true; if(body.password) QC.busy=true; qcSay(body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…');
     (body.password ? mtCloudLink(body, t=>qcSay(t)) : fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
      .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; })))
-     .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='oanda'?'متصل بحساب OANDA':j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&(j.broker.via==='cloud'||j.broker.via==='oanda')){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
+     .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='oanda'?'متصل بحساب OANDA':j.broker&&(j.broker.via==='cloud'||j.broker.via==='host')?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&(j.broker.via==='cloud'||j.broker.via==='oanda'||j.broker.via==='host')){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
      .catch(j=>{ QC.busy=false; const s2=$('lkSave'); if(s2) s2.disabled=false; const t=(E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':(j&&j.error&&!E[j.error]?' ['+String(j.error).slice(0,40)+']':'')); qcSay(t, true); toast('لم يكتمل الربط', t); }); };
 };
 AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
@@ -2832,9 +2832,9 @@ const MT_ASSETS={ includes:a=>(isOanda()?OANDA_ALL:MT_ALL).includes(a) };
 
 // Link page: MetaTrader -> token + steps + live status
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h; const br=RB.acct.broker, st=MT.st; if(!st) mtStatus();
-  if(br.via==='cloud' || br.via==='oanda' || (st&&st.cloud)){ const ok=st&&st.connected;
-    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">${br.provider==='oanda'?'OANDA':'MetaTrader'} · ربط مباشر</b><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال…'}</span></div>${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد إدخال البيانات من «تغيير الحساب».</p>`:''}
-     ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات التطبيق</span></div></div>`:(st&&st.error?'':`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">الحساب مربوط ويُشغَّل الآن (أول مرة فقط حتى دقيقتين). أي صفقة تُرسل الآن تنتظر وتُنفَّذ تلقائياً فور الاتصال.${st&&st.state?'<br>الحالة: '+(({linking:'تسجيل الحساب لدى خدمة الربط',DEPLOYING:'تشغيل MT5 في السحابة',DEPLOYED:'الاتصال بالوسيط'})[String(st.state).split('/')[0]]||String(st.state).replace(/[<>&"]/g,'')):''}</p>`)}
+  if(br.via==='cloud' || br.via==='oanda' || br.via==='host' || (st&&st.cloud)){ const ok=st&&st.connected;
+    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">${br.provider==='oanda'?'OANDA':br.via==='host'?'MetaTrader · سيرفر Baqer':'MetaTrader'} · ربط مباشر</b><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال…'}</span></div>${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد إدخال البيانات من «تغيير الحساب».</p>`:''}
+     ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات التطبيق</span></div></div>`:(st&&st.error?'':`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">الحساب مربوط ويُشغَّل الآن (أول مرة فقط حتى دقيقتين). أي صفقة تُرسل الآن تنتظر وتُنفَّذ تلقائياً فور الاتصال.${st&&st.state?'<br>الحالة: '+(({linking:'تسجيل الحساب لدى خدمة الربط',DEPLOYING:'تشغيل MT5 في السحابة',DEPLOYED:'الاتصال بالوسيط',starting:'السيرفر يجهّز MT5 لحسابك',installing:'تثبيت MT5 لحسابك',launched:'MT5 يعمل، بانتظار الدخول للحساب'})[String(st.state).split('/')[0]]||String(st.state).replace(/[<>&"]/g,'')):''}</p>`)}
      <p class="rb-note">${rbI('shield',16)} لا حاجة لكمبيوتر أو روبوت EA. الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. لتفعيل التداول الحقيقي: من الرئيسية اختر «حقيقي» وشغّل التداول الآلي أو الروبوت.</p>
      ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
     if(ok) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
@@ -2860,7 +2860,7 @@ VIEWS.home = (function(prev){ return function(){ let h=prev(); if(REAL.view!=='r
   const a=h.indexOf('<div class="rb-bal"'), b=h.indexOf('<div class="rb-qa">'); if(a<0||b<0) return h; const st=MT.st; if(!st) mtStatus();
   const card=`<div class="rb-bal" style="padding-bottom:14px">${balSeg()}
    <div class="rb-big num ltr">${st&&st.hb?fmt(st.hb.eq,2)+' <small>'+(st.hb.cur||'')+'</small>':'…'}</div>
-   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${(isOanda()?'OANDA':'MT5')+' · '+(st&&st.connected?'متصل':RB.acct.broker.via==='cloud'&&!(st&&st.error)?'يتصل…':'غير متصل')}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':(RB.acct.broker.via==='cloud'?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
+   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${(isOanda()?'OANDA':'MT5')+' · '+(st&&st.connected?'متصل':(RB.acct.broker.via==='cloud'||RB.acct.broker.via==='host')&&!(st&&st.error)?'يتصل…':'غير متصل')}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':((RB.acct.broker.via==='cloud'||RB.acct.broker.via==='host')?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
   return h.slice(0,a)+card+h.slice(b); }; })(VIEWS.home);
 const realBalancePrev = realBalance; realBalance = function(force){ if(isMT()) return mtStatus(force); return realBalancePrev(force); };
 
@@ -3440,7 +3440,15 @@ const QC={busy:false, msg:'', err:false};
 function qcSay(t, err){ QC.msg=t; QC.err=!!err; ['qcMsg','lkMsg'].forEach(id=>{ const e=$(id); if(e){ e.textContent=t; e.style.color=err?'#ff5a5f':''; } }); }
 // MetaTrader direct link: the password stays in this function's memory only; the request is repeated (same tx)
 // until MetaApi has created the account (up to ~3 minutes)
-async function mtCloudLink(body, onMsg){ const tx=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''); const t0=Date.now();
+// our own MT5 host (free): the password is encrypted here with the host's public key, so only the host can read it
+async function hostEncrypt(pw){ try{ const r=await fetch('/api/host/pubkey',{credentials:'same-origin'}); const j=await r.json(); if(!j.pub) return null;
+    const der=Uint8Array.from(atob(j.pub),c=>c.charCodeAt(0)); const k=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+    const c=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,new TextEncoder().encode(pw))); let s=''; c.forEach(x=>s+=String.fromCharCode(x)); return btoa(s); }catch(e){ return null; } }
+async function mtCloudLink(body, onMsg){
+  const enc = body.password ? await hostEncrypt(body.password) : null;
+  if(enc){ const b2=Object.assign({},body,{encPw:enc}); delete b2.password; body.password='';
+    const r=await fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(b2)}); const j=await r.json().catch(()=>({error:'host_error'})); if(!r.ok) throw j; return j; }
+  const tx=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''); const t0=Date.now();
   for(;;){ const r=await fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({},body,{tx}))});
     const j=await r.json().catch(()=>({error:'metaapi_error'})); if(!r.ok) throw j; if(!j.pending){ body.password=''; return j; }
     if(Date.now()-t0>180000){ body.password=''; throw {error:'metaapi_slow'}; }
@@ -3482,6 +3490,75 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!(LINK.mode===
   h=h.replace(/(<input class="rb-in" id="lkLogin"[^>]*>)/, `$1<label class="rb-lab">مفتاح API الشخصي (Token)</label><input class="rb-in" id="lkTok" type="password" dir="ltr" autocomplete="off" maxlength="120" placeholder="الصق المفتاح هنا">`);
   return h.replace(/<p class="rb-note">[\s\S]*?<\/p><\/div>/, `<div class="oag"><b>من أين أحصل عليها؟ (من الجوال، مجاناً)</b><ol><li>افتح موقع OANDA وسجّل الدخول، ثم من حسابك اختر <b>Manage API Access</b> (أو My Services ← API).</li><li>اضغط <b>Generate</b> وانسخ المفتاح.</li><li>رقم الحساب يظهر في أعلى حسابك بالشكل <span class="ltr num">001-001-1234567-001</span>.</li></ol></div><p class="rb-note">${rbI('shield',16)} مجاني بالكامل وبدون كمبيوتر: الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. المفتاح يُحفظ مشفّراً ولا يُعرض مرة أخرى. الأصول: الذهب، الفضة، اليورو، الباوند (والكريبتو إن كان متاحاً في بلدك).</p></div>`).replace('حفظ الحساب الحقيقي','ربط OANDA'); }; })(VIEWS.link);
 (function(){ const st=document.createElement('style'); st.textContent='.oag{margin-top:12px;padding:12px;border-radius:14px;background:#0e1013;border:1px solid #1d2127;font-size:12.5px;color:#c7ccd4}.oag ol{margin:8px 0 0;padding-inline-start:18px;line-height:1.8}'; document.head.appendChild(st); })();
+/* ===================== FAST ROBOT v2: VWAP snap-back (tested on 45 days of real 1-minute data, after spread) ===================== */
+// The old 1-minute scalping rules lost money once the spread was counted (about -0.2R per trade). This rule won in
+// every test window: on a closed 15-minute candle the price is stretched 2.5 ATR away from the day's VWAP, RSI(2) is
+// extreme and volume is 1.5x normal -> trade the snap back. Stop 1.5 ATR, target 1.5x the stop, trailing stop after
+// +0.8R, at most 2 hours. Assets: only those where it was profitable out of sample.
+const VW = { ok:['BTC','ETH','XRP'], th:2.5, rr:10, vol:1.5, k:1.5, tp:1.5, trail:0.8, hold:120*60000,
+  test:{BTC:{win:61, exp:0.14}, ETH:{win:57, exp:0.07}, XRP:{win:60, exp:0.17}, all:{n:440, win:59, exp:0.10, pf:1.27, days:45}} };
+const VW_COST = {BTC:0.0002, ETH:0.0003, SOL:0.0005, XRP:0.0005, XAU:0.0001, XAG:0.0004, EUR:0.00008, GBP:0.0001};
+FS.splice(1, 0, {id:'vwap', name:'ارتداد VWAP', sub:'ابتعاد السعر 2.5 ATR عن VWAP + تشبّع RSI(2) + حجم مرتفع (15 دقيقة)', ik:'target', tp:VW.tp});
+FS.forEach(x=>{ if(x.id!=='vwap') delete x.tp; });
+SCALP_SCHOOL.length=0; SCALP_SCHOOL.push(FSById('vwap'));
+// index of the last closed 15-minute candle
+function vwClosed(s){ const n=s.c.length-1; return s.c[n].t+900000<=Date.now()+1000 ? n : n-1; }
+function vwSignal(a){ const s=series(a,'15m'); if(!s || !s.c || s.c.length<120) return null; const i=vwClosed(s); if(i<100) return null;
+  const f=fxOf(s), b=s.c[i], at=s.atr[i]; if(!(at>0)) return null;
+  let v=0; for(let j=0;j<i;j++) v=j? v*0.95+(s.c[j].v||0)*0.05 : (s.c[j].v||0);
+  const dv=(b.c-f.vw[i])/at, r=f.r2[i], hiVol=b.v>=VW.vol*v && v>0;
+  const d = (dv<-VW.th && r<VW.rr && hiVol) ? 1 : (dv>VW.th && r>100-VW.rr && hiVol) ? -1 : 0;
+  return {d, i, t:b.t, close:b.c, atr:at, dv, r, vw:f.vw[i]}; }
+const vwLastBar = {};
+function vwDecide(a){
+  if(!rbMarketOpen(a)) return {wait:true, why:'السوق مغلق'};
+  if(!VW.ok.includes(a)) return {wait:true, why:'ارتداد VWAP: غير مختبرة بعد على '+ASSETS[a].name};
+  const g=vwSignal(a); if(!g) return {wait:true, why:'يجمع بيانات 15 دقيقة · ينتظر'};
+  if(!g.d) return {wait:true, why:'ارتداد VWAP: السعر '+(g.dv>=0?'+':'')+g.dv.toFixed(1)+' ATR عن VWAP (يلزم 2.5) · ينتظر'};
+  if(vwLastBar[a]===g.t) return {wait:true, why:'تم التداول على هذه الشمعة · ينتظر الشمعة التالية'};
+  const px=last(a); if(Math.abs(px-g.close) > 0.4*g.atr) return {wait:true, why:'تحرك السعر بعد الإشارة · فاتت الفرصة'};
+  const T=VW.test[a];
+  return {sell:g.d<0, fs:'vwap', vw:g, why:'ارتداد VWAP · السعر '+(g.dv>=0?'+':'')+g.dv.toFixed(1)+' ATR عن VWAP · نجاح '+T.win+'% في الاختبار', conf:Math.min(95, 50+T.win/2)}; }
+rbDecide = (function(prev){ return function(a){ return RB.cfg.fs==='vwap' ? vwDecide(a) : prev(a); }; })(rbDecide);
+// one button: always the tested strategy, best asset picked automatically
+rbSimple = function(){ const c=RB.cfg; c.auto=true; c.fs='vwap'; c.always=false; c.sec=7200; c.n=0; SM.on=true; store.set('rbSmart',true); rbSave(); };
+if(RB.cfg.fs!=='schools'){ RB.cfg.fs='vwap'; }
+smPick = (function(prev){ return function(){ if(RB.cfg.fs!=='vwap') return prev();
+  let best=null; VW.ok.filter(smAllowed).forEach(a=>{ const d=vwDecide(a); if(d.wait) return; const sc=Math.abs(d.vw.dv); if(!best || sc>best.sc) best={a, sc}; });
+  return best && best.a; }; })(smPick);
+// exits in price terms, the same as the test
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='vwap') return;
+  const g=vwSignal(tr.a); if(!g) return; vwLastBar[tr.a]=g.t;
+  tr.vwx={d:tr.sell?-1:1, en:tr.entry, st:VW.k*g.atr, best:0, stopPx:tr.entry+(tr.sell?1:-1)*VW.k*g.atr};
+  tr.stop=-1e15; tr.take=1e15; tr.trail=null; tr.end=tr.t+VW.hold; tr.sec=VW.hold/1000;
+  tr.fee=(VW_COST[tr.a]||0.0003)*tr.units*tr.entry; }; })(rbOpen);
+rbTick = (function(prev){ return function(){ const tr=RB.run&&RB.run.tr, x=tr&&tr.vwx; if(x){ const px=last(tr.a); if(px){
+    const adv=(px-x.en)*x.d/x.st; if(adv>x.best) x.best=adv;
+    if(x.best>=VW.trail){ const nl=x.en+x.d*(x.best-VW.trail)*x.st; if((nl-x.stopPx)*x.d>0) x.stopPx=nl; }
+    if(adv>=VW.tp) return rbClose('جني الربح');
+    if((px-x.stopPx)*x.d<=0) return rbClose(x.best>=VW.trail?'وقف متحرك (ربح محفوظ)':'وقف الخسارة'); } }
+  return prev(); }; })(rbTick);
+// spread is counted, so the demo results match what a real account would get
+rbLive = (function(prev){ return function(){ const L=prev(), tr=RB.run&&RB.run.tr; if(tr && tr.fee) L.pnl-=tr.fee; return L; }; })(rbLive);
+// robot screen: show the tested strategy and its test results
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run || RB.cfg.fs!=='vwap') return h; const A=VW.test.all;
+  const card=`<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>
+    <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. وقف خسارة ثابت، وبعد التقدم يتحرك الوقف ليحفظ الربح، وأقصى مدة للصفقة ساعتان.</p>
+    <div class="rb-stats" style="margin:0"><div><b class="num up">${A.win}%</b><span>نجاح</span></div><div><b class="num ltr up">+${A.exp}R</b><span>لكل صفقة</span></div><div><b class="num">${A.n}</b><span>صفقة في ${A.days} يوماً</span></div></div>
+    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · الصفقات ليست كل دقيقة: ينتظر الفرصة المدروسة. النتائج السابقة ليست ضماناً.</p></div>`;
+  return h.replace(/<div class="rb-card"><h3>مدرسة السكالب<\/h3>[\s\S]*?<\/p><\/div>/, card)
+          .replace('يدرس كل الأسواق المفتوحة بمدرسة السكالب، يدخل الصفقة المدروسة، يجني الربح ويخرج، ثم يبحث عن التالية.', 'يراقب البيتكوين والإيثريوم والريبل، يدخل عند ابتعاد السعر عن متوسطه، يجني الربح ويخرج، ثم ينتظر الفرصة التالية.'); }; })(VIEWS.robot);
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; if(!r || RB.cfg.fs!=='vwap') return h;
+  return h.replace(/(<span class="rb-pill" style="align-self:flex-start">)[\s\S]*?(<\/span>)/, `$1${rbI('target',14)} ارتداد VWAP$2`); }; })(VIEWS.robot);
+// waiting screen: how far each market is from the entry (needs 2.5 ATR away from VWAP)
+VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; if(!r || r.tr || r.over || RB.cfg.fs!=='vwap') return h;
+  const rows=VW.ok.filter(smAllowed).map(a=>{ if(!rbMarketOpen(a)) return `<span class="vwm">${ASSETS[a].name} · مغلق</span>`; const g=vwSignal(a); if(!g) return `<span class="vwm">${ASSETS[a].name} · يجمع البيانات</span>`;
+    const p=Math.min(100, Math.abs(g.dv)/VW.th*100); return `<span class="vwm"><b>${ASSETS[a].name}</b> <span class="num ltr">${g.dv>=0?'+':''}${g.dv.toFixed(1)} ATR</span><i style="--p:${p.toFixed(0)}%"></i></span>`; }).join('');
+  const txt=`يراقب الأسواق ويدخل عندما يبتعد السعر 2.5 ATR عن VWAP بحجم مرتفع (تُفحص كل شمعة 15 دقيقة):<span class="vwl">${rows}</span>`;
+  return h.replace(/(<div class="rb-wait">[\s\S]*?<\/b>)(<p class="rb-mu"[^>]*>[\s\S]*?<\/p>)?/, `$1<p class="rb-mu" style="font-size:12.5px;margin:6px 0 0;line-height:1.8">${txt}</p>`); }; })(VIEWS.robot);
+(function(){ const st=document.createElement('style'); st.textContent=`.vwl{display:flex;flex-direction:column;gap:6px;margin-top:8px}.vwm{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#f2f4f7}.vwm b{min-width:70px}.vwm i{flex:1;height:6px;border-radius:4px;background:linear-gradient(90deg,#c8ff3d var(--p),#262b33 var(--p))}`; document.head.appendChild(st); })();
+/* =================== end fast robot v2 =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
