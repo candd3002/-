@@ -4288,6 +4288,17 @@ secXHtml = (function(prev){ return function(){ if(!mtReal()) return prev(); cons
   return L.map(x=>{ const l=mtLegs(x)[0], px=last(x.a)||x.entry, p=l.fill?(px-l.fill)*(x.sell?-1:1)*l.lots*l.cs:0, left=Math.max(0,Math.ceil((x.end-Date.now())/1000));
     return `<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a].name} <small class="rb-mu">صفقة ثانية · ${l.lots?l.lots.toFixed(2)+' لوت MT5':l.st} · ${left} ث</small></span><b class="num ltr ${p>=0?'up':'dn'}">${l.fill?(p>=0?'+':'')+p.toFixed(2)+'$':'—'}</b></div>`; }).join(''); }; })(secXHtml);
 
+// Each account has its own robot record: the app demo ("robot") and every MT5 login ("robot@<login>").
+// With an MT5 account chosen, the robot page shows and stores only that account's trades.
+const ACCK = { key:'demo' };
+store.set = (function(prev){ return function(k, v){ return prev.call(store, k==='robot' && ACCK.key!=='demo' ? 'robot@'+ACCK.key : k, v); }; })(store.set);
+const accWant = ()=>{ const b=RB.acct&&RB.acct.broker; return realOn() && isMT() && b && b.login ? String(b.login) : 'demo'; };
+function accUse(key){ if(key===ACCK.key || RB.run) return; rbSave(); ACCK.key=key;
+  const hb=MT.st&&MT.st.hb; RB.st = key==='demo' ? store.get('robot', {bal:RB_START, hist:[]}) : store.get('robot@'+key, {bal: hb&&hb.bal>0 ? +hb.bal : 0, hist:[]});
+  RB.st.hist = RB.st.hist || []; if(['robot','home'].includes(S.route)) render(); }
+setInterval(()=>{ try{ accUse(accWant()); (RB.st.hist||[]).forEach(h=>{ if(h.pend && !MTP.some(q=>q.h===h) && Date.now()-h.t>120000){ delete h.pend; h.realDone=1; h.why=(h.why||'')+' · لم تصل نتيجة MT5'; } }); }catch(e){} }, 1000);
+rbStart = (function(prev){ return function(){ try{ accUse(accWant()); }catch(e){} return prev.apply(this, arguments); }; })(rbStart);
+
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
 function accSave(){ store.set('mtAccts', ACC.list.slice(0,8)); }
@@ -4314,7 +4325,7 @@ function accPick(go){ if(document.getElementById('accp')) return; accSync();
     ov.querySelector('#accAdd').onclick=()=>{ if(accAdd(ov.querySelector('#accL').value, ov.querySelector('#accS').value)) draw(ACC.list.length-1); else ov.querySelector('#accM').textContent='اكتب رقم الحساب والسيرفر كما في MT5.'; };
     ov.querySelector('#accNo').onclick=()=>ov.remove();
     ov.querySelector('#accGo').onclick=async()=>{ const m=ov.querySelector('#accM'), btn=ov.querySelector('#accGo');
-      if(sel==='demo'){ REAL.view='demo'; store.set('balView','demo'); ov.remove(); go(); return; }
+      if(sel==='demo'){ REAL.view='demo'; store.set('balView','demo'); ov.remove(); accUse('demo'); go(); return; }
       const a=ACC.list[sel]; if(!a) return; btn.disabled=true;
       try{ const bb=RB.acct&&RB.acct.broker;
         if(!(bb && bb.mode==='real' && bb.provider==='mt5' && bb.login===a.login && bb.server===a.server)){ m.textContent='جارٍ التبديل إلى الحساب…';
@@ -4323,7 +4334,7 @@ function accPick(go){ if(document.getElementById('accp')) return; accSync();
         REAL.view='real'; store.set('balView','real'); const st=await mtStatus(true); const h=st&&st.hb;
         if(!st||!st.connected){ if(!confirm('الروبوت (EA) في MT5 غير متصل الآن. شغّل MT5 على الكمبيوتر أولاً. التشغيل على أي حال؟')){ btn.disabled=false; m.textContent=''; return; } }
         else if(h && h.login && h.login!==a.login){ if(!confirm('MT5 على الكمبيوتر مسجّل على حساب '+h.login+' وليس '+a.login+'. الصفقات تُنفَّذ على الحساب المفتوح في MT5. متابعة؟')){ btn.disabled=false; m.textContent='بدّل الحساب في MT5: ملف ← تسجيل الدخول إلى حساب التداول.'; return; } }
-        ov.remove(); render(); go(); }
+        ov.remove(); accUse(accWant()); render(); go(); }
       catch(j){ btn.disabled=false; m.textContent='تعذّر التبديل'+(j&&j.error?' ['+accEsc(j.error).slice(0,30)+']':''); } }; };
   draw(cur==='demo'?'demo':Math.max(0,ACC.list.findIndex(x=>x.login===cur)));
   document.body.appendChild(ov); }
