@@ -2,7 +2,7 @@
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, saveAccount } from "../../../lib/account.js";
 import { eaState, eaConnected, newEaToken } from "../../../lib/ea-bridge.js";
-import { maInfo, maPositions, maState } from "../../../lib/metaapi.js";
+import { maInfo, maPositions, maState, maFind, maDeploy } from "../../../lib/metaapi.js";
 import { flushCloud } from "../../../lib/cloud-trade.js";
 export async function onRequest({ request, env }) {
   const s = await readSession(request, env);
@@ -14,14 +14,28 @@ export async function onRequest({ request, env }) {
   if (a.broker.via === "cloud") {
     let st = await eaState(env, s.email);
     if (a.broker.status === "failed") return json({ ok: true, cloud: true, connected: false, error: a.broker.error || "metaapi_error", reports: (st.rep || []).slice(0, 10), token: null });
-    if (!a.broker.maId) return json({ ok: true, cloud: true, connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
+    if (!a.broker.maId) {
+      // the background setup may have been cut short: pick the account up from MetaApi by login + server
+      let m = null; try { m = await maFind(env, a.broker.login, a.broker.server); } catch (e) {}
+      if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; await saveAccount(env, a); }
+      else {
+        const since = Date.now() - (parseInt(a.broker.linkId, 36) || a.broker.linkedAt || Date.now());
+        if (since > 4 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
+        return json({ ok: true, cloud: true, connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
+      }
+    }
     try {
       const [i, p] = await Promise.all([maInfo(env, a.broker), maPositions(env, a.broker)]);
       if (a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
       if ((st.cq || []).length) { await flushCloud(env, s.email, a); st = await eaState(env, s.email); }
       return json({ ok: true, cloud: true, connected: true, hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
     } catch (e) {
-      let state = ""; try { const m = await maState(env, a.broker.maId); state = (m.state || "") + "/" + (m.connectionStatus || ""); } catch (x) {}
+      let state = "", m = {}; try { m = await maState(env, a.broker.maId); state = (m.state || "") + "/" + (m.connectionStatus || ""); } catch (x) {}
+      if (m.state === "UNDEPLOYED") await maDeploy(env, a.broker.maId);
+      if (/E_AUTH|E_SRV_NOT_FOUND/.test(JSON.stringify(m.error || m.lastError || "")) || m.connectionStatus === "DISCONNECTED_FROM_BROKER" && Date.now() - (a.broker.linkedAt || 0) > 5 * 60000) {
+        a.broker.status = "failed"; a.broker.error = /SRV/.test(JSON.stringify(m)) ? "bad_server" : "bad_credentials"; await saveAccount(env, a);
+        return json({ ok: true, cloud: true, connected: false, error: a.broker.error, state, reports: (st.rep || []).slice(0, 10), token: null });
+      }
       return json({ ok: true, cloud: true, connected: false, state, reports: (st.rep || []).slice(0, 10), token: null });
     }
   }

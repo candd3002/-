@@ -20,6 +20,7 @@ globalThis.fetch = async (url, o) => { const u = String(url), body = o && o.body
   if (u.endsWith("/positions")) return R([{ id: "p1", symbol: "XAUUSD.raw", clientId: "BS_abc123" }, { id: "p2", symbol: "XAUUSD.raw", clientId: "BS_zzz" }]);
   if (u.endsWith("/trade")) return R({ numericCode: 10009, stringCode: "TRADE_RETCODE_DONE", positionId: "9" });
   if (u.endsWith("/users/current/accounts")) return R({ id: "ma1", state: "DEPLOYING" }, 201);
+  if (u.includes("/users/current/accounts?query=")) return R([{ _id: "ma9", login: "777", server: "Tickmill-Live", region: "london" }]);
   return R({}, 404); };
 const a = { email: "c@x.com", broker: { mode: "real", provider: "mt5", via: "cloud", maId: "ma1", region: "new-york" } };
 let r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUY", sl: 1980, tp: 2040, usd: 5000 });
@@ -52,4 +53,10 @@ r = await cloudSignal(env, "e@x.com", q, "XAUUSD", { side: "BUY", sl: 1980, tp: 
 const { flushCloud } = await import("../lib/cloud-trade.js");
 q.broker.maId = "ma1"; sent.length = 0; await flushCloud(env, "e@x.com", q);
 assert.ok(sent.some(x => x[0].endsWith("/trade") && x[1].actionType === "ORDER_TYPE_BUY"), "queued order executed");
+// status check picks up an account whose background setup was cut short
+{ const ea = await import("../functions/api/trade/ea.js");
+  kv.set("acct:f@x.com", JSON.stringify({ email: "f@x.com", broker: { mode: "real", provider: "mt5", via: "cloud", login: "777", server: "Tickmill-Live", status: "connecting", linkId: Date.now().toString(36) } }));
+  const ck2 = "bs_s=" + await sign(env.AUTH_SECRET, { k: "s", e: "f@x.com", n: "F", x: Date.now() + 864e5 });
+  const r2 = await ea.onRequest({ request: new Request("https://x/api/trade/ea", { headers: { cookie: ck2 } }), env }); const j2 = await r2.json();
+  assert.strictEqual(JSON.parse(kv.get("acct:f@x.com")).broker.maId, "ma9"); assert.strictEqual(j2.connected, true, JSON.stringify(j2)); }
 console.log("cloud ok", ck ? "(+link)" : "(link skipped)");

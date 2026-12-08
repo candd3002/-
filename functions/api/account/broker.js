@@ -10,7 +10,7 @@ import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../../../lib/account.js";
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
 import { newEaToken } from "../../../lib/ea-bridge.js";
-import { maReady, maCreate, maDelete, maInfo } from "../../../lib/metaapi.js";
+import { maReady, maCreate, maDelete, maInfo, maFind } from "../../../lib/metaapi.js";
 export async function onRequestPost({ request, env, waitUntil }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -33,11 +33,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const bg = (async () => {
       let patch;
       try { const m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider }); patch = { maId: m.id, region: m.region }; }
-      catch (e) { patch = { status: "failed", error: e.code || "metaapi_error" }; }
+      catch (e) {
+        // already created by an earlier attempt: reuse it
+        let f = null; try { f = await maFind(env, r.broker.login, r.broker.server); } catch (x) {}
+        patch = f && f.id ? { maId: f.id, region: f.region } : e.code === "metaapi_slow" ? {} : { status: "failed", error: e.code || "metaapi_error" };
+      }
       const cur = await getAccount(env, s.email);
-      if (!cur || !cur.broker || cur.broker.linkId !== linkId) { if (patch.maId) await maDelete(env, patch.maId); return; }
+      if (!cur || !cur.broker || cur.broker.linkId !== linkId) return;
       Object.assign(cur.broker, patch); await saveAccount(env, cur);
-      if (old && old.maId && old.maId !== patch.maId) await maDelete(env, old.maId);
+      if (old && old.maId && patch.maId && old.maId !== patch.maId) await maDelete(env, old.maId);
     })();
     if (waitUntil) waitUntil(bg); else await bg;
     const out = status(a, s.owner);
@@ -60,7 +64,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     // MetaTrader: free link through the customer's own expert advisor (token shown once in the app)
     if (a.broker.mode === "real" && (a.broker.provider === "mt5" || a.broker.provider === "mt4")) { a.broker.status = "waiting_ea"; a.broker.eaToken = await newEaToken(env, s.email); }
   }
-  if (old && old.maId && (!a.broker || a.broker.maId !== old.maId)) await maDelete(env, old.maId);
+  if (old && old.maId && !(a.broker && a.broker.via === "cloud") && (!a.broker || a.broker.maId !== old.maId)) await maDelete(env, old.maId);
   await saveAccount(env, a);
   const out = status(a, s.owner); if (out.broker) out.broker = Object.assign({}, out.broker, { maId: undefined });
   return json({ ok: true, ...out, balances });
