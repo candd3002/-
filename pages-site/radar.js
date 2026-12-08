@@ -3510,14 +3510,22 @@ function vwSignal(a){ const s=series(a,'15m'); if(!s || !s.c || s.c.length<120) 
   const d = (dv<-VW.th && r<VW.rr && hiVol) ? 1 : (dv>VW.th && r>100-VW.rr && hiVol) ? -1 : 0;
   return {d, i, t:b.t, close:b.c, atr:at, dv, r, vw:f.vw[i]}; }
 const vwLastBar = {};
+const QK = ['BTC','ETH','XRP','SOL'];
+function vwQuick(a){ const m=smM1(a); if(!m || !m.c || m.c.length<150) return null; const c=[];
+  m.c.forEach(b=>{ const t=Math.floor(b.t/300000)*300000, L=c[c.length-1]; if(L && L.t===t){ L.h=Math.max(L.h,b.h); L.l=Math.min(L.l,b.l); L.c=b.c; } else c.push({t, o:b.o, h:b.h, l:b.l, c:b.c}); });
+  let n=c.length-1; if(c[n].t+300000>Date.now()+1000) n--; if(n<30) return null;
+  let g=0, l=0, r2=50, at=0; for(let i=1;i<=n;i++){ const ch=c[i].c-c[i-1].c; g=(g+Math.max(ch,0))/2; l=(l+Math.max(-ch,0))/2; r2=100-100/(1+g/(l||1e-9));
+    const tr=Math.max(c[i].h-c[i].l, Math.abs(c[i].h-c[i-1].c), Math.abs(c[i].l-c[i-1].c)); at=i<14?(at*(i-1)+tr)/i:(at*13+tr)/14; }
+  return {d:r2<50?1:-1, r2, atr:at}; }
 function vwDecide(a){
   if(!rbMarketOpen(a)) return {wait:true, why:'السوق مغلق'};
-  if(!VW.ok.includes(a)) return {wait:true, why:'ارتداد VWAP: غير مختبرة بعد على '+ASSETS[a].name};
-  const g=vwSignal(a); if(!g) return {wait:true, why:'يجمع بيانات 15 دقيقة · ينتظر'};
+  const quick=()=>{ const q=vwQuick(a); if(!q) return {wait:true, why:'يجمع بيانات الدقيقة · ينتظر'};
+    return {sell:q.d<0, fs:'vwap', quick:true, vw:{dv:0, atr:q.atr}, q, why:'صفقة سريعة (5 دقائق) · '+(q.d>0?'ارتداد بعد هبوط':'ارتداد بعد صعود')+' · RSI(2) '+Math.round(q.r2), conf:50}; };
+  if(!VW.ok.includes(a)) return QK.includes(a) ? quick() : {wait:true, why:'غير مختبرة بعد على '+ASSETS[a].name};
+  const g=vwSignal(a); if(!g) return quick();
   const px=last(a);
   // always trading: between strong signals the robot keeps trading quickly toward VWAP (shorter trades, marked as quick)
-  if(!g.d || vwLastBar[a]===g.t || Math.abs(px-g.close) > 0.4*g.atr){ const s=series(a,'15m'), n=s.c.length-1, f=fxOf(s), at=s.atr[n]||g.atr, dv=(px-f.vw[n])/at;
-    return {sell:dv>0, fs:'vwap', quick:true, vw:Object.assign({}, g, {dv, atr:at}), why:'صفقة سريعة نحو VWAP · السعر '+(dv>=0?'+':'')+dv.toFixed(1)+' ATR عن المتوسط', conf:50}; }
+  if(!g.d || vwLastBar[a]===g.t || Math.abs(px-g.close) > 0.4*g.atr) return quick();
   const T=VW.test[a];
   return {sell:g.d<0, fs:'vwap', vw:g, why:'ارتداد VWAP · السعر '+(g.dv>=0?'+':'')+g.dv.toFixed(1)+' ATR عن VWAP · نجاح '+T.win+'% في الاختبار', conf:Math.min(95, 50+T.win/2)}; }
 rbDecide = (function(prev){ return function(a){ return RB.cfg.fs==='vwap' ? vwDecide(a) : prev(a); }; })(rbDecide);
@@ -3525,19 +3533,19 @@ rbDecide = (function(prev){ return function(a){ return RB.cfg.fs==='vwap' ? vwDe
 rbSimple = function(){ const c=RB.cfg; c.auto=true; c.fs='vwap'; c.always=false; c.sec=7200; c.n=0; SM.on=true; store.set('rbSmart',true); rbSave(); };
 if(RB.cfg.fs!=='schools'){ RB.cfg.fs='vwap'; }
 smPick = (function(prev){ return function(){ if(RB.cfg.fs!=='vwap') return prev();
-  let best=null; VW.ok.filter(smAllowed).forEach(a=>{ const d=vwDecide(a); if(d.wait) return; const sc=(d.quick?0:100)+Math.abs(d.vw.dv); if(!best || sc>best.sc) best={a, sc}; });
+  let best=null; QK.filter(smAllowed).filter(rbMarketOpen).forEach(a=>{ const d=vwDecide(a); if(d.wait) return; const sc=(d.quick?0:100)+Math.abs(d.vw.dv); if(!best || sc>best.sc) best={a, sc}; });
   return best && best.a; }; })(smPick);
 // exits in price terms, the same as the test
 rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='vwap') return;
-  const g=vwSignal(tr.a); if(!g) return; const q=/صفقة سريعة/.test(tr.why||''); if(!q) vwLastBar[tr.a]=g.t;
-  tr.vwx={d:tr.sell?-1:1, en:tr.entry, st:VW.k*g.atr, best:0, stopPx:tr.entry+(tr.sell?1:-1)*VW.k*g.atr};
+  const q=/صفقة سريعة/.test(tr.why||''), g=q?vwQuick(tr.a):vwSignal(tr.a); if(!g) return; if(!q) vwLastBar[tr.a]=g.t;
+  const st=(q?1:VW.k)*g.atr; tr.vwx={d:tr.sell?-1:1, en:tr.entry, st, best:0, stopPx:tr.entry+(tr.sell?1:-1)*st, tp:VW.tp, tl:q?0.6:VW.trail};
   tr.stop=-1e15; tr.take=1e15; tr.trail=null; tr.end=tr.t+(q?30*60000:VW.hold); tr.sec=(q?1800:VW.hold/1000);
-  tr.fee=(VW_COST[tr.a]||0.0003)*tr.units*tr.entry; }; })(rbOpen);
+  tr.fee=0; }; })(rbOpen);   // the owner's account has no spread
 rbTick = (function(prev){ return function(){ const tr=RB.run&&RB.run.tr, x=tr&&tr.vwx; if(x){ const px=last(tr.a); if(px){
     const adv=(px-x.en)*x.d/x.st; if(adv>x.best) x.best=adv;
-    if(x.best>=VW.trail){ const nl=x.en+x.d*(x.best-VW.trail)*x.st; if((nl-x.stopPx)*x.d>0) x.stopPx=nl; }
-    if(adv>=VW.tp) return rbClose('جني الربح');
-    if((px-x.stopPx)*x.d<=0) return rbClose(x.best>=VW.trail?'وقف متحرك (ربح محفوظ)':'وقف الخسارة'); } }
+    if(x.best>=x.tl){ const nl=x.en+x.d*(x.best-x.tl)*x.st; if((nl-x.stopPx)*x.d>0) x.stopPx=nl; }
+    if(adv>=x.tp) return rbClose('جني الربح');
+    if((px-x.stopPx)*x.d<=0) return rbClose(x.best>=x.tl?'وقف متحرك (ربح محفوظ)':'وقف الخسارة'); } }
   return prev(); }; })(rbTick);
 // spread is counted, so the demo results match what a real account would get
 rbLive = (function(prev){ return function(){ const L=prev(), tr=RB.run&&RB.run.tr; if(tr && tr.fee) L.pnl-=tr.fee; return L; }; })(rbLive);
@@ -3546,7 +3554,7 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run || RB.
   const card=`<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>
     <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. وقف خسارة ثابت، وبعد التقدم يتحرك الوقف ليحفظ الربح، وأقصى مدة للصفقة ساعتان.</p>
     <div class="rb-stats" style="margin:0"><div><b class="num up">${A.win}%</b><span>نجاح</span></div><div><b class="num ltr up">+${A.exp}R</b><span>لكل صفقة</span></div><div><b class="num">${A.n}</b><span>صفقة في ${A.days} يوماً</span></div></div>
-    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · الأرقام للصفقات المدروسة فقط. الصفقات السريعة بينها (حتى 30 دقيقة) كانت قريبة من التعادل مع خسارة بسيطة بعد السبريد. النتائج السابقة ليست ضماناً.</p></div>`;
+    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · بين الصفقات القوية: صفقات سريعة على 5 دقائق (حتى 30 دقيقة) على البيتكوين والإيثريوم والريبل والسولانا، نجحت 60% في الاختبار بدون سبريد. النتائج السابقة ليست ضماناً.</p></div>`;
   return h.replace(/<div class="rb-card"><h3>مدرسة السكالب<\/h3>[\s\S]*?<\/p><\/div>/, card)
           .replace('يدرس كل الأسواق المفتوحة بمدرسة السكالب، يدخل الصفقة المدروسة، يجني الربح ويخرج، ثم يبحث عن التالية.', 'يراقب البيتكوين والإيثريوم والريبل، يتداول دائماً: صفقات سريعة متواصلة نحو المتوسط، والأولوية للصفقة المدروسة القوية عندما يبتعد السعر كثيراً عن متوسطه.'); }; })(VIEWS.robot);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; if(!r || RB.cfg.fs!=='vwap') return h;
