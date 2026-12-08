@@ -11,7 +11,7 @@ import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../.
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
 import { newEaToken } from "../../../lib/ea-bridge.js";
 import { maReady, maCreate, maDelete, maInfo } from "../../../lib/metaapi.js";
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
   if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
@@ -25,12 +25,23 @@ export async function onRequestPost({ request, env }) {
     const pw = String(b.password); delete b.password;
     const r = makeBroker(b); if (r.error) return json({ error: r.error }, 400);
     if (pw.length < 4 || pw.length > 64) return json({ error: "bad_password" }, 400);
-    let m; try { m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider }); }
-    catch (e) { return json({ error: e.code || "metaapi_error" }, 400); }
-    if (old && old.maId && old.maId !== m.id) await maDelete(env, old.maId);
+    // answer at once; MetaApi validates and starts the account in the background (the password stays in memory only)
+    const linkId = Date.now().toString(36);
     await dropKeys(env, s.email);
-    a.broker = Object.assign(r.broker, { via: "cloud", maId: m.id, region: m.region, status: "connecting" });
-    try { const i = await maInfo(env, a.broker); if (i && i.balance != null) a.broker.status = "active"; } catch (e) {}
+    a.broker = Object.assign(r.broker, { via: "cloud", status: "connecting", linkId });
+    await saveAccount(env, a);
+    const bg = (async () => {
+      let patch;
+      try { const m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider }); patch = { maId: m.id, region: m.region }; }
+      catch (e) { patch = { status: "failed", error: e.code || "metaapi_error" }; }
+      const cur = await getAccount(env, s.email);
+      if (!cur || !cur.broker || cur.broker.linkId !== linkId) { if (patch.maId) await maDelete(env, patch.maId); return; }
+      Object.assign(cur.broker, patch); await saveAccount(env, cur);
+      if (old && old.maId && old.maId !== patch.maId) await maDelete(env, old.maId);
+    })();
+    if (waitUntil) waitUntil(bg); else await bg;
+    const out = status(a, s.owner);
+    return json({ ok: true, ...out });
   }
   else if (b && b.mode === "real" && b.provider === "binance") {
     if ("password" in b) return json({ error: "no_password" }, 400);

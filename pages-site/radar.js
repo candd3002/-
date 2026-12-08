@@ -2718,7 +2718,7 @@ AFTER.link = function(){ const v=$('view');
     sv.disabled=true; msg.textContent=body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…';
     fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
      .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }))
-     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'متصل مباشرة بحسابك':'قيد التفعيل'), 'buy'); MT.st=null; location.hash='#account'; })
+     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&j.broker.via==='cloud'){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
      .catch(j=>{ sv.disabled=false; msg.textContent=E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.'; }); };
 };
 AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
@@ -2825,14 +2825,14 @@ const mtLive = ()=> isMT() && MT.st && MT.st.connected;
 async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
   try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
   if(['home','link','auto','robot'].includes(S.route)) render(); return MT.st; }
-setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route)) mtStatus(true); }, 20000);
+setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>20000)) mtStatus(true); }, 5000);
 const MT_ASSETS=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'];
 
 // Link page: MetaTrader -> token + steps + live status
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h; const br=RB.acct.broker, st=MT.st; if(!st) mtStatus();
   if(br.via==='cloud' || (st&&st.cloud)){ const ok=st&&st.connected;
-    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">MetaTrader · ربط مباشر</b><span class="rb-badge ${ok?'up':''}">${ok?'متصل':'جارٍ الاتصال…'}</span></div>
-     ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات التطبيق</span></div></div>`:`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">يُشغَّل حسابك في السحابة لأول مرة، قد يستغرق دقيقة إلى دقيقتين.</p>`}
+    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">MetaTrader · ربط مباشر</b><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال…'}</span></div>${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد إدخال البيانات من «تغيير الحساب».</p>`:''}
+     ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات التطبيق</span></div></div>`:(st&&st.error?'':`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">الحساب مربوط ويُشغَّل الآن (أول مرة فقط حتى دقيقتين). أي صفقة تُرسل الآن تنتظر وتُنفَّذ تلقائياً فور الاتصال.</p>`)}
      <p class="rb-note">${rbI('shield',16)} لا حاجة لكمبيوتر أو روبوت EA. الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. لتفعيل التداول الحقيقي: من الرئيسية اختر «حقيقي» وشغّل التداول الآلي أو الروبوت.</p>
      ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
     if(ok) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
@@ -2858,7 +2858,7 @@ VIEWS.home = (function(prev){ return function(){ let h=prev(); if(REAL.view!=='r
   const a=h.indexOf('<div class="rb-bal"'), b=h.indexOf('<div class="rb-qa">'); if(a<0||b<0) return h; const st=MT.st; if(!st) mtStatus();
   const card=`<div class="rb-bal" style="padding-bottom:14px">${balSeg()}
    <div class="rb-big num ltr">${st&&st.hb?fmt(st.hb.eq,2)+' <small>'+(st.hb.cur||'')+'</small>':'…'}</div>
-   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${st&&st.connected?'MT5 · متصل':'MT5 · غير متصل'}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':(RB.acct.broker.via==='cloud'?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
+   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${st&&st.connected?'MT5 · متصل':RB.acct.broker.via==='cloud'&&!(st&&st.error)?'MT5 · يتصل…':'MT5 · غير متصل'}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':(RB.acct.broker.via==='cloud'?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
   return h.slice(0,a)+card+h.slice(b); }; })(VIEWS.home);
 const realBalancePrev = realBalance; realBalance = function(force){ if(isMT()) return mtStatus(force); return realBalancePrev(force); };
 
