@@ -3885,8 +3885,11 @@ function secFeat(a, g){ const d=SEC.d[a]; if(!d || !g || !g.d) return null; secE
     q0.v>0?s*(2*q0.tb-q0.v)/q0.v:0, v5>0?s*t5/v5:0, s*iv/(vv||1e-9), Math.log((q0.v+1e-9)/(va+1e-9)), Math.log((q0.n+1)/(na+1)), oBrk, oMom ]; }
 secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) return d; const x=secFeat(a, d.sec);
   if(!x) return {wait:true, why:'يجمع بيانات الثواني والشراء والبيع · ينتظر'};
-  const vol=x[10]; if(vol>=SEC.volMax){ secLast[a]=d.sec.s; return {wait:true, why:'السوق سريع جداً الآن (حركة الثانية '+vol.toFixed(1)+' نقطة) · خطر، ينتظر حتى يهدأ'}; }
+  const vol=x[10]; if(vol>=(SEC.volFast||SEC.volMax)){ secLast[a]=d.sec.s; return {wait:true, why:'السوق سريع جداً الآن (حركة الثانية '+vol.toFixed(1)+' نقطة) · خطر، ينتظر حتى يهدأ'}; }
   const p=secG(x), pct=Math.max(0,Math.min(100,Math.round(p/0.5*100)));
+  // fast (not extreme) market: trade only strong signals with a very small size (tests show no clear edge here)
+  if(vol>=SEC.volMax){ if(p<=0.3){ secLast[a]=d.sec.s; return {wait:true, why:'السوق سريع (حركة الثانية '+vol.toFixed(1)+' نقطة) · ينتظر إشارة قوية جداً'}; }
+    secEvLast[a]=SEC.fastCap; d.why='سوق سريع · إشارة قوية ('+pct+'%) · حجم صغير '+SEC.fastCap+' أضعاف للحماية'; return d; }
   if(p<=SEC.gmin){ secLast[a]=d.sec.s; return {wait:true, why:'إشارة ضعيفة (قوتها '+pct+'%) · لا يدخل، ينتظر إشارة أقوى'}; }
   const sdh=1.1+4.3*vol, m=Math.max(1, Math.min(SEC.cap, SEC.kelly*p/(sdh*sdh)*1e4)); secEvLast[a]=m;
   const buy=(x[11]>0)!==!!d.sell;
@@ -3899,6 +3902,7 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 // 8% below its best it takes 20x back off (not below 30x). Test on 2 unseen months: $10 -> $1000 in ~37 h, biggest drop 38%
 // (fixed 100x: 26 h but 53%).
 const RAMP = {start:50, step:25, up:0.10, down:0.10, cut:25, max:100};
+SEC.volFast = 2.2; SEC.fastCap = 5;
 function secCap(){ const st=RB.st, b=st.bal; if(st.rcap==null || st.rref==null){ st.rcap=RAMP.start; st.rref=b; st.rpeak=b; }
   st.rpeak=Math.max(st.rpeak||b, b);
   if(b>=st.rref*(1+RAMP.up) && st.rcap<RAMP.max){ st.rcap=Math.min(RAMP.max, st.rcap+RAMP.step); st.rref=b; }
