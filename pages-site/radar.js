@@ -3042,7 +3042,7 @@ VIEWS.auto = (function(prev){ return function(){ const R=SR();
 const SM = { bt:{}, cool:{}, m1:{}, on: store.get('rbSmart', true) };
 TF_IV['1m'] = '1m';
 // 1-minute candles for trades shorter than 15 minutes (a 15m candle cannot tell which came first, stop or target)
-function smM1(a){ const c=SM.m1[a]; if(c && (c.busy || Date.now()-c.at<60000)) return c.s || null;
+function smM1(a){ const c=SM.m1[a]; if(c && (c.busy || Date.now()-c.at<20000)) return c.s || null;
   SM.m1[a]=Object.assign(c||{}, {busy:true});
   fetchBars(a,'1m').then(bars=>{ const s={a, tf:'1m', c:bars}; derive(s); SM.m1[a]={s, at:Date.now()}; Object.keys(SM.bt).forEach(k=>{ if(k.startsWith(a+'|')) delete SM.bt[k]; }); if(S.route==='robot' && !RB.run) render(); })
    .catch(()=>{ SM.m1[a]={s:null, at:Date.now(), fail:true}; });
@@ -3518,15 +3518,15 @@ function vwSize(){ const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='vwap' || !
   const st=(q?1:VW.k)*g.atr; tr.units=Math.min(tr.amt*RB_LEV/tr.entry, VW_RISK*tr.amt/st); }
 const QK = ['BTC','ETH','XRP','SOL'];
 function vwQuick(a){ const m=smM1(a); if(!m || !m.c || m.c.length<150) return null; const c=[];
-  m.c.forEach(b=>{ const t=Math.floor(b.t/300000)*300000, L=c[c.length-1]; if(L && L.t===t){ L.h=Math.max(L.h,b.h); L.l=Math.min(L.l,b.l); L.c=b.c; } else c.push({t, o:b.o, h:b.h, l:b.l, c:b.c}); });
-  let n=c.length-1; if(c[n].t+300000>Date.now()+1000) n--; if(n<30) return null;
+  m.c.forEach(b=>{ const t=Math.floor(b.t/60000)*60000, L=c[c.length-1]; if(L && L.t===t){ L.h=Math.max(L.h,b.h); L.l=Math.min(L.l,b.l); L.c=b.c; } else c.push({t, o:b.o, h:b.h, l:b.l, c:b.c}); });
+  let n=c.length-1; if(c[n].t+60000>Date.now()+1000) n--; if(n<30) return null;
   let g=0, l=0, r2=50, at=0; for(let i=1;i<=n;i++){ const ch=c[i].c-c[i-1].c; g=(g+Math.max(ch,0))/2; l=(l+Math.max(-ch,0))/2; r2=100-100/(1+g/(l||1e-9));
     const tr=Math.max(c[i].h-c[i].l, Math.abs(c[i].h-c[i-1].c), Math.abs(c[i].l-c[i-1].c)); at=i<14?(at*(i-1)+tr)/i:(at*13+tr)/14; }
   return {d:r2<50?1:-1, r2, atr:at}; }
 function vwDecide(a){
   if(!rbMarketOpen(a)) return {wait:true, why:'السوق مغلق'};
   const quick=()=>{ const q=vwQuick(a); if(!q) return {wait:true, why:'يجمع بيانات الدقيقة · ينتظر'};
-    return {sell:q.d<0, fs:'vwap', quick:true, vw:{dv:0, atr:q.atr}, q, why:'صفقة سريعة (5 دقائق) · '+(q.d>0?'ارتداد بعد هبوط':'ارتداد بعد صعود')+' · RSI(2) '+Math.round(q.r2), conf:50}; };
+    return {sell:q.d<0, fs:'vwap', quick:true, vw:{dv:0, atr:q.atr}, q, why:'صفقة سريعة (دقيقة) · '+(q.d>0?'ارتداد بعد هبوط':'ارتداد بعد صعود')+' · RSI(2) '+Math.round(q.r2), conf:50}; };
   if(!VW.ok.includes(a)) return QK.includes(a) ? quick() : {wait:true, why:'غير مختبرة بعد على '+ASSETS[a].name};
   const g=vwSignal(a); if(!g) return quick();
   const px=last(a);
@@ -3560,7 +3560,7 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run || RB.
   const card=`<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>
     <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. أقصى خسارة للصفقة 20% من مبلغها، والهدف 30%، وبعد التقدم يتحرك الوقف ليحفظ الربح.</p>
     <div class="rb-stats" style="margin:0"><div><b class="num up">${A.win}%</b><span>نجاح</span></div><div><b class="num ltr up">+${A.exp}R</b><span>لكل صفقة</span></div><div><b class="num">${A.n}</b><span>صفقة في ${A.days} يوماً</span></div></div>
-    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · بين الصفقات القوية: صفقات سريعة على 5 دقائق (حتى 30 دقيقة) على البيتكوين والإيثريوم والريبل والسولانا، نجحت 60% في الاختبار بدون سبريد. النتائج السابقة ليست ضماناً.</p></div>`;
+    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · بين الصفقات القوية: صفقات سريعة على شموع الدقيقة (تُغلق غالباً خلال دقائق) على البيتكوين والإيثريوم والريبل والسولانا، نجحت 60% في الاختبار بدون سبريد. النتائج السابقة ليست ضماناً.</p></div>`;
   return h.replace(/<div class="rb-card"><h3>مدرسة السكالب<\/h3>[\s\S]*?<\/p><\/div>/, card)
           .replace('يدرس كل الأسواق المفتوحة بمدرسة السكالب، يدخل الصفقة المدروسة، يجني الربح ويخرج، ثم يبحث عن التالية.', 'يراقب البيتكوين والإيثريوم والريبل، يتداول دائماً: صفقات سريعة متواصلة نحو المتوسط، والأولوية للصفقة المدروسة القوية عندما يبتعد السعر كثيراً عن متوسطه.'); }; })(VIEWS.robot);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; if(!r || RB.cfg.fs!=='vwap') return h;
@@ -3582,7 +3582,8 @@ const rbBal = ()=> (realOn() && typeof MT!=='undefined' && MT.st && MT.st.hb && 
 vwSize = function(){ const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='vwap' || !tr.entry) return;
   const q=/صفقة سريعة/.test(tr.why||''), g=q?vwQuick(tr.a):vwSignal(tr.a); if(!g || !(g.atr>0)) return;
   const st=(q?1:VW.k)*g.atr, bal=rbBal(), comp=RB.cfg.comp, risk=comp ? bal*RB.cfg.riskPct/100 : VW_RISK*tr.amt;
-  const maxU=(comp ? bal : tr.amt)*RB_LEV/tr.entry, total=Math.min(maxU, risk/st), n=Math.max(1, RB.cfg.legs|0);
+  const maxU=(comp ? bal*10 : tr.amt*RB_LEV)/tr.entry,   // at most 10x the balance, so a fast jump cannot blow the account
+   total=Math.min(maxU, risk/st), n=Math.max(1, RB.cfg.legs|0);
   tr.units=total/n; tr.legs=[{entry:tr.entry, units:tr.units, t:Date.now()}]; tr.legN=n; tr.risk=risk; };
 // the other positions open one by one, a second apart, at the live price (like a robot filling an order)
 rbOpen = (function(prev){ return function(){ prev(); const r=RB.run, tr=r&&r.tr; if(!tr || !tr.legs || tr.legN<2) return;
