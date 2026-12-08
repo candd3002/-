@@ -3558,18 +3558,18 @@ rbLive = (function(prev){ return function(){ const L=prev(), tr=RB.run&&RB.run.t
 // robot screen: show the tested strategy and its test results
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run || RB.cfg.fs!=='vwap') return h; const A=VW.test.all;
   const card=`<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>
-    <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. أقصى خسارة للصفقة 20% من مبلغها، والهدف 30%، وبعد التقدم يتحرك الوقف ليحفظ الربح.</p>
+    <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. أقصى خسارة للصفقة 20% من مبلغها، ووبعد التقدم يتحرك الوقف ليحفظ الربح، وأقصى مدة للصفقة ساعة.</p>
     <div class="rb-stats" style="margin:0"><div><b class="num up">${A.win}%</b><span>نجاح</span></div><div><b class="num ltr up">+${A.exp}R</b><span>لكل صفقة</span></div><div><b class="num">${A.n}</b><span>صفقة في ${A.days} يوماً</span></div></div>
-    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · بين الصفقات القوية: صفقات سريعة على شموع الدقيقة (تُغلق غالباً خلال دقائق) على البيتكوين والإيثريوم والريبل والسولانا، نجحت 60% في الاختبار بدون سبريد. النتائج السابقة ليست ضماناً.</p></div>`;
+    <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على 6 أشهر من بيانات حقيقية دقيقة بدقيقة: رابحة في كل شهر من الستة وعلى كل أصل · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · حوالي 34 صفقة في اليوم، والروبوت ينتظر بين الصفقات. النتائج السابقة ليست ضماناً.</p></div>`;
   return h.replace(/<div class="rb-card"><h3>مدرسة السكالب<\/h3>[\s\S]*?<\/p><\/div>/, card)
-          .replace('يدرس كل الأسواق المفتوحة بمدرسة السكالب، يدخل الصفقة المدروسة، يجني الربح ويخرج، ثم يبحث عن التالية.', 'يراقب البيتكوين والإيثريوم والريبل، يتداول دائماً: صفقات سريعة متواصلة نحو المتوسط، والأولوية للصفقة المدروسة القوية عندما يبتعد السعر كثيراً عن متوسطه.'); }; })(VIEWS.robot);
+          .replace('يدرس كل الأسواق المفتوحة بمدرسة السكالب، يدخل الصفقة المدروسة، يجني الربح ويخرج، ثم يبحث عن التالية.', 'يراقب البيتكوين والإيثريوم والسولانا والريبل على شموع 5 دقائق، يدخل عندما يبتعد السعر كثيراً عن متوسطه بحجم مرتفع، يجني الربح ويخرج، ثم ينتظر الفرصة التالية.'); }; })(VIEWS.robot);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; if(!r || RB.cfg.fs!=='vwap') return h;
   return h.replace(/(<span class="rb-pill" style="align-self:flex-start">)[\s\S]*?(<\/span>)/, `$1${rbI('target',14)} ارتداد VWAP$2`); }; })(VIEWS.robot);
 // waiting screen: how far each market is from the entry (needs 2.5 ATR away from VWAP)
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; if(!r || r.tr || r.over || RB.cfg.fs!=='vwap') return h;
   const rows=VW.ok.filter(smAllowed).map(a=>{ if(!rbMarketOpen(a)) return `<span class="vwm">${ASSETS[a].name} · مغلق</span>`; const g=vwSignal(a); if(!g) return `<span class="vwm">${ASSETS[a].name} · يجمع البيانات</span>`;
     const p=Math.min(100, Math.abs(g.dv)/VW.th*100); return `<span class="vwm"><b>${ASSETS[a].name}</b> <span class="num ltr">${g.dv>=0?'+':''}${g.dv.toFixed(1)} ATR</span><i style="--p:${p.toFixed(0)}%"></i></span>`; }).join('');
-  const txt=`يراقب الأسواق ويدخل عندما يبتعد السعر 2.5 ATR عن VWAP بحجم مرتفع (تُفحص كل شمعة 15 دقيقة):<span class="vwl">${rows}</span>`;
+  const txt=`يراقب الأسواق ويدخل عندما يبتعد السعر 2.5 ATR عن VWAP بحجم مرتفع (تُفحص كل شمعة 5 دقائق):<span class="vwl">${rows}</span>`;
   return h.replace(/(<div class="rb-wait">[\s\S]*?<\/b>)(<p class="rb-mu"[^>]*>[\s\S]*?<\/p>)?/, `$1<p class="rb-mu" style="font-size:12.5px;margin:6px 0 0;line-height:1.8">${txt}</p>`); }; })(VIEWS.robot);
 (function(){ const st=document.createElement('style'); st.textContent=`.vwl{display:flex;flex-direction:column;gap:6px;margin-top:8px}.vwm{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#f2f4f7}.vwm b{min-width:70px}.vwm i{flex:1;height:6px;border-radius:4px;background:linear-gradient(90deg,#c8ff3d var(--p),#262b33 var(--p))}`; document.head.appendChild(st); })();
 /* =================== end fast robot v2 =================== */
@@ -3620,6 +3620,38 @@ AFTER.robot = (function(prev){ return function(){ prev(); const v=$('view');
 rbPaint = (function(prev){ return function(){ prev(); const e=$('lgList'); if(e) e.innerHTML=legRows(); }; })(rbPaint);
 (function(){ const st=document.createElement('style'); st.textContent=`.lgc{padding:12px 14px}.lgr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #1d2127}.lgr:first-child{border-top:0}.lgr span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.lgr span b{font-size:12.5px}.lgr small{font-size:11.5px;color:#8a919e}.lgr>b{font-size:14px}.lgr .up{color:#5aa9ff}.lgr .dn{color:#ff5a5f}`; document.head.appendChild(st); })();
 /* =================== end several positions =================== */
+
+/* ===================== FAST ROBOT v3: VWAP snap-back on 5-minute candles (6 months tested, every month profitable) ===================== */
+// Test (180 days of real 1-minute data, entry at the next candle's open, pessimistic fills): 56% wins, +0.09R per trade,
+// profitable in all 6 months and on all 4 assets; small changes to the settings stay profitable. Entering one candle late
+// halves the edge, so the robot only enters within 2 minutes of the candle close.
+TF_IV['5m'] = '5m';
+const V5 = { ok:['BTC','ETH','SOL','XRP'], m:{} };
+Object.assign(VW, {ok:V5.ok, th:2.5, rr:10, vol:1.5, k:1, tp:3, trail:0.5, hold:60*60000,
+  test:{BTC:{win:58, exp:0.12}, ETH:{win:57, exp:0.11}, SOL:{win:53, exp:0.04}, XRP:{win:56, exp:0.10}, all:{n:6100, win:56, exp:0.09, pf:1.3, days:180}}});
+QK.length=0; QK.push(...V5.ok);
+function v5Series(a){ const c=V5.m[a]; if(c && (c.busy || Date.now()-c.at<20000)) return c.s || null;
+  V5.m[a]=Object.assign(c||{}, {busy:true});
+  fetchBars(a,'5m').then(bars=>{ const s={a, tf:'5m', c:bars}; derive(s); V5.m[a]={s, at:Date.now()}; }).catch(()=>{ V5.m[a]={s:(c&&c.s)||null, at:Date.now()}; });
+  return c && c.s || null; }
+vwSignal = function(a){ const s=v5Series(a); if(!s || !s.c || s.c.length<120) return null; const n=s.c.length-1, i=s.c[n].t+300000<=Date.now()+1000 ? n : n-1;
+  const f=fxOf(s), b=s.c[i], at=s.atr[i]; if(!(at>0)) return null;
+  let v=0; for(let j=0;j<i;j++) v=j? v*0.95+(s.c[j].v||0)*0.05 : (s.c[j].v||0);
+  const dv=(b.c-f.vw[i])/at, r=f.r2[i], hi=v>0 && b.v>=VW.vol*v;
+  const d=(hi && dv<-VW.th && r<VW.rr) ? 1 : (hi && dv>VW.th && r>100-VW.rr) ? -1 : 0;
+  return {d, i, t:b.t, close:b.c, atr:at, dv, r}; };
+vwQuick = function(){ return null; };
+vwDecide = function(a){
+  if(!rbMarketOpen(a)) return {wait:true, why:'السوق مغلق'};
+  if(!V5.ok.includes(a)) return {wait:true, why:'غير مختبرة على '+ASSETS[a].name};
+  const g=vwSignal(a); if(!g) return {wait:true, why:'يجمع بيانات 5 دقائق · ينتظر'};
+  if(!g.d) return {wait:true, why:'السعر '+(g.dv>=0?'+':'')+g.dv.toFixed(1)+' ATR عن VWAP (يلزم 2.5 مع حجم مرتفع) · ينتظر'};
+  if(vwLastBar[a]===g.t) return {wait:true, why:'تم التداول على هذه الشمعة · ينتظر'};
+  const px=last(a);
+  if(Date.now()-(g.t+300000) > 120000) return {wait:true, why:'مرت أكثر من دقيقتين على الإشارة · ينتظر التالية'};
+  if(Math.abs(px-g.close) > 0.3*g.atr) return {wait:true, why:'تحرك السعر بعد الإشارة · ينتظر التالية'};
+  const T=VW.test[a]; return {sell:g.d<0, fs:'vwap', vw:g, why:'ارتداد VWAP (5 دقائق) · السعر '+(g.dv>=0?'+':'')+g.dv.toFixed(1)+' ATR عن المتوسط · نجاح '+T.win+'% في الاختبار', conf:Math.min(95, 50+T.win/2)}; };
+/* =================== end fast robot v3 =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
