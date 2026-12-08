@@ -12,7 +12,7 @@ export async function onRequest({ request, env }) {
   const { email, st } = me;
   const acct = await getAccount(env, email), act = status(acct, isOwner(env, email)).active;
   const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0 };
-  const stale = !st.hb || Date.now() - st.hb.t > 60000 || st.hb.login !== hb.login;
+  const stale = !st.hb || Date.now() - st.hb.t > 60000 || st.hb.login !== hb.login || st.hb.bal !== hb.bal || st.hb.pos !== hb.pos || (Math.abs(st.hb.eq - hb.eq) > 0.005 && Date.now() - st.hb.t > 10000);
   if (!act) { if (stale) { st.hb = hb; await eaSave(env, email, st); } return text("PAUSED"); }
   const out = st.q.splice(0, 5);
   if (out.length || stale) { st.hb = hb; await eaSave(env, email, st); }

@@ -2826,7 +2826,7 @@ const mtLive = ()=> isMT() && MT.st && MT.st.connected;
 async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
   try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
   if(['home','link','auto','robot'].includes(S.route) && !(S.route==='link' && typeof QC!=='undefined' && QC.busy)) render(); return MT.st; }
-setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>20000)) mtStatus(true); }, 5000);
+setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>(RB.run&&realOn()?4000:20000))) mtStatus(true); }, 4000);
 const MT_ALL=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'], OANDA_ALL=['XAU','XAG','EUR','GBP','BTC','ETH'];
 const MT_ASSETS={ includes:a=>(isOanda()?OANDA_ALL:MT_ALL).includes(a) };
 
