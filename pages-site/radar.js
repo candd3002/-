@@ -3760,7 +3760,7 @@ AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec100'); i
 // 2 months it never saw: when it said >= 60%, 59% of those trades won (55 trades/hour); lower scores are skipped.
 const SECM = { mu:[2.9073,1.0236,0.6707,0.0074,4.4462,3.8461,4.1595,-0.0256,-0.0105], sd:[1.9146,0.5252,0.7417,1,2.9978,2.7872,2.8776,0.7053,0.7083],
   w:[0.0301,-0.1337,-0.0532,-0.0227,-0.0245,0.0274,0.0739,0.068,0.0403], b0:0.2809, min:0.60 };
-SEC.grow = 75;
+SEC.grow = 100;
 // slow averages per completed second: long volatility, 5-minute and 30-minute EMA
 function secEma(d){ const b=d.b; if(!b.length) return; let k=b.length-2; if(k<0) return;
   if(d.ps==null){ d.vl=d.v||0; d.e3=b[0].c; d.e18=b[0].c; d.ps=b[0].s; }
@@ -3779,8 +3779,8 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 secPreload = (function(prev){ return async function(a){ await prev(a); const d=SEC.d[a]; if(d) secEma(d); }; })(secPreload);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
   return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">59%</b><span>نجاح (مدروس)</span>')
-          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يحسب فرصة نجاحها ويدخل فقط إذا كانت 60% أو أكثر. حجم الصفقة 75 ضعف الرصيد ويكبر مع الحساب.')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في الاختبار (شهران لم يرهما الروبوت): حوالي 55 صفقة في الساعة، 59% نجاح، و100$ تصبح تقريباً 105 إلى 107$ في الساعة كمتوسط. أكبر هبوط في الاختبار حوالي 2% إلى 4%. تجريبي فقط.'); }; })(VIEWS.robot);
+          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يحسب فرصة نجاحها ويدخل فقط إذا كانت 60% أو أكثر. حجم الصفقة 100 ضعف الرصيد، ويُحسب من جديد قبل كل صفقة: كلما ربح كبرت الصفقة التالية (ربح تراكمي).')
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في الاختبار (شهران لم يرهما الروبوت): حوالي 55 صفقة في الساعة، 59% نجاح، والربح يتراكم: 100$ وصلت 200$ بعد حوالي 36 ساعة تداول، و1,000$ بعد حوالي 65 ساعة. أكبر هبوط في الاختبار حوالي 2%. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
 
