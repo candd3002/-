@@ -15,7 +15,9 @@ export async function onRequest({ request, env }) {
   const stale = !st.hb || Date.now() - st.hb.t > 60000 || st.hb.login !== hb.login || st.hb.bal !== hb.bal || st.hb.pos !== hb.pos || (Math.abs(st.hb.eq - hb.eq) > 0.005 && Date.now() - st.hb.t > 10000);
   if (stale) await eaSaveHb(env, email, hb);
   if (!act) return text("PAUSED");
-  const out = (st.q || []).filter(o => (o.t || 0) > st.cur).slice(0, 5);
-  if (out.length) await eaSaveCur(env, email, out[out.length - 1].t);
+  const now = Date.now(), fresh = (st.q || []).filter(o => (o.t || 0) > st.cur), last = fresh.length ? fresh[Math.min(4, fresh.length - 1)].t : 0;
+  // an entry older than 30 s is never sent (no late entries); closes are always sent
+  const out = fresh.slice(0, 5).filter(o => o.side === "CLOSE" || now - (o.t || 0) < 30000);
+  if (last) await eaSaveCur(env, email, last);
   return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].concat(o.usd ? [o.usd] : []).join(";"))).join("\n"));
 }
