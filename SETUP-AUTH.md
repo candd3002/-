@@ -56,3 +56,10 @@ Sessions last 30 days. Changing `AUTH_SECRET` signs everybody out.
   fast robot, auto trading and manual trades. On MT5 the fast robot opens by notional (amount × 100) with a
   safety stop at ~1% and closes with a CLOSE command at the end of its time (minimum 1 minute).
   `MAX_NOTIONAL_USD` (optional, default 50000) caps the notional of one robot trade.
+
+## Direct MetaTrader link (password, no EA)
+Customers can link MT5/MT4 with login + server + trading password. The password is sent once to
+MetaApi (metaapi.cloud), which runs the terminal in its cloud; it is never written to KV or logs.
+- Create a MetaApi account, copy the API token, and add the Cloudflare Pages secret `METAAPI_TOKEN`.
+- Optional: `METAAPI_REGION` (default `new-york`).
+- Without the secret, linking with a password answers `cloud_off` and the free EA link still works.

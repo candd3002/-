@@ -49,8 +49,8 @@ r = await gate("/", c); assert.ok((await r.text()).includes("/api/account/broker
 r = await gate("/app.js", c); assert.strictEqual(await r.text(), "<html>APP</html>", "assets not intercepted");
 r = await gate("/api/account", c); assert.strictEqual(await r.text(), "<html>APP</html>", "account api reachable");
 r = await broker.onRequestPost({ request: req("/api/account/broker", c, { mode: "real", provider: "mt5", login: "123", server: "S-1", password: "x" }), env });
-assert.strictEqual(r.status, 400);
-assert.ok(!kv.get("acct:cu@x.com").includes("\"x\""), "password never stored");
+assert.strictEqual(r.status, 503, "direct link off without METAAPI_TOKEN");
+assert.ok(!(kv.get("acct:cu@x.com") || "").includes("\"x\""), "password never stored");
 r = await broker.onRequestPost({ request: req("/api/account/broker", c, { mode: "demo" }), env });
 j = await r.json(); assert.strictEqual(j.broker.mode, "demo"); assert.strictEqual(j.needsBroker, false);
 r = await gate("/", c); assert.strictEqual(await r.text(), "<html>APP</html>");
