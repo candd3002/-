@@ -3433,6 +3433,34 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; 
   return h.replace(/(<div class="rb-wait">[\s\S]*?<\/b>)(<p class="rb-mu"[^>]*>[\s\S]*?<\/p>)?/, `$1<p class="rb-mu" style="font-size:12.5px;margin:6px 0 0;line-height:1.8">${txt}</p>`); }; })(VIEWS.robot);
 setInterval(()=>{ if(S.route==='robot' && RB.run && !RB.run.tr) render(); }, 15000);
 
+/* ===================== LINK PAGE: quick direct connect + unlink ===================== */
+VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker; if(!br||br.mode!=='real') return h;
+  const esc2=v=>String(v||'').replace(/[<>&"]/g,'');
+  // MetaTrader saved without password: offer the direct link first, the EA becomes an optional fold
+  if(isMT() && br.via!=='cloud' && !(MT.st&&MT.st.connected)){
+    const a=h.indexOf('<div class="rb-card mtc">'), b=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>');
+    const qc=`<div class="rb-card qc"><b style="font-size:16px">اتصال مباشر بحسابك</b>
+      <p class="rb-mu" style="font-size:12.5px;margin:6px 0 0">الحساب <span class="ltr num">${esc2(br.login)} · ${esc2(br.server)}</span> محفوظ. اكتب كلمة مرور التداول فقط ليتصل مباشرة بدون كمبيوتر.</p>
+      <input class="rb-in" id="qcPass" type="password" dir="ltr" autocomplete="new-password" maxlength="64" placeholder="كلمة مرور حساب MT5" style="margin-top:10px">
+      <button class="btn rb-startbtn" id="qcGo" style="margin-top:10px">اتصال مباشر</button>
+      <p class="rb-mu" id="qcMsg" style="text-align:center;font-size:13px;min-height:18px;margin:6px 0 0"></p></div>`;
+    if(a>-1 && b>a) h=h.slice(0,a)+qc+`<details class="rb-card qcd"><summary>طريقة بديلة: روبوت EA على الكمبيوتر</summary>${h.slice(a,b)}</details>`+h.slice(b);
+  }
+  const un=`<button class="rb-ch" id="lkUnlink" style="width:100%;min-height:44px;margin-top:4px;color:#ff5a5f;border-color:#3a1f22">إلغاء ربط الحساب الحقيقي</button>`;
+  const s=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return s>-1 ? h.slice(0,s)+un+h.slice(s) : h; }; })(VIEWS.link);
+AFTER.link = (function(prev){ return function(){ prev();
+  const post=body=>fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }));
+  const go=$('qcGo'); if(go) go.onclick=()=>{ const br=RB.acct.broker, pw=$('qcPass').value, msg=$('qcMsg'); if(!pw){ msg.textContent='اكتب كلمة المرور.'; return; }
+    $('qcPass').value=''; go.disabled=true; msg.textContent='جارٍ الاتصال…';
+    post({mode:'real', provider:br.provider, login:br.login, server:br.server, password:pw})
+     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); MT.st=null; REAL.view='real'; store.set('balView','real'); island('تم الربط المباشر','يكتمل الاتصال خلال دقيقة','buy'); location.hash='#home'; })
+     .catch(j=>{ go.disabled=false; const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; msg.textContent=E[j&&j.error]||'تعذّر الاتصال، حاول مرة أخرى.'; }); };
+  const un=$('lkUnlink'); if(un) un.onclick=()=>{ if(!confirm('إلغاء ربط الحساب الحقيقي؟ يمكنك ربطه من جديد في أي وقت.')) return; un.disabled=true;
+    post({mode:'none'}).then(j=>{ RB.acct=Object.assign(RB.acct||{}, j, {broker:null}); MT.st=null; REAL.view='demo'; store.set('balView','demo'); LINK.mode='real'; island('أُلغي الربط','اربط حسابك من جديد','buy'); render(); })
+     .catch(()=>{ un.disabled=false; toast('تعذّر إلغاء الربط','حاول مرة أخرى'); }); }; }; })(AFTER.link);
+(function(){ const st=document.createElement('style'); st.textContent=`.qc{border:1.5px solid #c8ff3d}.qcd summary{cursor:pointer;font-weight:600;font-size:14px;color:#c7ccd4;padding:4px 0}.qcd[open] summary{margin-bottom:10px}.qcd>.rb-card{margin:0;border:0;padding:0;background:transparent}`; document.head.appendChild(st); })();
+/* =================== end link quick connect =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
