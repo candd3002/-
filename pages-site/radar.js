@@ -3775,30 +3775,30 @@ secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) ret
 // more history at start so the slow averages are ready
 secPreload = (function(prev){ return async function(a){ await prev(a); const d=SEC.d[a]; if(d) secEma(d); }; })(secPreload);
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
-  return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">56%</b><span>نجاح</span>')
-          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'يدخل مع كسر السعر ويغلق بعد 20 ثانية، أو فوراً إذا تحرك السعر ضده 0.1%. يراقب آخر 30 إشارة لكل عملة: إذا كانت خاسرة يتوقف وينتظر حتى يتحسن السوق. حجم الصفقة 20 ضعف الرصيد ويُحسب من جديد قبل كل صفقة (ربح تراكمي).')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار 6 أشهر: 56% نجاح، كل الأشهر الستة رابحة. 10$ وصلت 100$ بعد حوالي 53 ساعة تداول، و1,000$ بعد حوالي 71 ساعة. لكن الحساب نزل في أسوأ فترة حتى 35% قبل أن يرجع. تجريبي فقط.'); }; })(VIEWS.robot);
+  return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">57%</b><span>نجاح</span>')
+          .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقدّر ربحها المتوقع ويدخل فقط في الإشارات القوية. كلما كانت الإشارة أقوى كبر الحجم (30 إلى 50 ضعف الرصيد). يغلق بعد 20 ثانية أو فوراً إذا تحرك السعر ضده 0.1%. الحجم يُحسب من جديد من الرصيد قبل كل صفقة (ربح تراكمي).')
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت: 57% نجاح، والشهران رابحان. 10$ وصلت 100$ بعد حوالي 16 ساعة تداول، و1,000$ بعد حوالي 36 ساعة. أكبر هبوط كان 14%، وأسوأ صفقة -5% من الرصيد. تجريبي فقط.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
 
 /* ===================== SECONDS mode v4: growth plan (compounding, lot per stage) ===================== */
 // Study on the 2 unseen months, starting at $10, size 100x balance recomputed before every trade:
 // [from, to, BTC lot, average win $, average loss $, hours of trading]
-const SEC_PLAN=[[10,20,0,0.073,0.067,14],[20,50,0,0.14,0.129,25],[50,100,0,0.176,0.114,7],[100,200,0,0.456,0.34,7],[200,500,0,0.94,0.581,11],
-  [500,1000,0,1.83,1.14,8],[1000,2000,0,4.74,3.8,8],[2000,5000,0,39,19.2,1],[5000,10000,0,40.3,35.5,8]];
+const SEC_PLAN=[[10,20,0,0.096,0.093,4],[20,50,0,0.173,0.148,6],[50,100,0,0.247,0.124,6],[100,200,0,0.39,0.164,7],[200,500,0,1.05,0.609,8],
+  [500,1000,0,2.7,1.66,6],[1000,2000,0,4.82,1.85,4],[2000,5000,0,10.8,5.65,7],[5000,10000,0,27.3,10.6,4]];
 function secPx(){ const d=SEC.d.BTC, b=d&&d.b; return b&&b.length?b[b.length-1].c:60000; }
 const secM = v => (v<0?'-':'')+'$'+fmt(Math.abs(v), Math.abs(v)<1?3:2);
 function secNext(){ const d=SEC.d.BTC, b=d&&d.b, px=b&&b.length?b[b.length-1].c:0, bal=RB.st.bal; if(!px) return null;
-  const u=SEC.grow*bal/px; return {lot:u, win:u*px*0.00024, loss:u*px*0.001}; }
+  const u=33*bal/px; return {lot:u, win:u*px*0.00029, loss:u*px*0.001}; }
 function secPlanBox(){ const b=RB.st.bal, k=Math.max(0, SEC_PLAN.findIndex(r=>b<r[1])), st=SEC_PLAN[k<0?SEC_PLAN.length-1:k], from=st[0], to=b>=st[1]?b*2:st[1];
   const p=Math.max(0, Math.min(100, (b-from)/(to-from)*100)), n=secNext();
-  const rows=SEC_PLAN.map((r,i)=>`<tr style="${i===k?'color:#c8ff3d;font-weight:700':''}"><td class="num ltr">${r[0]}$→${r[1]}$</td><td class="num">${(SEC.grow*r[0]/secPx()).toFixed(4)}</td><td class="num up">+${secM(r[3])}</td><td class="num dn">-${secM(r[4])}</td><td class="num">${r[5]} س</td></tr>`).join('');
+  const rows=SEC_PLAN.map((r,i)=>`<tr style="${i===k?'color:#c8ff3d;font-weight:700':''}"><td class="num ltr">${r[0]}$→${r[1]}$</td><td class="num">${(33*r[0]/secPx()).toFixed(4)}</td><td class="num up">+${secM(r[3])}</td><td class="num dn">-${secM(r[4])}</td><td class="num">${r[5]} س</td></tr>`).join('');
   return `<div class="rb-card"><div class="rb-row"><h3 style="margin:0">خطة نمو الحساب</h3><span class="rb-mu num ltr">${secM(b)} → ${rbMoney(to)}</span></div>
     <div style="height:8px;border-radius:5px;background:#262b33;margin:10px 0 8px;overflow:hidden"><div style="height:100%;width:${p.toFixed(0)}%;background:#c8ff3d"></div></div>
     <div class="rb-stats" style="margin:6px 0"><div><b class="num">${n?n.lot.toFixed(3):(SEC.grow*b/60000).toFixed(3)}</b><span>لوت BTC الآن</span></div><div><b class="num up">${n?'+'+secM(n.win):'+'+secM(st[3])}</b><span>ربح الصفقة (متوسط)</span></div><div><b class="num dn">${n?'-'+secM(n.loss):'-'+secM(st[4])}</b><span>أقصى خسارة</span></div></div>
-    <p class="rb-mu" style="font-size:11.5px;margin:0;line-height:1.8">كيف يعمل: عندما يكسر السعر أعلى أو أدنى سعر في آخر 60 ثانية يدخل معه، ويغلق بعد 20 ثانية أو فوراً إذا تحرك السعر ضده 0.1%. إذا كانت آخر 30 إشارة خاسرة يتوقف حتى يتحسن السوق. بعد كل صفقة يحسب اللوت من الرصيد الجديد: الربح يكبر اللوت، والخسارة تصغره.</p>
+    <p class="rb-mu" style="font-size:11.5px;margin:0;line-height:1.8">كيف يعمل: عندما يكسر السعر أعلى أو أدنى سعر في آخر 60 ثانية يقدّر ربح الصفقة من 11 معلومة (قوة الكسر، حدة السوق، الاتجاه، الزخم، الساعة، ونتائج آخر الإشارات). يدخل فقط إذا كانت قوية، وحجمها يكبر مع قوتها. يغلق بعد 20 ثانية أو فوراً إذا تحرك السعر ضده 0.1%. بعد كل صفقة يحسب اللوت من الرصيد الجديد.</p>
     <table style="width:100%;font-size:11.5px;margin-top:10px;border-collapse:collapse;text-align:center"><tr class="rb-mu"><td>المرحلة</td><td>لوت BTC</td><td>ربح الصفقة</td><td>خسارة الصفقة</td><td>الوقت</td></tr>${rows}</table>
-    <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من اختبار 6 أشهر بإغلاق واقعي، يبدأ من 10$ (تجريبي، بلا عمولة). الأوقات تقريبية، وفي بعض الأيام يخسر أو يتوقف. الأرقام فوق الجدول هي حجم الصفقة القادمة الآن.</p>
+    <p class="rb-mu" style="font-size:11px;margin:8px 0 0">من اختبار شهرين لم يرهما الروبوت بإغلاق واقعي، يبدأ من 10$ (تجريبي، بلا عمولة). الأوقات تقريبية، وفي بعض الأيام يخسر أو يتوقف. الأرقام فوق الجدول هي حجم الصفقة القادمة الآن.</p>
     ${RB.run?'':`<div class="rb-chs" style="margin-top:10px"><button class="rb-ch" id="sec10">ابدأ من 10$</button><button class="rb-ch" id="sec100">ابدأ من 100$</button></div>`}</div>`; }
 rbHist = function(n){ const h=RB.st.hist.slice(0,n); if(!h.length) return '';
   return `<div class="rb-sec"><h2>آخر الصفقات</h2></div><div class="rb-card" style="padding:4px 14px">${h.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a]?ASSETS[x.a].name:x.a} <small class="rb-mu">${x.units?x.units.toFixed(3)+' لوت · ':''}${rbSec(x.sec)} · ${hhmm(x.t)}</small></span><b class="num ltr ${x.pnl>=0?'up':'dn'}">${x.pnl>=0?'+':''}${secM(x.pnl)}</b></div>`).join('')}</div>`; };
@@ -3820,13 +3820,36 @@ function secShadow(a){ const d=SEC.d[a]; if(!d || d.b.length<120) return null; i
 secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) return d; const sh=secShadow(a);
   if(!sh || sh.length<10) return {wait:true, why:'يتعلم من آخر الإشارات · ينتظر'};
   const L=sh.slice(-SEC.W), sum=L.reduce((x,y)=>x+y,0), won=L.filter(x=>x>0).length;
-  if(sum<=0){ secLast[a]=d.sec.s; return {wait:true, why:'آخر '+L.length+' إشارة خاسرة ('+won+' رابحة) · السوق ضعيف، يتوقف حتى يتحسن'}; }
+  if(SEC.gate!==false && sum<=0){ secLast[a]=d.sec.s; return {wait:true, why:'آخر '+L.length+' إشارة خاسرة ('+won+' رابحة) · السوق ضعيف، يتوقف حتى يتحسن'}; }
   d.why='كسر '+(d.sell?'أدنى':'أعلى')+' سعر في آخر 60 ثانية · آخر '+L.length+' إشارة: '+won+' رابحة'; return d; }; })(secDecide);
 rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.vwx) return;
   tr.units=SEC.grow*RB.st.bal/tr.entry; if(tr.legs) tr.legs.forEach(l=>l.units=tr.units/tr.legs.length);
   const st=tr.entry*SEC.stopPct; tr.vwx={d:tr.vwx.d, en:tr.entry, st, best:0, stopPx:tr.entry-tr.vwx.d*st, tp:1e9, tl:1e9};
   tr.end=tr.t+SEC.hold; tr.sec=SEC.hold/1000; }; })(rbOpen);
 /* =================== end seconds v5 =================== */
+
+/* ===================== SECONDS mode v6: expected-profit model + size by signal strength ===================== */
+// A model trained on 4 months of real outcomes (20 s hold, 0.1% stop, fill at that second's price) estimates each signal's profit.
+// On the 2 later months it never saw, the higher its estimate, the higher the real profit. Enter only above 0.2 bps; size 80x the
+// estimate (30x to 50x the balance). In that test $10 reached $100 in about 16 h of trading and the biggest drop was 14%.
+const SECEV = { mu:[3.1395,1.0012,0.5970,0.0005,3.8738,3.3606,3.5414,-0.0164,-0.0052,0.4013,0.2186], sd:[1.8626,0.5148,0.8023,1.0000,2.8485,2.7021,2.6407,0.7067,0.7073,0.6923,0.2528], w:[0.3650,-0.0274,-0.0050,-0.0293,-0.0103,-0.0581,-0.0289,0.0141,0.0033,0.0020,0.0399,-0.1774], min:0.2, k:80, cap:50 };
+SEC.gate = false;
+const secEvLast = {};
+function secEv(a, g){ const d=SEC.d[a]; if(!d || !g || !g.d) return null; secEma(d); const b=d.b, n=b.length-2, s=g.d, u=g.u, c=b[n].c;
+  if(n<61 || !(u>0)) return null; const hr=(b[n].s%86400)/3600, sh=secShadow(a)||[], L=sh.slice(-30);
+  const x=[ Math.min(5,(s>0?c-g.hi:g.lo-c)/u), Math.min(5,u/(d.vl||u)), s*Math.sign(c-d.e3), s*Math.sign(d.e3-d.e18),
+    Math.max(-10,Math.min(10,s*(c-b[n-10].c)/u/3.2)), Math.max(-10,Math.min(10,s*(c-b[n-60].c)/u/7.7)), Math.min(30,(g.hi-g.lo)/u/7.7), Math.sin(hr/24*2*Math.PI), Math.cos(hr/24*2*Math.PI),
+    L.length?Math.max(-20,Math.min(20,L.reduce((p,q)=>p+q,0)/L.length)):0, u/c*1e4 ];
+  let z=SECEV.w[0]; for(let j=0;j<11;j++) z+=SECEV.w[j+1]*(x[j]-SECEV.mu[j])/SECEV.sd[j]; return z; }
+secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait) return d; const ev=secEv(a, d.sec);
+  if(ev==null) return {wait:true, why:'يجمع بيانات الثواني · ينتظر'};
+  if(ev<=SECEV.min){ secLast[a]=d.sec.s; if(d.sec.u/d.sec.c*1e4>1) return {wait:true, why:'السوق متقلب جداً الآن (حركة الثانية '+(d.sec.u/d.sec.c*1e4).toFixed(1)+' نقطة، المعتاد 0.2) · خطر، ينتظر حتى يهدأ'}; return {wait:true, why:'إشارة ضعيفة (قوتها '+Math.max(0,Math.round(ev/0.6*100))+'%) · لا يدخل، ينتظر إشارة أقوى'}; }
+  const m=Math.min(SECEV.cap, SECEV.k*ev); secEvLast[a]=m;
+  d.why='إشارة قوية ('+Math.min(100,Math.round(ev/0.6*100))+'%) · حجم '+Math.round(m)+' ضعف الرصيد · كسر '+(d.sell?'أدنى':'أعلى')+' سعر في آخر 60 ثانية'; return d; }; })(secDecide);
+rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.vwx) return;
+  const m=secEvLast[tr.a]||30; tr.units=m*RB.st.bal/tr.entry; tr.mult=m; if(tr.legs) tr.legs.forEach(l=>l.units=tr.units/tr.legs.length); }; })(rbOpen);
+/* =================== end seconds v6 =================== */
+
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
