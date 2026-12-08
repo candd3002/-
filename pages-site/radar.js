@@ -4067,6 +4067,135 @@ function secRef(tr){ if(!tr || tr._ref || RB.cfg.fs!=='sec' || !tr.entry) return
 rbOpen = (function(prev){ return function(){ const r=prev(); secRef(RB.run&&RB.run.tr); return r; }; })(rbOpen);
 rbTick = (function(prev){ return function(){ secRef(RB.run&&RB.run.tr); return prev(); }; })(rbTick);
 secXOpen = (function(prev){ return function(a){ const g=secSignal(a); const had=!!SEC.x[a]; prev(a); const x=SEC.x[a]; if(!had && x && g && g.c>0){ x.trRef=g.c; x.trSec=g.s; x.trBest=0; } }; })(secXOpen);
+// ===== v14: new robot look, health monitor and owner control page =====
+const RXI = {
+  robot:(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3.5"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5M2 12v3M22 12v3"/><circle cx="12" cy="3.5" r="1"/></svg>`,
+  play:(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>`,
+  stop:(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>`,
+  pulse:(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>`,
+  info:(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>`
+};
+(function(){ const st=document.createElement('style'); st.textContent=`
+.rx-ctl{position:relative;overflow:hidden;border-radius:26px;padding:18px;background:radial-gradient(120% 90% at 100% 0%,rgba(200,255,61,.16),transparent 60%),linear-gradient(180deg,#15181c,#0e1013);border:1px solid rgba(200,255,61,.18);display:grid;gap:14px}
+.rx-top{display:flex;align-items:center;gap:12px}
+.rx-av{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:#c8ff3d;color:#0b0f02;box-shadow:0 10px 26px rgba(200,255,61,.28);flex:none}
+.rx-av.on{animation:rxp 1.6s ease-in-out infinite}@keyframes rxp{50%{box-shadow:0 0 0 8px rgba(200,255,61,.08),0 10px 26px rgba(200,255,61,.35)}}
+.rx-t b{display:block;font-size:17px}.rx-t span{font-size:12px;color:var(--muted)}
+.rx-bal{font-size:34px;font-weight:800;letter-spacing:-.5px;line-height:1}.rx-sub{font-size:12px;color:var(--muted)}
+.rx-hl{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.06);width:max-content;margin-inline-start:auto;text-decoration:none;color:inherit}
+.rx-hl i{width:8px;height:8px;border-radius:50%;background:#7dff6a;box-shadow:0 0 8px #7dff6a}.rx-hl.warn i{background:#ffc53d;box-shadow:0 0 8px #ffc53d}.rx-hl.bad i{background:#ff5a5f;box-shadow:0 0 8px #ff5a5f}
+.rx-go{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:20px;font-size:17px;font-weight:800;border:0;width:100%;cursor:pointer}
+.rx-go .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(11,15,2,.14)}
+.rb-stop.rx-go{background:#1d1012;color:#ff6b6f;border:1px solid rgba(255,90,95,.35);box-shadow:none}.rb-stop.rx-go .ic{background:rgba(255,90,95,.14)}
+.rx-ctl .rb-stats{margin:0}
+details.rx-d{border-radius:20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);padding:0 14px}
+details.rx-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:50px;font-weight:700;font-size:14.5px}
+details.rx-d>summary::-webkit-details-marker{display:none}
+details.rx-d>summary:after{content:'';margin-inline-start:auto;width:8px;height:8px;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.6;transition:.2s}
+details.rx-d[open]>summary:after{transform:rotate(-135deg)}
+details.rx-d>div{padding-bottom:14px}
+.rx-sec{font-size:12px;color:var(--muted);margin:6px 4px -4px;letter-spacing:.3px}
+.hc{display:grid;gap:8px}.hc-i{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04)}
+.hc-i i{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}.hc-i.ok i{background:#7dff6a}.hc-i.warn i{background:#ffc53d}.hc-i.bad i{background:#ff5a5f}
+.hc-i b{display:block;font-size:13.5px}.hc-i span{font-size:12px;color:var(--muted)}
+.hk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hk div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04)}.hk b{display:block;font-size:17px}.hk span{font-size:11.5px;color:var(--muted)}
+`; document.head.appendChild(st); })();
+
+// ---- health monitor: collects facts about data, app, entries and exits ----
+const HM = { err:[], lat:{}, base:{}, ticks:{}, tps:{}, reconn:0, slips:[], skips:0, fetchFail:{}, alerted:{} };
+window.__rx = { SEC, HM, S };
+window.addEventListener('error', e=>{ HM.err.unshift({t:Date.now(), m:String(e.message||e.error||'خطأ').slice(0,140)}); HM.err.length=Math.min(HM.err.length,30); });
+window.addEventListener('unhandledrejection', e=>{ HM.err.unshift({t:Date.now(), m:'وعد مرفوض: '+String((e.reason&&e.reason.message)||e.reason||'').slice(0,120)}); HM.err.length=Math.min(HM.err.length,30); });
+(function(){ const f=window.fetch; window.fetch=async function(u,o){ const h=(()=>{ try{ return new URL(typeof u==='string'?u:u.url, location.href).host; }catch(_){ return '?'; } })();
+  try{ const r=await f.apply(this,arguments); if(!r.ok && r.status!==304){ const x=HM.fetchFail[h]||(HM.fetchFail[h]={n:0}); x.n++; x.t=Date.now(); x.s=r.status; } return r; }
+  catch(e){ const x=HM.fetchFail[h]||(HM.fetchFail[h]={n:0}); x.n++; x.t=Date.now(); x.s='شبكة'; throw e; } }; })();
+// receive delay per coin: (local receive time - exchange time) minus the smallest seen in the last minutes (= clock offset)
+secStream = (function(prev){ return function(){ const had=!!secWs; prev(); if(!secWs || had || secWs._hm) return; secWs._hm=1; HM.reconn++;
+  const om=secWs.onmessage; secWs.onmessage=ev=>{ om(ev); try{ const d=JSON.parse(ev.data).data; const a=SEC.ok.find(k=>ASSETS[k].id===d.s); if(!a) return;
+    const raw=Date.now()-(+d.T), b=HM.base[a]; HM.base[a] = b==null||raw<b ? raw : b+0.0005*(raw-b); HM.lat[a]=raw-HM.base[a]; HM.ticks[a]=(HM.ticks[a]||0)+1; }catch(_){} }; }; })(secStream);
+setInterval(()=>{ for(const a of SEC.ok){ HM.tps[a]=(HM.ticks[a]||0)/5; HM.ticks[a]=0; } }, 5000);
+secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait && /تخطّى صفقة/.test(d.why||'')){ HM.skips++; } return d; }; })(secDecide);
+rbOpen = (function(prev){ return function(){ const r=prev(); const tr=RB.run&&RB.run.tr; if(tr && RB.cfg.fs==='sec' && tr.trRef && !tr._hm){ tr._hm=1; const sl=(tr.entry-tr.trRef)*(tr.sell?-1:1)/tr.trRef*1e4; HM.slips.unshift(sl); HM.slips.length=Math.min(HM.slips.length,200); } return r; }; })(rbOpen);
+
+function hmChecks(){ const out=[], now=Date.now(), sec=RB.cfg.style==='sec', run=!!RB.run;
+  const add=(lv,t,s)=>out.push({lv,t,s});
+  if(sec){ for(const a of SEC.ok){ const age=now-(SEC.rx&&SEC.rx[a]||0), n=ASSETS[a].name, lat=HM.lat[a]||0;
+      if(age>5000) add('bad','بيانات '+n+' متوقفة','لم يصل سعر من البورصة منذ '+Math.round(age/1000)+' ثانية. الروبوت لن يفتح صفقات حتى يعود البث.');
+      else if(lat>1500) add('bad','تأخر بيانات '+n,'الأسعار تصل متأخرة '+(lat/1000).toFixed(1)+' ثانية. الإنترنت بطيء، والدخول قد يكون بسعر أسوأ.');
+      else if(lat>600) add('warn','بطء بسيط في بيانات '+n,'تأخير '+Math.round(lat)+' ms.');
+      else add('ok','بيانات '+n+' مباشرة','تأخير '+Math.round(lat)+' ms · '+(HM.tps[a]||0).toFixed(1)+' سعر/ثانية');
+      const d=SEC.d[a]; if(!d || d.b.length<75) add('warn','الروبوت يجمع بيانات '+n, (d?d.b.length:0)+'/75 ثانية'); } }
+  if(HM.reconn>3) add('warn','انقطع بث البورصة '+(HM.reconn-1)+' مرات','الاتصال غير مستقر.');
+  const sl=HM.slips.slice(0,30); if(sl.length>=5){ const m=sl.reduce((s,x)=>s+x,0)/sl.length; if(m>0.8) add('bad','الدخول بسعر أسوأ من الإشارة','متوسط آخر '+sl.length+' صفقة: '+m.toFixed(2)+' نقطة.'); else add('ok','سعر الدخول دقيق','متوسط الفرق عن الإشارة '+m.toFixed(2)+' نقطة (آخر '+sl.length+')'); }
+  if(HM.skips) add(HM.skips>20?'warn':'ok','صفقات تم تخطيها '+HM.skips,'ابتعد السعر عن نقطة الكسر قبل الدخول، فلم يدخل (حماية).');
+  if(typeof KEEP!=='undefined' && KEEP.paused) add('warn','توقف الروبوت '+KEEP.paused+' مرة','خرج التطبيق من الشاشة فأُغلقت الصفقات وتوقف.');
+  if(run && typeof KEEP!=='undefined' && 'wakeLock' in navigator && !KEEP.lock) add('warn','الشاشة قد تنطفئ','قفل الشاشة غير مفعّل. اترك الهاتف على الشحن والتطبيق مفتوحاً.');
+  for(const [h,x] of Object.entries(HM.fetchFail)) if(now-x.t<10*60e3) add(x.n>5?'bad':'warn','فشل اتصال: '+h, x.n+' مرة · آخرها '+x.s);
+  if(HM.err.length) add('bad','أخطاء في التطبيق: '+HM.err.length, HM.err[0].m);
+  const h=(RB.st.hist||[]).slice(0,30); if(h.length>=20){ const net=h.reduce((s,x)=>s+x.pnl,0); if(net<0) add('warn','آخر '+h.length+' صفقة خاسرة بالمجموع', rbMoney(net)+' · السوق متذبذب على الأغلب'); }
+  if(!navigator.onLine) add('bad','لا يوجد إنترنت','');
+  return out.sort((a,b)=>({bad:0,warn:1,ok:2}[a.lv]-({bad:0,warn:1,ok:2}[b.lv]))); }
+function hmLevel(){ const c=hmChecks(); return c.some(x=>x.lv==='bad')?'bad':c.some(x=>x.lv==='warn')?'warn':'ok'; }
+// alert once per problem while the robot runs
+setInterval(()=>{ if(!RB.run) return; for(const c of hmChecks()) if(c.lv==='bad'){ const k=c.t.replace(/[0-9.]+/g,''); if(Date.now()-(HM.alerted[k]||0)>5*60e3){ HM.alerted[k]=Date.now(); toast('⚠ '+c.t, c.s); } } }, 4000);
+
+// ---- robot page: new layout on top of the existing view ----
+const RXO = store.get('rxOpen', {});
+function rxWrap(nodes, key, title, open){ nodes=nodes.filter(Boolean); if(!nodes.length) return null; const d=document.createElement('details'); d.className='rx-d'; if(RXO[key]??open) d.open=true;
+  d.innerHTML='<summary>'+RXI.info(18)+'<span>'+title+'</span></summary><div></div>'; nodes[0].before(d); const box=d.lastChild; nodes.forEach(n=>box.appendChild(n));
+  d.addEventListener('toggle',()=>{ RXO[key]=d.open; store.set('rxOpen',RXO); }); return d; }
+function rxCtl(sec, live){ const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.tr ? rbLive().pnl : 0), lv=hmLevel();
+  const c=document.createElement('div'); c.className='rx-ctl';
+  c.innerHTML=`<div class="rx-top"><span class="rx-av ${live?'on':''}">${RXI.robot(28)}</span><div class="rx-t"><b>${live?'الروبوت يعمل':'الروبوت متوقف'}</b><span>${RB.cfg.style==='sec'?'تداول الثواني · بيتكوين وإيثريوم':'ارتداد VWAP'} · تجريبي</span></div>
+   <a class="rx-hl ${lv}" href="#control"><i></i>${lv==='ok'?'كل شيء سليم':lv==='warn'?'تنبيه':'مشكلة'}</a></div>
+   <div><div class="rx-sub">الرصيد التجريبي</div><div class="rx-bal num ltr" style="text-align:right">${rbMoney(bal)}</div></div>`;
+  return c; }
+AFTER.robot = (function(prev){ return function(){ prev(); try{ const v=$('view'), setup=v.querySelector('section.rb-setup'), live=v.querySelector('section.rb-live'), s=setup||live; if(!s || s._rx) return; s._rx=1;
+  const head=s.querySelector('header.subhead'), ctl=rxCtl(s, !!live); head.after(ctl);
+  const stats=[...s.children].find(e=>e.classList&&e.classList.contains('rb-stats')); if(stats) ctl.appendChild(stats);
+  const go=s.querySelector('#rbStart'), stop=s.querySelector('#rbStop');
+  if(go){ go.classList.add('rx-go'); go.innerHTML='<span class="ic">'+RXI.play(18)+'</span>تشغيل الروبوت'; ctl.appendChild(go); }
+  if(stop){ stop.classList.add('rx-go'); stop.innerHTML='<span class="ic">'+RXI.stop(16)+'</span>إيقاف الروبوت'; const wrap=stop.closest('.rb-btns')||stop; ctl.appendChild(wrap); }
+  if(setup){ const hero=s.querySelector('.rb-hero'); const cards=[...s.querySelectorAll(':scope>.rb-card')];
+    const balCard=cards.find(c=>/الرصيد التجريبي/.test(c.textContent)); if(balCard){ const p=balCard.querySelector('p'); if(p){ p.className='rx-sub'; ctl.querySelector('.rx-bal').after(p); } balCard.remove(); }
+    const test=cards.find(c=>/نتائج الاختبار/.test(c.querySelector('h3')?.textContent||'')); if(test){ test.querySelector('h3')?.remove(); }
+    const plan=cards.find(c=>/خطة نمو الحساب/.test(c.textContent));
+    const mode=cards.find(c=>/نوع التداول/.test(c.textContent)); if(mode) ctl.after(mode);
+    if(plan){ const mv=[...plan.querySelectorAll(':scope>p.rb-mu, :scope>table')]; rxWrap(mv,'plan','جدول نمو الحساب وطريقة العمل',false); }
+    if(hero){ hero.querySelector('.gl') && (hero.querySelector('.gl').innerHTML=RXI.robot(26)); rxWrap([hero, test],'how','كيف يعمل الروبوت ونتائج الاختبار',false); } }
+  if(live){ const lh=s.querySelector('.rb-lhead'); if(lh) ctl.querySelector('.rx-top').after(lh);
+    const plan=[...s.querySelectorAll('.rb-card')].find(c=>/خطة نمو الحساب/.test(c.textContent)); if(plan){ const mv=[...plan.querySelectorAll(':scope>p.rb-mu, :scope>table')].filter(p=>!/الشاشة ستبقى/.test(p.textContent)); rxWrap(mv,'planL','جدول نمو الحساب وطريقة العمل',false); }
+    [...s.querySelectorAll(':scope>.rb-pill')].forEach(p=>p.remove()); }
+  const dt=s.querySelector('#dtcard'); if(dt){ rxWrap([...dt.querySelectorAll(':scope>p.rb-mu')],'dt','شرح القاعدة والاختبار',false); }
+  }catch(e){ HM.err.unshift({t:Date.now(), m:'واجهة الروبوت: '+e.message}); } }; })(AFTER.robot);
+// robot icon in the bottom bar and the home shortcut
+navLinks = (function(prev){ return function(){ prev(); const b=$('radarBtn'); if(b){ const sv=b.querySelector('svg'); if(sv) sv.outerHTML=RXI.robot(32); } }; })(navLinks);
+try{ const b=$('radarBtn'); if(b){ const sv=b.querySelector('svg'); if(sv) sv.outerHTML=RXI.robot(32); } }catch(_){}
+AFTER.home = (function(prev){ return function(){ prev(); const k=$('view').querySelector('.rb-fast .rb-fk'); if(k) k.innerHTML=RXI.robot(26); }; })(AFTER.home);
+
+// ---- owner control page: #control ----
+ROUTES.push({id:'control', name:'مراقبة النظام', icon:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>', hidden:true});
+navLinks = (function(prev){ return function(){ const keep=ROUTES.slice(); for(let i=ROUTES.length-1;i>=0;i--) if(ROUTES[i].hidden) ROUTES.splice(i,1); try{ prev(); } finally { ROUTES.length=0; keep.forEach(r=>ROUTES.push(r)); } }; })(navLinks);
+function ctlBody(){ const c=hmChecks(), h=RB.st.hist||[], st=rbStats(), now=Date.now();
+  const sl=HM.slips.slice(0,50), slm=sl.length?sl.reduce((s,x)=>s+x,0)/sl.length:0;
+  const hr=h.filter(x=>now-x.t<3600e3), hn=hr.reduce((s,x)=>s+x.pnl,0), wins=hr.filter(x=>x.pnl>0).length;
+  const bps=hr.map(x=>(x.exit-x.entry)*(x.sell?-1:1)/x.entry*1e4).filter(isFinite), avgB=bps.length?bps.reduce((s,x)=>s+x,0)/bps.length:0, avgS=hr.length?hr.reduce((s,x)=>s+(x.sec||0),0)/hr.length:0;
+  const reasons={}; hr.forEach(x=>{ const k=/متحرك/.test(x.why||'')?'وقف متحرك':/الشاشة/.test(x.why||'')?'خروج من الشاشة':/وقف/.test(x.why||'')?'وقف خسارة':'انتهاء الوقت'; reasons[k]=(reasons[k]||0)+1; });
+  return `<section class="card pad"><div class="sechead"><h2>الحالة الآن</h2><span class="label">${new Date().toLocaleTimeString('ar',{hour12:false})}</span></div>
+   <div class="hc">${c.map(x=>`<div class="hc-i ${x.lv}"><i></i><div><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div></div>`).join('')}</div></section>
+  <section class="card pad"><div class="sechead"><h2>الروبوت · آخر ساعة</h2></div><div class="hk">
+   <div><b class="num">${RB.run?'يعمل':'متوقف'}</b><span>الحالة</span></div><div><b class="num ltr">${rbMoney(RB.st.bal)}</b><span>الرصيد التجريبي</span></div>
+   <div><b class="num">${hr.length}</b><span>صفقات</span></div><div><b class="num">${hr.length?Math.round(wins/hr.length*100):0}%</b><span>نجاح</span></div>
+   <div><b class="num ltr ${hn>=0?'up':'dn'}">${hn>=0?'+':''}${rbMoney(hn)}</b><span>الصافي</span></div><div><b class="num ltr">${avgB.toFixed(2)}</b><span>متوسط الصفقة (نقطة)</span></div>
+   <div><b class="num">${avgS.toFixed(1)} ث</b><span>متوسط المدة</span></div><div><b class="num ltr">${slm.toFixed(2)}</b><span>فرق الدخول عن الإشارة</span></div>
+   <div><b class="num">${HM.skips}</b><span>صفقات تم تخطيها</span></div><div><b class="num">${st.n||h.length}</b><span>كل الصفقات</span></div></div>
+   <p class="label" style="margin:10px 0 0">طريقة الإغلاق: ${Object.entries(reasons).map(([k,n])=>k+' '+n).join(' · ')||'—'}</p></section>
+  <section class="card pad"><div class="sechead"><h2>البيانات</h2></div><div class="hk">${SEC.ok.map(a=>{ const d=SEC.d[a]; return `<div><b class="num">${Math.round(HM.lat[a]||0)} ms</b><span>تأخير ${ASSETS[a].name}</span></div><div><b class="num">${(HM.tps[a]||0).toFixed(1)}/ث</b><span>أسعار ${ASSETS[a].name} · ${d?d.b.length:0} ثانية</span></div>`; }).join('')}
+   <div><b class="num ltr">${SEC.off!=null?Math.round(-SEC.off)+' ms':'—'}</b><span>فرق ساعة الهاتف عن البورصة</span></div><div><b class="num">${HM.reconn}</b><span>مرات اتصال البث</span></div></div></section>
+  <section class="card pad"><div class="sechead"><h2>سجل الأخطاء</h2></div>${HM.err.length?`<div class="hc">${HM.err.slice(0,10).map(e=>`<div class="hc-i bad"><i></i><div><b class="ltr" style="text-align:right">${esc(e.m)}</b><span>${new Date(e.t).toLocaleTimeString('ar',{hour12:false})}</span></div></div>`).join('')}</div>`:'<p class="label" style="margin:0">لا أخطاء منذ فتح التطبيق.</p>'}</section>`; }
+VIEWS.control = function(){ if(!S.isOwner) return backTo('مراقبة النظام','robot')+`<section class="card pad" style="text-align:center"><b>هذه الصفحة للمالك فقط</b><p class="label">سجّل الدخول بإيميل المالك ثم افتحها.</p></section>`;
+  return backTo('مراقبة النظام','robot')+`<div id="ctlBody">${ctlBody()}</div><p class="label" style="text-align:center">الرابط: baqersniper.pages.dev/#control · يتحدث كل ثانيتين · البيانات من هذا الجهاز</p>`; };
+AFTER.control = function(){ clearInterval(HM.ui); HM.ui=setInterval(()=>{ if(S.route!=='control') return clearInterval(HM.ui); const b=$('ctlBody'); if(b && S.isOwner) b.innerHTML=ctlBody(); }, 2000); };
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
