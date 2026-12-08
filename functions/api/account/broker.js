@@ -11,6 +11,7 @@ import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../.
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
 import { newEaToken } from "../../../lib/ea-bridge.js";
 import { maReady, maCreate, maDelete, maInfo, maFind } from "../../../lib/metaapi.js";
+import { oandaVerify, oandaTokenOk } from "../../../lib/oanda.js";
 export async function onRequestPost({ request, env, waitUntil }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -43,6 +44,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
     await saveAccount(env, a);
     const out = status(a, s.owner);
     return json({ ok: true, ...out });
+  }
+  else if (b && b.mode === "real" && b.provider === "oanda" && b.token) {
+    const token = String(b.token).trim(), login = String(b.login || "").trim();
+    if (!oandaTokenOk(token)) return json({ error: "bad_key" }, 400);
+    if (!/^[0-9-]{6,40}$/.test(login)) return json({ error: "bad_login" }, 400);
+    let v; try { v = await oandaVerify(token, login); } catch (e) { return json({ error: e.code || "oanda_error", detail: String(e.message || "").slice(0, 120) }, 400); }
+    await saveKeys(env, s.email, { key: token, secret: v.env });
+    if (old && old.maId) await maDelete(env, old.maId);
+    a.broker = { mode: "real", provider: "oanda", via: "oanda", env: v.env, login, status: "active", linkedAt: Date.now() };
+    await saveAccount(env, a);
+    return json({ ok: true, ...status(a, s.owner) });
   }
   else if (b && b.mode === "real" && b.provider === "binance") {
     if ("password" in b) return json({ error: "no_password" }, 400);

@@ -2713,12 +2713,12 @@ AFTER.link = function(){ const v=$('view');
   v.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{ LINK.mode=b.dataset.lm; render(); });
   v.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{ LINK.prov=b.dataset.lp; render(); });
   const sv=$('lkSave'); if(!sv) return;
-  sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()}; const pw=(($('lkPass')||{}).value||''); if(pw && LINK.mode==='real') body.password=pw; if($('lkPass')) $('lkPass').value='';
-    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
+  sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()}; const pw=(($('lkPass')||{}).value||''); if(pw && LINK.mode==='real' && LINK.prov!=='oanda') body.password=pw; const tk=(($('lkTok')||{}).value||'').trim(); if(tk && LINK.prov==='oanda') body.token=tk; if($('lkTok')) $('lkTok').value=''; if($('lkPass')) $('lkPass').value='';
+    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_key:'المفتاح غير صحيح الشكل، انسخه كاملاً.',key_rejected:'رفضت OANDA المفتاح. تأكد منه ومن رقم الحساب.',oanda_error:'تعذّر الاتصال بـ OANDA، حاول مرة أخرى.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
     sv.disabled=true; if(body.password) QC.busy=true; qcSay(body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…');
     (body.password ? mtCloudLink(body, t=>qcSay(t)) : fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
      .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; })))
-     .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&j.broker.via==='cloud'){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
+     .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='oanda'?'متصل بحساب OANDA':j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&(j.broker.via==='cloud'||j.broker.via==='oanda')){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
      .catch(j=>{ QC.busy=false; const s2=$('lkSave'); if(s2) s2.disabled=false; const t=(E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':(j&&j.error&&!E[j.error]?' ['+String(j.error).slice(0,40)+']':'')); qcSay(t, true); toast('لم يكتمل الربط', t); }); };
 };
 AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
@@ -2820,18 +2820,20 @@ setInterval(()=>{ if(REAL.view==='real' && S.route==='home' && isBinance()) real
 
 /* ===================== FREE MT5 LINK (customer's own expert advisor, no subscription) ===================== */
 const MT = { st:null, at:0 };
-const isMT = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.mode==='real' && (b.provider==='mt5'||b.provider==='mt4')); };
+const isMT = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.mode==='real' && (b.provider==='mt5'||b.provider==='mt4'||(b.provider==='oanda'&&b.via==='oanda'))); };
+const isOanda = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.provider==='oanda' && b.via==='oanda'); };
 const mtLive = ()=> isMT() && MT.st && MT.st.connected;
 async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
   try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
   if(['home','link','auto','robot'].includes(S.route) && !(S.route==='link' && typeof QC!=='undefined' && QC.busy)) render(); return MT.st; }
 setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>20000)) mtStatus(true); }, 5000);
-const MT_ASSETS=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'];
+const MT_ALL=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'], OANDA_ALL=['XAU','XAG','EUR','GBP','BTC','ETH'];
+const MT_ASSETS={ includes:a=>(isOanda()?OANDA_ALL:MT_ALL).includes(a) };
 
 // Link page: MetaTrader -> token + steps + live status
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h; const br=RB.acct.broker, st=MT.st; if(!st) mtStatus();
-  if(br.via==='cloud' || (st&&st.cloud)){ const ok=st&&st.connected;
-    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">MetaTrader · ربط مباشر</b><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال…'}</span></div>${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد إدخال البيانات من «تغيير الحساب».</p>`:''}
+  if(br.via==='cloud' || br.via==='oanda' || (st&&st.cloud)){ const ok=st&&st.connected;
+    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">${br.provider==='oanda'?'OANDA':'MetaTrader'} · ربط مباشر</b><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال…'}</span></div>${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد إدخال البيانات من «تغيير الحساب».</p>`:''}
      ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات التطبيق</span></div></div>`:(st&&st.error?'':`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">الحساب مربوط ويُشغَّل الآن (أول مرة فقط حتى دقيقتين). أي صفقة تُرسل الآن تنتظر وتُنفَّذ تلقائياً فور الاتصال.${st&&st.state?'<br>الحالة: '+(({linking:'تسجيل الحساب لدى خدمة الربط',DEPLOYING:'تشغيل MT5 في السحابة',DEPLOYED:'الاتصال بالوسيط'})[String(st.state).split('/')[0]]||String(st.state).replace(/[<>&"]/g,'')):''}</p>`)}
      <p class="rb-note">${rbI('shield',16)} لا حاجة لكمبيوتر أو روبوت EA. الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. لتفعيل التداول الحقيقي: من الرئيسية اختر «حقيقي» وشغّل التداول الآلي أو الروبوت.</p>
      ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
@@ -2858,7 +2860,7 @@ VIEWS.home = (function(prev){ return function(){ let h=prev(); if(REAL.view!=='r
   const a=h.indexOf('<div class="rb-bal"'), b=h.indexOf('<div class="rb-qa">'); if(a<0||b<0) return h; const st=MT.st; if(!st) mtStatus();
   const card=`<div class="rb-bal" style="padding-bottom:14px">${balSeg()}
    <div class="rb-big num ltr">${st&&st.hb?fmt(st.hb.eq,2)+' <small>'+(st.hb.cur||'')+'</small>':'…'}</div>
-   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${st&&st.connected?'MT5 · متصل':RB.acct.broker.via==='cloud'&&!(st&&st.error)?'MT5 · يتصل…':'MT5 · غير متصل'}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':(RB.acct.broker.via==='cloud'?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
+   <div class="rb-row" style="justify-content:flex-start;gap:8px"><span class="rb-chip ${st&&st.connected?'':'dn'}">${(isOanda()?'OANDA':'MT5')+' · '+(st&&st.connected?'متصل':RB.acct.broker.via==='cloud'&&!(st&&st.error)?'يتصل…':'غير متصل')}</span><span class="rb-mu">${st&&st.hb?'الرصيد '+fmt(st.hb.bal,2)+' · '+st.hb.pos+' صفقات':(RB.acct.broker.via==='cloud'?'<a href="#link" style="color:#c8ff3d">جارٍ الاتصال بحسابك…</a>':'<a href="#link" style="color:#c8ff3d">شغّل الروبوت في MT5</a>')}</span></div></div>`;
   return h.slice(0,a)+card+h.slice(b); }; })(VIEWS.home);
 const realBalancePrev = realBalance; realBalance = function(force){ if(isMT()) return mtStatus(force); return realBalancePrev(force); };
 
@@ -3474,6 +3476,12 @@ AFTER.link = (function(prev){ return function(){ prev();
 /* home: sign-out icon */
 AFTER.home = (function(prev){ return function(){ prev(); const o=$('rbOut'); if(o) o.onclick=()=>{ if(confirm('تسجيل الخروج من التطبيق؟')) logout(); }; }; })(AFTER.home);
 (function(){ const st=document.createElement('style'); st.textContent='#rbOut{color:#ff5a5f;border:0;cursor:pointer;font:inherit}'; document.head.appendChild(st); })();
+/* ===================== OANDA: free direct link (API token from the OANDA hub) ===================== */
+VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!(LINK.mode==='real' && LINK.prov==='oanda')) return h;
+  h=h.replace('<label class="rb-lab">رقم الحساب (Login)</label>','<label class="rb-lab">رقم حساب OANDA (Account ID)</label>');
+  h=h.replace(/(<input class="rb-in" id="lkLogin"[^>]*>)/, `$1<label class="rb-lab">مفتاح API الشخصي (Token)</label><input class="rb-in" id="lkTok" type="password" dir="ltr" autocomplete="off" maxlength="120" placeholder="الصق المفتاح هنا">`);
+  return h.replace(/<p class="rb-note">[\s\S]*?<\/p><\/div>/, `<div class="oag"><b>من أين أحصل عليها؟ (من الجوال، مجاناً)</b><ol><li>افتح موقع OANDA وسجّل الدخول، ثم من حسابك اختر <b>Manage API Access</b> (أو My Services ← API).</li><li>اضغط <b>Generate</b> وانسخ المفتاح.</li><li>رقم الحساب يظهر في أعلى حسابك بالشكل <span class="ltr num">001-001-1234567-001</span>.</li></ol></div><p class="rb-note">${rbI('shield',16)} مجاني بالكامل وبدون كمبيوتر: الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. المفتاح يُحفظ مشفّراً ولا يُعرض مرة أخرى. الأصول: الذهب، الفضة، اليورو، الباوند (والكريبتو إن كان متاحاً في بلدك).</p></div>`).replace('حفظ الحساب الحقيقي','ربط OANDA'); }; })(VIEWS.link);
+(function(){ const st=document.createElement('style'); st.textContent='.oag{margin-top:12px;padding:12px;border-radius:14px;background:#0e1013;border:1px solid #1d2127;font-size:12.5px;color:#c7ccd4}.oag ol{margin:8px 0 0;padding-inline-start:18px;line-height:1.8}'; document.head.appendChild(st); })();
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
