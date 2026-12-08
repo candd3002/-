@@ -40,9 +40,16 @@ if (ck) {
   sent.length = 0;
   const req = new Request("https://x/api/account/broker", { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify({ mode: "real", provider: "mt5", login: "55999838", server: "Tickmill-Live", password: "Secr3t!pw" }) });
   r = await onRequestPost({ request: req, env }); j = await r.json();
-  assert.strictEqual(j.broker.via, "cloud"); assert.strictEqual(j.broker.status, "active");
+  assert.strictEqual(j.broker.via, "cloud"); assert.strictEqual(j.broker.status, "connecting", "answers at once");
+  assert.strictEqual(JSON.parse(kv.get("acct:d@x.com")).broker.maId, "ma1", "MetaApi id saved by the background step");
   assert.strictEqual(sent.find(x => x[0].endsWith("/users/current/accounts"))[1].password, "Secr3t!pw");
   for (const v of kv.values()) assert.ok(!String(v).includes("Secr3t"), "password never in KV");
   assert.ok(!JSON.stringify(j).includes("Secr3t"));
 }
+// a signal before the account is ready waits, then runs when connected
+const q = { email: "e@x.com", broker: { mode: "real", provider: "mt5", via: "cloud", status: "connecting" } };
+r = await cloudSignal(env, "e@x.com", q, "XAUUSD", { side: "BUY", sl: 1980, tp: 2040, usd: 5000 }); j = await r.json(); assert.ok(j.queued);
+const { flushCloud } = await import("../lib/cloud-trade.js");
+q.broker.maId = "ma1"; sent.length = 0; await flushCloud(env, "e@x.com", q);
+assert.ok(sent.some(x => x[0].endsWith("/trade") && x[1].actionType === "ORDER_TYPE_BUY"), "queued order executed");
 console.log("cloud ok", ck ? "(+link)" : "(link skipped)");
