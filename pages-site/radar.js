@@ -2200,7 +2200,7 @@ const RB_MODES = [
 const RB_SECS = [5,15,30,60,300,900], RB_AMTS = [10,25,50,100,250,500], RB_NS = [[1,'1'],[5,'5'],[10,'10'],[0,'∞']];
 const rbI = (k,s)=> window.BSI ? BSI.I(k,s||22) : '';
 const rbTile = (k,s,i)=> window.BSI ? BSI.tile(k,s,i) : '';
-const rbSave = ()=>{ store.set('robot', {bal:RB.st.bal, hist:RB.st.hist.slice(0,200)}); store.set('robotCfg', RB.cfg); };
+const rbSave = ()=>{ store.set('robot', {bal:RB.st.bal, hist:RB.st.hist.slice(0,200), rcap:RB.st.rcap, rref:RB.st.rref, rpeak:RB.st.rpeak, bold:RB.st.bold}); store.set('robotCfg', RB.cfg); };
 const rbMoney = v => (v<0?'-':'')+'$'+fmt(Math.abs(v),2);
 const rbSec = s => s>=60 ? (s/60)+' د' : s+' ث';
 function rbStats(){ const h=RB.st.hist, w=h.filter(x=>x.pnl>0).length, net=h.reduce((s,x)=>s+x.pnl,0);
@@ -3959,6 +3959,17 @@ Object.assign(RAMP, {start:100, step:50, cut:50, max:200}); SEC.kelly=0.3;
 secCap = (function(prev){ return function(){ const st=RB.st; if(st.rcap!=null && st.rcap<RAMP.start) st.rcap=RAMP.start; return prev(); }; })(secCap);
 SEC_PLAN.forEach(r=>{ r[2]=Math.min(200,r[2]*2); r[3]=+(r[3]*2).toFixed(3); r[4]=+(r[4]*2).toFixed(3); r[5]=Math.max(0.2,+(r[5]/2).toFixed(1)); });
 /* =================== end seconds v10 =================== */
+
+/* ===================== SECONDS mode v11: optional bold mode (300x) ===================== */
+// Off by default. Tested on the 2 unseen months: win on $10 ~$0.55 (normal $0.37), $10->1000 ~1 h (normal 1.6 h),
+// but max drop ~80% and worst trade -43% (normal 60% / -24%). Only strong signals (>0.45) in bold mode.
+const SEC_NORMAL={start:100, step:50, cut:50, max:200, kelly:0.3, gmin:0.3}, SEC_BOLD={start:200, step:50, cut:50, max:300, kelly:0.5, gmin:0.45};
+function secMode(){ const m=RB.st.bold?SEC_BOLD:SEC_NORMAL; Object.assign(RAMP,{start:m.start,step:m.step,cut:m.cut,max:m.max}); SEC.kelly=m.kelly; SEC.gmin=m.gmin; }
+secCap = (function(prev){ return function(){ secMode(); const st=RB.st; if(st.rcap!=null){ st.rcap=Math.min(RAMP.max, Math.max(RAMP.start, st.rcap)); } return prev(); }; })(secCap);
+secPlanBox = (function(prev){ return function(){ const on=!!RB.st.bold; return prev().replace(/<\/div>$/, `<div style="margin-top:10px;padding:10px;border-radius:12px;border:1px solid ${on?'#ff5d5d':'#333'}"><button class="rb-ch" id="secBold" style="${on?'background:#ff5d5d;color:#000;font-weight:700':''}">${on?'الوضع الجريء مفعّل (300 ضعف) · اضغط للإيقاف':'تفعيل الوضع الجريء (300 ضعف)'}</button><div style="font-size:12px;color:#aaa;margin-top:6px">ربح الصفقة تقريباً ×1.5، والوصول إلى 1,000$ أسرع، لكن الحساب قد ينزل 80%، وأسوأ صفقة قد تأخذ 43% من الرصيد. تجريبي فقط.</div></div></div>`); }; })(secPlanBox);
+AFTER.robot = (function(prev){ return function(){ prev(); const b=$('secBold'); if(b) b.onclick=()=>{ if(!RB.st.bold && !confirm('الوضع الجريء: ربح أكبر، لكن قد يخسر الحساب 80% من قيمته. تفعيل؟')) return; RB.st.bold=!RB.st.bold; secMode(); RB.st.rcap=RAMP.start; RB.st.rref=RB.st.bal; RB.st.rpeak=RB.st.bal; rbSave(); render(); }; }; })(AFTER.robot);
+secMode();
+/* =================== end seconds v11 =================== */
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
