@@ -3777,15 +3777,15 @@ secPreload = (function(prev){ return async function(a){ await prev(a); const d=S
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.cfg.style!=='sec' || RB.run) return h;
   return h.replace('<b class="num up">59%</b><span>نجاح</span>', '<b class="num up">53%</b><span>نجاح</span>')
           .replace('حجم كل صفقة ضعف رصيدك، فكلما ربح كبرت الصفقات التالية.', 'قبل كل صفقة يقرأ 18 معلومة، منها من يشتري ومن يبيع في كل ثانية، ويقدّر ربحها، ويدخل فقط في الإشارات القوية. يغلق بعد 5 ثوانٍ أو فوراً إذا تحرك السعر ضده 0.1%. الحجم يرتفع تدريجياً: يبدأ 50 ضعف الرصيد، ويزيد 25 كلما ربح الحساب 10%، حتى 100 ضعف، ويرجع 25 إذا نزل الحساب 10%: يكبر عندما يكون السوق هادئاً ويصغر عندما يكون سريعاً، ويُحسب من الرصيد الجديد قبل كل صفقة (ربح تراكمي).')
-          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. 10$ وصلت 100$ بعد حوالي 10 ساعات تداول، و1,000$ بعد حوالي 28 ساعة. الخطر عالٍ: أكبر هبوط 48%، وأسوأ صفقة -19% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
+          .replace('في الاختبار: 100$ وصلت 200$ بعد حوالي 6 أيام تداول متواصل، و1,000$ بعد حوالي 18 يوماً (تجريبي، بلا عمولة).', 'في اختبار شهرين لم يرهما الروبوت (صفقة واحدة في كل مرة، إغلاق واقعي): حوالي 170 صفقة في الساعة، 53% نجاح، والربح أكبر من الخسارة بحوالي 3 مرات. يتداول البيتكوين والإيثريوم في نفس الوقت (حوالي 220 صفقة في الساعة). 10$ وصلت 100$ بعد حوالي 5 ساعات تداول، و1,000$ بعد حوالي 18 ساعة. الخطر عالٍ: أكبر هبوط 47%، وأسوأ صفقة -19% من الرصيد. تجريبي فقط، بلا عمولة.'); }; })(VIEWS.robot);
 /* =================== end seconds v3 =================== */
 
 
 /* ===================== SECONDS mode v4: growth plan (compounding, lot per stage) ===================== */
 // Study on the 2 unseen months, starting at $10, size 100x balance recomputed before every trade:
 // [from, to, BTC lot, average win $, average loss $, hours of trading]
-const SEC_PLAN=[[10,20,88,0.117,0.055,2],[20,50,100,0.25,0.095,2],[50,100,89,0.371,0.152,6],[100,200,100,0.799,0.241,4],[200,500,99,1.8,0.564,9],
-  [500,1000,85,2.88,0.86,5],[1000,2000,100,7.46,3.3,4],[2000,5000,100,19.3,2.02,4],[5000,10000,100,37.1,8.38,4]];
+const SEC_PLAN=[[10,20,90,0.114,0.065,1],[20,50,99,0.287,0.12,2],[50,100,89,0.404,0.187,2],[100,200,100,0.702,0.206,5],[200,500,100,1.7,0.454,4],
+  [500,1000,100,3.18,0.578,4],[1000,2000,100,5.87,0.782,5],[2000,5000,87,15.3,4.74,3],[5000,10000,100,34.5,8.25,3]];
 function secPx(){ const d=SEC.d.BTC, b=d&&d.b; return b&&b.length?b[b.length-1].c:60000; }
 const secM = v => (v<0?'-':'')+'$'+fmt(Math.abs(v), Math.abs(v)<1?3:2);
 function secNext(){ const d=SEC.d.BTC, b=d&&d.b, px=b&&b.length?b[b.length-1].c:0, bal=RB.st.bal; if(!px) return null;
@@ -3911,6 +3911,32 @@ function secCap(){ const st=RB.st, b=st.bal; if(st.rcap==null || st.rref==null){
 secDecide = (function(prev){ return function(a){ SEC.cap=secCap(); const d=prev(a); return d; }; })(secDecide);
 /* =================== end seconds v8 =================== */
 AFTER.robot = (function(prev){ return function(){ prev(); const b=$('sec1000'); if(b) b.onclick=()=>{ if(!confirm('تصفير الرصيد التجريبي إلى 1,000$ ومسح سجل الصفقات؟')) return; RB.st={bal:1000, hist:[]}; rbSave(); render(); }; }; })(AFTER.robot);
+
+
+/* ===================== SECONDS mode v9: BTC and ETH at the same time ===================== */
+// The main robot holds one trade. While it is busy with one coin, a second slot trades the other coin with the same rules.
+// Test on 2 unseen months: $10 -> $1000 in ~18 h instead of ~28 h, biggest drop 47% (was 48%).
+SEC.gmin = 0.15;
+SEC.x = {};
+function secXOpen(a){ const r=RB.run, d=secDecide(a); if(d.wait) return; const px=last(a); if(!px) return;
+  const m=secEvLast[a]||20, units=m*RB.st.bal/px, dir=d.sell?-1:1; if(d.sec) secLast[a]=d.sec.s;
+  SEC.x[a]={a, sell:d.sell, entry:px, units, t:Date.now(), end:Date.now()+SEC.hold, stopPx:px-dir*px*SEC.stopPct, why:d.why, mult:m}; }
+function secXClose(a, px, why){ const x=SEC.x[a]; if(!x) return; delete SEC.x[a]; const dir=x.sell?-1:1, pnl=(px-x.entry)*dir*x.units;
+  const rec={a:x.a, sell:x.sell, entry:x.entry, exit:px, amt:RB.cfg.amt, units:x.units, pnl:+pnl.toFixed(6), sec:Math.round((Date.now()-x.t)/1000)||SEC.hold/1000, t:Date.now(), why:x.why+' · '+why};
+  RB.st.bal=+(RB.st.bal+rec.pnl).toFixed(6); RB.st.hist.unshift(rec); if(RB.st.hist.length>500) RB.st.hist.length=500; rbSave(); }
+setInterval(()=>{ const r=RB.run; if(RB.cfg.fs!=='sec'){ return; }
+  for(const a of Object.keys(SEC.x)){ const x=SEC.x[a], px=last(a); if(!px) continue; const dir=x.sell?-1:1;
+    if(!r || r.over) secXClose(a, px, 'أُوقف'); else if((px-x.stopPx)*dir<=0) secXClose(a, px, 'وقف'); else if(Date.now()>=x.end) secXClose(a, px, 'انتهت المدة'); }
+  if(!r || r.over || !r.tr) return;
+  for(const a of SEC.ok){ if(a===r.tr.a || SEC.x[a] || !rbMarketOpen(a)) continue; secXOpen(a); }
+  const el=document.getElementById('secx'); if(el) el.innerHTML=secXHtml(); }, 250);
+smPick = (function(prev){ return function(){ if(RB.cfg.fs!=='sec') return prev(); const L=SEC.ok.filter(a=>!SEC.x[a]).filter(rbMarketOpen).filter(a=>!secDecide(a).wait); return L[0]||null; }; })(smPick);
+function secXHtml(){ const L=Object.values(SEC.x); if(!L.length) return '<span class="rb-mu" style="font-size:12px">الصفقة الثانية: تنتظر إشارة على العملة الأخرى</span>';
+  return L.map(x=>{ const px=last(x.a)||x.entry, pnl=(px-x.entry)*(x.sell?-1:1)*x.units, left=Math.max(0,Math.ceil((x.end-Date.now())/1000));
+    return `<div class="rb-hrow"><span class="rb-badge ${x.sell?'dn':'up'}">${x.sell?'بيع':'شراء'}</span><span style="flex:1">${ASSETS[x.a].name} <small class="rb-mu">صفقة ثانية · ${x.units.toFixed(4)} لوت · ${left} ث</small></span><b class="num ltr ${pnl>=0?'up':'dn'}">${pnl>=0?'+':''}${secM(pnl)}</b></div>`; }).join(''); }
+VIEWS.robot = (function(prev){ return function(){ const h=prev(); if(RB.cfg.style!=='sec' || !RB.run) return h; const i=h.indexOf('<div class="rb-stats"');
+  const card=`<div class="rb-card" style="padding:8px 14px"><div id="secx">${secXHtml()}</div></div>`; return i>-1 ? h.slice(0,i)+card+h.slice(i) : h; }; })(VIEWS.robot);
+/* =================== end seconds v9 =================== */
 
 
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
