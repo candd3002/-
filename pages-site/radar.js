@@ -2922,6 +2922,8 @@ closePosition = (function(prev){ return function(id, why){ const p=S.positions.f
   if(p && p.real && p.real.mt && p.real.id) mtSignal({asset:p.a, side:'CLOSE', ref:p.real.id}).catch(j=>toast('تعذّر الإغلاق على MT5', realErr(j)));
   return prev(id, why); }; })(closePosition);
 
+// fast robot: size each trade so its stop loses a fixed part of the amount (runs before the real order is sent)
+rbOpen = (function(prev){ return function(){ prev(); try{ vwSize(); }catch(e){} }; })(rbOpen);
 // Fast robot on the real account
 rbStart = (function(prev){ return function(){
   if(realOn()){
@@ -2932,7 +2934,7 @@ rbStart = (function(prev){ return function(){
   }
   return prev(); }; })(rbStart);
 rbOpen = (function(prev){ return function(){ prev(); const r=RB.run, tr=r&&r.tr; if(!tr || !realOn()) return;
-  if(realKind()==='mt5'){ const usd=tr.amt*RB_LEV, k=0.01;   // safety stop ≈ the trade amount
+  if(realKind()==='mt5'){ const usd=tr.units&&tr.entry ? tr.units*tr.entry : tr.amt*RB_LEV, k=0.01;   // safety stop ≈ the trade amount
     tr.real={pending:true, mt:true};
     mtSignal({asset:tr.a, side:tr.sell?'SELL':'BUY', sl:tr.entry*(tr.sell?1+k:1-k), tp:tr.entry*(tr.sell?1-k:1+k), risk:1, usd})
      .then(j=>{ tr.real={mt:true, id:j.id}; if(tr.closed) mtSignal({asset:tr.a, side:'CLOSE', ref:j.id}).catch(()=>{}); })
@@ -3510,6 +3512,10 @@ function vwSignal(a){ const s=series(a,'15m'); if(!s || !s.c || s.c.length<120) 
   const d = (dv<-VW.th && r<VW.rr && hiVol) ? 1 : (dv>VW.th && r>100-VW.rr && hiVol) ? -1 : 0;
   return {d, i, t:b.t, close:b.c, atr:at, dv, r, vw:f.vw[i]}; }
 const vwLastBar = {};
+const VW_RISK = 0.2;   // a losing trade costs at most 20% of the trade amount
+function vwSize(){ const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='vwap' || !tr.entry) return;
+  const q=/صفقة سريعة/.test(tr.why||''), g=q?vwQuick(tr.a):vwSignal(tr.a); if(!g || !(g.atr>0)) return;
+  const st=(q?1:VW.k)*g.atr; tr.units=Math.min(tr.amt*RB_LEV/tr.entry, VW_RISK*tr.amt/st); }
 const QK = ['BTC','ETH','XRP','SOL'];
 function vwQuick(a){ const m=smM1(a); if(!m || !m.c || m.c.length<150) return null; const c=[];
   m.c.forEach(b=>{ const t=Math.floor(b.t/300000)*300000, L=c[c.length-1]; if(L && L.t===t){ L.h=Math.max(L.h,b.h); L.l=Math.min(L.l,b.l); L.c=b.c; } else c.push({t, o:b.o, h:b.h, l:b.l, c:b.c}); });
@@ -3552,7 +3558,7 @@ rbLive = (function(prev){ return function(){ const L=prev(), tr=RB.run&&RB.run.t
 // robot screen: show the tested strategy and its test results
 VIEWS.robot = (function(prev){ return function(){ let h=prev(); if(RB.run || RB.cfg.fs!=='vwap') return h; const A=VW.test.all;
   const card=`<div class="rb-card"><h3>الاستراتيجية: ارتداد VWAP</h3>
-    <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. وقف خسارة ثابت، وبعد التقدم يتحرك الوقف ليحفظ الربح، وأقصى مدة للصفقة ساعتان.</p>
+    <p class="rb-mu" style="font-size:12.5px;margin:0 0 8px;line-height:1.7">عندما يبتعد السعر كثيراً عن متوسطه اليومي (VWAP) بحجم تداول مرتفع، يدخل الروبوت عكس الاندفاع ويجني الربح عند الارتداد. أقصى خسارة للصفقة 20% من مبلغها، والهدف 30%، وبعد التقدم يتحرك الوقف ليحفظ الربح.</p>
     <div class="rb-stats" style="margin:0"><div><b class="num up">${A.win}%</b><span>نجاح</span></div><div><b class="num ltr up">+${A.exp}R</b><span>لكل صفقة</span></div><div><b class="num">${A.n}</b><span>صفقة في ${A.days} يوماً</span></div></div>
     <p class="rb-mu" style="font-size:11.5px;margin:8px 0 0">اختبار على بيانات حقيقية دقيقة بدقيقة بعد خصم السبريد · الأصول: ${VW.ok.map(a=>ASSETS[a].name).join('، ')} · بين الصفقات القوية: صفقات سريعة على 5 دقائق (حتى 30 دقيقة) على البيتكوين والإيثريوم والريبل والسولانا، نجحت 60% في الاختبار بدون سبريد. النتائج السابقة ليست ضماناً.</p></div>`;
   return h.replace(/<div class="rb-card"><h3>مدرسة السكالب<\/h3>[\s\S]*?<\/p><\/div>/, card)
