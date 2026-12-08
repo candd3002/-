@@ -4225,6 +4225,16 @@ mtSignal = (function(prev){ return function(body){ if(RB.run && RB.cfg.style==='
     if(++SECR.n > SECR.max){ setTimeout(()=>{ toast('توقف الروبوت الحقيقي', 'وصل إلى '+SECR.max+' صفقة'); rbStop(); }, 0); return Promise.reject({error:'حد الصفقات'}); }
     body=Object.assign({}, body, {usd:1}); }   // usd 1 -> the EA uses the broker's minimum lot
   return prev(body); }; })(mtSignal);
+// Seconds mode: every extra-asset trade is also sent to MT5 and closed there
+secXOpen = (function(prev){ return function(a){ const had=!!SEC.x[a]; prev(a); const x=SEC.x[a];
+  if(had || !x || !RB.run || !realOn() || realKind()!=='mt5' || !MT_ASSETS.includes(a)) return; const k=0.01;
+  x.real={pending:true, mt:true};
+  mtSignal({asset:a, side:x.sell?'SELL':'BUY', sl:x.entry*(x.sell?1+k:1-k), tp:x.entry*(x.sell?1-k:1+k), risk:1, usd:1})
+   .then(j=>{ x.real={mt:true, id:j.id}; if(x.closed) mtSignal({asset:a, side:'CLOSE', ref:j.id}).catch(()=>{}); })
+   .catch(j=>{ x.real={error:true}; HM&&HM.err&&HM.err.push&&HM.err.push({t:Date.now(),m:'MT5: '+realErr(j)}); }); }; })(secXOpen);
+secXClose = (function(prev){ return function(a, px, why){ const x=SEC.x[a]; if(x){ x.closed=true; const R=x.real; if(R && R.mt && R.id) mtSignal({asset:a, side:'CLOSE', ref:R.id}).catch(j=>toast('تعذّر الإغلاق على MT5', realErr(j))); }
+  return prev(a, px, why); }; })(secXClose);
+
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
 function accSave(){ store.set('mtAccts', ACC.list.slice(0,8)); }
