@@ -2259,7 +2259,7 @@ function rbRunMode(m){
 /* ---------- views ---------- */
 const homeBeforeRobot = VIEWS.home, afterBeforeRobot = AFTER.home;
 VIEWS.home = function(){
-  const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.tr ? rbLive().pnl : 0), pc=st.today/RB_START*100, ac=RB.acct||{}, nm=ac.name||'';
+  const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.tr ? rbLive().pnl : 0), pc=st.today/Math.max(1e-9,bal-st.today)*100, ac=RB.acct||{}, nm=ac.name||'';
   const hr=new Date().getHours(), hi=hr<12?'صباح الخير':'مساء الخير', real=ac.broker&&ac.broker.mode==='real';
   return `<section class="rb-home">
   <header class="rb-top"><div class="rb-me"><img src="assets/me.jpg" alt=""><div><span>${hi}</span><b>${nm?nm.replace(/[<>&"]/g,''):'باقر'}</b></div></div>
