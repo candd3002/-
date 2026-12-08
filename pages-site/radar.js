@@ -4146,9 +4146,10 @@ function rxWrap(nodes, key, title, open){ nodes=nodes.filter(Boolean); if(!nodes
   d.addEventListener('toggle',()=>{ RXO[key]=d.open; store.set('rxOpen',RXO); }); return d; }
 function rxCtl(sec, live){ const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.tr ? rbLive().pnl : 0), lv=hmLevel();
   const c=document.createElement('div'); c.className='rx-ctl';
-  c.innerHTML=`<div class="rx-top"><span class="rx-av ${live?'on':''}">${RXI.robot(28)}</span><div class="rx-t"><b>${live?'الروبوت يعمل':'الروبوت متوقف'}</b><span>${RB.cfg.style==='sec'?'تداول الثواني · بيتكوين وإيثريوم':'ارتداد VWAP'} · تجريبي</span></div>
+  c.innerHTML=`<div class="rx-top"><span class="rx-av ${live?'on':''}">${RXI.robot(28)}</span><div class="rx-t"><b>${live?'الروبوت يعمل':'الروبوت متوقف'}</b><span>${RB.cfg.style==='sec'?'تداول الثواني · بيتكوين وإيثريوم':'ارتداد VWAP'} · ${realOn()?'حقيقي · '+realName():'تجريبي'}</span></div>
    <a class="rx-hl ${lv}" href="#control"><i></i>${lv==='ok'?'كل شيء سليم':lv==='warn'?'تنبيه':'مشكلة'}</a></div>
-   <div><div class="rx-sub">الرصيد التجريبي</div><div class="rx-bal num ltr" style="text-align:right">${rbMoney(bal)}</div></div>`;
+   ${realOn()&&realKind()==='mt5'?`<div><div class="rx-sub">رصيد حساب MT5 (${MT.st&&MT.st.connected?'متصل':'غير متصل'})</div><div class="rx-bal num ltr" style="text-align:right">${MT.st&&MT.st.hb?fmt(MT.st.hb.eq,2)+' '+(MT.st.hb.cur||''):'…'}</div><div class="rx-sub">الأرقام تحت هي محاكاة التطبيق. النتيجة الحقيقية هي رصيد MT5 وسجل History فيه.</div></div>`
+   :`<div><div class="rx-sub">الرصيد التجريبي</div><div class="rx-bal num ltr" style="text-align:right">${rbMoney(bal)}</div></div>`}`;
   return c; }
 AFTER.robot = (function(prev){ return function(){ prev(); try{ const v=$('view'), setup=v.querySelector('section.rb-setup'), live=v.querySelector('section.rb-live'), s=setup||live; if(!s || s._rx) return; s._rx=1;
   const head=s.querySelector('header.subhead'), ctl=rxCtl(s, !!live); head.after(ctl);
