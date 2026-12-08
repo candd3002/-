@@ -136,6 +136,21 @@ double LotsForUsd(string sym, double price, double usd)
 }
 
 // line: id;symbol;side;risk;sl;tp[;usd]     side = BUY | SELL | CLOSE
+// the broker's name for a symbol: XAUUSD, XAUUSD.raw, XAUUSDm, GOLD ...
+string FindSymbol(string base)
+{
+   string alias = base == "XAUUSD" ? "GOLD" : base == "XAGUSD" ? "SILVER" : "";
+   string best = ""; int n = SymbolsTotal(false);
+   for(int i = 0; i < n; i++)
+   {
+      string s = SymbolName(i, false), u = s; StringToUpper(u);
+      if(u == base || (alias != "" && u == alias)) return s;
+      if((StringFind(u, base) == 0 || (alias != "" && StringFind(u, alias) == 0)) && StringLen(u) <= StringLen(base) + 5)
+         if(best == "" || StringLen(s) < StringLen(best)) best = s;
+   }
+   return best;
+}
+
 void Execute(string line)
 {
    string f[]; int nf = StringSplit(line, ';', f); if(nf < 6) return;
@@ -143,7 +158,8 @@ void Execute(string line)
    if(side == "CLOSE") { CloseRef(id, sym); return; }
    double risk = StringToDouble(f[3]), sl = StringToDouble(f[4]), tp = StringToDouble(f[5]);
    double usd = nf > 6 ? StringToDouble(f[6]) : 0;
-   if(!SymbolSelect(sym, true)) { Report(id, false, 0, 0, "symbol " + sym + " not found - set SymbolSuffix"); return; }
+   if(!SymbolSelect(sym, true)) sym = FindSymbol(f[1]);
+   if(sym == "" || !SymbolSelect(sym, true)) { Report(id, false, 0, 0, "symbol " + f[1] + " not found - set SymbolSuffix"); return; }
    int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
    sl = NormalizeDouble(sl, digits); tp = NormalizeDouble(tp, digits);
    double price = side == "BUY" ? SymbolInfoDouble(sym, SYMBOL_ASK) : SymbolInfoDouble(sym, SYMBOL_BID);

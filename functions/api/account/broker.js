@@ -12,6 +12,7 @@ import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib
 import { newEaToken } from "../../../lib/ea-bridge.js";
 import { maReady, maCreate, maDelete, maInfo, maFind } from "../../../lib/metaapi.js";
 import { oandaVerify, oandaTokenOk } from "../../../lib/oanda.js";
+import { hostPub, hostQueue } from "../../../lib/host.js";
 export async function onRequestPost({ request, env, waitUntil }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -20,7 +21,23 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const a = (await getAccount(env, s.email)) || (await ensureAccount(env, s.email, s.name));
   let balances;
   const old = a.broker;
-  if (b && b.mode === "none") { a.broker = null; await dropKeys(env, s.email); }
+  const stopHost = async () => { if (old && old.via === "host") await hostQueue(env, { type: "stop", login: old.login, server: old.server }); };
+  if (b && b.mode === "none") { await stopHost(); a.broker = null; await dropKeys(env, s.email); }
+  else if (b && b.mode === "real" && (b.provider === "mt5" || b.provider === "mt4") && b.encPw) {
+    // our own MT5 host: the password arrives encrypted with the host's key (we cannot read it) and is passed on
+    if (!(await hostPub(env))) return json({ error: "host_off" }, 503);
+    const enc = String(b.encPw); delete b.encPw;
+    if (!/^[A-Za-z0-9+/=]{100,1200}$/.test(enc)) return json({ error: "bad_password" }, 400);
+    const r = makeBroker(b); if (r.error) return json({ error: r.error }, 400);
+    if (old && old.via === "host" && (old.login !== r.broker.login || old.server !== r.broker.server)) await stopHost();
+    if (old && old.maId) await maDelete(env, old.maId);
+    await dropKeys(env, s.email);
+    const token = await newEaToken(env, s.email);
+    a.broker = Object.assign(r.broker, { via: "host", status: "connecting", eaToken: token });
+    await hostQueue(env, { type: "start", login: r.broker.login, server: r.broker.server, platform: b.provider, encPw: enc, token });
+    await saveAccount(env, a);
+    return json({ ok: true, ...status(a, s.owner) });
+  }
   else if (b && b.mode === "real" && (b.provider === "mt5" || b.provider === "mt4") && b.password) {
     if (!maReady(env)) return json({ error: "cloud_off" }, 503);
     const pw = String(b.password); delete b.password;

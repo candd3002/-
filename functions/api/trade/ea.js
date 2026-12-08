@@ -6,6 +6,7 @@ import { maInfo, maPositions, maState, maFind, maDeploy } from "../../../lib/met
 import { flushCloud } from "../../../lib/cloud-trade.js";
 import { oandaInfo } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
+import { getJSON } from "../../../lib/app-store.js";
 export async function onRequest({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -54,5 +55,11 @@ export async function onRequest({ request, env }) {
   // accounts linked before the free link existed have no token yet
   if (!a.broker.eaToken && a.broker.provider === "mt5") { a.broker.eaToken = await newEaToken(env, s.email); a.broker.status = "waiting_ea"; await saveAccount(env, a); }
   const st = await eaState(env, s.email);
+  if (a.broker.via === "host") {
+    const hs = await getJSON(env, "host:status", {}), state = ((hs.acc || {})[a.broker.login + "@" + a.broker.server]) || "starting";
+    const conn = eaConnected(st);
+    if (conn && a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
+    return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
+  }
   return json({ ok: true, connected: eaConnected(st), hb: st.hb, queued: (st.q || []).length, reports: (st.rep || []).slice(0, 10), token: a.broker.eaToken || null });
 }
