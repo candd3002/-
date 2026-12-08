@@ -2928,7 +2928,7 @@ rbOpen = (function(prev){ return function(){ prev(); try{ vwSize(); }catch(e){} 
 rbStart = (function(prev){ return function(){
   if(realOn()){
     if(realKind()==='mt5'){ if(!MT_ASSETS.includes(RB.cfg.a)) return toast('غير متاح على MT5', ASSETS[RB.cfg.a].name);
-      if(RB.cfg.sec<60){ RB.cfg.sec=60; rbSave(); toast('المدة أصبحت دقيقة', 'أقل مدة على MT5 دقيقة واحدة ليصل الأمر وينفَّذ'); } }
+      if(RB.cfg.style!=='sec' && RB.cfg.sec<60){ RB.cfg.sec=60; rbSave(); toast('المدة أصبحت دقيقة', 'أقل مدة على MT5 دقيقة واحدة ليصل الأمر وينفَّذ'); } }
     else if(!REAL_ASSETS.includes(RB.cfg.a)) return toast('Binance: العملات الرقمية فقط', 'اختر BTC أو ETH أو SOL أو XRP');
     if(!confirm('سيفتح الروبوت صفقات حقيقية على حسابك في '+realName()+' بمبلغ '+rbMoney(RB.cfg.amt)+' لكل صفقة. متابعة؟')) return;
   }
@@ -3681,7 +3681,7 @@ function secDecide(a){ if(!rbMarketOpen(a)) return {wait:true, why:'السوق �
 rbDecide = (function(prev){ return function(a){ return RB.cfg.fs==='sec' ? secDecide(a) : prev(a); }; })(rbDecide);
 smPick = (function(prev){ return function(){ if(RB.cfg.fs!=='sec') return prev(); const L=SEC.ok.filter(rbMarketOpen).filter(a=>!secDecide(a).wait); return L[0] || null; }; })(smPick);
 rbSimple = (function(prev){ return function(){ prev(); if(RB.cfg.style==='sec'){ RB.cfg.fs='sec'; RB.cfg.amt=1; RB.cfg.a=SEC.ok.find(rbMarketOpen)||'BTC'; rbSave(); } }; })(rbSimple);
-rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn()){ toast('وضع الثواني للحساب التجريبي فقط','العمولة والتأخير في الحساب الحقيقي تمسح ربح الثواني · اختر التجريبي أو ارتداد VWAP'); return; } return prev(); }; })(rbStart);
+rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn() && !(S.isOwner && realKind()==='mt5')){ toast('وضع الثواني للحساب التجريبي فقط','العمولة والتأخير في الحساب الحقيقي تمسح ربح الثواني · اختر التجريبي أو ارتداد VWAP'); return; } return prev(); }; })(rbStart);
 rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.entry) return;
   const g=secSignal(tr.a); if(!g) return; secLast[tr.a]=g.s; const d=tr.sell?-1:1;
   tr.units=SEC.grow*RB.st.bal/tr.entry; tr.legs=null; tr.fee=0;
@@ -4213,6 +4213,17 @@ function awakeAsk(){ if(document.getElementById('awk')) return; const ios=/iPhon
   ov.querySelector('#awkYes').onclick=async()=>{ AWAKE.want=true; const ok=await appAwake(); ov.remove(); toast(ok?'الشاشة ستبقى تعمل':'لم يسمح المتصفح', ok?'ما دام التطبيق مفتوحاً على الشاشة':'غيّر القفل التلقائي من إعدادات الهاتف'); };
   ov.querySelector('#awkNo').onclick=()=>ov.remove(); }
 setTimeout(()=>{ if(!document.hidden) awakeAsk(); }, 1500);
+// ---- seconds mode on a real MT5 account: owner only, smallest lot, hard trade cap ----
+const SECR = { max:100, n:0 };
+rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn()){
+    if(!S.isOwner || realKind()!=='mt5') return prev();
+    if(!confirm('تحذير: تداول الثواني على حساب حقيقي يخسر غالباً، لأن السبريد والعمولة وتأخير MT5 (ثانيتان أو أكثر) أكبر من ربح الصفقة.\n\nسيفتح أصغر لوت فقط، ويتوقف بعد '+SECR.max+' صفقة. ضع في الحساب المبلغ الذي تقبل خسارته فقط.\n\nمتابعة؟')) return;
+    SECR.n=0; }
+  return prev(); }; })(rbStart);
+mtSignal = (function(prev){ return function(body){ if(RB.run && RB.cfg.style==='sec' && body && body.side!=='CLOSE'){
+    if(++SECR.n > SECR.max){ setTimeout(()=>{ toast('توقف الروبوت الحقيقي', 'وصل إلى '+SECR.max+' صفقة'); rbStop(); }, 0); return Promise.reject({error:'حد الصفقات'}); }
+    body=Object.assign({}, body, {usd:1}); }   // usd 1 -> the EA uses the broker's minimum lot
+  return prev(body); }; })(mtSignal);
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
