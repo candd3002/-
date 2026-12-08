@@ -2707,7 +2707,7 @@ VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt
    <label class="rb-lab">كلمة مرور التداول (Password)</label><input class="rb-in" id="lkPass" type="password" dir="ltr" autocomplete="new-password" maxlength="64" placeholder="كلمة مرور حساب MT5">`:''}
    <p class="rb-note">${rbI('shield',16)} لا نطلب كلمة مرور التداول أبداً. يُحفظ رقم الحساب والسيرفر فقط، ويبقى الحساب "قيد التفعيل" حتى يُشغَّل الربط الآمن مع الوسيط؛ حتى ذلك الحين يتداول الروبوت على التجريبي.</p></div>`:''}
   <button class="btn rb-startbtn" id="lkSave">${LINK.mode==='demo'?'ربط الحساب التجريبي':'حفظ الحساب الحقيقي'}</button>
-  <p class="rb-mu" id="lkMsg" style="text-align:center;font-size:13px;min-height:18px;margin:0"></p></section>`;
+  <p class="rb-mu" id="lkMsg" style="text-align:center;font-size:13.5px;min-height:18px;margin:0;${QC.err?'color:#ff5a5f':''}">${QC.msg.replace(/[<>&]/g,'')}</p></section>`;
 };
 AFTER.link = function(){ const v=$('view');
   v.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{ LINK.mode=b.dataset.lm; render(); });
@@ -2715,11 +2715,11 @@ AFTER.link = function(){ const v=$('view');
   const sv=$('lkSave'); if(!sv) return;
   sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()}; const pw=(($('lkPass')||{}).value||''); if(pw && LINK.mode==='real') body.password=pw; if($('lkPass')) $('lkPass').value='';
     const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
-    sv.disabled=true; msg.textContent=body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…';
-    (body.password ? mtCloudLink(body, t=>{ msg.textContent=t; }) : fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+    sv.disabled=true; if(body.password) QC.busy=true; qcSay(body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…');
+    (body.password ? mtCloudLink(body, t=>qcSay(t)) : fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
      .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; })))
-     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&j.broker.via==='cloud'){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
-     .catch(j=>{ sv.disabled=false; msg.textContent=(E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':''); }); };
+     .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&j.broker.via==='cloud'){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
+     .catch(j=>{ QC.busy=false; const s2=$('lkSave'); if(s2) s2.disabled=false; const t=(E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':(j&&j.error&&!E[j.error]?' ['+String(j.error).slice(0,40)+']':'')); qcSay(t, true); toast('لم يكتمل الربط', t); }); };
 };
 AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
 VIEWS.account = (function(prev){ return function(){ return prev().replace('<div class="rb-sec"><h2>الاشتراك</h2></div>', `<a class="rb-card rb-mrow" href="#strategies">${rbTile('layers',44,22)}<span style="flex:1"><b>الاستراتيجية المفعّلة</b><span class="rb-mu" style="display:block;font-size:12px">${STRAT.name} · ${STRAT.schools.length} مدارس · ${STRAT.tf}</span></span><span class="rb-mu">‹</span></a><div class="rb-sec"><h2>الاشتراك</h2></div>`); }; })(VIEWS.account);
@@ -2824,7 +2824,7 @@ const isMT = ()=>{ const b=RB.acct&&RB.acct.broker; return !!(b && b.mode==='rea
 const mtLive = ()=> isMT() && MT.st && MT.st.connected;
 async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
   try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
-  if(['home','link','auto','robot'].includes(S.route)) render(); return MT.st; }
+  if(['home','link','auto','robot'].includes(S.route) && !(S.route==='link' && typeof QC!=='undefined' && QC.busy)) render(); return MT.st; }
 setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>20000)) mtStatus(true); }, 5000);
 const MT_ASSETS=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'];
 
@@ -3434,6 +3434,8 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; 
 setInterval(()=>{ if(S.route==='robot' && RB.run && !RB.run.tr) render(); }, 15000);
 
 /* ===================== LINK PAGE: quick direct connect + unlink ===================== */
+const QC={busy:false, msg:'', err:false};
+function qcSay(t, err){ QC.msg=t; QC.err=!!err; ['qcMsg','lkMsg'].forEach(id=>{ const e=$(id); if(e){ e.textContent=t; e.style.color=err?'#ff5a5f':''; } }); }
 // MetaTrader direct link: the password stays in this function's memory only; the request is repeated (same tx)
 // until MetaApi has created the account (up to ~3 minutes)
 async function mtCloudLink(body, onMsg){ const tx=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''); const t0=Date.now();
@@ -3450,8 +3452,8 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&
     const qc=`<div class="rb-card qc"><b style="font-size:16px">اتصال مباشر بحسابك</b>
       <p class="rb-mu" style="font-size:12.5px;margin:6px 0 0">الحساب <span class="ltr num">${esc2(br.login)} · ${esc2(br.server)}</span> محفوظ. اكتب كلمة مرور التداول فقط ليتصل مباشرة بدون كمبيوتر.</p>
       <input class="rb-in" id="qcPass" type="password" dir="ltr" autocomplete="new-password" maxlength="64" placeholder="كلمة مرور حساب MT5" style="margin-top:10px">
-      <button class="btn rb-startbtn" id="qcGo" style="margin-top:10px">اتصال مباشر</button>
-      <p class="rb-mu" id="qcMsg" style="text-align:center;font-size:13px;min-height:18px;margin:6px 0 0"></p></div>`;
+      <button class="btn rb-startbtn" id="qcGo" style="margin-top:10px" ${QC.busy?'disabled':''}>${QC.busy?'جارٍ الاتصال…':'اتصال مباشر'}</button>
+      <p class="rb-mu" id="qcMsg" style="text-align:center;font-size:13.5px;min-height:18px;margin:6px 0 0;${QC.err?'color:#ff5a5f':''}">${QC.msg.replace(/[<>&]/g,'')}</p></div>`;
     if(a>-1 && b>a) h=h.slice(0,a)+qc+`<details class="rb-card qcd"><summary>طريقة بديلة: روبوت EA على الكمبيوتر</summary>${h.slice(a,b)}</details>`+h.slice(b);
   }
   const un=`<button class="rb-ch" id="lkUnlink" style="width:100%;min-height:44px;margin-top:4px;color:#ff5a5f;border-color:#3a1f22">إلغاء ربط الحساب الحقيقي</button>`;
@@ -3459,10 +3461,10 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&
 AFTER.link = (function(prev){ return function(){ prev();
   const post=body=>fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }));
   const go=$('qcGo'); if(go) go.onclick=()=>{ const br=RB.acct.broker, pw=$('qcPass').value, msg=$('qcMsg'); if(!pw){ msg.textContent='اكتب كلمة المرور.'; return; }
-    $('qcPass').value=''; go.disabled=true; msg.textContent='جارٍ الاتصال…';
-    mtCloudLink({mode:'real', provider:br.provider, login:br.login, server:br.server, password:pw}, t=>{ msg.textContent=t; })
-     .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); MT.st=null; REAL.view='real'; store.set('balView','real'); island('تم الربط المباشر','يكتمل الاتصال خلال دقيقة','buy'); location.hash='#home'; })
-     .catch(j=>{ go.disabled=false; const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; E.bad_credentials='رقم الحساب أو كلمة المرور غير صحيحة.'; E.metaapi_slow='الوسيط تأخر في التحقق، حاول مرة أخرى.'; msg.textContent=(E[j&&j.error]||'تعذّر الاتصال.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':''); }); };
+    $('qcPass').value=''; QC.busy=true; go.disabled=true; go.textContent='جارٍ الاتصال…'; qcSay('جارٍ الاتصال بحسابك…');
+    mtCloudLink({mode:'real', provider:br.provider, login:br.login, server:br.server, password:pw}, t=>qcSay(t))
+     .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); MT.st=null; REAL.view='real'; store.set('balView','real'); island('تم الربط المباشر','يكتمل الاتصال خلال دقيقة','buy'); location.hash='#home'; })
+     .catch(j=>{ QC.busy=false; const g=$('qcGo'); if(g){ g.disabled=false; g.textContent='اتصال مباشر'; } const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; E.bad_credentials='رقم الحساب أو كلمة المرور غير صحيحة.'; E.metaapi_slow='الوسيط تأخر في التحقق، حاول مرة أخرى.'; const t=(E[j&&j.error]||'تعذّر الاتصال.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':(j&&j.error&&!E[j.error]?' ['+String(j.error).slice(0,40)+']':'')); qcSay(t, true); toast('لم يكتمل الربط', t); }); };
   const un=$('lkUnlink'); if(un) un.onclick=()=>{ if(!confirm('إلغاء ربط الحساب الحقيقي؟ يمكنك ربطه من جديد في أي وقت.')) return; un.disabled=true;
     post({mode:'none'}).then(j=>{ RB.acct=Object.assign(RB.acct||{}, j, {broker:null}); MT.st=null; REAL.view='demo'; store.set('balView','demo'); LINK.mode='real'; island('أُلغي الربط','اربط حسابك من جديد','buy'); render(); })
      .catch(()=>{ un.disabled=false; toast('تعذّر إلغاء الربط','حاول مرة أخرى'); }); }; }; })(AFTER.link);
