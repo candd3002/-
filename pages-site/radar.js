@@ -3660,13 +3660,14 @@ vwDecide = function(a){
 // Account growth: each trade's size is 2x the current balance, so profits make the next trades bigger.
 const SEC = { ok:['BTC','ETH'], d:{}, grow:2, tp:2, sl:1, hold:60000 };
 RB.cfg.style = RB.cfg.style || 'sec';
-function secFeed(a, p){ if(!SEC.ok.includes(a)) return; const now=Math.floor(Date.now()/1000); let d=SEC.d[a]; if(!d) d=SEC.d[a]={b:[], v:0, n:0};
+let secSrc=false;
+function secFeed(a, p, t){ if(!SEC.ok.includes(a)) return; const now=Math.floor((t||Date.now())/1000); let d=SEC.d[a]; if(!d) d=SEC.d[a]={b:[], v:0, n:0};
   const L=d.b[d.b.length-1];
-  if(L && L.s===now){ if(p>L.h) L.h=p; if(p<L.l) L.l=p; L.c=p; return; }
+  if(L && L.s>=now){ if(p>L.h) L.h=p; if(p<L.l) L.l=p; L.c=p; return; }
   if(L){ for(let s=L.s+1; s<now; s++) d.b.push({s, h:L.c, l:L.c, c:L.c});   // quiet seconds keep the last price
     const P=d.b[d.b.length-2]; if(P){ const mv=Math.abs(L.c-P.c); d.n++; d.v = d.n<60 ? d.v+(mv-d.v)/d.n : d.v*0.995+mv*0.005; } }
   d.b.push({s:now, h:p, l:p, c:p}); if(d.b.length>1100) d.b.splice(0, d.b.length-1100); }
-applyTick = (function(prev){ return function(a, p, t){ prev(a, p, t); if(isFinite(p) && p>0) secFeed(a, +p); }; })(applyTick);
+applyTick = (function(prev){ return function(a, p, t){ prev(a, p, t); if(secSrc && isFinite(p) && p>0) secFeed(a, +p, t); }; })(applyTick);
 function secSignal(a){ const d=SEC.d[a]; if(!d || d.b.length<75 || d.n<60 || !(d.v>0)) return null; const b=d.b, n=b.length-1;
   let hi=-1e18, lo=1e18; for(let j=n-61;j<n-1;j++){ if(b[j].h>hi) hi=b[j].h; if(b[j].l<lo) lo=b[j].l; }
   const c=b[n-1].c; return {d: c>hi ? 1 : c<lo ? -1 : 0, u:d.v, s:b[n-1].s, hi, lo, c}; }
@@ -3721,7 +3722,7 @@ async function secPreload(a){ if(secPre[a] && Date.now()-secPre[a]<60000) return
     const k=(await r.json()).map(x=>({s:Math.floor(+x[0]/1000), h:+x[2], l:+x[3], c:+x[4]}));
     const d=SEC.d[a]={b:[], v:0, n:0}; let prev=null;
     k.forEach(b=>{ if(prev){ for(let s=prev.s+1;s<b.s;s++) d.b.push({s, h:prev.c, l:prev.c, c:prev.c}); const mv=Math.abs(b.c-prev.c); d.n++; d.v = d.n<60 ? d.v+(mv-d.v)/d.n : d.v*0.995+mv*0.005; } d.b.push(b); prev=b; });
-    if(!S.lastTick[a] || Date.now()-S.lastTick[a]>3000){ const p=k[k.length-1].c; applyTick(a, p, Date.now()); }
+    if(!S.lastTick[a] || Date.now()-S.lastTick[a]>3000){ const p=k[k.length-1].c; secSrc=true; try{ applyTick(a, p, Date.now()+(SEC.off||0)); } finally { secSrc=false; } }
   }catch(e){} }
 // 2) live trades (several per second) from Binance's public market-data stream
 let secWs=null;
@@ -3734,7 +3735,7 @@ function secStream(){ if(secWs || !('WebSocket' in window)) return;
 setInterval(async()=>{ if(RB.cfg.style!=='sec' || (S.route!=='robot' && !RB.run)) return; secStream(); SEC.ok.forEach(a=>{ if(!SEC.d[a] || SEC.d[a].b.length<75) secPreload(a); });
   const quiet=SEC.ok.filter(a=>Date.now()-(S.lastTick[a]||0)>1500); if(!quiet.length) return;
   try{ const r=await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(quiet.map(a=>ASSETS[a].id))),{cache:'no-store'}); if(!r.ok) return;
-    (await r.json()).forEach(x=>{ const a=quiet.find(k=>ASSETS[k].id===x.symbol); if(a) applyTick(a, +x.price, Date.now()); }); }catch(e){} }, 1000);
+    (await r.json()).forEach(x=>{ const a=quiet.find(k=>ASSETS[k].id===x.symbol); if(a){ secSrc=true; try{ applyTick(a, +x.price, Date.now()+(SEC.off||0)); } finally { secSrc=false; } } }); }catch(e){} }, 1000);
 // 3 positions per signal (same total size), shown in the open positions list
 rbOpen = (function(prev){ return function(){ prev(); const tr=RB.run&&RB.run.tr; if(!tr || RB.cfg.fs!=='sec' || !tr.vwx) return;
   const n=SEC.legs, u=tr.units/n; tr.legs=Array.from({length:n}, ()=>({entry:tr.entry, units:u, t:Date.now()})); tr.legN=n; }; })(rbOpen);
@@ -3864,7 +3865,8 @@ function secVolAdd(a, sec, q, buy, n){ const M=SEC.vol[a]||(SEC.vol[a]=new Map()
 secStream = function(){ if(secWs || !('WebSocket' in window)) return;
   try{ secWs=new WebSocket('wss://data-stream.binance.vision/stream?streams='+SEC.ok.map(a=>ASSETS[a].id.toLowerCase()+'@aggTrade').join('/')); }catch(e){ secWs=null; return; }
   secWs.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } const d=m&&m.data; if(!d||!d.s) return; const a=SEC.ok.find(k=>ASSETS[k].id===d.s); if(!a) return;
-    applyTick(a, +d.p, +d.T||Date.now()); secVolAdd(a, Math.floor(Date.now()/1000), +d.q||0, !d.m, (d.l-d.f+1)||1); };
+    const T=+d.T||Date.now(), o=T-Date.now(); SEC.off = SEC.off==null ? o : (o>SEC.off ? o : SEC.off+(o-SEC.off)*0.01); SEC.rx[a]=Date.now();
+    secSrc=true; try{ applyTick(a, +d.p, T); } finally { secSrc=false; } secVolAdd(a, Math.floor(T/1000), +d.q||0, !d.m, (d.l-d.f+1)||1); };
   secWs.onclose=()=>{ secWs=null; setTimeout(()=>{ if(RB.cfg.style==='sec') secStream(); }, 3000); };
   secWs.onerror=()=>{ try{ secWs.close(); }catch(e){} }; };
 secPreload = (function(prev){ return async function(a){ const was=secPre[a]; await prev(a); if(was===secPre[a]) return;
@@ -4047,6 +4049,16 @@ document.addEventListener('click', async e=>{ if(!e.target.closest||!e.target.cl
   const ta=ov.querySelector('textarea'); ta.value=txt; document.body.appendChild(ov); ta.focus(); ta.select(); ta.setSelectionRange(0,txt.length);
   const cp=async()=>{ ta.select(); ta.setSelectionRange(0,txt.length); let ok=false; try{ await navigator.clipboard.writeText(txt); ok=true; }catch(_){ try{ ok=document.execCommand('copy'); }catch(__){} } ov.querySelector('[data-c]').textContent=ok?'تم النسخ ✓':'حدّد النص وانسخه يدوياً'; };
   ov.querySelector('[data-c]').onclick=cp; ov.querySelector('[data-x]').onclick=()=>ov.remove(); cp(); });
+// v13: seconds mode trades only on the exchange's own trades. Prices from other feeds are ignored for BTC/ETH while the
+// exchange stream is live, bars use the exchange trade time, and an entry is skipped if the price already ran away
+// from the breakout bar's close (like a stop-limit order).
+SEC.rx = SEC.rx || {}; SEC.slipMax = 1.5;
+applyTick = (function(prev){ return function(a, p, t){ if(!secSrc && RB.cfg.style==='sec' && SEC.ok.includes(a) && Date.now()-(SEC.rx[a]||0)<3000) return; return prev(a, p, t); }; })(applyTick);
+secDecide = (function(prev){ return function(a){ const d=prev(a); if(d.wait || !d.sec) return d; const g=d.sec, px=last(a), dir=d.sell?-1:1;
+  if(!(px>0) || !(g.c>0)) return {wait:true, why:'ينتظر سعر البورصة'};
+  if(Date.now()-(SEC.rx[a]||0)>2500) return {wait:true, why:'ينتظر بيانات البورصة المباشرة'};
+  const slip=(px-g.c)*dir/g.c*1e4; if(slip>SEC.slipMax){ secLast[a]=g.s; return {wait:true, why:'تخطّى صفقة: السعر ابتعد عن نقطة الكسر ('+slip.toFixed(1)+' نقطة)'}; }
+  return d; }; })(secDecide);
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
