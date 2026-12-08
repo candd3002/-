@@ -5,6 +5,8 @@ import { eaState, eaSave, EA_SYMBOLS } from "../../../lib/ea-bridge.js";
 import { cloudSignal } from "../../../lib/cloud-trade.js";
 import { oandaSignal } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
+// strictly increasing times: the EA receives every order whose time is past its delivery cursor
+const nextT = st => Math.max(Date.now(), ...(st.q || []).map(o => (o.t || 0) + 1), (st.cur || 0) + 1);
 export async function onRequestPost({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -18,8 +20,9 @@ export async function onRequestPost({ request, env }) {
   if (b.side === "CLOSE") {
     const ref = String(b.ref || "").replace(/[^a-z0-9]/g, "").slice(0, 20); if (!ref) return json({ error: "bad_ref" }, 400);
     const st = await eaState(env, s.email);
-    st.q = (st.q || []).filter(o => o.id !== ref);   // not delivered yet: just drop it
-    st.q.push({ id: ref, sym, side: "CLOSE", risk: 0, sl: 0, tp: 0, t: Date.now() }); st.q = st.q.slice(-20);
+    const t = nextT(st);
+    st.q = (st.q || []).filter(o => !(o.id === ref && (o.t || 0) > st.cur));   // not delivered yet: just drop it
+    st.q.push({ id: ref, sym, side: "CLOSE", risk: 0, sl: 0, tp: 0, t }); st.q = st.q.slice(-30);
     await eaSave(env, s.email, st); return json({ ok: true, id: ref });
   }
   if (b.side !== "BUY" && b.side !== "SELL") return json({ error: "bad_side" }, 400);
@@ -28,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   const st = await eaState(env, s.email);
   const usd = Math.max(0, Math.min(parseFloat(env.MAX_NOTIONAL_USD) || 50000, +b.usd || 0));
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  st.q = (st.q || []).concat([{ id, sym, side: b.side, risk: +risk.toFixed(2), sl, tp, usd: usd ? Math.round(usd) : 0, t: Date.now() }]).slice(-20);
+  st.q = (st.q || []).concat([{ id, sym, side: b.side, risk: +risk.toFixed(2), sl, tp, usd: usd ? Math.round(usd) : 0, t: nextT(st) }]).slice(-30);
   await eaSave(env, s.email, st);
   return json({ ok: true, id, queued: st.q.length });
 }

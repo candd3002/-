@@ -46,8 +46,12 @@ assert.ok(L[1].endsWith(";5000"), "notional sent to the EA");
 // report
 await report.onRequest({ request: get("/api/ea/report?token=" + encodeURIComponent(tok) + "&id=" + id + "&ok=1&ticket=991&price=2650.1&msg=0.10%20lots"), env });
 j = await (await ea.onRequest({ request: get("/api/trade/ea", ck), env })).json(); assert.strictEqual(j.reports[0].ticket, "991");
-// re-linking issues a new token; the old one stops working
-r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5012345", server: "Broker-Live" }), env });
+// switching accounts keeps the same token
+r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5099999", server: "Broker-Demo" }), env });
+assert.strictEqual((await r.json()).broker.eaToken, tok);
+assert.strictEqual((await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).status, 200);
+// asking for a new token issues one; the old one stops working
+r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5012345", server: "Broker-Live", newToken: true }), env });
 assert.strictEqual((await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).status, 401);
 const tok2 = (await r.json()).broker.eaToken;
 // trial over -> PAUSED
