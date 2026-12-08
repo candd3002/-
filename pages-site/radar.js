@@ -2716,10 +2716,10 @@ AFTER.link = function(){ const v=$('view');
   sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()}; const pw=(($('lkPass')||{}).value||''); if(pw && LINK.mode==='real') body.password=pw; if($('lkPass')) $('lkPass').value='';
     const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
     sv.disabled=true; msg.textContent=body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…';
-    fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
-     .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }))
+    (body.password ? mtCloudLink(body, t=>{ msg.textContent=t; }) : fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+     .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; })))
      .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); island(LINK.mode==='demo'?'تم ربط الحساب التجريبي':'تم ربط الحساب الحقيقي', LINK.mode==='demo'?'رصيد $10,000':(j.broker&&j.broker.via==='cloud'?'يعمل الآن، والاتصال يكتمل خلال دقيقة':'قيد التفعيل'), 'buy'); MT.st=null; if(j.broker&&j.broker.via==='cloud'){ REAL.view='real'; store.set('balView','real'); location.hash='#home'; return; } location.hash='#account'; })
-     .catch(j=>{ sv.disabled=false; msg.textContent=E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.'; }); };
+     .catch(j=>{ sv.disabled=false; msg.textContent=(E[j&&j.error]||'تعذّر الربط، حاول مرة أخرى.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':''); }); };
 };
 AFTER.account = (function(prev){ return function(){ prev(); const b=$('acBroker'); if(b) b.onclick=()=>{ location.hash='#link'; }; }; })(AFTER.account);
 VIEWS.account = (function(prev){ return function(){ return prev().replace('<div class="rb-sec"><h2>الاشتراك</h2></div>', `<a class="rb-card rb-mrow" href="#strategies">${rbTile('layers',44,22)}<span style="flex:1"><b>الاستراتيجية المفعّلة</b><span class="rb-mu" style="display:block;font-size:12px">${STRAT.name} · ${STRAT.schools.length} مدارس · ${STRAT.tf}</span></span><span class="rb-mu">‹</span></a><div class="rb-sec"><h2>الاشتراك</h2></div>`); }; })(VIEWS.account);
@@ -3434,6 +3434,14 @@ VIEWS.robot = (function(prev){ return function(){ let h=prev(); const r=RB.run; 
 setInterval(()=>{ if(S.route==='robot' && RB.run && !RB.run.tr) render(); }, 15000);
 
 /* ===================== LINK PAGE: quick direct connect + unlink ===================== */
+// MetaTrader direct link: the password stays in this function's memory only; the request is repeated (same tx)
+// until MetaApi has created the account (up to ~3 minutes)
+async function mtCloudLink(body, onMsg){ const tx=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''); const t0=Date.now();
+  for(;;){ const r=await fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({},body,{tx}))});
+    const j=await r.json().catch(()=>({error:'metaapi_error'})); if(!r.ok) throw j; if(!j.pending){ body.password=''; return j; }
+    if(Date.now()-t0>180000){ body.password=''; throw {error:'metaapi_slow'}; }
+    if(onMsg) onMsg('الوسيط يتحقق من حسابك… '+Math.round((Date.now()-t0)/1000)+' ث'); await sleep(3000); } }
+
 VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker; if(!br||br.mode!=='real') return h;
   const esc2=v=>String(v||'').replace(/[<>&"]/g,'');
   // MetaTrader saved without password: offer the direct link first, the EA becomes an optional fold
@@ -3452,9 +3460,9 @@ AFTER.link = (function(prev){ return function(){ prev();
   const post=body=>fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; }));
   const go=$('qcGo'); if(go) go.onclick=()=>{ const br=RB.acct.broker, pw=$('qcPass').value, msg=$('qcMsg'); if(!pw){ msg.textContent='اكتب كلمة المرور.'; return; }
     $('qcPass').value=''; go.disabled=true; msg.textContent='جارٍ الاتصال…';
-    post({mode:'real', provider:br.provider, login:br.login, server:br.server, password:pw})
+    mtCloudLink({mode:'real', provider:br.provider, login:br.login, server:br.server, password:pw}, t=>{ msg.textContent=t; })
      .then(j=>{ RB.acct=Object.assign(RB.acct||{}, j); MT.st=null; REAL.view='real'; store.set('balView','real'); island('تم الربط المباشر','يكتمل الاتصال خلال دقيقة','buy'); location.hash='#home'; })
-     .catch(j=>{ go.disabled=false; const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; msg.textContent=E[j&&j.error]||'تعذّر الاتصال، حاول مرة أخرى.'; }); };
+     .catch(j=>{ go.disabled=false; const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; E.bad_credentials='رقم الحساب أو كلمة المرور غير صحيحة.'; E.metaapi_slow='الوسيط تأخر في التحقق، حاول مرة أخرى.'; msg.textContent=(E[j&&j.error]||'تعذّر الاتصال.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':''); }); };
   const un=$('lkUnlink'); if(un) un.onclick=()=>{ if(!confirm('إلغاء ربط الحساب الحقيقي؟ يمكنك ربطه من جديد في أي وقت.')) return; un.disabled=true;
     post({mode:'none'}).then(j=>{ RB.acct=Object.assign(RB.acct||{}, j, {broker:null}); MT.st=null; REAL.view='demo'; store.set('balView','demo'); LINK.mode='real'; island('أُلغي الربط','اربط حسابك من جديد','buy'); render(); })
      .catch(()=>{ un.disabled=false; toast('تعذّر إلغاء الربط','حاول مرة أخرى'); }); }; }; })(AFTER.link);
