@@ -25,25 +25,21 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const pw = String(b.password); delete b.password;
     const r = makeBroker(b); if (r.error) return json({ error: r.error }, 400);
     if (pw.length < 4 || pw.length > 64) return json({ error: "bad_password" }, 400);
-    // answer at once; MetaApi validates and starts the account in the background (the password stays in memory only)
-    const linkId = Date.now().toString(36);
+    // The phone keeps the password in memory and repeats this request (same tx) until MetaApi has created the
+    // account: nothing is stored here and no background step can be cut short.
+    const tx = String(b.tx || "").toLowerCase();
+    let m = null, err = null;
+    try { m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider, tx, tries: 4 }); }
+    catch (e) { err = e; }
+    if (!m) { let f = null; try { f = await maFind(env, r.broker.login, r.broker.server); } catch (x) {} if (f && f.id) m = f; }
+    if (!m) {
+      if (err && err.code !== "metaapi_slow") return json({ error: err.code || "metaapi_error", detail: err.detail || "" }, 400);
+      return json({ ok: true, pending: true });
+    }
     await dropKeys(env, s.email);
-    a.broker = Object.assign(r.broker, { via: "cloud", status: "connecting", linkId });
+    if (old && old.maId && old.maId !== m.id) await maDelete(env, old.maId);
+    a.broker = Object.assign(r.broker, { via: "cloud", status: "connecting", maId: m.id, region: m.region });
     await saveAccount(env, a);
-    const bg = (async () => {
-      let patch;
-      try { const m = await maCreate(env, { login: r.broker.login, password: pw, server: r.broker.server, platform: b.provider }); patch = { maId: m.id, region: m.region }; }
-      catch (e) {
-        // already created by an earlier attempt: reuse it
-        let f = null; try { f = await maFind(env, r.broker.login, r.broker.server); } catch (x) {}
-        patch = f && f.id ? { maId: f.id, region: f.region } : e.code === "metaapi_slow" ? {} : { status: "failed", error: e.code || "metaapi_error" };
-      }
-      const cur = await getAccount(env, s.email);
-      if (!cur || !cur.broker || cur.broker.linkId !== linkId) return;
-      Object.assign(cur.broker, patch); await saveAccount(env, cur);
-      if (old && old.maId && patch.maId && old.maId !== patch.maId) await maDelete(env, old.maId);
-    })();
-    if (waitUntil) waitUntil(bg); else await bg;
     const out = status(a, s.owner);
     return json({ ok: true, ...out });
   }
