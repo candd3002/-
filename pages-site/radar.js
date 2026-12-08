@@ -4028,6 +4028,15 @@ VIEWS.robot = (function(prev){ return function(){ const h=prev(); if(!RB.run) re
   return i>-1 ? h.slice(0,i)+note+h.slice(i) : h; }; })(VIEWS.robot);
 /* =================== end keep running =================== */
 
+/* ===================== seconds robot only while the page is on screen ===================== */
+// A browser slows timers in a tab that is not on screen (to about once a minute), so stops and trailing exits would fire far too
+// late. When the page leaves the screen the robot closes its seconds trades at once and opens no new ones until it is back.
+secDecide = (function(prev){ return function(a){ if(document.hidden) return {wait:true, why:'متوقف مؤقتاً: التطبيق ليس على الشاشة · ارجع إليه ليكمل'}; return prev(a); }; })(secDecide);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden || !RB.run || RB.cfg.fs!=='sec') return;
+  for(const a of Object.keys(SEC.x)){ const px=last(a); if(px) secXClose(a, px, 'أُغلقت: التطبيق خرج من الشاشة'); }
+  if(RB.run.tr) rbClose('أُغلقت: التطبيق خرج من الشاشة'); });
+/* =================== end on-screen only =================== */
+
 // The app runs only on its real address, where the server checks the email sign-in. Copies of the
 // files served elsewhere (for example GitHub Pages) stop here.
 if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
