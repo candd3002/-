@@ -4483,9 +4483,9 @@ const GT = {
   on:'مفعّل', off:'متوقف', clear:'مسح', resetB:'إعادة',
   // notifications
   nPush:'إشعارات الهاتف', nPushS:'تصلك حتى والتطبيق مغلق', nTypes:'ماذا يصلك', nEntry:'الدخول في الصفقة', nExit:'الهدف والوقف', nSchool:'اتفاق المدارس', nDaily:'ملخص يومي',
-  nQuiet:'ساعات الهدوء', nQuietS:'بدون صوت ولا تنبيه داخل التطبيق', nFrom:'من', nTo:'إلى', nTest:'جرّب كل الإشعارات', nTestS:'يصل لهاتفك فقط نموذج من كل نوع: إشارة المؤشر، أمر معلّق، الهدف، الوقف، الأخبار.',
+  nQuiet:'ساعات الهدوء', nQuietS:'بدون صوت ولا تنبيه داخل التطبيق', nFrom:'من', nTo:'إلى', nTest:'فحص الإشعارات', nTestS:'يصل لهاتفك فقط نموذج من كل نوع: إشارة المؤشر، أمر معلّق، الهدف، الوقف، الأخبار.',
   nUnsup:'على آيفون: أضف التطبيق للشاشة الرئيسية من زر المشاركة ثم افتحه من هناك', nDenied:'الإشعارات مرفوضة · فعّلها من إعدادات المتصفح',
-  nOk:'تم تفعيل الإشعارات', nOkS:'تصلك الإشارات على الهاتف حتى والتطبيق مغلق', nFail:'تعذّر التفعيل · تحقق من الإنترنت', nTestT:'إشعار تجريبي · الذهب', nTestB:'اضغط هنا ليفتح الشارت',
+  nOk:'تم تفعيل الإشعارات', nOkS:'تصلك الإشارات على الهاتف حتى والتطبيق مغلق', nFail:'تعذّر التفعيل · تحقق من الإنترنت', nTestT:'فحص الإشعارات', nTestB:'اضغط هنا ليفتح الشارت',
   // language
   lNote:'يتغيّر التطبيق فوراً مع اتجاه الكتابة.', soon:'قريباً',
   // theme
@@ -4751,17 +4751,17 @@ AFTER['set-notif'] = function(){ const v=$('view');
   $('gTest').onclick=async()=>{
     // Real Web Push through the server, to THIS phone only: one sample of every alert kind. Re-registers the phone first.
     const say=(t,b,k)=>{ island(t,b,k); const p=document.querySelector('.gs-disc'); if(p) p.textContent=t+' · '+b; };
-    say('جارٍ التجربة…','نسجّل هاتفك في الخادم ثم نرسل','buy');
+    say('جارٍ الفحص…','نسجّل هاتفك في الخادم ثم نرسل','buy');
     const send=async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return {e:'no-sub'};
       const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); return await r.json(); };
     try{
       const reg0=await enablePush(), err0=gPushErr;
       let j=await send();
       if(!j.sent&&reg0){ gPushRenew=true; if(await enablePush()) j=await send(); }
-      if(j.sent) say('أُرسلت '+j.sent+' إشعارات تجربة', reg0?'تصلك خلال ثوانٍ. إن لم تصل: أغلق التطبيق وانتظر دقيقة':'وصلت التجربة · '+err0,'buy');
+      if(j.sent) say('أُرسلت '+j.sent+' إشعارات فحص', reg0?'تصلك خلال ثوانٍ. إن لم تصل: أغلق التطبيق وانتظر دقيقة':'وصل الفحص · '+err0,'buy');
       else if(j.e==='no-sub') say('الإشعارات غير مفعّلة', err0||'فعّلها ثم جرّب','sell');
       else say('الخادم لم يستطع الإرسال', 'رمز: '+(j.error||j.e||'')+' '+((j.codes||[]).join(','))+' · احذف التطبيق من الشاشة الرئيسية وأضفه مجدداً ثم فعّل الإشعارات','sell');
-    }catch(e){ say('تعذّرت التجربة', String(e&&e.message||e).slice(0,80),'sell'); }
+    }catch(e){ say('تعذّر الفحص', String(e&&e.message||e).slice(0,80),'sell'); }
   };
 };
 
