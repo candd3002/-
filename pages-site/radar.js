@@ -4542,6 +4542,33 @@ function gMarkNav(){ const id=S.route, on=GNAV.some(n=>n[0]===id)?id:(id.startsW
 const GQA = {'#link':'mt5', '#strategies':'target', '#positions':'chart', '#trades':'bars'};
 function gTiles(){ document.querySelectorAll('#view .rb-qa a').forEach(a=>{ const n=GQA[a.getAttribute('href')]; if(!n || a.querySelector('.gs-ic')) return; const t=document.createElement('span'); t.className='gs-ic gs-qt'; t.innerHTML=gic(n,22); if(a.children.length>1) a.children[0].replaceWith(t); else a.prepend(t); }); }
 
+
+/* Disclaimer lines ("تحليل تعليمي / ليست نصيحة مالية / لا ربح مضمون") are not shown. */
+const GDISC=/[^.·\n]*(تعليمي|نصيحة مالية|ليس ضماناً|ليست ضماناً|لا ربح مضمون|ليس نصيحة|ليست نصيحة)[^.·\n]*[.·]?/g;
+function gNoDisc(root){ if(!root) return; const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hit=[]; let n; while((n=w.nextNode())){ if(GDISC.test(n.nodeValue)) hit.push(n); GDISC.lastIndex=0; }
+  hit.forEach(t=>{ t.nodeValue=t.nodeValue.replace(GDISC,'').replace(/^\s*[·.]\s*|\s*[·]\s*$/g,''); let e=t.parentElement; while(e && e!==root && !e.textContent.trim() && !e.querySelector('img,svg,canvas,input,button')){ const p=e.parentElement; e.remove(); e=p; } }); }
+
+/* Entry page (v3 design) instead of the old photo portal. Shown once per app session. */
+splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){} if(seen) return;
+  const ar=G.lang==='ar', w=document.createElement('div'); w.className='gintro'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Baqer Sniper');
+  w.innerHTML=`<div class="gintro-glow" aria-hidden="true"></div>
+   <div class="gintro-emb" aria-hidden="true"><svg class="r1" viewBox="0 0 196 196"><circle cx="98" cy="98" r="92" fill="none" stroke="var(--a2)" stroke-width="1.5" stroke-dasharray="3 7"/><circle cx="98" cy="98" r="80" fill="none" stroke="var(--a2)" stroke-width="2.5" stroke-dasharray="120 40 30 40"/></svg><svg class="r2" viewBox="0 0 196 196"><circle cx="98" cy="98" r="68" fill="none" stroke="var(--at)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 9"/></svg>
+    <div class="gintro-coin"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#2a1d05" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></div></div>
+   <div class="gintro-t"><b>Baqer Sniper</b><span>${ar?'قنّاص الذهب · خمس مدارس في قرار واحد':'Gold sniper · five schools, one decision'}</span></div>
+   <p class="gintro-d">${ar?'نقرأ سوق الذهب لحظة بلحظة، ونرسل لك الصفقة كاملة على هاتفك: الدخول والوقف والهدف.':'We read the gold market every second and send the full trade to your phone: entry, stop and target.'}</p>
+   <button class="btn gintro-go" id="gGo">${ar?'ادخل إلى التطبيق':'Enter the app'}</button>
+   <div class="gintro-lang"><button data-gl="ar" aria-pressed="${ar}">العربية</button><button data-gl="en" aria-pressed="${!ar}">English</button></div>`;
+  document.body.appendChild(w);
+  w.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{ G.lang=b.dataset.gl; gSave(); gApplyLang(); navLinks(); if(S.route) render(); w.remove(); try{ sessionStorage.removeItem('mr-welcome2'); }catch(e){} splash(); });
+  $('gGo').onclick=()=>{ try{ sessionStorage.setItem('mr-welcome2','1'); }catch(e){} w.classList.add('out'); setTimeout(()=>w.remove(),600); };
+};
+/* No "loading prices" screen: the home layout shows at once, filling in as prices arrive. */
+bootScreen = (function(prev){ return function(msg, err){ if(err) return prev(msg, err); const v=$('view'); if(!v) return; const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
+  v.innerHTML=`<div class="screen"><section class="g3home g3skel"><header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${new Date().getHours()<12?'صباح الخير':'مساء الخير'}</small><b>${nm||'&nbsp;'}</b></div></div><span class="g3bell">${gic('bell',24)}</span></header>
+   <div class="ghero sk"></div><div class="g3qs">${['chart','temple','zap','mt5'].map(i=>`<span class="g3q"><span class="g3qi">${gic(i,28,1.7)}</span><span class="skl"></span></span>`).join('')}</div><div class="g3now sk" style="height:170px"></div><div class="g3row sk" style="height:78px"></div></section></div>`; }; })(bootScreen);
+/* Keep-screen-on request: only when the robot screens are opened, not on every app start. */
+awakeAsk = (function(prev){ return function(){ if(!['robot','auto'].includes(S.route)) return; try{ if(sessionStorage.getItem('gAwk')) return; sessionStorage.setItem('gAwk','1'); }catch(e){} prev(); }; })(awakeAsk);
+
 /* ---------- home, v3 layout ---------- */
 // Trading modes: gold tiles instead of purple/green.
 MODES3.forEach((m,i)=>{ if(i){ m.bg='linear-gradient(145deg,rgba(212,175,55,.24),rgba(212,175,55,.06))'; m.fg='#f6e3a1'; } });
@@ -4586,7 +4613,7 @@ VIEWS.home = function(){ const me=S.session||{}, nm=(me.name||'باقر').replac
   ${hsHtml()}
   ${gSchoolsRow()}
   ${gMtRow()}
-  <p class="note gs-disc">تحليل تعليمي وليس نصيحة مالية · لا ربح مضمون</p></section>`; };
+</section>`; };
 AFTER.home = function(){ try{ ofConnect(); }catch(e){} };
 // Live marker on the "now" card
 setInterval(()=>{ if(S.route!=='home'||document.hidden) return; const b=$('hsBox'); if(b && HS.sig.length){ const n=document.createElement('div'); n.innerHTML=hsHtml(); const fresh=n.firstElementChild; const m=fresh.querySelector('.g3bar .m'), t=fresh.querySelector('.g3txt'); const om=b.querySelector('.g3bar .m'), ot=b.querySelector('.g3txt'); if(m&&om) om.style.left=m.style.left; if(t&&ot) ot.textContent=t.textContent; } }, 2000);
@@ -4601,7 +4628,7 @@ VIEWS.signals = function(){ const all=HS.sig.slice().reverse(), F={all:()=>true,
   <div class="g3stats"><div><small>صفقات مكتملة</small><b class="num">${done.length}</b></div><div><small>رابحة</small><b class="num up2">${w}</b></div><div><small>نسبة الربح</small><b class="num gold">${done.length?Math.round(w/done.length*100):0}%</b></div></div>
   <div class="gs-chips g3f">${chip('all','الكل')}${chip('live','النشطة')}${chip('won','الرابحة')}${chip('lost','المغلقة')}</div>
   ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}
-  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: الدخول بأمر معلّق في منتصف شمعة الكسر، والهدف بقدر الوقف. اختبار 8 أشهر: 55% رابحة بربح صغير بعد التكلفة. تعليمي وليس ضماناً.</p></section>`; };
+  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: الدخول بأمر معلّق في منتصف شمعة الكسر، والهدف بقدر الوقف. اختبار 8 أشهر: 55% رابحة بربح صغير بعد التكلفة.</p></section>`; };
 AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ S.gFilt=b.dataset.gf; render(); }); };
 AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
 
@@ -4609,7 +4636,7 @@ AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('g
 const GNAV=[['home','home','الرئيسية','Home'],['signals','target','الصفقات','Trades'],['analysis','chart','الشارت','Chart'],['schools','temple','المدارس','Schools'],['prefs','gear','الإعدادات','Settings']];
 const GNAV_OF={set_:'prefs', trades:'signals', positions:'signals', alerts:'home'};
 function gNavHtml(){ return `<div class="pill g3pill">${GNAV.map(([id,ic,ar,en])=>`<a href="#${id}" data-r="${id}">${gic(ic,23,1.7)}<span>${G.lang==='ar'?ar:en}</span></a>`).join('')}</div>`; }
-render = (function(prev){ return function(){ prev(); gHome(); gTiles(); gMarkNav(); gFix($('view')); }; })(render);
+render = (function(prev){ return function(){ prev(); gHome(); gTiles(); gMarkNav(); gNoDisc($('view')); gFix($('view')); if(S.route==='robot'||S.route==='auto') setTimeout(()=>awakeAsk(),800); }; })(render);
 
 /* In-app alerts follow the notification settings (types + quiet hours). */
 function gQuiet(){ if(!G.nt.quiet) return false; const h=new Date().getHours(), s=+G.nt.qs, e=+G.nt.qe; return s<e ? (h>=s && h<e) : (h>=s || h<e); }
@@ -4660,7 +4687,7 @@ VIEWS.prefs = function(){
     gRow({ic:'cap', t:gL('academy'), href:'#schools'}),
     gRow({ic:'star', t:gL('version'), end:'<span class="gs-v num">v3.0</span>'})])}
   <button class="gs-out" id="gOut">${gic('logout',20)}<span>${gL('logout')}</span></button>
-  <p class="note gs-disc">${gL('disc')}</p></div>`;
+</div>`;
 };
 AFTER.prefs = function(){
   const v=$('view'), save=()=>store.set('prefs',S.prefs);
