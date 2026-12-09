@@ -278,6 +278,17 @@ async function hamoodyTick(state, out, now, firstRun) {
   out.push({ id: "hm|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر: فرصة " + side + " ذهب",
     body: (g.d > 0 ? "Buy Limit " : "Sell Limit ") + g.en.toFixed(2) + " · وقف " + g.sl.toFixed(2) + " · هدف " + g.tp.toFixed(2) });
 }
+
+// ---- Owner broadcast: messages queued in the app's owner panel go to every subscribed phone ----
+async function broadcastTick(state, out, now, firstRun) {
+  const r = await fetch(SITE + "/api/app/broadcast", { cache: "no-store" });
+  if (!r.ok) throw new Error("broadcast " + r.status);
+  const items = ((await r.json()).items || []).filter(m => m && m.at > (state.bcLast || 0));
+  if (!items.length) return;
+  state.bcLast = Math.max.apply(null, items.map(m => m.at));
+  if (firstRun && !state.bcInit) { state.bcInit = true; }
+  for (const m of items) if (now - m.at < 30 * 60e3) out.push({ id: "bc|" + m.id, url: m.url || "/", title: String(m.title || "Baqer Sniper").slice(0, 80), body: String(m.body || "").slice(0, 240) });
+}
 async function run(env) {
   const skipped = [];
   const { state, before } = await loadState(env);
@@ -332,6 +343,7 @@ async function run(env) {
   const cutoff = now - 30 * 864e5;
   for (const k of Object.keys(state.seen)) if (state.seen[k] < cutoff) delete state.seen[k];
   state.recent = (state.recent || []).filter(r => now - r.t < 14 * 864e5);
+  try { await broadcastTick(state, out, now, firstRun); } catch (e) { skipped.push("broadcast: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   state.init = true;
