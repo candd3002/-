@@ -4227,7 +4227,7 @@ rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn(
   return prev(); }; })(rbStart);
 mtSignal = (function(prev){ return function(body){ if(RB.run && RB.cfg.style==='sec' && body && body.side!=='CLOSE'){
     if(++SECR.n > SECR.max){ setTimeout(()=>{ toast('توقف الروبوت الحقيقي', 'وصل إلى '+SECR.max+' صفقة'); rbStop(); }, 0); return Promise.reject({error:'حد الصفقات'}); }
-    const lot=+(store.get('secLot',0.01))||0.01, en=(+body.sl + +body.tp)/2, cs=({BTC:1,ETH:1,SOL:1,XRP:1})[body.asset]||1; body=Object.assign({}, body, {usd: lot>0.01 && en>0 ? lot*en*cs*1.002 : 1}); }   // usd 1 -> the EA uses the broker's minimum lot
+    const lot=+(store.get('secLot',0.01))||0.01, en=(+body.sl + +body.tp)/2, cs=({BTC:1,ETH:1,SOL:1,XRP:1})[body.asset]||1; const dir=+body.tp>+body.sl?1:-1, k=0.003; body=Object.assign({}, body, {usd: lot>0.01 && en>0 ? lot*en*cs*1.002 : 1, sl: en*(1-dir*k), tp: en*(1+dir*k)}); }   // seconds trades: safety stop 0.3% (was 1%)   // usd 1 -> the EA uses the broker's minimum lot
   return prev(body); }; })(mtSignal);
 // Seconds mode: every extra-asset trade is also sent to MT5 and closed there
 secXOpen = (function(prev){ return function(a){ const had=!!SEC.x[a]; prev(a); const x=SEC.x[a];

@@ -17,6 +17,7 @@ input string SymbolSuffix  = "";                               // Broker suffix,
 input double MaxRiskPct    = 2.0;                              // Never risk more than this % per trade
 input int    PollSeconds   = 2;                                // How often to ask the app for orders
 input long   Magic         = 770077;                           // Magic number of the EA's trades
+input int    MaxHoldSec    = 0;                                // Close any EA trade older than this (seconds robot safety; 0 = off)
 
 CTrade trade;
 string lastStatus = "";
@@ -31,7 +32,19 @@ int OnInit()
    return(INIT_SUCCEEDED);
 }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
-void OnTimer() { Poll(); }
+void OnTimer() { CloseOld(); Poll(); }
+// Safety: if the app stops (phone off, browser closed) no trade of this EA stays open longer than MaxHoldSec
+void CloseOld()
+{
+   if(MaxHoldSec <= 0) return;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != Magic) continue;
+      if((long)TimeCurrent() - (long)PositionGetInteger(POSITION_TIME) > MaxHoldSec)
+      { if(trade.PositionClose(t)) Print("Baqer Sniper: closed ticket ", t, " after ", MaxHoldSec, " s (safety)"); }
+   }
+}
 
 string Enc(string s)
 {
