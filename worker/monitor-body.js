@@ -286,7 +286,7 @@ function holidayAr(title) {
 const FLAG = { USD: "🇺🇸", EUR: "🇪🇺", GBP: "🇬🇧", CNY: "🇨🇳", JPY: "🇯🇵", CAD: "🇨🇦", AUD: "🇦🇺", CHF: "🇨🇭", NZD: "🇳🇿" };
 const CUR_NAME = { USD: "الدولار الأمريكي", EUR: "اليورو", GBP: "الجنيه الإسترليني", CNY: "اليوان الصيني", JPY: "الين الياباني", CAD: "الدولار الكندي", AUD: "الدولار الأسترالي", CHF: "الفرنك السويسري", NZD: "الدولار النيوزيلندي" };
 const BANK = { USD: "الفيدرالي", EUR: "المركزي الأوروبي", GBP: "بنك إنجلترا", JPY: "بنك اليابان", CNY: "بنك الشعب الصيني", CAD: "بنك كندا", AUD: "المركزي الأسترالي", CHF: "المركزي السويسري" };
-const EV_AR = [[/FOMC Press Conference|Press Conference/i, c => "المؤتمر الصحفي لـ" + (BANK[c] || "البنك المركزي")], [/FOMC Meeting Minutes|Minutes/i, c => "محضر اجتماع " + (BANK[c] || "البنك المركزي")],
+const EV_AR = [[/FOMC Press Conference|Press Conference/i, c => "المؤتمر الصحفي · " + (BANK[c] || "البنك المركزي")], [/FOMC Meeting Minutes|Minutes/i, c => "محضر اجتماع " + (BANK[c] || "البنك المركزي")],
   [/Interest Rate Decision|Rate Decision|Funds Rate|Main Refinancing Rate|Official Bank Rate/i, c => "قرار الفائدة " + (BANK[c] || "")], [/President .*Speech|Chair.*Speech|Speaks|Speech/i, c => "خطاب رئيس " + (BANK[c] || "البنك المركزي")],
   [/Non-?Farm Payrolls|Nonfarm Payrolls/i, () => "الوظائف غير الزراعية"], [/Unemployment Rate/i, () => "معدل البطالة"], [/Jobless Claims/i, () => "طلبات إعانة البطالة"], [/ADP/i, () => "وظائف القطاع الخاص ADP"],
   [/Core CPI/i, () => "التضخم الأساسي (مؤشر أسعار المستهلك)"], [/CPI|Consumer Price/i, () => "التضخم (مؤشر أسعار المستهلك)"], [/Core PCE/i, () => "مؤشر نفقات الاستهلاك الأساسي PCE"], [/PCE/i, () => "مؤشر نفقات الاستهلاك PCE"],
