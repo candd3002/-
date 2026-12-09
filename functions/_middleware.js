@@ -1,6 +1,6 @@
 // Gate for the whole site: without a verified-email session nobody gets the app (HTML, scripts or data).
 // Only the sign-in page, the /api/auth endpoints and the brand images it shows are public.
-import { readSession, json } from "../lib/auth.js";
+import { readSession, json, isFreeEnv } from "../lib/auth.js";
 import { loginPage, setupPage } from "../lib/login-page.js";
 import { readShared } from "../lib/app-store.js";
 import { getAccount, status } from "../lib/account.js";
@@ -41,7 +41,7 @@ export async function onRequest(context) {
     }
     // Free trial / subscription and the linked trading account (customers only, needs KV).
     const p = url.pathname, api = p.startsWith("/api/");
-    if (!s.owner && env.AUTH_KV && !p.startsWith("/api/auth/") && !p.startsWith("/api/account/") && p !== "/api/account" && (api || isPage(p))) {
+    if (!s.owner && !isFreeEnv(env, s.email) && env.AUTH_KV && !p.startsWith("/api/auth/") && !p.startsWith("/api/account/") && p !== "/api/account" && (api || isPage(p))) {
       const st = status(await getAccount(env, s.email), false);
       if (!st.active) {
         if (api) return json({ error: "trial_ended", plan: st.plan }, 402);
