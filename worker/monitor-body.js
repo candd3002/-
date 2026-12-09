@@ -284,17 +284,21 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:1
     busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
   if(zone) out.zone=zone; return out; }
 const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
-function idxSignals(B){ const SET=[{k:'A',rs:480,re:570,ts:570,te:660,conf:0.2,tp:3,lim:false,sl:'opp'},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:1.5,lim:true,sl:'mid'}], exitM=955, out=[]; let a=0;
+function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:1.5,lim:true,sl:'mid',bw:0.5}], exitM=955, out=[]; let a=0;
   B.forEach((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); b.day=p.year+p.month+p.day; b.m=(+p.hour%24)*60+(+p.minute);
     const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; });
   const days=[]; let cur=null; B.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
   let prevClose=null, zone=null;
   days.forEach(D=>{ let rthClose=null; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
     SET.forEach(P=>{ let hi=-1e12,lo=1e12,n=0,zt=0; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=P.rs&&b.m<P.re){ if(!n) zt=b.t; hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); n++; } }
-      if(n>=2&&(P.k==='A'||last.m<P.te)&&(P.k==='A'||!zone||zone.zt<=zt)) zone={zt,zH:hi,zL:lo,ok: last.m<P.te, forming: last.m<P.re};
-      if(n<2||prevClose==null) return;
-      for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m<P.ts||b.m>=P.te) continue;
-        let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1; if(!d) continue;
+      const wide = dATR>0 && (hi-lo)>dATR*P.bw;
+      if(n>=2&&(P.k==='A'||last.m<P.te)) zone={zt,zH:hi,zL:lo,ok: last.m<P.te && !wide, forming: last.m<P.re};
+      if(n<2||prevClose==null||wide) return;
+      let sH=false, sL=false;
+      for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m<P.ts) continue; if(b.m>=P.te) break;
+        let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1;
+        if(!d){ if(b.h>hi) sH=true; if(b.l<lo) sL=true; continue; }
+        if(d>0?sL:sH) break;
         if(d>0? b.c<prevClose : b.c>prevClose) continue;
         const en=P.lim?(d>0?hi:lo):b.c, sl=P.sl==='mid'?(hi+lo)/2:(d>0?lo:hi), risk=Math.abs(en-sl); if(risk<=0) break;
         const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k}; if(!P.lim) g.ft=b.t;
@@ -304,6 +308,7 @@ function idxSignals(B){ const SET=[{k:'A',rs:480,re:570,ts:570,te:660,conf:0.2,t
         if(g.st!=='expired') out.push(g); if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } });
     if(rthClose!=null&&last.m>=955) prevClose=rthClose; else if(rthClose!=null&&D!==days[days.length-1]) prevClose=rthClose; });
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
+function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
 async function indexTick(state, out, now, firstRun) {
   for (const [id, sym] of [["US30", "US30"], ["US500", "US500"], ["US100", "USTEC"]]) {
     try {
@@ -311,7 +316,9 @@ async function indexTick(state, out, now, firstRun) {
       if (!r.ok) continue;
       const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
       if (bars.length < 60) continue;
-      const g = idxSignals(bars).pop(), key = "hm_" + id;
+      const dk = "datr_" + id;
+      if (!state[dk] || now - (state[dk + "_t"] || 0) > 3600e3) { try { const rd = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1d&limit=40", { cache: "no-store" }); if (rd.ok) { state[dk] = dailyATR(toBars((await rd.json()).bars || []).filter(b => b.t < now - 864e5)); state[dk + "_t"] = now; } } catch (e) {} }
+      const g = idxSignals(bars, state[dk] || 0).pop(), key = "hm_" + id;
       if (!g || g.t <= (state[key] || 0)) continue;
       state[key] = g.t;
       if (firstRun || now - g.t > 10 * 60e3) continue;
