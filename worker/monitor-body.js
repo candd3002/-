@@ -583,14 +583,16 @@ export default {
       if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://")) return json({ error: "bad subscription" }, 400);
       const subs = (await getSubs(env)).filter(s => s.endpoint !== sub.endpoint);
       subs.push({ endpoint: sub.endpoint, keys: sub.keys || {} });
-      await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-3000)));
+      try { await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-3000))); } catch (e) { return json({ error: "kv_full" }, 503); }
       return json({ ok: true }, 201);
     }
     // One sample of every alert kind, pushed to the caller's own (already subscribed) phone only. Marked as a test.
     if (url.pathname === "/test-me" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
-      const me = (await getSubs(env)).find(s => sub && s.endpoint === sub.endpoint);
-      if (!me || !me.keys || !me.keys.p256dh) return json({ error: "not subscribed" }, 404);
+      // The caller's own subscription is used even when it is not saved yet (KV can refuse writes on the free plan).
+      const saved = (await getSubs(env)).find(s => sub && s.endpoint === sub.endpoint);
+      const me = saved || (sub && typeof sub.endpoint === "string" && sub.endpoint.startsWith("https://") && sub.keys && sub.keys.p256dh && sub.keys.auth ? { endpoint: sub.endpoint, keys: sub.keys } : null);
+      if (!me || !me.keys || !me.keys.p256dh) return json({ error: "no keys" }, 400);
       const t = Date.now(), M = [
         { id: "tm1|" + t, title: "🧪 تجربة · 🎯 مؤشر باقر: شراء US500", body: "دخول 6000.0 · وقف 5980.0 · هدف 6080.0 · إغلاق قبل نهاية الجلسة", url: "/#hamoody" },
         { id: "tm2|" + t, title: "🧪 تجربة · 🎯 مؤشر باقر: بيع US100", body: "أمر معلّق عند 21000.0 · وقف 21060.0 · هدف 20910.0", url: "/#hamoody" },
@@ -605,7 +607,7 @@ export default {
           if (r.status === 404 || r.status === 410 || r.status === 403) break;
         } catch (e) { codes.push("x"); }
       }
-      return json({ ok: true, sent: sent, codes: codes });
+      return json({ ok: true, sent: sent, codes: codes, registered: !!saved });
     }
     if (url.pathname === "/test") {
       const { state } = await loadState(env);
