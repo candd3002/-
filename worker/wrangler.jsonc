@@ -12,5 +12,8 @@
   },
   "kv_namespaces": [
     { "binding": "MONITOR_KV", "id": "224c5eec9ed6475baba0b88e7c7c7957" }
-  ]
+  ],
+  // Phone subscriptions (SQLite Durable Object, available on the free plan; KV's daily write limit no longer blocks phones).
+  "durable_objects": { "bindings": [ { "name": "SUBS", "class_name": "SubStore" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["SubStore"] } ]
 }
