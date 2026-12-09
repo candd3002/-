@@ -401,8 +401,8 @@ async function run(env) {
   const now = Date.now(), firstRun = !state.init, out = [];
   const histDue = now - (state.histAt || 0) >= 6 * 3600e3;
 
-  // The old schools' scan (silent now) runs every 15 minutes only, to keep outgoing requests low.
-  const oldDue = firstRun || new Date(now).getUTCMinutes() % 15 === 0;
+  // The schools' scan runs every 5 minutes (closed candles only), to keep outgoing requests under the free plan's limit.
+  const oldDue = firstRun || new Date(now).getUTCMinutes() % 5 === 0;
   for (const inst of (oldDue ? INSTR : [])) {
     for (const tf of TFS) {
       let bars;
@@ -458,8 +458,7 @@ async function run(env) {
   while (hist.length > 200) hist.shift();
   // Notification feed: the last 40 messages stay available, so a push that reaches the phone late
   // still shows the entry message and not only the later target/stop messages.
-  // Phones get only: Baqer indicator (hm|), owner broadcasts (bc|) and economic news (ff|). The old schools' setups stay silent.
-  for (let i = out.length - 1; i >= 0; i--) if (/^(new|exit|tp)\|/.test(out[i].id)) out.splice(i, 1);
+  // Phones get everything: Baqer indicator (hm|), schools' setups and their target/stop (new|, tp|, exit|), owner broadcasts (bc|), news (ff|).
   if (out.length) state.feed = (state.feed || []).concat(out.map(it => Object.assign({ at: now }, it))).slice(-40);
   const hourly = now - (state.beatAt || 0) >= 3600e3;
   if (hourly) state.beatAt = now;
@@ -594,11 +593,11 @@ export default {
       const me = saved || (sub && typeof sub.endpoint === "string" && sub.endpoint.startsWith("https://") && sub.keys && sub.keys.p256dh && sub.keys.auth ? { endpoint: sub.endpoint, keys: sub.keys } : null);
       if (!me || !me.keys || !me.keys.p256dh) return json({ error: "no keys" }, 400);
       const t = Date.now(), M = [
-        { id: "tm1|" + t, title: "🧪 تجربة · 🎯 مؤشر باقر: شراء US500", body: "دخول 6000.0 · وقف 5980.0 · هدف 6080.0 · إغلاق قبل نهاية الجلسة", url: "/#hamoody" },
-        { id: "tm2|" + t, title: "🧪 تجربة · 🎯 مؤشر باقر: بيع US100", body: "أمر معلّق عند 21000.0 · وقف 21060.0 · هدف 20910.0", url: "/#hamoody" },
-        { id: "tm3|" + t, title: "🧪 تجربة · ✅ وصل الهدف · US500", body: "الصفقة أغلقت على الهدف", url: "/#hamoody" },
-        { id: "tm4|" + t, title: "🧪 تجربة · ⛔ ضرب الوقف · US100", body: "الصفقة أغلقت على الوقف", url: "/#hamoody" },
-        { id: "tm5|" + t, title: "🧪 تجربة · 📰 خبر قوي بعد 30 دقيقة", body: "مثال على تنبيه الأخبار الاقتصادية", url: "/#alerts" }];
+        { id: "tm1|" + t, title: "🔔 فحص · 🎯 مؤشر باقر: شراء US500", body: "دخول 6000.0 · وقف 5980.0 · هدف 6080.0 · إغلاق قبل نهاية الجلسة", url: "/#hamoody" },
+        { id: "tm2|" + t, title: "🔔 فحص · 🎯 مؤشر باقر: بيع US100", body: "أمر معلّق عند 21000.0 · وقف 21060.0 · هدف 20910.0", url: "/#hamoody" },
+        { id: "tm3|" + t, title: "🔔 فحص · ✅ وصل الهدف · US500", body: "الصفقة أغلقت على الهدف", url: "/#hamoody" },
+        { id: "tm4|" + t, title: "🔔 فحص · ⛔ ضرب الوقف · US100", body: "الصفقة أغلقت على الوقف", url: "/#hamoody" },
+        { id: "tm5|" + t, title: "🔔 فحص · 📰 خبر قوي بعد 30 دقيقة", body: "مثال على تنبيه الأخبار الاقتصادية", url: "/#alerts" }];
       const vapid = await getVapid(env); let sent = 0; const codes = [];
       for (const m of M) {
         try {
