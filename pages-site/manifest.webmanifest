@@ -7,8 +7,8 @@
  "scope": "/",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#07080a",
- "theme_color": "#07080a",
+ "background_color": "#050403",
+ "theme_color": "#050403",
  "description": "روبوت تداول سريع وتحليل المدارس الخمس",
  "icons": [
   {

@@ -43,8 +43,16 @@ self.addEventListener("push", function (e) {
 
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
+  // Open the page the notification is about (for example "/#analysis" = the chart), in the open app if there is one.
+  var url = (e.notification.data && e.notification.data.url) || "/";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) { if ("focus" in list[i]) return list[i].focus(); }
-    return self.clients.openWindow("/");
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if ("focus" in c) {
+        if (url !== "/" && "navigate" in c) return c.navigate(url).then(function (w) { return (w || c).focus(); }).catch(function () { return c.focus(); });
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow(url);
   }));
 });
