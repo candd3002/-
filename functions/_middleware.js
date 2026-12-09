@@ -10,7 +10,7 @@ import { onboardPage, paywallPage } from "../lib/account-pages.js";
 const isPage = p => p === "/" || p.endsWith("/") || p.endsWith(".html") || !/\.[a-z0-9]{1,6}$/i.test(p.split("/").pop());
 
 // sw.js / push-config.js: the phone's service worker fetches them without the page's session (no secrets inside).
-const PUBLIC = [/^\/api\/auth\//, /^\/api\/ea\/(poll|report)$/, /^\/assets\/(cover|me|apple-touch-icon|icon-192|icon-512|icon-maskable)\.(jpg|png)$/, /^\/(logo|icon)\.svg$/, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/, /^\/(sw|push-config)\.js$/];
+const PUBLIC = [/^\/api\/auth\//, /^\/api\/app\/broadcast$/, /^\/api\/ea\/(poll|report)$/, /^\/assets\/(cover|me|apple-touch-icon|icon-192|icon-512|icon-maskable)\.(jpg|png)$/, /^\/(logo|icon)\.svg$/, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/, /^\/(sw|push-config)\.js$/];
 
 // The maintenance flag is read from KV at most every 30 s per worker instance.
 let CFG = null, CFG_AT = 0;
