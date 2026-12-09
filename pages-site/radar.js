@@ -5262,6 +5262,35 @@ setInterval(()=>{ if(document.hidden||S.route!=='hamoody') return; const s=$('h2
 /* Keep this phone registered for alerts: retry a refused registration, and refresh it twice a day (silent). */
 setTimeout(()=>{ try{ if(!('Notification' in window)||Notification.permission!=='granted'||!window.PUSH_WORKER) return;
   if(store.get('pushPending',0)||Date.now()-(store.get('pushRegAt',0)||0)>12*3600e3) enablePush(); }catch(e){} }, 6000);
+/* ===== Subscriptions: owner gives free access by email; subscribers manage their Stripe subscription ===== */
+VIEWS.admin = (function(prev){ return function(){ const h=prev(); if(!S.isOwner) return h;
+  const sec=`<section class="card pad bc-card"><div class="sechead"><h2>🎁 دخول بدون اشتراك</h2></div>
+    <label class="field">بريد الشخص<input id="frE" type="email" inputmode="email" dir="ltr" placeholder="name@gmail.com"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn" data-frp="free">دخول مجاني دائم</button><button class="btn" data-frp="pro">شهر مجاني</button></div>
+    <button class="btn" data-frp="none" style="width:100%;margin-top:8px;background:transparent;border:1px solid rgba(255,95,109,.5);color:#ff8a95">إلغاء دخوله</button>
+    <p class="note" id="frMsg" style="margin-top:8px">الدخول المجاني الدائم يبقى حتى تلغيه أنت. الشخص يدخل بنفس البريد.</p></section>`;
+  const i=h.indexOf('</section>'); return i<0? h+sec : h.slice(0,i+10)+sec+h.slice(i+10); }; })(VIEWS.admin);
+AFTER.admin = (function(prev){ return function(){ if(prev) prev(); const v=$('view');
+  v.querySelectorAll('[data-frp]').forEach(b=>b.onclick=async()=>{ const m=$('frMsg'), e=($('frE').value||'').trim().toLowerCase(), p=b.dataset.frp;
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e)){ m.textContent='اكتب بريداً صحيحاً'; return; }
+    if(p==='none'&&!confirm('إلغاء دخول '+e+'؟')) return;
+    b.disabled=true; m.textContent='جارٍ الحفظ…';
+    try{ const r=await fetch('/api/account/plan',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email:e,plan:p,days:30})}), j=await r.json();
+      m.textContent= r.ok? (p==='free'?'✅ '+e+' يدخل الآن بدون اشتراك':p==='pro'?'✅ '+e+' عنده شهر مجاني':'تم إلغاء دخول '+e) : j.error==='kv_full'?'الخادم ممتلئ اليوم · جرّب بعد منتصف الليل UTC':'تعذّر الحفظ ('+(j.error||r.status)+')'; }
+    catch(err){ m.textContent='تعذّر الاتصال'; } b.disabled=false; }); }; })(AFTER.admin);
+VIEWS.prefs = (function(prev){ return function(){ const h=prev(); if(S.isOwner) return h;
+  const row=`<a class="gs-prof" href="#" id="gSub" style="margin-top:10px"><span class="gs-av">€</span><span class="gs-t"><b>اشتراكي</b><small id="gSubT">4.99 € شهرياً · إدارة أو إلغاء</small></span></a>`;
+  const i=h.indexOf('</a>', h.indexOf('gs-prof')); return i<0? h : h.slice(0,i+4)+row+h.slice(i+4); }; })(VIEWS.prefs);
+AFTER.prefs = (function(prev){ return function(){ if(prev) prev(); const b=$('gSub'); if(!b) return;
+  fetch('/api/account',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{ const t=$('gSubT'); if(!t) return;
+    t.textContent= j.plan==='free'?'دخول مجاني من المحلل': j.plan==='pro'||j.plan==='vip'?'مشترك · يتجدد بعد '+(j.daysLeft||0)+' يوم · إدارة أو إلغاء': j.plan==='trial'?'تجربة مجانية · باقي '+(j.daysLeft||0)+' يوم · اشترك 4.99 €':'اشترك 4.99 € شهرياً'; S.subPlan=j.plan; }).catch(()=>{});
+  b.onclick=async e=>{ e.preventDefault(); const t=$('gSubT'); if(S.subPlan==='free') return; t.textContent='جارٍ الفتح…';
+    try{ const portal=S.subPlan==='pro'||S.subPlan==='vip'; let r=await fetch(portal?'/api/account/portal':'/api/account/checkout',{method:'POST',credentials:'same-origin'}), j=await r.json();
+      if(!j.url&&portal){ r=await fetch('/api/account/checkout',{method:'POST',credentials:'same-origin'}); j=await r.json(); }
+      if(j.url){ location.href=j.url; return; } t.textContent= j.error==='payments_off'?'الدفع غير مفعّل بعد':'تعذّر الفتح · حاول مرة أخرى'; }
+    catch(err){ t.textContent='تحقق من الإنترنت'; } }; }; })(AFTER.prefs);
+if(/[?&]paid=1/.test(location.search)) setTimeout(()=>{ try{ island('✅ تم الاشتراك','شكراً لك · حسابك مفعّل','buy'); history.replaceState(null,'',location.pathname+location.hash); }catch(e){} }, 1500);
+
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
 // files served elsewhere (for example GitHub Pages) stop here.
