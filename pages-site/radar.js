@@ -4946,13 +4946,13 @@ VIEWS.admin = (function(prev){ return function(){ const h=prev(); if(!S.isOwner)
     <label class="field" style="margin-top:10px">النص<textarea id="bcB" rows="3" maxlength="240" class="ta" placeholder="اكتب رسالتك للمتابعين"></textarea></label>
     <label class="field" style="margin-top:10px">عند الضغط يفتح<select id="bcU"><option value="/">الرئيسية</option><option value="/#hamoody">مؤشر باقر (الشارت)</option><option value="/#signals">الصفقات</option><option value="/#chart">الشارت</option></select></label>
     <button class="btn" id="bcSend" style="width:100%;margin-top:12px">إرسال الآن</button>
-    <p class="note" id="bcMsg" style="margin-top:8px">يصل خلال دقيقة لكل من فعّل الإشعارات على هاتفه.</p></section>`;
+    <p class="note" id="bcMsg" style="margin-top:8px">يصل فوراً لكل من فعّل الإشعارات على هاتفه. من لم يفعّلها لن يصله.</p></section>`;
   const i=h.indexOf('</section>'); return i<0? h+sec : h.slice(0,i+10)+sec+h.slice(i+10); }; })(VIEWS.admin);
 AFTER.admin = (function(prev){ return function(){ if(prev) prev(); const b=$('bcSend'); if(!b) return;
   b.onclick=async()=>{ const t=$('bcT').value.trim(), bd=$('bcB').value.trim(), m=$('bcMsg'); if(!t&&!bd){ m.textContent='اكتب العنوان أو النص'; return; }
     b.disabled=true; m.textContent='جارٍ الإرسال…';
     try{ const r=await fetch('/api/app/broadcast',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:t,body:bd,url:$('bcU').value})}); const j=await r.json().catch(()=>({}));
-      if(r.ok&&j.ok){ m.textContent='✅ تم: سيصل الإشعار لكل المستخدمين خلال دقيقة'; $('bcT').value=''; $('bcB').value=''; } else m.textContent='تعذّر الإرسال ('+(j.error||r.status)+')'; }
+      if(r.ok&&j.ok){ m.textContent='✅ أُرسل إلى '+j.sent+' من '+j.total+' هاتف مشترك بالإشعارات'; $('bcT').value=''; $('bcB').value=''; } else m.textContent='تعذّر الإرسال ('+(j.error||r.status)+')'; }
     catch(e){ m.textContent='تعذّر الاتصال'; } b.disabled=false; }; }; })(AFTER.admin);
 VIEWS.home = (function(prev){ return function(){ const h=prev(); return S.isOwner? h.replace('<div class="g3qs">', `<a class="hm-tile own" href="#admin"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>⚙</i></span><span class="hm-tx"><b>لوحة التحكم</b><small>إشعارات لكل المستخدمين · إشارات · الصيانة</small></span></a><div class="g3qs">`) : h; }; })(VIEWS.home);
 

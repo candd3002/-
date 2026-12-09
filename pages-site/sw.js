@@ -16,6 +16,12 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 
 self.addEventListener("push", function (e) {
+  // A push that carries its own text (owner broadcast) is shown as is.
+  var direct = null; try { direct = e.data && e.data.json(); } catch (err) {}
+  if (direct && direct.title) {
+    e.waitUntil(self.registration.showNotification(direct.title, { body: direct.body || "", tag: direct.id || "bc", icon: "assets/apple-touch-icon.png", badge: "icon.svg", data: { url: direct.url || "/" } }));
+    return;
+  }
   e.waitUntil((async function () {
     var cache = await caches.open(SHOWN);
     var sinceR = await cache.match("/since"), since = sinceR ? +(await sinceR.text()) || 0 : 0;
