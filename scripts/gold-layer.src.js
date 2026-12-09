@@ -107,7 +107,7 @@ gZoom(); window.addEventListener('resize', gZoom); window.addEventListener('orie
 /* No "loading prices" screen: the home layout shows at once, filling in as prices arrive. */
 bootScreen = (function(prev){ return function(msg, err){ if(err) return prev(msg, err); const v=$('view'); if(!v) return; const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
   v.innerHTML=`<div class="screen"><section class="g3home g3skel"><header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${new Date().getHours()<12?'صباح الخير':'مساء الخير'}</small><b>${nm||'&nbsp;'}</b></div></div><span class="g3bell">${gic('bell',24)}</span></header>
-   <div class="ghero sk"></div><div class="g3qs">${['chart','temple','zap','mt5'].map(i=>`<span class="g3q"><span class="g3qi">${gic(i,28,1.7)}</span><span class="skl"></span></span>`).join('')}</div><div class="g3now sk" style="height:170px"></div><div class="g3row sk" style="height:78px"></div></section></div>`; }; })(bootScreen);
+   <div class="ghero sk"></div><div class="g3qs">${['chart','temple','zap','mt5','news'].map(i=>`<span class="g3q"><span class="g3qi">${gic(i,28,1.7)}</span><span class="skl"></span></span>`).join('')}</div><div class="g3now sk" style="height:170px"></div><div class="g3row sk" style="height:78px"></div></section></div>`; }; })(bootScreen);
 /* Keep-screen-on request: only when the robot screens are opened, not on every app start. */
 awakeAsk = (function(prev){ return function(){ if(!['robot','auto'].includes(S.route)) return; try{ if(sessionStorage.getItem('gAwk')) return; sessionStorage.setItem('gAwk','1'); }catch(e){} prev(); }; })(awakeAsk);
 
@@ -150,7 +150,7 @@ VIEWS.home = function(){ const me=S.session||{}, nm=(me.name||'باقر').replac
   <header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${hr<12?'صباح الخير':'مساء الخير'}</small><b>${nm}</b></div></div>
     <a class="g3bell" href="#alerts" aria-label="التنبيهات">${gic('bell',24)}${un?`<span class="g3badge num">${un>9?'9+':un}</span>`:''}</a></header>
   ${gHero()}
-  <div class="g3qs">${qt('#analysis','chart','الشارت',0)}${qt('#schools','temple','المدارس',1)}${qt('#robot','zap','الروبوت',2)}${qt('#link','mt5','حساب MT5',3)}</div>
+  <div class="g3qs">${qt('#analysis','chart','الشارت',0)}${qt('#schools','temple','المدارس',1)}${qt('#robot','zap','الروبوت',2)}${qt('#link','mt5','حساب MT5',3)}${qt('#agenda','news','الأخبار',4)}</div>
   <div class="g3sec"><h2>الصفقة الآن</h2><a href="#signals">عرض الكل ${gChev()}</a></div>
   ${hsHtml()}
   ${gSchoolsRow()}
@@ -836,6 +836,10 @@ function gNoDemo(v){ if(!v) return;
   v.querySelectorAll('.mtile,.g3q,.m3c,.lnk,li').forEach(e=>{ const t=e.textContent; if(/تجريبي|الروبوت|Robot|Demo/.test(t) && e.querySelector('a,button')==null && e.tagName==='A') e.remove(); }); }
 render = (function(prev){ return function(){ if(GONE.includes(S.route)){ S.route='hamoody'; try{ history.replaceState(null,'','#hamoody'); }catch(e){} }
   prev(); try{ gNoDemo($('view')); }catch(e){} }; })(render);
+
+/* Agenda: when the calendar source is unavailable, say so instead of "no strong news today". */
+VIEWS.agenda = (function(prev){ return function(){ let h=prev(); try{ if(typeof EVENTS!=='undefined' && !EVENTS.length){
+  h=h.replace('لا أخبار قوية اليوم على الدولار واليورو والباوند','الأجندة الاقتصادية غير متاحة مؤقتاً · العناوين بالأسفل محدّثة').replace('لا أخبار مهمة في هذا اليوم.','الأجندة غير متاحة مؤقتاً من المصدر. نعيد المحاولة تلقائياً.').replace('>هادئ<','>—<'); } }catch(e){} return h; }; })(VIEWS.agenda);
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
