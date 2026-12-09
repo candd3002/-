@@ -7,7 +7,10 @@ import { oandaSignal } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
 // strictly increasing times: the EA receives every order whose time is past its delivery cursor
 const nextT = st => Math.max(Date.now(), ...(st.q || []).map(o => (o.t || 0) + 1), (st.cur || 0) + 1);
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(ctx) {
+  try { return await handle(ctx); } catch (e) { return json({ error: "server_error", detail: String(e && e.message || e).slice(0, 200) }, 500); }
+}
+async function handle({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
   if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
