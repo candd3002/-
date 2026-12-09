@@ -5283,7 +5283,7 @@ VIEWS.prefs = (function(prev){ return function(){ const h=prev(); if(S.isOwner) 
   const i=h.indexOf('</a>', h.indexOf('gs-prof')); return i<0? h : h.slice(0,i+4)+row+h.slice(i+4); }; })(VIEWS.prefs);
 AFTER.prefs = (function(prev){ return function(){ if(prev) prev(); const b=$('gSub'); if(!b) return;
   fetch('/api/account',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{ const t=$('gSubT'); if(!t) return;
-    t.textContent= j.plan==='free'?'دخول مجاني من المحلل': j.plan==='pro'||j.plan==='vip'?'مشترك · يتجدد بعد '+(j.daysLeft||0)+' يوم · إدارة أو إلغاء': j.plan==='trial'?'تجربة مجانية · باقي '+(j.daysLeft||0)+' يوم · اشترك 4.99 €':'اشترك 4.99 € شهرياً'; S.subPlan=j.plan; }).catch(()=>{});
+    t.textContent= j.plan==='free'?'دخول مجاني من المحلل': j.plan==='pro'||j.plan==='vip'?'مشترك · يتجدد بعد '+(j.daysLeft||0)+' يوم · إدارة أو إلغاء': 'اشترك 4.99 € شهرياً'; S.subPlan=j.plan; }).catch(()=>{});
   b.onclick=async e=>{ e.preventDefault(); const t=$('gSubT'); if(S.subPlan==='free') return; t.textContent='جارٍ الفتح…';
     try{ const portal=S.subPlan==='pro'||S.subPlan==='vip'; let r=await fetch(portal?'/api/account/portal':'/api/account/checkout',{method:'POST',credentials:'same-origin'}), j=await r.json();
       if(!j.url&&portal){ r=await fetch('/api/account/checkout',{method:'POST',credentials:'same-origin'}); j=await r.json(); }
