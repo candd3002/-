@@ -1,5 +1,5 @@
 // POST /api/auth/start  { name, email }  ->  emails a 6-digit code, sets the signed pending cookie.
-import { json, normEmail, validEmail, cleanName, isAllowed, randomCode, codeMac, nonce, sign, cookie, bump, peek,
+import { unsign, getCookie, json, normEmail, validEmail, cleanName, isAllowed, randomCode, codeMac, nonce, sign, cookie, bump, peek,
   sendCodeEmail, PENDING_COOKIE, CODE_MINUTES, MAX_SENDS_PER_HOUR } from "../../../lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
@@ -18,7 +18,10 @@ export async function onRequestPost({ request, env }) {
   try { await sendCodeEmail(env, email, name, code); }
   catch (e) { console.log("mail error: " + e.message); return json({ error: e.reason || "mail_failed" }, 502); }
   await bump(env, kE, 3600); await bump(env, kI, 3600);
-  const pending = await sign(env.AUTH_SECRET, { k: "p", e: email, n: name, x: exp, j: nn, h: await codeMac(env.AUTH_SECRET, email, code, exp, nn) });
+  // Codes from the last two emails to the same address stay valid until they expire (people often type the code of an older email).
+  let older = [];
+  try { const o = await unsign(env.AUTH_SECRET, getCookie(request, PENDING_COOKIE)); if (o && o.k === "p" && o.e === email) older = [{ x: o.x, j: o.j, h: o.h }].concat(o.o || []).filter(c => c.x > Date.now()).slice(0, 2); } catch (e) {}
+  const pending = await sign(env.AUTH_SECRET, { k: "p", e: email, n: name, x: exp, j: nn, h: await codeMac(env.AUTH_SECRET, email, code, exp, nn), o: older });
   return json({ ok: true, minutes: CODE_MINUTES }, 200, [["set-cookie", cookie(PENDING_COOKIE, pending, CODE_MINUTES * 60)]]);
 }
 export function onRequest() { return json({ error: "POST only" }, 405); }
