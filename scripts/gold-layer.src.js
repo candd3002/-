@@ -7,7 +7,7 @@ const GT = {
  ar:{settings:'الإعدادات', home:'الرئيسية', markets:'الأسواق', analysis:'التحليل', robot:'الروبوت', back:'رجوع',
   member:'عضو', owner:'المالك', guest:'زائر', profile:'حسابي والاشتراك',
   sAcc:'الحساب', mt5:'ربط حساب MT5', mt5s:'اختياري · تدخل الصفقات تلقائياً', mt5on:'متصل', mt5off:'غير مربوط', mt5wait:'مربوط · بانتظار الاتصال',
-  risk:'إدارة المخاطرة', tools:'كل الأدوات', toolsS:'الروبوت، الماسح، الاستراتيجيات، السجل',
+  risk:'إدارة المخاطرة', tools:'كل الأدوات', toolsS:'الماسح، الاستراتيجيات، السجل',
   sPref:'التفضيلات', notif:'الإشعارات', lang:'اللغة', theme:'المظهر', sound:'صوت التنبيه', clock:'نظام الوقت',
   sAna:'التحليل', schools:'المدارس في التحليل', tf:'إطار الدخول الافتراضي', minConf:'أقل ثقة لتنبيه الإشارة',
   sData:'البيانات والأمان', clearD:'مسح رسومات الشارت', reset:'إعادة الإعدادات الافتراضية', logout:'تسجيل الخروج',
@@ -28,7 +28,7 @@ const GT = {
  en:{settings:'Settings', home:'Home', markets:'Markets', analysis:'Analysis', robot:'Robot', back:'Back',
   member:'Member', owner:'Owner', guest:'Guest', profile:'My account & plan',
   sAcc:'Account', mt5:'Link MT5 account', mt5s:'Optional · trades are placed automatically', mt5on:'Connected', mt5off:'Not linked', mt5wait:'Linked · waiting',
-  risk:'Risk management', tools:'All tools', toolsS:'Robot, scanner, strategies, journal',
+  risk:'Risk management', tools:'All tools', toolsS:'Scanner, strategies, journal',
   sPref:'Preferences', notif:'Notifications', lang:'Language', theme:'Appearance', sound:'Alert sound', clock:'Time format',
   sAna:'Analysis', schools:'Schools in the analysis', tf:'Default entry timeframe', minConf:'Minimum confidence for alerts',
   sData:'Data & security', clearD:'Clear chart drawings', reset:'Restore default settings', logout:'Log out',
@@ -823,6 +823,19 @@ AFTER.prefs = (function(prev){ return function(){ if(prev) prev(); const b=$('gS
       if(j.url){ location.href=j.url; return; } t.textContent= j.error==='payments_off'?'الدفع غير مفعّل بعد':'تعذّر الفتح · حاول مرة أخرى'; }
     catch(err){ t.textContent='تحقق من الإنترنت'; } }; }; })(AFTER.prefs);
 if(/[?&]paid=1/.test(location.search)) setTimeout(()=>{ try{ island('✅ تم الاشتراك','شكراً لك · حسابك مفعّل','buy'); history.replaceState(null,'',location.pathname+location.hash); }catch(e){} }, 1500);
+
+/* ===== Robot (seconds mode), auto demo trading and the demo account are removed from the app ===== */
+const GONE=['robot','auto','positions'];
+try{ if(typeof LINK!=='undefined' && LINK.mode==='demo') LINK.mode='real'; }catch(e){}
+try{ if(typeof REAL!=='undefined' && REAL.view==='demo'){ REAL.view='real'; store.set('balView','real'); } }catch(e){}
+try{ if(typeof MODES3!=='undefined') for(let i=MODES3.length-1;i>=0;i--) if(GONE.includes(MODES3[i].id)) MODES3.splice(i,1); }catch(e){}
+GONE.forEach(r=>{ VIEWS[r]=()=>VIEWS.hamoody(); });
+function gNoDemo(v){ if(!v) return;
+  v.querySelectorAll(GONE.map(r=>'a[href="#'+r+'"]').join(',')+',button.opentrade,#anOpen,[data-lt],#rbReset,[data-lm="demo"],[data-bv="demo"]').forEach(e=>e.remove());
+  v.querySelectorAll('.rb-seg b').forEach(b=>{ if(b.textContent.trim()==='تجريبي') b.remove(); });
+  v.querySelectorAll('.mtile,.g3q,.m3c,.lnk,li').forEach(e=>{ const t=e.textContent; if(/تجريبي|الروبوت|Robot|Demo/.test(t) && e.querySelector('a,button')==null && e.tagName==='A') e.remove(); }); }
+render = (function(prev){ return function(){ if(GONE.includes(S.route)){ S.route='hamoody'; try{ history.replaceState(null,'','#hamoody'); }catch(e){} }
+  prev(); try{ gNoDemo($('view')); }catch(e){} }; })(render);
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
