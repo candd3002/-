@@ -19,7 +19,7 @@ self.addEventListener("push", function (e) {
   // A push that carries its own text (owner broadcast) is shown as is.
   var direct = null; try { direct = e.data && e.data.json(); } catch (err) {}
   if (direct && direct.title) {
-    e.waitUntil(self.registration.showNotification(direct.title, { body: direct.body || "", tag: direct.id || "bc", icon: "assets/apple-touch-icon.png", badge: "assets/badge.png", data: { url: direct.url || "/" } }));
+    e.waitUntil(self.registration.showNotification(direct.title, { body: direct.body || "", tag: direct.id || "bc", icon: "assets/apple-touch-icon.png?v=3", badge: "assets/badge.png?v=3", data: { url: direct.url || "/" } }));
     return;
   }
   e.waitUntil((async function () {
@@ -37,12 +37,12 @@ self.addEventListener("push", function (e) {
       var it = fresh[i], key = "/shown/" + encodeURIComponent(it.id);
       if (await cache.match(key)) continue;
       await cache.put(key, new Response("1"));
-      await self.registration.showNotification(it.title, { body: it.body, tag: it.id, icon: "assets/apple-touch-icon.png", badge: "assets/badge.png", data: { url: it.url || "/" } });
+      await self.registration.showNotification(it.title, { body: it.body, tag: it.id, icon: "assets/apple-touch-icon.png?v=3", badge: "assets/badge.png?v=3", data: { url: it.url || "/" } });
       shown++;
     }
     if (!shown) {
       // Nothing new (already shown, or the feed could not be read): one quiet summary, replaced each time.
-      await self.registration.showNotification("Baqer Sniper", { body: "تحديث جديد في التطبيق", tag: "baqer-update", renotify: false, icon: "assets/apple-touch-icon.png" });
+      await self.registration.showNotification("Baqer Sniper", { body: "تحديث جديد في التطبيق", tag: "baqer-update", renotify: false, icon: "assets/apple-touch-icon.png?v=3" });
     }
   })());
 });
