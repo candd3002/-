@@ -280,7 +280,7 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:1
     let k=i+1; for(;k<B.length;k++){ const x=B[k];
       if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; } else if(k-i>=P.wait){ g.st='expired'; break; } else continue; }
       if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} }
-      if(k-i>=P.mb){ g.st=(x.c-en)*d>0?'won':'lost'; g.timeout=true; break; } }
+      if(k-i>=P.mb){ g.st=(x.c-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.c; break; } }
     busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
   if(zone) out.zone=zone; return out; }
 async function hamoodyTick(state, out, now, firstRun) {
