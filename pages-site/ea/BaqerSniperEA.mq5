@@ -7,7 +7,7 @@
 //| 3) Attach the EA to any chart and enable Algo Trading.           |
 //+------------------------------------------------------------------+
 #property copyright "Baqer Sniper"
-#property version   "1.10"
+#property version   "1.11"
 #property strict
 #include <Trade/Trade.mqh>
 
@@ -23,7 +23,7 @@ CTrade trade;
 string lastStatus = "";
 // Gold straddle (Buy Stop + Sell Stop), started and stopped from the app; kept across EA restarts
 bool   sOn = false; string sSym = ""; double sDist = 0.5, sSl = 1, sTp = 8, sLots = 0.01, sMs = 0.05;
-long   sPosId = 0; datetime sPlaced = 0; int pollTick = 0;
+long   sPosId = 0; datetime sPlaced = 0, sClosed = 0; int pollTick = 0;
 const string SCMT = "BaqerStrad";
 
 int OnInit()
@@ -88,12 +88,13 @@ void StradTick()
       if(PositionGetInteger(POSITION_MAGIC) == Magic && PositionGetString(POSITION_COMMENT) == SCMT) pid = PositionGetInteger(POSITION_IDENTIFIER);
    }
    if(pid != 0) { if(sPosId != pid) { sPosId = pid; StradDeletePending(); } return; }   // one side filled: cancel the other (OCO)
-   if(sPosId != 0) { StradReportClosed(sPosId); sPosId = 0; }
+   if(sPosId != 0) { StradReportClosed(sPosId); sPosId = 0; sClosed = TimeCurrent(); }
    if(!sOn) return;
    int n = 0;
    for(int i = OrdersTotal() - 1; i >= 0; i--) { ulong t = OrderGetTicket(i); if(t > 0 && IsStrad()) n++; }
    if(n == 2 && TimeCurrent() - sPlaced < 3600) return;
    if(n > 0) { StradDeletePending(); return; }                 // expired or half-placed: start again
+   if(TimeCurrent() - sClosed < 60) { Show("Straddle: trade closed, new Buy Stop / Sell Stop in " + IntegerToString(60 - (int)(TimeCurrent() - sClosed)) + " s"); return; }
    double ask = SymbolInfoDouble(sSym, SYMBOL_ASK), bid = SymbolInfoDouble(sSym, SYMBOL_BID);
    if(ask <= 0 || bid <= 0) return;
    if(sMs > 0 && ask - bid > sMs) { Show("Straddle: waiting, spread " + DoubleToString(ask - bid, 2) + " > " + DoubleToString(sMs, 2)); return; }
