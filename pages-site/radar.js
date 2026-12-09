@@ -4417,7 +4417,7 @@ function hsHtml(){ const L=HS.sig.slice(-6).reverse(), done=HS.sig.filter(g=>g.s
      <span style="text-align:left"><span style="color:${ST[g.st][1]}">${ST[g.st][0]}</span><br><small class="rb-mu">${new Date(g.t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</small></span></div>`).join('')
      : `<span>${HS.at?'لا توجد إشارات في آخر 3 أيام':'جارٍ التحميل…'}</span>`}
    <span style="font-size:12px">آخر 3 أيام: ${done.length} صفقة مكتملة · رابحة ${w}${done.length?' ('+Math.round(w/done.length*100)+'%)':''}</span>
-   <span style="font-size:11px;opacity:.75">اختبار سنة: 54% رابحة، الريشيو 1:2، معامل ربح 1.88. لا توجد صفقة بلا انعكاس: معظم الصفقات تتحرك ضدك قبل أن تنتهي. تعليمي وليس ضماناً.</span></div></div>`; }
+   <span style="font-size:11px;opacity:.75">لا توجد صفقة بلا انعكاس: معظم الصفقات تتحرك ضدك قبل أن تنتهي. تعليمي وليس ضماناً.</span></div></div>`; }
 VIEWS.home = (function(prev){ return function(){ const h=prev.apply(this, arguments), A='<div class="rb-sec"><h2>أنماط التداول</h2>'; return h.includes(A) ? h.replace(A, hsHtml()+A) : h+hsHtml(); }; })(VIEWS.home);
 setTimeout(hsRefresh, 3000); setInterval(()=>{ if(!document.hidden) hsRefresh(); }, 60000);
 window.__rx && (window.__rx.HS=HS);
@@ -4637,7 +4637,7 @@ VIEWS.signals = function(){ const all=HS.sig.slice().reverse(), F={all:()=>true,
   <div class="g3stats"><div><small>صفقات مكتملة</small><b class="num">${done.length}</b></div><div><small>رابحة</small><b class="num up2">${w}</b></div><div><small>نسبة الربح</small><b class="num gold">${done.length?Math.round(w/done.length*100):0}%</b></div></div>
   <div class="gs-chips g3f">${chip('all','الكل')}${chip('live','النشطة')}${chip('won','الرابحة')}${chip('lost','المغلقة')}</div>
   ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}
-  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: النسخة الجديدة: صندوق تجميع جلسة آسيا، ثم الكسر في جلسة لندن مع فلتر الاتجاه، والدخول عند إعادة اختبار الحافة. الوقف منتصف الصندوق والهدف ضعف الوقف. اختبار سنة: 54% رابحة، معامل الربح 1.88.</p></section>`; };
+  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: النسخة الجديدة: صندوق تجميع جلسة آسيا، ثم الكسر في جلسة لندن مع فلتر الاتجاه، والدخول عند إعادة اختبار الحافة. الوقف منتصف الصندوق والهدف ضعف الوقف.</p></section>`; };
 AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ S.gFilt=b.dataset.gf; render(); }); };
 AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
 
@@ -4855,8 +4855,7 @@ async function hmLoad(){ try{ const r=await fetch('https://biquote.io/api/XAUUSD
   const closed=B.filter(b=>!b.open); HMx.sig=hsSignals(closed.map(b=>Object.assign({},b))); HMx.B=B; HMx.at=Date.now(); const k=$('hmInfo'); if(k) k.innerHTML=hmInfo(); }catch(e){} }
 function hmInfo(){ const S2=HMx.sig, done=S2.filter(g=>g.st==='won'||g.st==='lost'), w=done.filter(g=>g.st==='won').length, g=S2[S2.length-1];
   const ST={pending:'⏳ بانتظار السعر',active:'🟢 مفتوحة',won:'✅ ربحت',lost:'❌ خسرت',expired:'⌛ انتهت'};
-  return `<div class="hm-stats"><div><small>نسبة النجاح (اختبار سنة)</small><b class="num">54%</b></div><div><small>الريشيو</small><b class="num">1 : 2</b></div><div><small>آخر 3 أيام</small><b class="num">${done.length?Math.round(w/done.length*100)+'%':'—'}</b><small class="num">${w}/${done.length}</small></div></div>
-  ${g?`<div class="hm-last ${g.d>0?'buy':'sell'}"><b>${g.d>0?'شراء':'بيع'} · ${ST[hmLive(g,S.price&&S.price.XAU)]||''}</b><span class="num">دخول ${g.en.toFixed(2)} · وقف ${g.sl.toFixed(2)} · هدف ${g.tp.toFixed(2)}</span><small>${gWhen(g.t)}</small></div>`:''}`; }
+  return `${g?`<div class="hm-last ${g.d>0?'buy':'sell'}"><b>${g.d>0?'شراء':'بيع'} · ${ST[hmLive(g,S.price&&S.price.XAU)]||''}</b><span class="num">دخول ${g.en.toFixed(2)} · وقف ${g.sl.toFixed(2)} · هدف ${g.tp.toFixed(2)}</span><small>${gWhen(g.t)}</small></div>`:''}`; }
 function hmTile(){ const g=HMx.sig[HMx.sig.length-1]||HS.sig[HS.sig.length-1];
   return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>تجميع آسيا وكسر لندن · ذهب 5 دقائق</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
 VIEWS.hamoody = function(){ return `<section class="hm-page">
@@ -5010,8 +5009,6 @@ function hrHtml(){ const D=HR.data; if(!D) return '<div class="hr-box"><p class=
   ${rows.slice().reverse().slice(0,40).map(r=>`<div class="hr-r"><span class="num">${new Date(r.t).toLocaleDateString('ar',{day:'numeric',month:'short'})}</span><span class="${r.d>0?'up2':'dn2'}">${r.d>0?'شراء':'بيع'}</span><span class="num">${r.en.toFixed(2)}</span><span class="num ${r.r>0?'up2':'dn2'}">${r.r>0?'+':''}${r.r.toFixed(2)}R</span><span class="num ${r.pnl>0?'up2':'dn2'}">${f(r.pnl)}</span></div>`).join('')}</div></div>`; }
 function hrBind(){ const v=$('hrWrap'); if(!v) return; v.querySelectorAll('[data-hrp]').forEach(b=>b.onclick=()=>{ HR.per=+b.dataset.hrp; v.innerHTML=hrHtml(); hrBind(); });
   const c=$('hrCap'), r=$('hrRisk'); if(c) c.onchange=()=>{ HR.cap=+c.value; store.set('hrCap',HR.cap); v.innerHTML=hrHtml(); hrBind(); }; if(r) r.onchange=()=>{ HR.risk=+r.value; store.set('hrRisk',HR.risk); v.innerHTML=hrHtml(); hrBind(); }; }
-VIEWS.hamoody = (function(prev){ return function(){ return prev().replace('<button class="hm-push"', `<div id="hrWrap">${hrHtml()}</div><button class="hm-push"`); }; })(VIEWS.hamoody);
-AFTER.hamoody = (function(prev){ return function(){ prev(); hrLoad().then(()=>{ const v=$('hrWrap'); if(v){ v.innerHTML=hrHtml(); hrBind(); } }); }; })(AFTER.hamoody);
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
