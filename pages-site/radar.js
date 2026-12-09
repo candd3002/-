@@ -4329,12 +4329,13 @@ function stradInner(){ strSync(); const c=STR.cfg, L=Object.values(STR.log).sort
   return `<b>روبوت الثواني: ذهب (Buy Stop / Sell Stop)</b>
    <span style="font-size:12px">الروبوت في MT5 يضع أمرين معلّقين حول السعر. عند تفعيل أحدهما يُلغى الآخر، والصفقة تُغلق بالهدف أو الوقف داخل MT5 نفسه.</span>
    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${inp('dist','المسافة $')}${inp('tp','الهدف $')}${inp('sl','الوقف $')}${inp('ms','أقصى سبريد')}${inp('lots','اللوت')}</div>
-   <button class="btn ${c.on?'':'primary'}" data-strgo="1" style="margin-top:4px">${c.on?'⏹ إيقاف روبوت الذهب':'▶ تشغيل روبوت الذهب'}</button>
+   <button class="btn ${c.on?'rb-stop':'rb-startbtn'}" data-strgo="1" style="margin-top:4px">${c.on?'إيقاف الروبوت':'ابدأ الروبوت'}</button>
    <span>${c.on?'🟢 يعمل':'⚪ متوقف'}${last?` · آخر رد MT5: ${last.ok?'✓':'✗'} ${String(last.msg).replace(/[<>&"]/g,'')}`:''}</span>
    <span>الصفقات: ${L.length} · رابحة ${w} · المجموع <b class="${tot>=0?'up':'dn'} ltr">${(tot>=0?'+':'')+tot.toFixed(2)}$</b> (حقيقي من MT5 بعد العمولة)</span>
    ${L.slice(0,8).map(x=>`<span class="ltr" style="direction:ltr;text-align:right;font-size:12px">${x.side} ${x.lots.toFixed(2)} · <b class="${x.pnl>=0?'up':'dn'}">${(x.pnl>=0?'+':'')+x.pnl.toFixed(2)}$</b> · ${new Date(x.t).toLocaleTimeString()}</span>`).join('')}
    <span style="font-size:11px;opacity:.75">تنبيه: الاختبار على 8 أشهر يربح فقط إذا كانت التكلفة الكلية (سبريد + عمولة) أقل من 0.12$ للأونصة. استخدم حساب Raw تجريبي أولاً.</span>`; }
-function stradHtml(){ try{ if(!(S.isOwner && realOn() && realKind()==='mt5')) return ''; return `<div id="stradBox" class="rx-sub" style="margin-top:10px;display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">${stradInner()}</div>`; }catch(e){ return ''; } }
+function stradHtml(){ return ''; }
+function stradBoxHtml(){ try{ if(!strAvail()) return ''; return `<div id="stradBox" class="rx-sub" style="margin-top:10px;display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">${stradInner()}</div>`; }catch(e){ return ''; } }
 document.addEventListener('change', e=>{ const i=e.target.closest&&e.target.closest('[data-str]'); if(!i) return; const v=+i.value; if(v>0 || (i.dataset.str==='ms' && v>=0)){ STR.cfg[i.dataset.str]=v; strSave(); } });
 document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-strgo]'); if(!b) return; const c=STR.cfg, on=!c.on;
   if(on && RB.run) rbStop();
@@ -4342,9 +4343,18 @@ document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target
   b.disabled=true; try{ const r=await fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
     body:JSON.stringify(on?{asset:'XAU', side:'STRAD', dist:c.dist, tpDist:c.tp, slDist:c.sl, maxSpread:c.ms, lots:c.lots}:{asset:'XAU', side:'STRADOFF'})}); const j=await r.json();
     if(!j.ok) throw new Error(j.error||'error'); c.on=on; strSave(); toast(on?'أُرسل التشغيل إلى MT5':'أُرسل الإيقاف إلى MT5'); }catch(err){ if(!on){ c.on=false; strSave(); } toast((on?'لم يعمل روبوت الذهب: ':'أُوقف في التطبيق، والخادم ردّ: ')+err.message); }
-  const box=$('stradBox'); if(box) box.innerHTML=stradInner(); else b.disabled=false; });
+  render(); });
 setInterval(async ()=>{ try{ if(!STR.cfg.on || !isMT()) return; await mtStatus(true); const box=$('stradBox'); if(box && !box.contains(document.activeElement)) box.innerHTML=stradInner(); }catch(e){} }, 5000);
 window.__rx && (window.__rx.STR=STR);
+// One start button: choose the robot type, then the same button starts it
+const strAvail = ()=> S.isOwner && realOn() && realKind()==='mt5';
+const strGold = ()=> strAvail() && (STR.cfg.mode||'gold')==='gold';
+function strModeChips(){ const g=strGold(); return `<div class="rb-card"><h3>نوع الروبوت</h3><div class="rb-chs"><button class="rb-ch ${g?'':'on'}" data-strmode="sec">روبوت الثواني العادي</button><button class="rb-ch ${g?'on':''}" data-strmode="gold">ذهب Buy Stop / Sell Stop</button></div></div>`; }
+VIEWS.robot = (function(prev){ return function(){ let h=prev.apply(this, arguments); try{ if(!strAvail() || RB.run) return h;
+  const re=/<button class="btn rb-startbtn" id="rbStart">[\s\S]*?<\/button>/; if(!re.test(h)) return h;
+  return h.replace(re, m=> strModeChips() + (strGold() ? stradBoxHtml() : m)); }catch(e){ return h; } }; })(VIEWS.robot);
+rxCtl = (function(prev){ return function(){ const c=prev.apply(this, arguments); try{ if(STR.cfg.on && strAvail() && !RB.run){ const b=c.querySelector('.rx-t b'); if(b) b.textContent='روبوت الذهب يعمل'; const av=c.querySelector('.rx-av'); if(av) av.classList.add('on'); } }catch(e){} return c; }; })(rxCtl);
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-strmode]'); if(!b) return; const m=b.dataset.strmode; if(m==='sec' && STR.cfg.on) strOff(); STR.cfg.mode=m; strSave(); render(); });
 // while the gold robot runs, nothing else may open instant (market) trades on MT5
 mtSignal = (function(prev){ return function(body){ if(STR.cfg.on && body && (body.side==='BUY' || body.side==='SELL')) return Promise.reject(new Error('روبوت الذهب يعمل')); return prev(body); }; })(mtSignal);
 function strOff(){ STR.cfg.on=false; strSave(); fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({asset:'XAU', side:'STRADOFF'})}).catch(()=>{}); const box=$('stradBox'); if(box) box.innerHTML=stradInner(); }
