@@ -2455,7 +2455,7 @@ VIEWS.account = function(){
   <div class="rb-sec"><h2>حساب التداول</h2></div>
   <div class="rb-card rb-mrow" style="padding:14px">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>${br&&br.mode==='real'?'حساب حقيقي':'الحساب المربوط'}</b><span class="rb-mu" style="display:block;font-size:12px">${brTxt}</span></span><button class="rb-ch" id="acBroker">تغيير</button></div>
   <div class="rb-sec"><h2>الاشتراك</h2></div>
-  <div class="rb-card" style="border:1.5px solid #d4af37"><div class="rb-row"><span style="display:flex;gap:10px;align-items:center">${rbTile('crown',42,20)}<span><b style="font-size:16px">${plan}</b><span class="rb-mu" style="display:block;font-size:12px">${ac.plan==='trial'&&ac.daysLeft!=null?'متبقٍ '+ac.daysLeft+' من 7 أيام':ac.planUntil?'حتى '+new Date(ac.planUntil).toLocaleDateString('ar'):'كل الأنماط + الروبوت بلا حدود'}</span></span></span><span><b class="num" style="font-size:22px">$15.20</b><span class="rb-mu" style="font-size:12px"> /شهر</span></span></div></div>
+  <div class="rb-card" style="border:1.5px solid #d4af37"><div class="rb-row"><span style="display:flex;gap:10px;align-items:center">${rbTile('crown',42,20)}<span><b style="font-size:16px">${plan}</b><span class="rb-mu" style="display:block;font-size:12px">${ac.plan==='trial'&&ac.daysLeft!=null?'متبقٍ '+ac.daysLeft+' من 7 أيام':ac.planUntil?'حتى '+new Date(ac.planUntil).toLocaleDateString('ar'):'كل الأدوات بلا حدود'}</span></span></span><span><b class="num" style="font-size:22px">$15.20</b><span class="rb-mu" style="font-size:12px"> /شهر</span></span></div></div>
   <div class="rb-card" style="padding:2px 14px">${links.map(l=>`<a class="rb-mrow" href="${l[0]}"><span class="rb-sic" style="background:#17130b;color:#d4af37">${rbI(l[1],18)}</span><span style="flex:1">${l[2]}</span><span class="rb-mu">‹</span></a>`).join('')}</div>
   <button class="btn ghost" id="acOut" style="justify-content:center;color:#ff5a5f">تسجيل الخروج</button>
   </section>`;
@@ -2697,7 +2697,7 @@ const LINK = {mode:'demo', prov:'mt5'};
 VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt5:'MetaTrader 5',mt4:'MetaTrader 4',binance:'Binance',oanda:'OANDA'};
   const cur=!br?'لا يوجد حساب مربوط':br.mode==='demo'?'حساب تجريبي · رصيد افتراضي $10,000':'حساب حقيقي · '+(P[br.provider]||br.provider)+' · '+String(br.login||'').replace(/[<>&"]/g,'')+(br.server?' · '+String(br.server).replace(/[<>&"]/g,''):'');
   return `<section class="rb-home">${backTo('ربط الحساب')}
-  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>اختر الحساب الذي يتداول عليه الروبوت والتداول الآلي.</span></div></div>
+  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>اختر حساب MT5 الذي يتداول عليه الروبوت (EA).</span></div></div>
   <div class="rb-card rb-mrow">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>الحساب الحالي</b><span class="rb-mu" style="display:block;font-size:12px">${cur}</span></span>${br?`<span class="rb-badge ${br.status==='active'?'up':''}">${br.status==='active'?'نشط':'قيد التفعيل'}</span>`:''}</div>
   <div class="rb-sec"><h2>تغيير الحساب</h2></div>
   <button class="rb-card rb-mrow lopt ${LINK.mode==='demo'?'on':''}" data-lm="demo">${rbTile('wallet',44,22)}<span style="flex:1;text-align:right"><b>حساب تجريبي</b><span class="rb-mu" style="display:block;font-size:12px">رصيد افتراضي $10,000 · يعمل فوراً بدون مخاطرة</span></span></button>
@@ -4475,7 +4475,7 @@ const GT = {
  ar:{settings:'الإعدادات', home:'الرئيسية', markets:'الأسواق', analysis:'التحليل', robot:'الروبوت', back:'رجوع',
   member:'عضو', owner:'المالك', guest:'زائر', profile:'حسابي والاشتراك',
   sAcc:'الحساب', mt5:'ربط حساب MT5', mt5s:'اختياري · تدخل الصفقات تلقائياً', mt5on:'متصل', mt5off:'غير مربوط', mt5wait:'مربوط · بانتظار الاتصال',
-  risk:'إدارة المخاطرة', tools:'كل الأدوات', toolsS:'الروبوت، الماسح، الاستراتيجيات، السجل',
+  risk:'إدارة المخاطرة', tools:'كل الأدوات', toolsS:'الماسح، الاستراتيجيات، السجل',
   sPref:'التفضيلات', notif:'الإشعارات', lang:'اللغة', theme:'المظهر', sound:'صوت التنبيه', clock:'نظام الوقت',
   sAna:'التحليل', schools:'المدارس في التحليل', tf:'إطار الدخول الافتراضي', minConf:'أقل ثقة لتنبيه الإشارة',
   sData:'البيانات والأمان', clearD:'مسح رسومات الشارت', reset:'إعادة الإعدادات الافتراضية', logout:'تسجيل الخروج',
@@ -4496,7 +4496,7 @@ const GT = {
  en:{settings:'Settings', home:'Home', markets:'Markets', analysis:'Analysis', robot:'Robot', back:'Back',
   member:'Member', owner:'Owner', guest:'Guest', profile:'My account & plan',
   sAcc:'Account', mt5:'Link MT5 account', mt5s:'Optional · trades are placed automatically', mt5on:'Connected', mt5off:'Not linked', mt5wait:'Linked · waiting',
-  risk:'Risk management', tools:'All tools', toolsS:'Robot, scanner, strategies, journal',
+  risk:'Risk management', tools:'All tools', toolsS:'Scanner, strategies, journal',
   sPref:'Preferences', notif:'Notifications', lang:'Language', theme:'Appearance', sound:'Alert sound', clock:'Time format',
   sAna:'Analysis', schools:'Schools in the analysis', tf:'Default entry timeframe', minConf:'Minimum confidence for alerts',
   sData:'Data & security', clearD:'Clear chart drawings', reset:'Restore default settings', logout:'Log out',
@@ -5291,6 +5291,19 @@ AFTER.prefs = (function(prev){ return function(){ if(prev) prev(); const b=$('gS
       if(j.url){ location.href=j.url; return; } t.textContent= j.error==='payments_off'?'الدفع غير مفعّل بعد':'تعذّر الفتح · حاول مرة أخرى'; }
     catch(err){ t.textContent='تحقق من الإنترنت'; } }; }; })(AFTER.prefs);
 if(/[?&]paid=1/.test(location.search)) setTimeout(()=>{ try{ island('✅ تم الاشتراك','شكراً لك · حسابك مفعّل','buy'); history.replaceState(null,'',location.pathname+location.hash); }catch(e){} }, 1500);
+
+/* ===== Robot (seconds mode), auto demo trading and the demo account are removed from the app ===== */
+const GONE=['robot','auto','positions'];
+try{ if(typeof LINK!=='undefined' && LINK.mode==='demo') LINK.mode='real'; }catch(e){}
+try{ if(typeof REAL!=='undefined' && REAL.view==='demo'){ REAL.view='real'; store.set('balView','real'); } }catch(e){}
+try{ if(typeof MODES3!=='undefined') for(let i=MODES3.length-1;i>=0;i--) if(GONE.includes(MODES3[i].id)) MODES3.splice(i,1); }catch(e){}
+GONE.forEach(r=>{ VIEWS[r]=()=>VIEWS.hamoody(); });
+function gNoDemo(v){ if(!v) return;
+  v.querySelectorAll(GONE.map(r=>'a[href="#'+r+'"]').join(',')+',button.opentrade,#anOpen,[data-lt],#rbReset,[data-lm="demo"],[data-bv="demo"]').forEach(e=>e.remove());
+  v.querySelectorAll('.rb-seg b').forEach(b=>{ if(b.textContent.trim()==='تجريبي') b.remove(); });
+  v.querySelectorAll('.mtile,.g3q,.m3c,.lnk,li').forEach(e=>{ const t=e.textContent; if(/تجريبي|الروبوت|Robot|Demo/.test(t) && e.querySelector('a,button')==null && e.tagName==='A') e.remove(); }); }
+render = (function(prev){ return function(){ if(GONE.includes(S.route)){ S.route='hamoody'; try{ history.replaceState(null,'','#hamoody'); }catch(e){} }
+  prev(); try{ gNoDemo($('view')); }catch(e){} }; })(render);
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
