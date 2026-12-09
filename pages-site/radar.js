@@ -2826,7 +2826,7 @@ const mtLive = ()=> isMT() && MT.st && MT.st.connected;
 async function mtStatus(force){ if(!isMT()) return null; if(!force && MT.st && Date.now()-MT.at<15000) return MT.st;
   try{ const r=await fetch('/api/trade/ea',{credentials:'same-origin'}); const j=await r.json(); if(r.ok){ MT.st=j; MT.at=Date.now(); } }catch(e){}
   if(['home','link','auto','robot'].includes(S.route) && !(S.route==='link' && typeof QC!=='undefined' && QC.busy)) render(); return MT.st; }
-setInterval(()=>{ if(isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>(RB.run&&realOn()?4000:20000))) mtStatus(true); }, 4000);
+setInterval(()=>{ if((!document.hidden || RB.run) && isMT() && ['home','link','auto','robot'].includes(S.route) && (!(MT.st&&MT.st.connected) || Date.now()-MT.at>(RB.run&&realOn()?4000:20000))) mtStatus(true); }, 4000);
 const MT_ALL=['XAU','XAG','EUR','GBP','BTC','ETH','SOL','XRP'], OANDA_ALL=['XAU','XAG','EUR','GBP','BTC','ETH'];
 const MT_ASSETS={ includes:a=>(isOanda()?OANDA_ALL:MT_ALL).includes(a) };
 
@@ -4344,7 +4344,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target
     body:JSON.stringify(on?{asset:'XAU', side:'STRAD', dist:c.dist, tpDist:c.tp, slDist:c.sl, maxSpread:c.ms, lots:c.lots}:{asset:'XAU', side:'STRADOFF'})}); const tx=await r.text(); let j; try{ j=JSON.parse(tx); }catch(_){ throw new Error('HTTP '+r.status+' '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,120)); }
     if(!j.ok) throw new Error((j.error||'error')+(j.detail?' '+j.detail:'')); c.on=on; strSave(); toast(on?'أُرسل التشغيل إلى MT5':'أُرسل الإيقاف إلى MT5'); }catch(err){ if(!on){ c.on=false; strSave(); } toast((on?'لم يعمل روبوت الذهب: ':'أُوقف في التطبيق، والخادم ردّ: ')+err.message); }
   render(); });
-setInterval(async ()=>{ try{ if(!STR.cfg.on || !isMT()) return; await mtStatus(true); const box=$('stradBox'); if(box && !box.contains(document.activeElement)) box.innerHTML=stradInner(); }catch(e){} }, 5000);
+setInterval(async ()=>{ try{ if(!STR.cfg.on || !isMT() || document.hidden || S.route!=='robot') return; await mtStatus(true); const box=$('stradBox'); if(box && !box.contains(document.activeElement)) box.innerHTML=stradInner(); }catch(e){} }, 10000);
 window.__rx && (window.__rx.STR=STR);
 // One start button: choose the robot type, then the same button starts it
 const strAvail = ()=> S.isOwner && realOn() && realKind()==='mt5';
