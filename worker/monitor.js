@@ -1271,6 +1271,26 @@ export default {
       await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-3000)));
       return json({ ok: true }, 201);
     }
+    // One sample of every alert kind, pushed to the caller's own (already subscribed) phone only. Marked as a test.
+    if (url.pathname === "/test-me" && req.method === "POST") {
+      let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+      const me = (await getSubs(env)).find(s => sub && s.endpoint === sub.endpoint);
+      if (!me || !me.keys || !me.keys.p256dh) return json({ error: "not subscribed" }, 404);
+      const t = Date.now(), M = [
+        { id: "tm1|" + t, title: "🧪 تجربة · 🎯 مؤشر باقر: شراء US500", body: "دخول 6000.0 · وقف 5980.0 · هدف 6080.0 · إغلاق قبل نهاية الجلسة", url: "/#hamoody" },
+        { id: "tm2|" + t, title: "🧪 تجربة · 🎯 مؤشر باقر: بيع US100", body: "أمر معلّق عند 21000.0 · وقف 21060.0 · هدف 20910.0", url: "/#hamoody" },
+        { id: "tm3|" + t, title: "🧪 تجربة · ✅ وصل الهدف · US500", body: "الصفقة أغلقت على الهدف", url: "/#hamoody" },
+        { id: "tm4|" + t, title: "🧪 تجربة · ⛔ ضرب الوقف · US100", body: "الصفقة أغلقت على الوقف", url: "/#hamoody" },
+        { id: "tm5|" + t, title: "🧪 تجربة · 📰 خبر قوي بعد 30 دقيقة", body: "مثال على تنبيه الأخبار الاقتصادية", url: "/#alerts" }];
+      const vapid = await getVapid(env); let sent = 0;
+      for (const m of M) {
+        try {
+          const r = await fetch(me.endpoint, { method: "POST", headers: { TTL: "600", Urgency: "high", Authorization: await vapidAuth(vapid, me.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }, body: await encryptPush(me, JSON.stringify(m)) });
+          if (r.ok) sent++;
+        } catch (e) {}
+      }
+      return json({ ok: true, sent: sent });
+    }
     if (url.pathname === "/test") {
       const { state } = await loadState(env);
       state.feed = (state.feed || []).concat([{ id: "test|" + Date.now(), at: Date.now(), title: "اختبار الإشعارات", body: "الإشعارات تعمل من التطبيق. هذه ليست إشارة تداول." }]).slice(-40);
