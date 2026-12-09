@@ -1025,9 +1025,9 @@ async function loadNews(){
   try{
     if(window.PUSH_WORKER){
       const r=await fetch(PUSH_WORKER+'/news',{cache:'no-store'}); const j=await r.json();
+      if(r.ok){ S.headlines=(j.headlines||[]).filter(h=>/^https:\/\//.test(h.link)); S.newsSources=j.sources||[]; }
       if(r.ok && Array.isArray(j.calendar) && j.calendar.length){
-        EVENTS.length=0; j.calendar.forEach(e=>pushEvent(e.t, e.cur, e.title, e.imp, e.forecast, e.previous));
-        S.headlines=(j.headlines||[]).filter(h=>/^https:\/\//.test(h.link)); S.newsSources=j.sources||[]; ok=true;
+        EVENTS.length=0; j.calendar.forEach(e=>pushEvent(e.t, e.cur, e.title, e.imp, e.forecast, e.previous)); ok=true;
       }
     }
   }catch(e){}

@@ -893,8 +893,22 @@ async function cachedFetch(url, ttl) {
   if (!r.ok) throw new Error(url + " HTTP " + r.status);
   return r;
 }
+// Forex Factory answers 429 when asked too often, so the last good copy is kept in storage and the
+// feed is asked at most every 30 minutes (every 10 minutes while there is no copy yet).
+let CAL_ENV = null;
 async function getCalendar() {
-  const rows = await (await cachedFetch(CAL_URL, 1800)).json();
+  let saved = null; try { saved = JSON.parse((CAL_ENV && await kvGet(CAL_ENV, "calendar")) || "null"); } catch (e) {}
+  const age = saved ? Date.now() - saved.at : Infinity, tryAt = saved && saved.tryAt || 0;
+  let rows = saved && saved.rows, err = null;
+  if (age > 30 * 60e3 && Date.now() - tryAt > (rows ? 30 : 10) * 60e3) {
+    let got = false;
+    for (const u of [CAL_URL, CAL_URL.replace("//nfs.", "//cdn-nfs.")]) {
+      try { const j = await (await cachedFetch(u, 1800)).json(); if (Array.isArray(j) && j.length) { rows = j; got = true; break; } } catch (e) { err = e; }
+    }
+    saved = got ? { at: Date.now(), rows: rows } : { at: saved ? saved.at : 0, rows: rows || [], tryAt: Date.now() };
+    try { if (CAL_ENV) await kvPut(CAL_ENV, "calendar", JSON.stringify(saved)); } catch (e) {}
+  }
+  if (!rows || !rows.length) throw err || new Error("calendar unavailable");
   return (Array.isArray(rows) ? rows : []).map(e => {
     const t = Date.parse(e.date);
     const imp = /high/i.test(e.impact) ? 3 : /medium/i.test(e.impact) ? 2 : /holiday/i.test(e.impact) ? 0 : 1;
@@ -1153,6 +1167,7 @@ async function broadcastRoute(req, env) {
   return json(Object.assign({ ok: true }, res));
 }
 async function run(env) {
+  CAL_ENV = env;
   const skipped = [];
   const { state, before } = await loadState(env);
   const hist = state.history;
@@ -1312,6 +1327,7 @@ async function backtestRoute(url, env) {
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(runSafe(env)); },
   async fetch(req, env) {
+    CAL_ENV = env;
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === "/vapid-public") { const v = await getVapid(env); return json({ key: v.pub }); }
