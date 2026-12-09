@@ -4816,13 +4816,15 @@ function hsOverlay(){ if(S.asset!=='XAU'||!S.ch.show.hs||!HS.sig.length||!cv||!W
   ctx.save(); ctx.beginPath(); ctx.rect(0,L.y0-20,L.x1,L.y1-L.y0+20); ctx.clip();
   const sig=HS.sig.slice(-40), lastG=sig[sig.length-1];
   sig.forEach(g=>{ const i=hsIdx(c,g.bt); if(i<0||i<L.i0-60||i>L.i1+1) return; const x=X(i), buy=g.d>0, col=buy?C.buy:C.sell;
-    if(g===lastG){ const za=hsIdx(c,g.zt), xa=X(Math.max(0,za)); ctx.fillStyle='rgba(212,175,55,.08)'; ctx.fillRect(xa,Y(g.zH),x-xa,Y(g.zL)-Y(g.zH)); ctx.strokeStyle='rgba(212,175,55,.45)'; ctx.setLineDash([3,3]); ctx.strokeRect(xa,Y(g.zH),x-xa,Y(g.zL)-Y(g.zH)); ctx.setLineDash([]); }
+    { const za=hsIdx(c,g.zt), xa=X(Math.max(0,za)), y1=Y(g.zH), y2=Y(g.zL); ctx.fillStyle=buy?'rgba(125,220,138,.16)':'rgba(255,107,107,.16)'; ctx.fillRect(xa,y1,x-xa,y2-y1); ctx.strokeStyle=buy?'rgba(125,220,138,.55)':'rgba(255,107,107,.55)'; ctx.lineWidth=1; ctx.strokeRect(xa,y1,x-xa,y2-y1); }
     const live=g.st==='pending'||g.st==='active', xe= live? L.x1 : Math.min(L.x1, x+S.ch.bw*10);
     [[g.tp,C.buy,[]],[g.en,C.gold,[5,3]],[g.sl,C.sell,[]]].forEach(([p,cl,ds])=>{ const y=Math.round(Y(p))+.5; ctx.strokeStyle=cl; ctx.globalAlpha=live?.95:.45; ctx.lineWidth=1.2; ctx.setLineDash(ds); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(xe,y); ctx.stroke(); });
     ctx.setLineDash([]); ctx.globalAlpha=1;
+    const flag=(p,txt,bg)=>{ const y=Y(p), fx=Math.min(xe,L.x1)-34; ctx.fillStyle=bg; ctx.beginPath(); ctx.moveTo(fx,y-8); ctx.lineTo(fx+28,y-8); ctx.lineTo(fx+28,y+8); ctx.lineTo(fx,y+8); ctx.lineTo(fx-6,y); ctx.closePath(); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='700 9px "Inter"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,fx+13,y); };
+    if(live||g===lastG||g.st!=='expired'){ flag(g.tp,'TP','#2f6bff'); flag(g.sl,'SL','#e5484d'); }
     const d=c[i], ty= buy? Y(d.l)+10 : Y(d.h)-10, sz=Math.max(5,Math.min(8,S.ch.bw*.6));
     ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=8; ctx.beginPath(); if(buy){ ctx.moveTo(x,ty-sz); ctx.lineTo(x-sz,ty+sz); ctx.lineTo(x+sz,ty+sz); } else { ctx.moveTo(x,ty+sz); ctx.lineTo(x-sz,ty-sz); ctx.lineTo(x+sz,ty-sz); } ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
-    const mk={won:'✓',lost:'✕',expired:'–'}[g.st]; ctx.font='600 10px "Inter"'; ctx.textAlign='center'; ctx.textBaseline=buy?'top':'bottom'; ctx.fillStyle='#f5efe0'; ctx.fillText((buy?'H↑':'H↓')+(mk?' '+mk:''), x, buy? ty+sz+2 : ty-sz-2); });
+    const mk={won:'+0.75R',lost:'−1R',expired:'—'}[g.st]; ctx.font='600 10px "Inter"'; ctx.textAlign='center'; ctx.textBaseline=buy?'top':'bottom'; ctx.fillStyle='#f5efe0'; ctx.fillText(buy?'B':'S', x, buy? ty+sz+2 : ty-sz-2); if(mk){ ctx.fillStyle=g.st==='won'?C.buy:g.st==='lost'?C.sell:'#999'; ctx.fillText(mk, x, buy? ty+sz+14 : ty-sz-14); } });
   ctx.restore();
   if(lastG&&(lastG.st==='pending'||lastG.st==='active')){ tag(lastG.tp,C.buy,'#06140e','H-TP'); tag(lastG.en,C.gold,'#1e1503','H-IN'); tag(lastG.sl,C.sell,'#fff','H-SL'); } }
 chartDraw = (function(prev){ return function(){ prev(); try{ hsOverlay(); const lv=$('view')&&$('view').querySelector('[data-show="lv"]');
@@ -4841,6 +4843,70 @@ chartDraw = (function(prev){ return function(){ const s=S.ch.show.ha&&cv&&W?seri
   try{ const lv=$('view')&&$('view').querySelector('[data-show="lv"]');
     if(lv&&!$('view').querySelector('[data-show="ha"]')){ const b=document.createElement('button'); b.className='tog'; b.dataset.show='ha'; b.setAttribute('aria-pressed',String(S.ch.show.ha)); b.innerHTML='<i style="color:#7ddc8a"></i>شموع هايكن آشي';
       b.onclick=()=>{ S.ch.show.ha=!S.ch.show.ha; store.set('gHA',S.ch.show.ha); b.setAttribute('aria-pressed',String(S.ch.show.ha)); chartDraw(); }; lv.after(b); } }catch(e){} }; })(chartDraw);
+
+/* ===== "مؤشر باقر" page: own icon on home, live XAU 5m Heikin Ashi chart with the Hamoody indicator ===== */
+ROUTES.push({id:'hamoody', name:'مؤشر باقر', icon:'', hidden:true});
+const HMx={B:[], sig:[], at:0, bw:8, off:0, raf:0, drag:null};
+async function hmLoad(){ try{ const r=await fetch('https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(!r.ok) return;
+  const j=await r.json(); const B=((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t);
+  const closed=B.filter(b=>!b.open); HMx.sig=hsSignals(closed.map(b=>Object.assign({},b))); HMx.B=B; HMx.at=Date.now(); const k=$('hmInfo'); if(k) k.innerHTML=hmInfo(); }catch(e){} }
+function hmInfo(){ const S2=HMx.sig, done=S2.filter(g=>g.st==='won'||g.st==='lost'), w=done.filter(g=>g.st==='won').length, g=S2[S2.length-1];
+  const ST={pending:'⏳ بانتظار السعر',active:'🟢 مفتوحة',won:'✅ ربحت',lost:'❌ خسرت',expired:'⌛ انتهت'};
+  return `<div class="hm-stats"><div><small>نسبة النجاح (اختبار سنة)</small><b class="num">66%</b></div><div><small>الريشيو</small><b class="num">1 : 0.75</b></div><div><small>آخر 3 أيام</small><b class="num">${done.length?Math.round(w/done.length*100)+'%':'—'}</b><small class="num">${w}/${done.length}</small></div></div>
+  ${g?`<div class="hm-last ${g.d>0?'buy':'sell'}"><b>${g.d>0?'شراء':'بيع'} · ${ST[g.st]||''}</b><span class="num">دخول ${g.en.toFixed(2)} · وقف ${g.sl.toFixed(2)} · هدف ${g.tp.toFixed(2)}</span><small>${gWhen(g.t)}</small></div>`:''}`; }
+function hmTile(){ const g=HMx.sig[HMx.sig.length-1]||HS.sig[HS.sig.length-1];
+  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>Hamoody · ذهب 5 دقائق · شارت مباشر</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
+VIEWS.hamoody = function(){ return `<section class="hm-page">
+  <header class="hm-head"><span class="hm-ic big"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · XAU/USD · 5 دقائق · هايكن آشي</small></div></header>
+  <div class="hm-chart"><canvas id="hmCv"></canvas></div>
+  <div id="hmInfo">${hmInfo()}</div>
+  <button class="hm-push" id="hmPush">${gic('bell',20)} تفعيل إشعار عند كل فرصة</button>
+</section>`; };
+function hmBars(){ const B=HMx.B.slice(); if(!B.length) return B; const p=S.price&&S.price.XAU, now=Date.now();
+  if(p&&isFinite(p)){ const L5=B[B.length-1], k=Math.floor(now/300000)*300000;
+    if(k>L5.t) B.push({t:k,o:L5.c,h:Math.max(L5.c,p),l:Math.min(L5.c,p),c:p,open:true}); else B[B.length-1]=Object.assign({},L5,{c:p,h:Math.max(L5.h,p),l:Math.min(L5.l,p)}); }
+  return haOf(B); }
+function hmDraw(){ const cvs=$('hmCv'); if(!cvs) return; const dpr=window.devicePixelRatio||1, w=cvs.clientWidth, h=cvs.clientHeight; if(!w||!h) return;
+  if(cvs.width!==Math.round(w*dpr)){ cvs.width=Math.round(w*dpr); cvs.height=Math.round(h*dpr); }
+  const x=cvs.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const B=hmBars(); if(B.length<5){ x.fillStyle='#9a8e72'; x.font='13px "Noto Sans Arabic"'; x.textAlign='center'; x.fillText('جارٍ جلب الشموع…',w/2,h/2); return; }
+  const ax=58, tH=20, pw=w-ax, n=Math.max(10,Math.floor(pw/HMx.bw)); HMx.off=Math.max(0,Math.min(B.length-10,HMx.off));
+  const i1=B.length-1-Math.round(HMx.off)+3, i0=Math.max(0,i1-n+1); let lo=1e9,hi=-1e9;
+  for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
+  const vis=HMx.sig.filter(g=>g.bt>=B[i0].t); const lg=HMx.sig[HMx.sig.length-1]; if(lg&&lg.bt>=B[i0].t){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); }
+  const pad=(hi-lo)*.08||1; lo-=pad; hi+=pad;
+  const XI=i=>pw-(i1-i)*HMx.bw-HMx.bw/2, YP=p=>8+(hi-p)/(hi-lo)*(h-tH-16);
+  const step=niceStep((hi-lo)/6); x.font='10px "Inter"'; x.textBaseline='middle'; x.textAlign='left';
+  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const y=Math.round(YP(v))+.5; x.strokeStyle='rgba(255,255,255,.05)'; x.beginPath(); x.moveTo(0,y); x.lineTo(pw,y); x.stroke(); x.fillStyle='#8c826b'; x.fillText(v.toFixed(step<1?2:0),pw+6,y); }
+  x.textAlign='center'; const ev=Math.max(1,Math.ceil(70/HMx.bw)); for(let i=i0;i<=i1&&i<B.length;i++){ if(i%ev) continue; const d=new Date(B[i].t); x.fillStyle='#6f6754'; x.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),XI(i),h-tH/2); }
+  const idx=t=>{ let a=0,b=B.length-1; if(t<B[0].t) return -1; while(a<b){ const m=(a+b+1)>>1; if(B[m].t<=t) a=m; else b=m-1; } return a; };
+  x.save(); x.beginPath(); x.rect(0,0,pw,h-tH); x.clip();
+  vis.forEach(g=>{ const i=idx(g.bt), za=Math.max(0,idx(g.zt)), buy=g.d>0; if(i<0) return; const xa=XI(za), xb=XI(i);
+    x.fillStyle=buy?'rgba(125,220,138,.13)':'rgba(255,107,107,.13)'; x.fillRect(xa,YP(g.zH),xb-xa,YP(g.zL)-YP(g.zH)); x.strokeStyle=buy?'rgba(125,220,138,.5)':'rgba(255,107,107,.5)'; x.strokeRect(xa,YP(g.zH),xb-xa,YP(g.zL)-YP(g.zH)); });
+  const bw=Math.max(1,Math.floor(HMx.bw*.64));
+  for(let i=i0;i<=i1&&i<B.length;i++){ const d=B[i], cx=Math.round(XI(i)), up=d.c>=d.o, col=up?'#7ddc8a':'#ff6b6b'; x.strokeStyle=col; x.fillStyle=col; x.beginPath(); x.moveTo(cx+.5,YP(d.h)); x.lineTo(cx+.5,YP(d.l)); x.stroke(); const y1=YP(Math.max(d.o,d.c)), y2=YP(Math.min(d.o,d.c)); x.fillRect(cx-bw/2+.5,y1,bw,Math.max(1,y2-y1)); }
+  vis.forEach(g=>{ const i=idx(g.bt); if(i<0) return; const cx=XI(i), buy=g.d>0, live=g.st==='pending'||g.st==='active', xe= live?pw:Math.min(pw,cx+HMx.bw*12);
+    [[g.tp,'#7ddc8a',[]],[g.en,'#d4af37',[5,3]],[g.sl,'#ff6b6b',[]]].forEach(([p,c,ds])=>{ const y=Math.round(YP(p))+.5; x.globalAlpha=live?1:.5; x.strokeStyle=c; x.setLineDash(ds); x.lineWidth=1.2; x.beginPath(); x.moveTo(cx,y); x.lineTo(xe,y); x.stroke(); }); x.setLineDash([]); x.globalAlpha=1;
+    const fl=(p,t,bg)=>{ const y=YP(p), fx=xe-34; x.fillStyle=bg; x.beginPath(); x.moveTo(fx,y-8); x.lineTo(fx+28,y-8); x.lineTo(fx+28,y+8); x.lineTo(fx,y+8); x.lineTo(fx-6,y); x.closePath(); x.fill(); x.fillStyle='#fff'; x.font='700 9px "Inter"'; x.textAlign='center'; x.fillText(t,fx+13,y); };
+    if(g.st!=='expired'){ fl(g.tp,'TP','#2f6bff'); fl(g.sl,'SL','#e5484d'); }
+    const d=B[i], sz=6, ty= buy?YP(d.l)+12:YP(d.h)-12, col=buy?'#7ddc8a':'#ff6b6b'; x.fillStyle=col; x.beginPath(); if(buy){ x.moveTo(cx,ty-sz); x.lineTo(cx-sz,ty+sz); x.lineTo(cx+sz,ty+sz); } else { x.moveTo(cx,ty+sz); x.lineTo(cx-sz,ty-sz); x.lineTo(cx+sz,ty-sz); } x.closePath(); x.fill();
+    const mk={won:'+0.75R',lost:'−1R'}[g.st]; x.font='700 10px "Inter"'; x.textBaseline=buy?'top':'bottom'; x.fillStyle='#f5efe0'; x.fillText(buy?'B':'S',cx,buy?ty+sz+2:ty-sz-2); if(mk){ x.fillStyle=g.st==='won'?'#7ddc8a':'#ff6b6b'; x.fillText(mk,cx,buy?ty+sz+14:ty-sz-14); } x.textBaseline='middle'; });
+  x.restore();
+  const lc=B[B.length-1], ly=YP(lc.c), lcol=lc.c>=lc.o?'#7ddc8a':'#ff6b6b'; const real=(S.price&&S.price.XAU)||HMx.B[HMx.B.length-1].c;
+  x.strokeStyle=lcol; x.setLineDash([2,3]); x.beginPath(); x.moveTo(0,Math.round(YP(real))+.5); x.lineTo(pw,Math.round(YP(real))+.5); x.stroke(); x.setLineDash([]);
+  const tg=(p,bg,fg,t)=>{ const y=YP(p); if(y<4||y>h-tH) return; x.fillStyle=bg; x.fillRect(pw+1,y-9,ax-2,18); x.fillStyle=fg; x.font='700 10px "Inter"'; x.textAlign='left'; x.fillText((t?t+' ':'')+p.toFixed(2),pw+4,y); };
+  if(lg&&(lg.st==='pending'||lg.st==='active')){ tg(lg.tp,'#2f6bff','#fff','TP'); tg(lg.sl,'#e5484d','#fff','SL'); tg(lg.en,'#d4af37','#1e1503',''); }
+  tg(real,lcol,'#050403',''); }
+AFTER.hamoody = function(){ const cvs=$('hmCv'); if(!cvs) return; if(!HMx.B.length||Date.now()-HMx.at>60000) hmLoad();
+  cancelAnimationFrame(HMx.raf); let lt=0; const loop=t=>{ if(S.route!=='hamoody'||!$('hmCv')) return; if(t-lt>250){ lt=t; hmDraw(); } HMx.raf=requestAnimationFrame(loop); }; HMx.raf=requestAnimationFrame(loop);
+  const pts=new Map(); let pinch=null;
+  cvs.onpointerdown=e=>{ cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId,e.clientX); if(pts.size===2){ const v=[...pts.values()]; pinch={d:Math.abs(v[0]-v[1])||1,bw:HMx.bw}; } else HMx.drag={x:e.clientX,off:HMx.off}; };
+  cvs.onpointermove=e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,e.clientX); if(pinch&&pts.size===2){ const v=[...pts.values()]; HMx.bw=Math.max(3,Math.min(24,pinch.bw*(Math.abs(v[0]-v[1])||1)/pinch.d)); } else if(HMx.drag) HMx.off=HMx.drag.off+(e.clientX-HMx.drag.x)/HMx.bw; hmDraw(); };
+  cvs.onpointerup=cvs.onpointercancel=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!pts.size) HMx.drag=null; };
+  cvs.onwheel=e=>{ e.preventDefault(); HMx.bw=Math.max(3,Math.min(24,HMx.bw*(e.deltaY>0?.9:1.1))); hmDraw(); };
+  $('hmPush').onclick=async e=>{ const b=e.currentTarget; b.disabled=true; let ok=false; try{ if('Notification' in window&&Notification.permission!=='granted') await Notification.requestPermission(); ok=await enablePush(); }catch(x){} b.disabled=false; b.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل: أضف التطبيق للشاشة الرئيسية ثم حاول'; }; };
+setInterval(()=>{ if(!document.hidden&&(S.route==='hamoody'||S.route==='home')) hmLoad(); }, 60000);
+VIEWS.home = (function(prev){ return function(){ return prev().replace('<div class="g3qs">', hmTile()+'<div class="g3qs">'); }; })(VIEWS.home);
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */

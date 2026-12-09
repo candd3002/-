@@ -27,5 +27,20 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "مؤشر باقر",
+   "short_name": "مؤشر باقر",
+   "description": "شارت مباشر مع مؤشر Hamoody",
+   "url": "/#hamoody",
+   "icons": [
+    {
+     "src": "/assets/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
  ]
 }

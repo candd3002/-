@@ -2,7 +2,7 @@
 // Only the sign-in page, the /api/auth endpoints and the brand images it shows are public.
 import { readSession, json } from "../lib/auth.js";
 import { loginPage, setupPage } from "../lib/login-page.js";
-import { getJSON } from "../lib/app-store.js";
+import { readShared } from "../lib/app-store.js";
 import { getAccount, status } from "../lib/account.js";
 import { onboardPage, paywallPage } from "../lib/account-pages.js";
 
@@ -16,7 +16,7 @@ const PUBLIC = [/^\/api\/auth\//, /^\/api\/ea\/(poll|report)$/, /^\/assets\/(cov
 let CFG = null, CFG_AT = 0;
 async function cfgCached(env) {
   if (!env.AUTH_KV) return {};
-  if (!CFG || Date.now() - CFG_AT > 30000) { CFG = await getJSON(env, "cfg", {}); CFG_AT = Date.now(); }
+  if (!CFG || Date.now() - CFG_AT > 30000) { CFG = await readShared(env, "cfg", {}); CFG_AT = Date.now(); }
   return CFG;
 }
 
