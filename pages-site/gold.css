@@ -270,3 +270,23 @@ html.g-en .gintro-arr{animation-name:gin-nudge2}@keyframes gin-nudge2{50%{transf
   .tabbar .g3pill a::after{display:none!important}
   .device #view{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 }
+/* مؤشر باقر */
+.hm-tile{display:flex;align-items:center;gap:12px;margin:14px 0;padding:12px 14px;border-radius:20px;text-decoration:none;color:#f5efe0;background:linear-gradient(135deg,rgba(212,175,55,.22),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.35);position:relative}
+.hm-ic{position:relative;width:52px;height:52px;flex:none;border-radius:16px;padding:2px;background:linear-gradient(145deg,#fff4c8,#d4af37 50%,#9c7a2b)}
+.hm-ic img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}
+.hm-ic i{position:absolute;bottom:-4px;left:-4px;width:22px;height:22px;border-radius:8px;background:#050403;border:1.5px solid #d4af37;color:#f6e3a1;font:800 12px/19px Inter,sans-serif;text-align:center;font-style:normal}
+.hm-ic.big{width:60px;height:60px}
+.hm-tx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.hm-tx b{font-size:16px}.hm-tx small{font-size:11.5px;color:#cdbf9a}
+.hm-tag{font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px}.hm-tag.buy{background:rgba(125,220,138,.16);color:#7ddc8a}.hm-tag.sell{background:rgba(255,107,107,.16);color:#ff6b6b}
+.hm-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7ddc8a;box-shadow:0 0 0 0 rgba(125,220,138,.6);animation:hmPulse 1.6s infinite}
+.hm-tile>.hm-live{position:absolute;top:10px;left:12px}
+@keyframes hmPulse{70%{box-shadow:0 0 0 7px rgba(125,220,138,0)}100%{box-shadow:0 0 0 0 rgba(125,220,138,0)}}
+.hm-page{display:flex;flex-direction:column;gap:12px;padding-bottom:120px}
+.hm-head{display:flex;align-items:center;gap:12px}.hm-head b{font-size:20px;color:#f6e3a1;display:block}.hm-head small{font-size:12px;color:#cdbf9a}
+.hm-chart{height:58vh;min-height:320px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 45% 35%,rgba(20,24,12,.92),rgba(5,4,3,.96));border:1px solid rgba(212,175,55,.18)}
+.hm-chart canvas{width:100%;height:100%;display:block;touch-action:none}
+.hm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hm-stats>div{padding:10px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center}
+.hm-stats small{font-size:10.5px;color:#9a8e72}.hm-stats b{font-size:17px;color:#f6e3a1}
+.hm-last{margin-top:8px;padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:4px;border:1px solid}.hm-last.buy{border-color:rgba(125,220,138,.35);background:rgba(125,220,138,.07)}.hm-last.sell{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.07)}
+.hm-last span{font-size:13px}.hm-last small{font-size:11px;color:#9a8e72}
+.hm-push{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:16px;border:0;font:700 14px "Noto Sans Arabic",sans-serif;color:#1e1503;background:linear-gradient(135deg,#fff4c8,#d4af37);cursor:pointer}

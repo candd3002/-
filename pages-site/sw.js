@@ -31,7 +31,7 @@ self.addEventListener("push", function (e) {
       var it = fresh[i], key = "/shown/" + encodeURIComponent(it.id);
       if (await cache.match(key)) continue;
       await cache.put(key, new Response("1"));
-      await self.registration.showNotification(it.title, { body: it.body, tag: it.id, icon: "assets/apple-touch-icon.png", badge: "icon.svg", data: { url: "/" } });
+      await self.registration.showNotification(it.title, { body: it.body, tag: it.id, icon: "assets/apple-touch-icon.png", badge: "icon.svg", data: { url: it.url || "/" } });
       shown++;
     }
     if (!shown) {

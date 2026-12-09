@@ -245,6 +245,39 @@ async function newsTick(state, out, now) {
   }
   for (const k of Object.keys(state.newsSent)) if (now - state.newsSent[k] > 8 * 864e5) delete state.newsSent[k];
 }
+
+// ---- "مؤشر باقر" (Hamoody v2, XAU 5m): same rules as the app's hsSignals; one push per new setup ----
+function hamoody(B) { const P = { zone: 30, tr: 0.3, sw: 5, body: 2, avg: 20, cool: 10, mv: 1, slm: 1.75, buf: 0.1, rr: 0.75 };
+  let hao = null, a = 0, last = -1e9, lzH = null, lzL = null, e50 = 0, e200 = 0; const out = [], k50 = 2 / 51, k200 = 2 / 201;
+  B.forEach((b, i) => { const hc = (b.o + b.h + b.l + b.c) / 4; hao = i ? (hao + B[i - 1].hc) / 2 : (b.o + b.c) / 2; b.hc = hc; b.ho = hao;
+    const tr = i ? Math.max(b.h - b.l, Math.abs(b.h - B[i - 1].c), Math.abs(b.l - B[i - 1].c)) : b.h - b.l; a = i < 14 ? (a * i + tr) / (i + 1) : (a * 13 + tr) / 14; b.atr = a;
+    e50 = i ? b.c * k50 + e50 * (1 - k50) : b.c; e200 = i ? b.c * k200 + e200 * (1 - k200) : b.c; b.e50 = e50; b.e200 = e200; });
+  for (let i = Math.max(P.zone + P.avg + 2, 200); i < B.length; i++) { const b = B[i], p = B[i - 1]; let sb = 0; for (let j = 1; j <= P.avg; j++) sb += Math.abs(B[i - j].hc - B[i - j].ho);
+    const avgB = sb / P.avg, body = Math.abs(b.hc - b.ho);
+    const up = (b.hc > b.ho && p.hc < p.ho && b.ho <= p.hc && b.hc >= p.ho) || (b.hc > b.ho && avgB > 0 && body >= avgB * P.body);
+    const dn = (b.hc < b.ho && p.hc > p.ho && b.ho >= p.hc && b.hc <= p.ho) || (b.hc < b.ho && avgB > 0 && body >= avgB * P.body);
+    let zH = -1e9, zL = 1e9; for (let j = 1; j <= P.zone; j++) { zH = Math.max(zH, B[i - j].h); zL = Math.min(zL, B[i - j].l); }
+    const rng = zH - zL, ok = rng > 0 && Math.abs(B[i - 1].hc - B[i - P.zone].hc) / rng <= P.tr && rng / b.atr <= P.sw;
+    let d = 0; if (ok && up && b.c > zH) d = 1; else if (ok && dn && b.c < zL) d = -1;
+    if (!d || i - last < P.cool || !(lzH === null || b.c > lzH + b.atr * P.mv || b.c < lzL - b.atr * P.mv)) continue;
+    last = i; lzH = zH; lzL = zL;
+    if (d > 0 ? !(b.e50 > b.e200) : !(b.e50 < b.e200)) continue;
+    const en = (b.c + b.o) / 2, dist = rng * P.slm + b.atr * P.buf;
+    out.push({ t: b.t, d, en, sl: en - d * dist, tp: en + d * dist * P.rr }); }
+  return out; }
+async function hamoodyTick(state, out, now, firstRun) {
+  const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
+  if (!r.ok) throw new Error("biquote " + r.status);
+  const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
+  if (bars.length < 260) return;
+  const g = hamoody(bars).pop();
+  if (!g || g.t <= (state.hmLast || 0)) return;
+  state.hmLast = g.t;
+  if (firstRun || now - (g.t + 5 * 60e3) > 10 * 60e3) return; // only fresh setups
+  const side = g.d > 0 ? "شراء" : "بيع";
+  out.push({ id: "hm|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر: فرصة " + side + " ذهب",
+    body: (g.d > 0 ? "Buy Limit " : "Sell Limit ") + g.en.toFixed(2) + " · وقف " + g.sl.toFixed(2) + " · هدف " + g.tp.toFixed(2) });
+}
 async function run(env) {
   const skipped = [];
   const { state, before } = await loadState(env);
@@ -299,6 +332,7 @@ async function run(env) {
   const cutoff = now - 30 * 864e5;
   for (const k of Object.keys(state.seen)) if (state.seen[k] < cutoff) delete state.seen[k];
   state.recent = (state.recent || []).filter(r => now - r.t < 14 * 864e5);
+  try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   state.init = true;
   if (histDue) state.histAt = now;
