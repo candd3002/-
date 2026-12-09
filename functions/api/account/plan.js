@@ -11,7 +11,8 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (e) { return json({ error: "bad_json" }, 400); }
   const email = normEmail(b && b.email), days = Math.max(1, Math.min(400, parseInt(b && b.days, 10) || 30));
   if (!validEmail(email)) return json({ error: "bad_email" }, 400);
-  const a = (await getAccount(env, email)) || (await ensureAccount(env, email, ""));
+  let a; try { a = (await getAccount(env, email)) || (await ensureAccount(env, email, "")); } catch (e) { return json({ error: "kv_full" }, 503); }
+  if (!a) return json({ error: "kv_full" }, 503);
   if (b.plan === "free") { a.plan = "free"; a.planUntil = 0; }
   else if (b.plan === "none") { a.plan = "expired"; a.planUntil = 0; a.trialStart = 0; }
   else if (b.plan === "trial") { a.plan = "trial"; a.trialStart = Date.now(); a.planUntil = 0; }
