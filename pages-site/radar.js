@@ -34,9 +34,10 @@ const ASSETS = {
   EUR:{name:'يورو / دولار', sym:'EUR/USD', cat:'fx', dec:5, src:'bq', id:'EURUSD'},
   GBP:{name:'باوند / دولار', sym:'GBP/USD', cat:'fx', dec:5, src:'bq', id:'GBPUSD'},
   BTC:{name:'بيتكوين', sym:'BTC/USDT', cat:'crypto', dec:2, src:'bn', id:'BTCUSDT'},
-  ETH:{name:'إيثريوم', sym:'ETH/USDT', cat:'crypto', dec:2, src:'bn', id:'ETHUSDT'},
   SOL:{name:'سولانا', sym:'SOL/USDT', cat:'crypto', dec:2, src:'bn', id:'SOLUSDT'},
-  XRP:{name:'ريبل', sym:'XRP/USDT', cat:'crypto', dec:4, src:'bn', id:'XRPUSDT'}
+  US30:{name:'داو جونز', sym:'US30', cat:'idx', dec:1, src:'bq', id:'US30'},
+  US500:{name:'إس آند بي 500', sym:'US500', cat:'idx', dec:1, src:'bq', id:'US500'},
+  US100:{name:'ناسداك 100', sym:'US100', cat:'idx', dec:1, src:'bq', id:'USTEC'}
 };
 const TFS = {'15m':15,'1H':60,'4H':240};
 const ROUTES = [
@@ -56,7 +57,7 @@ const store = {
 const S = {
   route:'home', asset:'XAU', tf:'15m', cache:{}, price:{}, prevPrice:{},
   prefs: Object.assign({balance:10000, risk:1, tf:'15m', minConf:65, clock:12, sound:true, push:true, schools:{ict:true,snr:true,pa:true,wyc:true,elw:true}}, store.get('prefs',{})),
-  favs: store.get('favs',['XAU','BTC','EUR','ETH']),
+  favs: store.get('favs',['XAU','US30','US100','EUR']),
   alerts: store.get('alerts',null),
   history: store.get('history',[]),
   analysis:{},
@@ -5119,6 +5120,20 @@ AFTER.hamoody = function(){ const cvs=$('h2Cv'); if(!cvs) return; if(!H2.B.lengt
   cvs.onwheel=e=>{ e.preventDefault(); H2.bw=Math.max(3,Math.min(26,H2.bw*(e.deltaY>0?.9:1.1))); };
   $('h2Push').onclick=async()=>{ const m=$('h2Msg'); m.textContent='جارٍ تفعيل الإشعارات…'; const ok=await enablePush(); m.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل — '+(gPushErr||'حاول مرة أخرى'); }; };
 setInterval(()=>{ if(document.hidden||S.route!=='hamoody') return; H2.k++; h2Load(H2.k%6===0).then(()=>{ if(H2.k%6===0){ const s=$('h2Sig'); if(s) s.innerHTML=h2SigHtml(); } }); }, 10000);
+
+/* ===== Assets: ETH and XRP removed, US30 / US500 / US100 added. Clean every list and saved choice. ===== */
+(function(){ const ok=a=>!!ASSETS[a];
+  const lists=[]; try{ lists.push(REAL_ASSETS, MT_ALL, OANDA_ALL, QK, V5.ok, VW.ok, SEC.ok, DT.a); }catch(e){}
+  lists.forEach(L=>{ if(Array.isArray(L)) for(let i=L.length-1;i>=0;i--) if(!ok(L[i])) L.splice(i,1); });
+  try{ ['ETH','XRP'].forEach(k=>{ delete OF_SYM[k]; }); }catch(e){}
+  if(!ok(S.asset)) S.asset='XAU';
+  try{ if(S.positions) S.positions=S.positions.filter(p=>ok(p.a)); }catch(e){}
+  try{ if(RB&&RB.cfg&&!ok(RB.cfg.a)){ RB.cfg.a='XAU'; } }catch(e){}
+  try{ S.favs=(S.favs||[]).filter(ok); if(!S.favs.length) S.favs=['XAU','US30','US100','EUR']; }catch(e){}
+})();
+
+/* Old schools' setups no longer notify (only the Baqer indicator, owner broadcasts and news do). */
+signalAlertOn = function(){ return false; };
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */

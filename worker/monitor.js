@@ -1077,7 +1077,9 @@ async function run(env) {
   const now = Date.now(), firstRun = !state.init, out = [];
   const histDue = now - (state.histAt || 0) >= 6 * 3600e3;
 
-  for (const inst of INSTR) {
+  // The old schools' scan (silent now) runs every 15 minutes only, to keep outgoing requests low.
+  const oldDue = firstRun || new Date(now).getUTCMinutes() % 15 === 0;
+  for (const inst of (oldDue ? INSTR : [])) {
     for (const tf of TFS) {
       let bars;
       try { bars = await fetchBars(inst.sym, tf); } catch (e) { skipped.push(inst.id + " " + tf + ": " + e.message); continue; }
@@ -1132,11 +1134,15 @@ async function run(env) {
   while (hist.length > 200) hist.shift();
   // Notification feed: the last 40 messages stay available, so a push that reaches the phone late
   // still shows the entry message and not only the later target/stop messages.
+  // Phones get only: Baqer indicator (hm|), owner broadcasts (bc|) and economic news (ff|). The old schools' setups stay silent.
+  for (let i = out.length - 1; i >= 0; i--) if (/^(new|exit|tp)\|/.test(out[i].id)) out.splice(i, 1);
   if (out.length) state.feed = (state.feed || []).concat(out.map(it => Object.assign({ at: now }, it))).slice(-40);
   const hourly = now - (state.beatAt || 0) >= 3600e3;
   if (hourly) state.beatAt = now;
   if (JSON.stringify(state) !== before) await env.MONITOR_KV.put("state", JSON.stringify(state));
-  if (out.length) await pushAll(env);
+  // One push per phone per run (the free Workers plan allows about 50 outgoing requests per run).
+  if (out.length) { const it = Object.assign({}, out[out.length - 1]); if (out.length > 1) it.body = (it.body || "") + "\n+" + (out.length - 1) + " تنبيه آخر في التطبيق";
+    try { await pushText(env, it); } catch (e) { skipped.push("push: " + e.message); } }
   console.log("run done: " + out.length + " notifications" + (firstRun ? " (first run: history recorded silently)" : ""));
   return { firstRun: firstRun, notifications: out.length, skipped: skipped, write: hourly || out.length > 0 };
 }
@@ -1253,7 +1259,7 @@ export default {
       if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://")) return json({ error: "bad subscription" }, 400);
       const subs = (await getSubs(env)).filter(s => s.endpoint !== sub.endpoint);
       subs.push({ endpoint: sub.endpoint, keys: sub.keys || {} });
-      await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-50)));
+      await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-3000)));
       return json({ ok: true }, 201);
     }
     if (url.pathname === "/test") {

@@ -653,5 +653,19 @@ AFTER.hamoody = function(){ const cvs=$('h2Cv'); if(!cvs) return; if(!H2.B.lengt
   $('h2Push').onclick=async()=>{ const m=$('h2Msg'); m.textContent='جارٍ تفعيل الإشعارات…'; const ok=await enablePush(); m.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل — '+(gPushErr||'حاول مرة أخرى'); }; };
 setInterval(()=>{ if(document.hidden||S.route!=='hamoody') return; H2.k++; h2Load(H2.k%6===0).then(()=>{ if(H2.k%6===0){ const s=$('h2Sig'); if(s) s.innerHTML=h2SigHtml(); } }); }, 10000);
 
+/* ===== Assets: ETH and XRP removed, US30 / US500 / US100 added. Clean every list and saved choice. ===== */
+(function(){ const ok=a=>!!ASSETS[a];
+  const lists=[]; try{ lists.push(REAL_ASSETS, MT_ALL, OANDA_ALL, QK, V5.ok, VW.ok, SEC.ok, DT.a); }catch(e){}
+  lists.forEach(L=>{ if(Array.isArray(L)) for(let i=L.length-1;i>=0;i--) if(!ok(L[i])) L.splice(i,1); });
+  try{ ['ETH','XRP'].forEach(k=>{ delete OF_SYM[k]; }); }catch(e){}
+  if(!ok(S.asset)) S.asset='XAU';
+  try{ if(S.positions) S.positions=S.positions.filter(p=>ok(p.a)); }catch(e){}
+  try{ if(RB&&RB.cfg&&!ok(RB.cfg.a)){ RB.cfg.a='XAU'; } }catch(e){}
+  try{ S.favs=(S.favs||[]).filter(ok); if(!S.favs.length) S.favs=['XAU','US30','US100','EUR']; }catch(e){}
+})();
+
+/* Old schools' setups no longer notify (only the Baqer indicator, owner broadcasts and news do). */
+signalAlertOn = function(){ return false; };
+
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
