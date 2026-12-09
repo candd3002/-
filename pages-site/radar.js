@@ -5273,6 +5273,7 @@ VIEWS.admin = (function(prev){ return function(){ const h=prev(); if(!S.isOwner)
 AFTER.admin = (function(prev){ return function(){ if(prev) prev(); const v=$('view');
   v.querySelectorAll('[data-frp]').forEach(b=>b.onclick=async()=>{ const m=$('frMsg'), e=($('frE').value||'').trim().toLowerCase(), p=b.dataset.frp;
     if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e)){ m.textContent='اكتب بريداً صحيحاً'; return; }
+    if(/@(gmail|hotmail|outlook|yahoo|icloud)\.(?!com$)/i.test(e)){ m.textContent='تأكد من البريد: هل تقصد '+e.replace(/\.[a-z]+$/i,'.com')+' ؟'; return; }
     if(p==='none'&&!confirm('إلغاء دخول '+e+'؟')) return;
     b.disabled=true; m.textContent='جارٍ الحفظ…';
     try{ const r=await fetch('/api/account/plan',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email:e,plan:p,days:30})}), j=await r.json();
