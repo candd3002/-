@@ -974,11 +974,11 @@ async function newsTick(state, out, now) {
   const groups = {};
   for (const e of strong) { const lead = e.t - now; if (lead > 15 * 60e3 || lead < 0) continue; (groups[e.t] = groups[e.t] || []).push(e); }
   for (const t of Object.keys(groups)) {
-    const g = groups[t], id = "soon|" + g.map(e => e.id).join(",");
-    if (g.every(e => state.newsSent["soon|" + e.id])) continue;
-    g.forEach(e => { state.newsSent["soon|" + e.id] = now; });
+    const g = groups[t], stage = +t - now <= 6 * 60e3 ? "soon5|" : "soon|", id = stage + g.map(e => e.id).join(",");
+    if (g.every(e => state.newsSent[stage + e.id])) continue;
+    g.forEach(e => { state.newsSent[stage + e.id] = now; if (stage === "soon5|") state.newsSent["soon|" + e.id] = state.newsSent["soon|" + e.id] || now; });
     const lead = +t - now, curs = Array.from(new Set(g.map(e => e.cur))).join(" / ");
-    out.push({ id: id.slice(0, 180), url: "/#agenda", title: "⏰ قبل الخبر بـ " + Math.max(1, Math.round(lead / 60e3)) + " دقيقة · خبر قوي · " + curs,
+    out.push({ id: id.slice(0, 180), url: "/#agenda", title: (stage === "soon5|" ? "⏳ بقي على الخبر " : "⏰ قبل الخبر بـ ") + Math.max(1, Math.round(lead / 60e3)) + " دقائق · خبر قوي · " + curs,
       body: g.slice(0, 4).map(e => e.title + (e.forecast ? " · المتوقع " + e.forecast : "") + (e.previous ? " · السابق " + e.previous : "")).join("\n") +
         "\n" + hm(+t) + " · تقلب متوقع، انتبه لصفقاتك · المصدر: Forex Factory" });
   }
@@ -1393,7 +1393,7 @@ export default {
         { id: "tm2|" + t, title: "🔔 فحص · 🎯 مؤشر باقر · 🔴 بيع US100", body: "ضع أمر بيع معلّق (Sell Limit) عند 21000.0\nوقف الخسارة: 21060.0\nالهدف: 20910.0", url: "/#hamoody" },
         { id: "tm3|" + t, title: "🔔 فحص · ✅ ربح · وصل الهدف · US500", body: "صفقة الشراء وصلت 6080.0 · ربح +80.00 نقطة\nالصفقة انتهت", url: "/#hamoody" },
         { id: "tm4|" + t, title: "🔔 فحص · ❌ خسارة · ضرب وقف الخسارة · US100", body: "صفقة البيع أُغلقت على الوقف · خسارة −60.00 نقطة\nالصفقة انتهت", url: "/#hamoody" },
-        { id: "tm5|" + t, title: "🔔 فحص · 📰 خبر قوي بعد 30 دقيقة", body: "مثال على تنبيه الأخبار الاقتصادية", url: "/#alerts" }];
+        { id: "tm5|" + t, title: "🔔 فحص · ⏳ بقي على الخبر 5 دقائق · خبر قوي · USD", body: "قرار الفائدة · المتوقع 4.75% · السابق 4.50%\n21:00 · تقلب متوقع، انتبه لصفقاتك", url: "/#agenda" }];
       const vapid = await getVapid(env); let sent = 0; const codes = [];
       for (const m of M) {
         try {
