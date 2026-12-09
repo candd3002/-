@@ -4302,6 +4302,20 @@ function accUse(key){ if(key===ACCK.key || RB.run) return; rbSave(); ACCK.key=ke
 setInterval(()=>{ try{ const hb=MT.st&&MT.st.hb; if(ACCK.key!=='demo' && hb && hb.bal>0) RB.st.bal=+hb.bal; accUse(accWant()); (RB.st.hist||[]).forEach(h=>{ if(h.pend && !MTP.some(q=>q.h===h) && Date.now()-h.t>120000){ delete h.pend; h.realDone=1; h.why=(h.why||'')+' · لم تصل نتيجة MT5'; } }); }catch(e){} }, 1000);
 rbStart = (function(prev){ return function(){ try{ accUse(accWant()); if(ACCK.key!=='demo'){ const hb=MT.st&&MT.st.hb; RB.st.bal = hb&&hb.bal>0 ? +hb.bal : RB.st.bal; if(!(RB.st.bal>=RB.cfg.amt)) RB.st.bal=Math.max(RB.cfg.amt, 1); } }catch(e){} return prev.apply(this, arguments); }; })(rbStart);
 
+// Orphan guard: every MT5 order id the app opens is kept in storage until MT5 confirms its close.
+// After a reload, a closed tab or a lost close request, the app closes any leftover MT5 trade itself.
+const MTO = { list: store.get('mtOpen', []) };   // [{id, a, t, lastClose}]
+const mtoSave = ()=> store.set('mtOpen', MTO.list.slice(-50));
+mtSignal = (function(prev){ return function(body){ const p=prev(body);
+  if(body && body.side!=='CLOSE') p.then(j=>{ if(j && j.id){ MTO.list.push({id:j.id, a:body.asset, t:Date.now()}); mtoSave(); } }).catch(()=>{});
+  return p; }; })(mtSignal);
+function mtoLive(){ const ids=new Set(); const add=o=>mtIdsOf(o).forEach(i=>ids.add(i)); if(RB.run&&RB.run.tr) add(RB.run.tr); Object.values(SEC.x||{}).forEach(add); return ids; }
+setInterval(()=>{ try{ if(!MTO.list.length || !isMT()) return; const live=mtoLive(), now=Date.now(); let ch=false;
+  MTO.list=MTO.list.filter(o=>{ const c=MT.rep[o.id+'-x'], op=MT.rep[o.id]; if(c || (op && !op.ok) || now-o.t>6*3600e3){ ch=true; return false; } return true; });
+  for(const o of MTO.list){ if(live.has(o.id) || now-o.t<60000 || (o.lastClose && now-o.lastClose<30000)) continue;
+    o.lastClose=now; ch=true; fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({asset:o.a, side:'CLOSE', ref:o.id})}).catch(()=>{}); }
+  if(ch) mtoSave(); }catch(e){} }, 10000);
+
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
 function accSave(){ store.set('mtAccts', ACC.list.slice(0,8)); }
