@@ -15,10 +15,10 @@ export async function onRequest({ request, env }) {
   if (tk && tk.k === "ea" && tk.e) {
     const [P, Q] = await Promise.all([edgeGet("p/" + tk.e), edgeGet("q/" + tk.e)]);
     if (P && Q && P.r === tk.r && Date.now() - P.at < 10000 && Q.qt <= P.cur) {
-      const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0 };
+      const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0, st: eaClean(p.get("st"), 90) };
       const old = await eaHbCache(tk.e);
       if (!old || old.login !== hb.login || old.bal !== hb.bal || old.pos !== hb.pos) return full();   // something important changed
-      if (Date.now() - old.t > 4000 || Math.abs(old.eq - hb.eq) > 0.005) await eaSaveHbLive(tk.e, hb);
+      if (Date.now() - old.t > 4000 || Math.abs(old.eq - hb.eq) > 0.005 || old.st !== hb.st) await eaSaveHbLive(tk.e, hb);
       return text(P.act ? "OK" : "PAUSED");
     }
   }
@@ -27,10 +27,10 @@ export async function onRequest({ request, env }) {
   const me = await eaFromToken(env, p.get("token")); if (!me) return text("BAD_TOKEN", 401);
   const { email, st } = me;
   const acct = await getAccount(env, email), act = status(acct, isOwner(env, email)).active;
-  const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0 };
+  const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0, st: eaClean(p.get("st"), 90) };
   // st.hb may come from the edge cache; KV keeps its own copy (kvT) and is written only on real changes or every 5 min
   const kvT = st.hbKvT || 0, important = !st.hb || st.hb.login !== hb.login || st.hb.bal !== hb.bal || st.hb.pos !== hb.pos;
-  const live = !st.hb || Date.now() - st.hb.t > 4000 || Math.abs(st.hb.eq - hb.eq) > 0.005;
+  const live = !st.hb || Date.now() - st.hb.t > 4000 || Math.abs(st.hb.eq - hb.eq) > 0.005 || st.hb.st !== hb.st;
   if (live || important) await eaSaveHbLive(email, hb);
   if (important || Date.now() - kvT > 300000) await eaSaveHb(env, email, hb);
   if (!act) { await edgePut("p/" + email, { r: st.r, at: Date.now(), cur: st.cur, act: false }); return text("PAUSED"); }

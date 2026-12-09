@@ -7,7 +7,7 @@
 //| 3) Attach the EA to any chart and enable Algo Trading.           |
 //+------------------------------------------------------------------+
 #property copyright "Baqer Sniper"
-#property version   "1.11"
+#property version   "1.12"
 #property strict
 #include <Trade/Trade.mqh>
 
@@ -87,12 +87,12 @@ void StradTick()
       ulong t = PositionGetTicket(i); if(t == 0) continue;
       if(PositionGetInteger(POSITION_MAGIC) == Magic && PositionGetString(POSITION_COMMENT) == SCMT) pid = PositionGetInteger(POSITION_IDENTIFIER);
    }
-   if(pid != 0) { if(sPosId != pid) { sPosId = pid; StradDeletePending(); } return; }   // one side filled: cancel the other (OCO)
+   if(pid != 0) { if(sPosId != pid) { sPosId = pid; StradDeletePending(); Show("Straddle: trade open"); } return; }   // one side filled: cancel the other (OCO)
    if(sPosId != 0) { StradReportClosed(sPosId); sPosId = 0; sClosed = TimeCurrent(); }
    if(!sOn) return;
    int n = 0;
    for(int i = OrdersTotal() - 1; i >= 0; i--) { ulong t = OrderGetTicket(i); if(t > 0 && IsStrad()) n++; }
-   if(n == 2 && TimeCurrent() - sPlaced < 3600) return;
+   if(n == 2 && TimeCurrent() - sPlaced < 3600) { if(StringFind(lastStatus, "Straddle ON") != 0) Show("Straddle ON: waiting for price to touch Buy Stop / Sell Stop"); return; }
    if(n > 0) { StradDeletePending(); return; }                 // expired or half-placed: start again
    if(TimeCurrent() - sClosed < 60) { Show("Straddle: trade closed, new Buy Stop / Sell Stop in " + IntegerToString(60 - (int)(TimeCurrent() - sClosed)) + " s"); return; }
    double ask = SymbolInfoDouble(sSym, SYMBOL_ASK), bid = SymbolInfoDouble(sSym, SYMBOL_BID);
@@ -101,10 +101,14 @@ void StradTick()
    double minD = SymbolInfoInteger(sSym, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(sSym, SYMBOL_POINT);
    double d = MathMax(sDist, minD), sl = MathMax(sSl, minD), tp = MathMax(sTp, minD);
    double bp = Rnd(sSym, ask + d), sp = Rnd(sSym, bid - d);
-   bool a = trade.BuyStop(sLots, bp, sSym, Rnd(sSym, bp - sl), Rnd(sSym, bp + tp), ORDER_TIME_GTC, 0, SCMT);
-   bool b = trade.SellStop(sLots, sp, sSym, Rnd(sSym, sp + sl), Rnd(sSym, sp - tp), ORDER_TIME_GTC, 0, SCMT);
+   trade.SetTypeFillingBySymbol(sSym);
+   ENUM_ORDER_TYPE_TIME tt = ((SymbolInfoInteger(sSym, SYMBOL_EXPIRATION_MODE) & SYMBOL_EXPIRATION_GTC) != 0) ? ORDER_TIME_GTC : ORDER_TIME_DAY;
+   bool a = trade.BuyStop(sLots, bp, sSym, Rnd(sSym, bp - sl), Rnd(sSym, bp + tp), tt, 0, SCMT);
+   string ea = a ? "" : IntegerToString(trade.ResultRetcode()) + " " + trade.ResultRetcodeDescription();
+   bool b = trade.SellStop(sLots, sp, sSym, Rnd(sSym, sp + sl), Rnd(sSym, sp - tp), tt, 0, SCMT);
+   if(ea == "" && !b) ea = IntegerToString(trade.ResultRetcode()) + " " + trade.ResultRetcodeDescription();
    if(a && b) { sPlaced = TimeCurrent(); Show("Straddle ON: Buy Stop " + DoubleToString(bp, 2) + " / Sell Stop " + DoubleToString(sp, 2)); }
-   else { Show("Straddle: order error " + IntegerToString(trade.ResultRetcode()) + " " + trade.ResultRetcodeDescription()); StradDeletePending(); }
+   else { Show("Straddle: order error " + ea); StradDeletePending(); }
 }
 void StradCmd(string id, string sym, string side, string &f[], int nf)
 {
@@ -168,7 +172,8 @@ void Poll()
       + "&cur=" + Enc(AccountInfoString(ACCOUNT_CURRENCY))
       + "&login=" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))
       + "&srv=" + Enc(AccountInfoString(ACCOUNT_SERVER))
-      + "&pos=" + IntegerToString(MyPositions());
+      + "&pos=" + IntegerToString(MyPositions())
+      + "&st=" + Enc(StringSubstr(lastStatus, 0, 90));
    string body;
    if(!Http(url, body)) { Show("Not connected: " + body); return; }
    string lines[]; int n = StringSplit(body, '\n', lines);
