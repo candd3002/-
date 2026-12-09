@@ -4330,11 +4330,22 @@ function stradInner(){ strSync(); const c=STR.cfg, L=Object.values(STR.log).sort
    <span style="font-size:12px">الروبوت في MT5 يضع أمرين معلّقين حول السعر. عند تفعيل أحدهما يُلغى الآخر، والصفقة تُغلق بالهدف أو الوقف داخل MT5 نفسه.</span>
    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${inp('dist','المسافة $')}${inp('tp','الهدف $')}${inp('sl','الوقف $')}${inp('ms','أقصى سبريد')}${inp('lots','اللوت')}</div>
    <button class="btn ${c.on?'rb-stop':'rb-startbtn'}" data-strgo="1" style="margin-top:4px">${c.on?'إيقاف الروبوت':'ابدأ الروبوت'}</button>
-   <span>${c.on?'🟢 يعمل':'⚪ متوقف'}${last?` · آخر رد MT5: ${last.ok?'✓':'✗'} ${String(last.msg).replace(/[<>&"]/g,'')}`:''}</span>
+   ${strEaLine()}<span>${c.on?'🟢 يعمل':'⚪ متوقف'}${last?` · آخر رد MT5: ${last.ok?'✓':'✗'} ${String(last.msg).replace(/[<>&"]/g,'')}`:''}</span>
    <span>الصفقات: ${L.length} · رابحة ${w} · المجموع <b class="${tot>=0?'up':'dn'} ltr">${(tot>=0?'+':'')+tot.toFixed(2)}$</b> (حقيقي من MT5 بعد العمولة)</span>
    ${L.slice(0,8).map(x=>`<span class="ltr" style="direction:ltr;text-align:right;font-size:12px">${x.side} ${x.lots.toFixed(2)} · <b class="${x.pnl>=0?'up':'dn'}">${(x.pnl>=0?'+':'')+x.pnl.toFixed(2)}$</b> · ${new Date(x.t).toLocaleTimeString()}</span>`).join('')}
    <span style="font-size:11px;opacity:.75">تنبيه: الاختبار على 8 أشهر يربح فقط إذا كانت التكلفة الكلية (سبريد + عمولة) أقل من 0.12$ للأونصة. استخدم حساب Raw تجريبي أولاً.</span>`; }
 function stradHtml(){ return ''; }
+function strEaLine(){ const hb=MT.st&&MT.st.hb, t=String(hb&&hb.st||''); let ar='';
+  if(!hb || !MT.st.connected) ar='روبوت MT5 غير متصل';
+  else if(!t) ar='روبوت MT5 قديم: ضع الإصدار 1.12 واضغط Compile';
+  else if(/^Straddle ON/.test(t)) ar='✅ الأمران المعلّقان موضوعان. الصفقة تُفتح عندما يلمس السعر أحدهما';
+  else if(/waiting, spread/.test(t)){ const m=/spread ([\d.]+)/.exec(t); ar='⏳ ينتظر: السبريد الآن '+(m?m[1]:'?')+' أكبر من "أقصى سبريد". أوقف وارفع الرقم'; }
+  else if(/trade open/.test(t)) ar='📈 صفقة مفتوحة الآن';
+  else if(/closed, new/.test(t)) ar='⏱ أُغلقت صفقة، أوامر جديدة بعد دقيقة';
+  else if(/order error/.test(t)) ar='❌ MT5 رفض الأمر: '+t.replace(/[<>&"]/g,'');
+  else if(/OFF/.test(t)) ar='متوقف في MT5';
+  else ar='MT5: '+t.replace(/[<>&"]/g,'');
+  return `<span style="padding:6px 8px;border-radius:8px;background:#ffffff10"><b>حالة روبوت MT5:</b> ${ar}</span>`; }
 function stradBoxHtml(){ try{ if(!strAvail()) return ''; return `<div id="stradBox" class="rx-sub" style="margin-top:10px;display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">${stradInner()}</div>`; }catch(e){ return ''; } }
 document.addEventListener('change', e=>{ const i=e.target.closest&&e.target.closest('[data-str]'); if(!i) return; const v=+i.value; if(v>0 || (i.dataset.str==='ms' && v>=0)){ STR.cfg[i.dataset.str]=v; strSave(); } });
 document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-strgo]'); if(!b) return; const c=STR.cfg, on=!c.on;
