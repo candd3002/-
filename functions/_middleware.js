@@ -6,6 +6,7 @@ import { readShared } from "../lib/app-store.js";
 import { getAccount, saveAccount, status } from "../lib/account.js";
 import { grantGet, grantDel, grantValid } from "../lib/grants.js";
 import { onboardPage, paywallPage } from "../lib/account-pages.js";
+import { shimKV } from "../lib/kvshim.js";
 
 // A page navigation (not a script, style, image or data file).
 const isPage = p => p === "/" || p.endsWith("/") || p.endsWith(".html") || !/\.[a-z0-9]{1,6}$/i.test(p.split("/").pop());
@@ -23,6 +24,7 @@ async function cfgCached(env) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  shimKV(env);
   const url = new URL(request.url);
   if (PUBLIC.some(re => re.test(url.pathname))) return context.next();
   const html = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY", "referrer-policy": "same-origin" };
