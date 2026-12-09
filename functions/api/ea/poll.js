@@ -32,7 +32,10 @@ export async function onRequest({ request, env }) {
   const kvT = st.hbKvT || 0, important = !st.hb || st.hb.login !== hb.login || st.hb.bal !== hb.bal || st.hb.pos !== hb.pos;
   const live = !st.hb || Date.now() - st.hb.t > 4000 || Math.abs(st.hb.eq - hb.eq) > 0.005 || st.hb.st !== hb.st;
   if (live || important) await eaSaveHbLive(email, hb);
-  if (important || Date.now() - kvT > 300000) await eaSaveHb(env, email, hb);
+  // KV free plan: about 1000 writes a day for the whole account. The live heartbeat lives in the edge cache;
+  // KV gets a copy when the account login changes, at most once a minute on balance/position changes, else every 30 min.
+  const age = Date.now() - kvT, loginChg = !st.hb || st.hb.login !== hb.login;
+  if (loginChg || (important && age > 60000) || age > 1800000) { try { await eaSaveHb(env, email, hb); } catch (e) {} }
   if (!act) { await edgePut("p/" + email, { r: st.r, at: Date.now(), cur: st.cur, act: false }); return text("PAUSED"); }
   const now = Date.now(), fresh = (st.q || []).filter(o => (o.t || 0) > st.cur), last = fresh.length ? fresh[Math.min(4, fresh.length - 1)].t : 0;
   // an entry older than 30 s is never sent (no late entries); closes are always sent
