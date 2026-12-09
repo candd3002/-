@@ -281,15 +281,19 @@ AFTER['set-notif'] = function(){ const v=$('view');
   v.querySelectorAll('[data-gnt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.gnt; G.nt[k]=!G.nt[k]; gSave(); if(k==='quiet') render(); else b.setAttribute('aria-checked',String(G.nt[k])); });
   const qs=$('gQs'), qe=$('gQe'); if(qs) qs.onchange=()=>{ G.nt.qs=+qs.value; gSave(); }; if(qe) qe.onchange=()=>{ G.nt.qe=+qe.value; gSave(); };
   $('gTest').onclick=async()=>{
-    // Real Web Push through the server, to THIS phone only: one sample of every kind of alert (indicator, order, target, stop, news).
-    try{ if('Notification' in window && Notification.permission!=='granted') await Notification.requestPermission();
-      if('Notification' in window && Notification.permission==='granted' && 'serviceWorker' in navigator){ const reg=await navigator.serviceWorker.register('sw.js');
-        let sub=await reg.pushManager.getSubscription(); if(!sub){ await enablePush(); sub=await reg.pushManager.getSubscription(); }
-        if(sub&&window.PUSH_WORKER){ try{ const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); const j=await r.json();
-          if(r.ok&&j.sent){ island('أُرسلت '+j.sent+' إشعارات تجربة','تصلك خلال ثوانٍ: المؤشر، أمر معلّق، الهدف، الوقف، الأخبار','buy'); return; } }catch(e){} }
-        await reg.showNotification(gL('nTestT'), {body:gL('nTestB'), tag:'baqer-test', icon:'assets/apple-touch-icon.png', badge:'icon.svg', data:{url:'/#hamoody'}}); island('خادم الإشعارات لم يرد','ظهر إشعار محلي فقط · فعّل الإشعارات ثم جرّب مرة أخرى','sell'); return; }
-    }catch(e){}
-    island(gL('nTestT'), gL('nUnsup'), 'sell'); };
+    // Real Web Push through the server, to THIS phone only: one sample of every alert kind. Re-registers the phone first.
+    const say=(t,b,k)=>{ island(t,b,k); const p=document.querySelector('.gs-disc'); if(p) p.textContent=t+' · '+b; };
+    say('جارٍ التجربة…','نسجّل هاتفك في الخادم ثم نرسل','buy');
+    const send=async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return {e:'no-sub'};
+      const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); return await r.json(); };
+    try{
+      if(!(await enablePush())){ say('الإشعارات غير مفعّلة', gPushErr||'فعّلها ثم جرّب','sell'); return; }
+      let j=await send();
+      if(!j.sent){ gPushRenew=true; if(await enablePush()) j=await send(); }
+      if(j.sent) say('أُرسلت '+j.sent+' إشعارات تجربة','تصلك خلال ثوانٍ. إن لم تصل: أغلق التطبيق تماماً وانتظر دقيقة','buy');
+      else say('الخادم لم يستطع الإرسال', 'رمز: '+(j.error||j.e||'')+' '+((j.codes||[]).join(','))+' · احذف التطبيق من الشاشة الرئيسية وأضفه مجدداً ثم فعّل الإشعارات','sell');
+    }catch(e){ say('تعذّرت التجربة', String(e&&e.message||e).slice(0,80),'sell'); }
+  };
 };
 
 /* ---------- language ---------- */
@@ -451,6 +455,7 @@ VIEWS.home = (function(prev){ return function(){ return prev().replace('<div cla
 
 /* ===== Push subscribe, robust for iPhone: wait for the active service worker, retry with a fresh subscription, say why it failed ===== */
 let gPushErr='';
+let gPushRenew=false; const b64uFromBuf=b=>{ let t=''; new Uint8Array(b).forEach(x=>t+=String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
 enablePush = async function(){ gPushErr='';
   try{
     if(!window.PUSH_WORKER){ gPushErr='إعداد الإشعارات غير محمّل'; return false; }
@@ -461,6 +466,8 @@ enablePush = async function(){ gPushErr='';
     let key; try{ key=(await (await fetch(PUSH_WORKER+'/vapid-public',{cache:'no-store'})).json()).key; }catch(e){ gPushErr='تعذّر الوصول لخادم الإشعارات'; return false; }
     let sub=await reg.pushManager.getSubscription();
     const opts={userVisibleOnly:true, applicationServerKey:b64uToU8(key)};
+    // A subscription made with an older server key is rejected by Apple/Google: renew it.
+    try{ const ok=sub&&sub.options&&sub.options.applicationServerKey; if(sub&&(gPushRenew||(ok&&b64uFromBuf(ok)!==key.replace(/=+$/,'')))){ gPushRenew=false; await sub.unsubscribe().catch(()=>{}); sub=null; } }catch(e){}
     if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
     const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
     if(!r.ok){ gPushErr='الخادم رفض الاشتراك ('+r.status+')'; return false; }
