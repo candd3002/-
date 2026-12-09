@@ -5043,7 +5043,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
 function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
 H2.datr={};
-H2.fn = (a,B)=> a==='XAU'? hsSignals(B) : idxSignals(B, H2.datr[a]||0);
+H2.fn = (a,B)=> a==='XAU'? hsSignals(B) : a==='US30'? (s=>{ const o=[]; if(s.zone) o.zone=Object.assign({},s.zone,{ok:false}); return o; })(idxSignals(B, H2.datr[a]||0)) : idxSignals(B, H2.datr[a]||0);
 async function h2Daily(a){ if(a==='XAU'||H2.datr[a+'_t']>Date.now()-36e5) return; try{ const r=await fetch('https://biquote.io/api/'+H2A[a].sym+'/ohlc?interval=1d&limit=40',{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
   H2.datr[a]=dailyATR(((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>b.c>0).sort((x,y)=>x.t-y.t)); H2.datr[a+'_t']=Date.now(); }catch(e){} }
 async function h2Load(full){ const A=H2A[H2.a]; try{ if(full) await h2Daily(H2.a); const r=await fetch('https://biquote.io/api/'+A.sym+'/ohlc?interval='+H2.tf+'&limit='+(full?1000:3),{cache:'no-store'}); if(!r.ok) return;
@@ -5057,6 +5057,7 @@ function h2Quote(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=B[
 function h2SigHtml(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zone;
   const ST={pending:['بانتظار الدخول','wait'],active:['الصفقة مفتوحة','live'],won:['وصلت الهدف','won'],lost:['ضربت الوقف','lost'],expired:['انتهت دون دخول','off']};
   const zoneTxt= z&&z.ok? `<div class="h2-zone"><span></span>${z.forming?'منطقة التجميع تتكوّن الآن':'منطقة تجميع جاهزة · انتظر الكسر'}</div>` : '';
+  if(H2.a==='US30') return `<div class="h2-card"><p class="h2-mu">المؤشر متوقف على US30 مؤقتاً: لم يكن رابحاً في الاختبار. استعمل US500 أو US100.</p></div>`;
   if(!g) return zoneTxt+`<div class="h2-card"><p class="h2-mu">لا توجد إشارة بعد على ${A.name}</p></div>`;
   const st=ST[g.st]||['',''], f=v=>v.toFixed(A.dec);
   return zoneTxt+`<div class="h2-card ${g.d>0?'buy':'sell'}"><div class="h2-ch"><span class="h2-dir">${g.d>0?'▲ شراء':'▼ بيع'}</span><span class="h2-st ${st[1]}">${st[0]}</span><small>${gWhen(g.t)}</small></div>

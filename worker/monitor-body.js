@@ -310,7 +310,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
 function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
 async function indexTick(state, out, now, firstRun) {
-  for (const [id, sym] of [["US30", "US30"], ["US500", "US500"], ["US100", "USTEC"]]) {
+  for (const [id, sym] of [["US500", "US500"], ["US100", "USTEC"]]) {
     try {
       const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=5m&limit=1000", { cache: "no-store" });
       if (!r.ok) continue;
