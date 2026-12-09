@@ -963,11 +963,47 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:1
     if(d>0? !(b.e50>b.e200) : !(b.e50<b.e200)) continue; done=true;
     const edge=d>0?hi:lo, en=edge+d*b.atr*P.eo, sl=(hi+lo)/2, risk=Math.abs(en-sl), g={t:b.t+300000, bt:b.t, zt:t0, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:'pending'};
     let k=i+1; for(;k<B.length;k++){ const x=B[k];
-      if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; } else if(k-i>=P.wait){ g.st='expired'; break; } else continue; }
+      if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; if(d>0?x.l<=g.sl:x.h>=g.sl){ g.st='lost'; break; } continue; } else if(k-i>=P.wait){ g.st='expired'; break; } else continue; }
       if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} }
       if(k-i>=P.mb){ g.st=(x.c-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.c; break; } }
     busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
   if(zone) out.zone=zone; return out; }
+const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
+function idxSignals(B){ const P={rs:480,re:570,ts:570,te:660,conf:0.2,tp:3,exitM:955}; const out=[]; let a=0;
+  B.forEach((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); b.day=p.year+p.month+p.day; b.m=(+p.hour%24)*60+(+p.minute);
+    const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; });
+  const days=[]; let cur=null; B.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
+  let prevClose=null, zone=null;
+  days.forEach(D=>{ let hi=-1e12,lo=1e12,n=0,zt=0,rthClose=null; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=P.rs&&b.m<P.re){ if(!n) zt=b.t; hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); n++; } if(b.m>=570&&b.m<960) rthClose=b.c; }
+    const last=B[D.i1];
+    if(n>=2){ zone={zt,zH:hi,zL:lo,ok: last.m<P.te, forming: last.m<P.re}; }
+    if(n>=2&&prevClose!=null){ for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m<P.ts||b.m>=P.te) continue;
+      let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1; if(!d) continue;
+      if(d>0? b.c<prevClose : b.c>prevClose) continue;
+      const en=b.c, sl=d>0?lo:hi, risk=Math.abs(en-sl); if(risk<=0) break;
+      const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:'active', ft:b.t};
+      for(let j=k+1;j<=D.i1;j++){ const x=B[j]; if(x.m>=P.exitM){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; break; }
+        if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} } }
+      out.push(g); if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } }
+    if(rthClose!=null&&last.m>=955) prevClose=rthClose; else if(rthClose!=null&&D!==days[days.length-1]) prevClose=rthClose; });
+  if(zone) out.zone=zone; return out; }
+async function indexTick(state, out, now, firstRun) {
+  for (const [id, sym] of [["US30", "US30"], ["US500", "US500"], ["US100", "USTEC"]]) {
+    try {
+      const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=5m&limit=1000", { cache: "no-store" });
+      if (!r.ok) continue;
+      const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
+      if (bars.length < 60) continue;
+      const g = idxSignals(bars).pop(), key = "hm_" + id;
+      if (!g || g.t <= (state[key] || 0)) continue;
+      state[key] = g.t;
+      if (firstRun || now - g.t > 10 * 60e3) continue;
+      const dg = id === "US30" ? 1 : 2;
+      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر: " + (g.d > 0 ? "شراء " : "بيع ") + id,
+        body: "دخول " + g.en.toFixed(dg) + " · وقف " + g.sl.toFixed(dg) + " · هدف " + g.tp.toFixed(dg) + " · إغلاق قبل نهاية الجلسة" });
+    } catch (e) {}
+  }
+}
 async function hamoodyTick(state, out, now, firstRun) {
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
@@ -1088,6 +1124,7 @@ async function run(env) {
   const cutoff = now - 30 * 864e5;
   for (const k of Object.keys(state.seen)) if (state.seen[k] < cutoff) delete state.seen[k];
   state.recent = (state.recent || []).filter(r => now - r.t < 14 * 864e5);
+  try { await indexTick(state, out, now, firstRun); } catch (e) { skipped.push("index: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   state.init = true;
