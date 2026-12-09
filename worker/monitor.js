@@ -773,6 +773,10 @@ export class SubStore {
     if (p === "/import") { if (await this.st.get("imported")) return Response.json({ imported: false });
       for (const x of (b.subs || []).slice(0, 3000)) if (x && typeof x.endpoint === "string" && x.endpoint.startsWith("https://")) await this.st.put("s:" + x.endpoint, { endpoint: x.endpoint, keys: x.keys || {}, at: Date.now() });
       await this.st.put("imported", 1); return Response.json({ imported: true }); }
+    // App storage for the Pages site (accounts, grants, settings): {v, exp} under "a:".
+    if (p === "/aget") { const r = await this.st.get("a:" + b.k); if (!r || (r.exp && r.exp < Date.now())) return Response.json({ v: null, miss: !r }); return Response.json({ v: r.v }); }
+    if (p === "/aput") { await this.st.put("a:" + b.k, { v: String(b.v), exp: b.exp || 0 }); return Response.json({ ok: true }); }
+    if (p === "/adel") { await this.st.put("a:" + b.k, { v: null, exp: 1 }); return Response.json({ ok: true }); }
     if (p === "/kget") return Response.json({ v: (await this.st.get("k:" + b.k)) ?? null });
     if (p === "/kput") { await this.st.put("k:" + b.k, b.v); return Response.json({ ok: true }); }
     if (p === "/remove") { for (const e of (b.endpoints || []).slice(0, 500)) await this.st.delete("s:" + e); return Response.json({ ok: true }); }
