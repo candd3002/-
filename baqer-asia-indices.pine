@@ -42,8 +42,11 @@ var box   bx = na
 var box   zs = na
 var box   zt = na
 var bool  live = false
+var int   boxBars = 0
 
 // ---------- Asia box ----------
+if inBox
+    boxBars += 1
 if inBox and not inBox[1]
     hi := high
     lo := low
@@ -123,6 +126,11 @@ if showTb and barstate.islast
     row(3, "Profit Factor", na(pf) ? "—" : str.tostring(pf, "#.##"), na(pf) ? color.white : pf >= 1 ? cUp : cDn)
     row(4, "صافي الربح", str.tostring(strategy.netprofit, "#,###.##"), strategy.netprofit >= 0 ? cUp : cDn)
     row(5, "أكبر تراجع", str.tostring(strategy.max_drawdown, "#,###.##"), color.orange)
-    if chart.is_heikinashi or chart.is_renko or chart.is_kagi or chart.is_linebreak or chart.is_pnf or chart.is_range
-        table.cell(tb, 0, 6, "⚠️ الشارت ليس شموعاً عادية: النتائج غير واقعية", text_color = color.orange, text_size = size.small)
+    string w = ""
+    if boxBars == 0
+        w += "⚠️ هذا الرمز بلا بيانات ليلية (جلسة آسيا)\nاستعمل رمز CFD مثل PEPPERSTONE:US30"
+    if chart.is_heikinashi or chart.is_renko or chart.is_kagi or chart.is_linebreak or chart.is_pnf
+        w += (w == "" ? "" : "\n") + "⚠️ الشارت ليس شموعاً عادية: النتائج غير واقعية"
+    if w != ""
+        table.cell(tb, 0, 6, w, text_color = color.orange, text_size = size.small)
         table.merge_cells(tb, 0, 6, 1, 6)
