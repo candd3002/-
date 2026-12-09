@@ -289,6 +289,48 @@ async function broadcastTick(state, out, now, firstRun) {
   if (firstRun && !state.bcInit) { state.bcInit = true; }
   for (const m of items) if (now - m.at < 30 * 60e3) out.push({ id: "bc|" + m.id, url: m.url || "/", title: String(m.title || "Baqer Sniper").slice(0, 80), body: String(m.body || "").slice(0, 240) });
 }
+
+// ---- Web Push with the text inside (RFC 8291, aes128gcm): the phone shows it without reading any feed ----
+const ub64 = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const cat = (...a) => { const n = a.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n); let k = 0; for (const x of a) { o.set(x, k); k += x.length; } return o; };
+async function hkdf(salt, ikm, info, len) { const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8)); }
+async function encryptPush(sub, text) {
+  const uaPub = ub64(sub.keys.p256dh), auth = ub64(sub.keys.auth), te = new TextEncoder();
+  const as = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", as.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, as.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(te.encode("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te.encode("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(salt, ikm, te.encode("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(te.encode(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asPub, ct);
+}
+async function pushText(env, msg) {
+  const subs = await getSubs(env); if (!subs.length) return { sent: 0, total: 0 };
+  const vapid = await getVapid(env), text = JSON.stringify(msg), keep = []; let sent = 0;
+  await Promise.all(subs.map(async s => {
+    try {
+      const h = { TTL: "3600", Urgency: "high", Authorization: await vapidAuth(vapid, s.endpoint) }; let body = null;
+      if (s.keys && s.keys.p256dh && s.keys.auth) { body = await encryptPush(s, text); h["Content-Encoding"] = "aes128gcm"; h["Content-Type"] = "application/octet-stream"; }
+      const r = await fetch(s.endpoint, { method: "POST", headers: h, body });
+      if (r.status === 404 || r.status === 410) return; keep.push(s); if (r.ok) sent++;
+    } catch (e) { keep.push(s); }
+  }));
+  if (keep.length !== subs.length) { try { await env.MONITOR_KV.put("subs", JSON.stringify(keep)); } catch (e) {} }
+  return { sent, total: subs.length };
+}
+// The owner's panel posts here. The worker has no secret: it asks the app to confirm the HMAC it signed.
+async function broadcastRoute(req, env) {
+  let m; try { m = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+  const q = new URLSearchParams({ verify: "1", id: String(m.id || ""), at: String(m.at || ""), title: String(m.title || ""), body: String(m.body || ""), url: String(m.url || "/"), sig: String(m.sig || "") });
+  const v = await fetch(SITE + "/api/app/broadcast?" + q.toString(), { cache: "no-store" }).then(r => r.json()).catch(() => ({}));
+  if (!v.ok) return json({ error: "not verified" }, 403);
+  if (Math.abs(Date.now() - Number(m.at)) > 5 * 60e3) return json({ error: "expired" }, 403);
+  const res = await pushText(env, { id: "bc|" + m.id, title: m.title, body: m.body, url: m.url || "/" });
+  return json(Object.assign({ ok: true }, res));
+}
 async function run(env) {
   const skipped = [];
   const { state, before } = await loadState(env);
@@ -343,7 +385,6 @@ async function run(env) {
   const cutoff = now - 30 * 864e5;
   for (const k of Object.keys(state.seen)) if (state.seen[k] < cutoff) delete state.seen[k];
   state.recent = (state.recent || []).filter(r => now - r.t < 14 * 864e5);
-  try { await broadcastTick(state, out, now, firstRun); } catch (e) { skipped.push("broadcast: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   state.init = true;
@@ -459,6 +500,7 @@ export default {
     }
     // Open trades (the ones the phone was told about), so the app shows the same trade.
     if (url.pathname === "/open") { const st = (await loadState(env)).state; return json({ at: Date.now(), open: Object.keys(st.open || {}).map(id => Object.assign({ id: id }, st.open[id])) }); }
+    if (url.pathname === "/broadcast" && req.method === "POST") return broadcastRoute(req, env);
     if (url.pathname === "/latest") { const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
