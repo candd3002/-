@@ -1,0 +1,321 @@
+//@version=6
+// مؤشر باقر · Baqer Indicator (strategy version for backtesting)
+// Indices (US500 / US100, New York time, 5-minute chart):
+//   Set A: box 08:00-09:30. Close beyond box +/- 0.2 ATR between 09:30-09:45, same side as yesterday's close,
+//          other side not swept first, box <= 0.35 x daily ATR. Market entry, stop = other side, target 4R.
+//   Set B: box 09:30-10:00. Close beyond box +/- 0.5 ATR between 10:00-11:00, same filters, box <= 0.5 x daily ATR.
+//          Limit at box edge (12 bars), stop = box middle, target 1.5R.
+//   Everything closed at 15:55 New York.
+// Gold (XAUUSD, UTC, 5-minute chart): Asia box 00:00-06:00. Until 12:00 a close beyond box +/- 0.2 ATR with EMA50/EMA200.
+//   Limit at edge + 0.2 ATR (24 bars), stop = box middle, target 2R, closed after 144 bars.
+// Past results only; no promise of future profit.
+strategy("مؤشر باقر · Baqer Indicator", overlay = true, pyramiding = 2, default_qty_type = strategy.fixed, default_qty_value = 1,
+     process_orders_on_close = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
+
+// ---------- inputs ----------
+modeIn  = input.string("Auto", "الأصل / Mode", options = ["Auto", "Indices (US500/US100)", "Gold (Asia box)"])
+useA    = input.bool(true, "النمط A (صندوق ما قبل الافتتاح)")
+useB    = input.bool(true, "النمط B (صندوق أول 30 دقيقة)")
+showBox = input.bool(true, "إظهار الصناديق")
+showTr  = input.bool(true, "إظهار الصفقات (دخول / وقف / هدف)")
+showTb  = input.bool(true, "إظهار جدول النتائج")
+
+// ---------- colors ----------
+cGold  = #d4af37
+cA     = #f39c12
+cB     = #3fa9f5
+cUp    = #1fbf75
+cDn    = #ef4f5a
+cPanel = #0e1320
+
+isGold = modeIn == "Gold (Asia box)" or (modeIn == "Auto" and (str.contains(syminfo.ticker, "XAU") or str.contains(syminfo.ticker, "GOLD")))
+atr = ta.atr(14)
+fmt(float x) => str.tostring(x, format.mintick)
+
+// ---------- trade drawing ----------
+type Viz
+    box  zs
+    box  zt
+    line le
+    bool live = false
+
+newViz(int d, float en, float sl, float tp, string tag) =>
+    Viz v = Viz.new()
+    if showTr
+        v.zs := box.new(bar_index, math.max(en, sl), bar_index + 1, math.min(en, sl), border_color = color.new(cDn, 60), bgcolor = color.new(cDn, 82))
+        v.zt := box.new(bar_index, math.max(en, tp), bar_index + 1, math.min(en, tp), border_color = color.new(cUp, 60), bgcolor = color.new(cUp, 82))
+        v.le := line.new(bar_index, en, bar_index + 1, en, color = color.new(color.gray, 0), width = 2)
+        string t = (d > 0 ? "▲ شراء " : "▼ بيع ") + tag + "\nدخول " + fmt(en) + "\nوقف " + fmt(sl) + "\nهدف " + fmt(tp)
+        label.new(bar_index, d > 0 ? low : high, t, style = d > 0 ? label.style_label_up : label.style_label_down,
+             color = d > 0 ? cUp : cDn, textcolor = color.white, size = size.small)
+    v.live := true
+    v
+
+method grow(Viz v) =>
+    if v.live and not na(v.zs)
+        box.set_right(v.zs, bar_index)
+        box.set_right(v.zt, bar_index)
+        line.set_x2(v.le, bar_index)
+
+method stop(Viz v, bool cancelled) =>
+    if v.live and cancelled and not na(v.zs)
+        box.set_bgcolor(v.zs, color.new(color.gray, 88))
+        box.set_bgcolor(v.zt, color.new(color.gray, 88))
+        box.set_border_color(v.zs, color.new(color.gray, 70))
+        box.set_border_color(v.zt, color.new(color.gray, 70))
+        label.new(bar_index, line.get_y1(v.le), "أُلغي الأمر", style = label.style_label_left, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+    v.live := false
+
+isOpen(string id) =>
+    bool r = false
+    if strategy.opentrades > 0
+        for i = 0 to strategy.opentrades - 1
+            if strategy.opentrades.entry_id(i) == id
+                r := true
+    r
+
+var Viz vA = Viz.new()
+var Viz vB = Viz.new()
+var Viz vG = Viz.new()
+
+// =====================================================================
+// Indices (New York time)
+// =====================================================================
+m      = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+nyDay  = dayofmonth(time, "America/New_York")
+newNY  = nyDay != nyDay[1]
+dATR   = request.security(syminfo.tickerid, "D", ta.rma(ta.tr(true), 14)[1], lookahead = barmerge.lookahead_on)
+
+var float rthClose  = na
+var float prevClose = na
+var float aHi = na
+var float aLo = na
+var int   aN = 0
+var bool  aDone = false
+var bool  aSH = false
+var bool  aSL = false
+var float bHi = na
+var float bLo = na
+var int   bN = 0
+var bool  bDone = false
+var bool  bSH = false
+var bool  bSL = false
+var int   bIdx = na
+var box   bxA = na
+var box   bxB = na
+var int   preBars = 0
+
+if not isGold
+    if newNY
+        if not na(rthClose)
+            prevClose := rthClose
+        rthClose := na
+        aHi := na
+        aLo := na
+        aN := 0
+        aDone := false
+        aSH := false
+        aSL := false
+        bHi := na
+        bLo := na
+        bN := 0
+        bDone := false
+        bSH := false
+        bSL := false
+    if m >= 570 and m < 960
+        rthClose := close
+
+    // ---- Set A box 08:00-09:30 ----
+    if m >= 480 and m < 570
+        preBars += 1
+        aHi := na(aHi) ? high : math.max(aHi, high)
+        aLo := na(aLo) ? low : math.min(aLo, low)
+        aN += 1
+        if showBox and useA
+            if aN == 1
+                bxA := box.new(bar_index, aHi, bar_index, aLo, border_color = cA, border_width = 1, bgcolor = color.new(cA, 88),
+                     text = "A", text_color = cA, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+            else
+                box.set_top(bxA, aHi)
+                box.set_bottom(bxA, aLo)
+                box.set_right(bxA, bar_index)
+    if showBox and useA and not na(bxA) and aN > 0 and m >= 570 and m < 585
+        box.set_right(bxA, bar_index)
+    if useA and m >= 570 and m < 585 and not aDone and aN >= 2 and not na(prevClose)
+        if dATR > 0 and (aHi - aLo) > dATR * 0.35
+            aDone := true
+        else
+            int d = close > aHi + atr * 0.2 ? 1 : close < aLo - atr * 0.2 ? -1 : 0
+            if d == 0
+                if high > aHi
+                    aSH := true
+                if low < aLo
+                    aSL := true
+            else if (d > 0 and aSL) or (d < 0 and aSH)
+                aDone := true
+            else if not ((d > 0 and close < prevClose) or (d < 0 and close > prevClose))
+                aDone := true
+                float en = close
+                float sl = d > 0 ? aLo : aHi
+                float risk = math.abs(en - sl)
+                if risk > 0
+                    float tp = en + d * risk * 4
+                    vA := newViz(d, en, sl, tp, "A")
+                    strategy.entry("A", d > 0 ? strategy.long : strategy.short)
+                    strategy.exit("A x", "A", stop = sl, limit = tp)
+
+    // ---- Set B box 09:30-10:00 ----
+    if m >= 570 and m < 600
+        bHi := na(bHi) ? high : math.max(bHi, high)
+        bLo := na(bLo) ? low : math.min(bLo, low)
+        bN += 1
+        if showBox and useB
+            if bN == 1
+                bxB := box.new(bar_index, bHi, bar_index, bLo, border_color = cB, border_width = 1, bgcolor = color.new(cB, 88),
+                     text = "B", text_color = cB, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+            else
+                box.set_top(bxB, bHi)
+                box.set_bottom(bxB, bLo)
+                box.set_right(bxB, bar_index)
+    if showBox and useB and not na(bxB) and bN > 0 and m >= 600 and m < 660
+        box.set_right(bxB, bar_index)
+    if useB and m >= 600 and m < 660 and not bDone and bN >= 2 and not na(prevClose)
+        if dATR > 0 and (bHi - bLo) > dATR * 0.5
+            bDone := true
+        else
+            int d = close > bHi + atr * 0.5 ? 1 : close < bLo - atr * 0.5 ? -1 : 0
+            if d == 0
+                if high > bHi
+                    bSH := true
+                if low < bLo
+                    bSL := true
+            else if (d > 0 and bSL) or (d < 0 and bSH)
+                bDone := true
+            else if not ((d > 0 and close < prevClose) or (d < 0 and close > prevClose))
+                bDone := true
+                float en = d > 0 ? bHi : bLo
+                float sl = (bHi + bLo) / 2
+                float risk = math.abs(en - sl)
+                if risk > 0
+                    float tp = en + d * risk * 1.5
+                    bIdx := bar_index
+                    vB := newViz(d, en, sl, tp, "B")
+                    strategy.entry("B", d > 0 ? strategy.long : strategy.short, limit = en)
+                    strategy.exit("B x", "B", stop = sl, limit = tp)
+    // pending B order lives 12 bars
+    if not na(bIdx) and bar_index - bIdx >= 12
+        strategy.cancel("B")
+        if not isOpen("B")
+            vB.stop(true)
+        bIdx := na
+    // close everything at 15:55 New York
+    if m >= 950 and m < 960
+        strategy.cancel("B")
+        if vB.live and not isOpen("B")
+            vB.stop(true)
+        bIdx := na
+        strategy.close_all(comment = "15:55")
+
+// =====================================================================
+// Gold (UTC): Asia box
+// =====================================================================
+hU   = hour(time, "UTC")
+uDay = dayofmonth(time, "UTC")
+newU = uDay != uDay[1]
+e50  = ta.ema(close, 50)
+e200 = ta.ema(close, 200)
+var float gHi = na
+var float gLo = na
+var bool  gDone = false
+var int   gIdx = na
+var box   bxG = na
+
+if isGold
+    if newU
+        gHi := na
+        gLo := na
+        gDone := false
+    if hU < 6
+        bool first = na(gHi)
+        gHi := na(gHi) ? high : math.max(gHi, high)
+        gLo := na(gLo) ? low : math.min(gLo, low)
+        if showBox
+            if first
+                bxG := box.new(bar_index, gHi, bar_index, gLo, border_color = cGold, border_width = 1, bgcolor = color.new(cGold, 88),
+                     text = "آسيا", text_color = cGold, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+            else
+                box.set_top(bxG, gHi)
+                box.set_bottom(bxG, gLo)
+                box.set_right(bxG, bar_index)
+    else
+        if showBox and not na(bxG) and hU < 12 and not na(gHi)
+            box.set_right(bxG, bar_index)
+        if not gDone and hU < 12 and bar_index >= 200 and not na(gHi) and gHi > gLo and strategy.position_size == 0
+            int d = close > gHi + atr * 0.2 ? 1 : close < gLo - atr * 0.2 ? -1 : 0
+            if d != 0 and ((d > 0 and e50 > e200) or (d < 0 and e50 < e200))
+                gDone := true
+                float en = (d > 0 ? gHi : gLo) + d * atr * 0.2
+                float sl = (gHi + gLo) / 2
+                float tp = en + d * math.abs(en - sl) * 2
+                gIdx := bar_index
+                vG := newViz(d, en, sl, tp, "ذهب")
+                strategy.entry("G", d > 0 ? strategy.long : strategy.short, limit = en)
+                strategy.exit("G x", "G", stop = sl, limit = tp)
+    if not na(gIdx) and bar_index - gIdx == 24
+        strategy.cancel("G")
+        if not isOpen("G")
+            vG.stop(true)
+    if not na(gIdx) and bar_index - gIdx >= 144
+        strategy.close("G", comment = "12h")
+        gIdx := na
+
+// ---------- results on the chart ----------
+var int nClosed = 0
+if strategy.closedtrades > nClosed
+    for i = nClosed to strategy.closedtrades - 1
+        string id  = strategy.closedtrades.entry_id(i)
+        float  pts = (strategy.closedtrades.exit_price(i) - strategy.closedtrades.entry_price(i)) * math.sign(strategy.closedtrades.size(i))
+        bool   win = pts >= 0
+        if showTr
+            label.new(bar_index, win ? high : low, (win ? "✅ ربح " : "❌ خسارة ") + (win ? "+" : "") + fmt(pts),
+                 style = win ? label.style_label_down : label.style_label_up, color = win ? cUp : cDn, textcolor = color.white, size = size.tiny)
+        if id == "A"
+            vA.stop(false)
+        else if id == "B"
+            vB.stop(false)
+        else if id == "G"
+            vG.stop(false)
+    nClosed := strategy.closedtrades
+vA.grow()
+vB.grow()
+vG.grow()
+
+// ---------- stats table ----------
+var table tb = table.new(position.top_right, 2, 9, bgcolor = color.new(cPanel, 5), frame_color = cGold, frame_width = 1, border_color = color.new(cGold, 80), border_width = 1)
+row(int r, string k, string v, color c) =>
+    table.cell(tb, 0, r, k, text_color = color.new(color.white, 30), text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, r, v, text_color = c, text_size = size.small, text_halign = text.align_right)
+
+if showTb and barstate.islast
+    int   n  = strategy.closedtrades
+    float wr = n > 0 ? strategy.wintrades / n * 100 : na
+    float pf = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    table.clear(tb, 0, 0, 1, 8)
+    table.cell(tb, 0, 0, "🎯 مؤشر باقر", text_color = cGold, text_size = size.normal)
+    table.merge_cells(tb, 0, 0, 1, 0)
+    row(1, "الوضع", isGold ? "ذهب · صندوق آسيا" : "مؤشرات · A + B", color.white)
+    row(2, "الصفقات", str.tostring(n), color.white)
+    row(3, "نسبة الربح", na(wr) ? "—" : str.tostring(wr, "#.#") + "%", na(wr) ? color.white : wr >= 50 ? cUp : color.orange)
+    row(4, "Profit Factor", na(pf) ? "—" : str.tostring(pf, "#.##"), na(pf) ? color.white : pf >= 1 ? cUp : cDn)
+    row(5, "صافي الربح", str.tostring(strategy.netprofit, "#,###.##"), strategy.netprofit >= 0 ? cUp : cDn)
+    row(6, "أكبر تراجع", str.tostring(strategy.max_drawdown, "#,###.##"), color.orange)
+    string w = ""
+    if timeframe.period != "5"
+        w += "⚠️ استعمل فريم 5 دقائق\n"
+    if not isGold and preBars == 0
+        w += "⚠️ لا توجد بيانات قبل الافتتاح: فعّل ETH أو استعمل US500/US100 من وسيط\n"
+    if str.contains(syminfo.ticker, "DJI") or str.contains(syminfo.ticker, "US30") or str.contains(syminfo.ticker, "YM")
+        w += "⚠️ US30 غير مفعّل في التطبيق (لم يكن رابحاً)"
+    if w != ""
+        table.cell(tb, 0, 7, w, text_color = color.orange, text_size = size.small)
+        table.merge_cells(tb, 0, 7, 1, 7)
