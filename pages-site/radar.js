@@ -4371,6 +4371,57 @@ mtSignal = (function(prev){ return function(body){ if(STR.cfg.on && body && (bod
 function strOff(){ STR.cfg.on=false; strSave(); fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({asset:'XAU', side:'STRADOFF'})}).catch(()=>{}); const box=$('stradBox'); if(box) box.innerHTML=stradInner(); }
 rbStart = (function(prev){ return function(){ if(STR.cfg.on){ strOff(); toast('أُوقف روبوت الذهب','لتشغيل الروبوت الآخر'); } return prev.apply(this, arguments); }; })(rbStart);
 
+
+// ===== Sniper entries (Hamoody 1M, improved) =====
+// The owner's TradingView indicator "Hamoody 1M" (congestion breakout, Heikin Ashi shape) ported to the app,
+// improved after an 8-month gold test on 1-minute data: 5-minute bars, entry by LIMIT at the middle of the
+// breakout candle (less adverse move than entering at the close), stop = zone range + 0.1 ATR, target = 1R.
+// Test result (cost $0.20/oz): +0.08R per trade, 55% wins, profitable in both halves. No entry is "zero reversal":
+// the median trade still went 0.8R against before finishing.
+const HS = { sig: [], at: 0, err: '', seen: store.get('hsSeen', 0) };
+function hsSignals(B){ const P={zone:30,tr:0.4,sw:5,body:1.5,avg:20,cool:10,mv:1,slm:1,buf:0.1,rr:1,wait:8};
+  let hao=null, a=0, last=-1e9, lzH=null, lzL=null; const out=[];
+  B.forEach((b,i)=>{ const hc=(b.o+b.h+b.l+b.c)/4; hao= i? (hao+B[i-1].hc)/2 : (b.o+b.c)/2; b.hc=hc; b.ho=hao;
+    const tr= i? Math.max(b.h-b.l, Math.abs(b.h-B[i-1].c), Math.abs(b.l-B[i-1].c)) : b.h-b.l; a= i<14 ? (a*i+tr)/(i+1) : (a*13+tr)/14; b.atr=a; });
+  for(let i=P.zone+P.avg+2;i<B.length;i++){ const b=B[i], p=B[i-1]; let sb=0; for(let j=1;j<=P.avg;j++) sb+=Math.abs(B[i-j].hc-B[i-j].ho);
+    const avgB=sb/P.avg, body=Math.abs(b.hc-b.ho);
+    const up=(b.hc>b.ho && p.hc<p.ho && b.ho<=p.hc && b.hc>=p.ho)||(b.hc>b.ho&&body>=avgB*P.body), dn=(b.hc<b.ho && p.hc>p.ho && b.ho>=p.hc && b.hc<=p.ho)||(b.hc<b.ho&&body>=avgB*P.body);
+    let zH=-1e9,zL=1e9; for(let j=1;j<=P.zone;j++){ zH=Math.max(zH,B[i-j].h); zL=Math.min(zL,B[i-j].l); }
+    const rng=zH-zL, ok= rng>0 && Math.abs(B[i-1].hc-B[i-P.zone].hc)/rng<=P.tr && rng/b.atr<=P.sw;
+    let d=0; if(ok&&up&&b.c>zH) d=1; else if(ok&&dn&&b.c<zL) d=-1;
+    if(!d || i-last<P.cool || !(lzH===null || b.c>lzH+b.atr*P.mv || b.c<lzL-b.atr*P.mv)) continue;
+    last=i; lzH=zH; lzL=zL;
+    const en=(b.c+b.o)/2, dist=rng*P.slm+b.atr*P.buf, g={t:b.t+300000, d, en, sl:en-d*dist, tp:en+d*dist*P.rr, st:'pending'};
+    for(let k=i+1;k<B.length;k++){ const x=B[k];
+      if(g.st==='pending'){ if(d>0? x.l<=en : x.h>=en){ g.st='active'; g.ft=x.t; } else if(k-i>=P.wait){ g.st='expired'; break; } else continue; }
+      if(d>0){ if(x.l<=g.sl){ g.st='lost'; break; } if(x.h>=g.tp){ g.st='won'; break; } } else { if(x.h>=g.sl){ g.st='lost'; break; } if(x.l<=g.tp){ g.st='won'; break; } } }
+    out.push(g); }
+  return out; }
+async function hsRefresh(){ try{ const r=await fetch('https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json(); const B=((j&&j.bars)||[]).filter(b=>!b.isOpen).map(b=>({t:Date.parse(b.openTime), o:+b.open, h:+b.high, l:+b.low, c:+b.close})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t);
+    HS.sig=hsSignals(dedupe(B)); HS.at=Date.now(); HS.err='';
+    const nw=HS.sig.filter(g=>g.t>HS.seen && Date.now()-g.t<15*60e3);
+    if(nw.length){ const g=nw[nw.length-1], t=(g.d>0?'شراء معلّق (Buy Limit)':'بيع معلّق (Sell Limit)')+' ذهب', b='دخول '+g.en.toFixed(2)+' · وقف '+g.sl.toFixed(2)+' · هدف '+g.tp.toFixed(2);
+      toast('🎯 صفقة قنّاص جديدة', t+' — '+b);
+      try{ if('Notification' in window && Notification.permission==='granted') new Notification('🎯 '+t, {body:b, icon:'/icon.svg'}); }catch(e){} }
+    if(HS.sig.length){ HS.seen=Math.max(HS.seen, HS.sig[HS.sig.length-1].t); store.set('hsSeen', HS.seen); }
+    const box=$('hsBox'); if(box) box.outerHTML=hsHtml();
+  }catch(e){ HS.err=e.message; } }
+function hsHtml(){ const L=HS.sig.slice(-6).reverse(), done=HS.sig.filter(g=>g.st==='won'||g.st==='lost'), w=done.filter(g=>g.st==='won').length;
+  const ST={pending:['⏳ بانتظار السعر','#e6c35c'], active:['🟢 مفتوحة','#7ddc8a'], won:['✅ ربحت','#7ddc8a'], lost:['❌ خسرت','#ff6b6b'], expired:['⌛ انتهت دون دخول','#999']};
+  return `<div id="hsBox" style="display:block;margin:14px 0"><h3 style="margin:0 0 8px;font-size:17px">🎯 صفقات القنّاص — ذهب 5 دقائق</h3>
+   <div class="rx-sub" style="display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">
+   <span style="font-size:12px">مؤشرك Hamoody بعد التحسين: الدخول بأمر معلّق في منتصف شمعة الكسر بدل الدخول فوراً، والهدف بقدر الوقف.</span>
+   ${L.length? L.map(g=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #222;font-size:13px">
+     <span><b class="${g.d>0?'up':'dn'}">${g.d>0?'Buy Limit':'Sell Limit'}</b> <span class="ltr num">${g.en.toFixed(2)}</span><br><small class="rb-mu ltr">SL ${g.sl.toFixed(2)} · TP ${g.tp.toFixed(2)}</small></span>
+     <span style="text-align:left"><span style="color:${ST[g.st][1]}">${ST[g.st][0]}</span><br><small class="rb-mu">${new Date(g.t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</small></span></div>`).join('')
+     : `<span>${HS.at?'لا توجد إشارات في آخر 3 أيام':'جارٍ التحميل…'}</span>`}
+   <span style="font-size:12px">آخر 3 أيام: ${done.length} صفقة مكتملة · رابحة ${w}${done.length?' ('+Math.round(w/done.length*100)+'%)':''}</span>
+   <span style="font-size:11px;opacity:.75">اختبار 8 أشهر: 55% رابحة، وربح صغير بعد التكلفة (+0.08 من الوقف لكل صفقة). لا توجد صفقة بلا انعكاس: معظم الصفقات تتحرك ضدك قبل أن تنتهي. تعليمي وليس ضماناً.</span></div></div>`; }
+VIEWS.home = (function(prev){ return function(){ const h=prev.apply(this, arguments), A='<div class="rb-sec"><h2>أنماط التداول</h2>'; return h.includes(A) ? h.replace(A, hsHtml()+A) : h+hsHtml(); }; })(VIEWS.home);
+setTimeout(hsRefresh, 3000); setInterval(()=>{ if(!document.hidden) hsRefresh(); }, 60000);
+window.__rx && (window.__rx.HS=HS);
+
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
 function accSave(){ store.set('mtAccts', ACC.list.slice(0,8)); }
