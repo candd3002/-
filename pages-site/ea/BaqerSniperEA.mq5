@@ -7,7 +7,7 @@
 //| 3) Attach the EA to any chart and enable Algo Trading.           |
 //+------------------------------------------------------------------+
 #property copyright "Baqer Sniper"
-#property version   "1.00"
+#property version   "1.10"
 #property strict
 #include <Trade/Trade.mqh>
 
@@ -21,18 +21,102 @@ input int    MaxHoldSec    = 0;                                // Close any EA t
 
 CTrade trade;
 string lastStatus = "";
+// Gold straddle (Buy Stop + Sell Stop), started and stopped from the app; kept across EA restarts
+bool   sOn = false; string sSym = ""; double sDist = 0.5, sSl = 1, sTp = 8, sLots = 0.01, sMs = 0.05;
+long   sPosId = 0; datetime sPlaced = 0; int pollTick = 0;
+const string SCMT = "BaqerStrad";
 
 int OnInit()
 {
    if(StringLen(Token) < 20) { Alert("Baqer Sniper: paste your token from the app (Link account)."); return(INIT_PARAMETERS_INCORRECT); }
    trade.SetExpertMagicNumber(Magic);
    trade.SetDeviationInPoints(30);
-   EventSetTimer(MathMax(2, PollSeconds));
+   EventSetMillisecondTimer(250);
+   StradLoad();
    Poll();
    return(INIT_SUCCEEDED);
 }
 void OnDeinit(const int reason) { EventKillTimer(); Comment(""); }
-void OnTimer() { CloseOld(); Poll(); }
+void OnTimer()
+{
+   StradTick();
+   if(++pollTick >= MathMax(2, PollSeconds) * 4) { pollTick = 0; CloseOld(); Poll(); }
+}
+
+// ---------- straddle ----------
+void StradSave()
+{
+   GlobalVariableSet("BqS_on", sOn ? 1 : 0); GlobalVariableSet("BqS_d", sDist); GlobalVariableSet("BqS_sl", sSl);
+   GlobalVariableSet("BqS_tp", sTp); GlobalVariableSet("BqS_l", sLots); GlobalVariableSet("BqS_ms", sMs);
+}
+void StradLoad()
+{
+   if(!GlobalVariableCheck("BqS_on") || GlobalVariableGet("BqS_on") < 0.5) return;
+   sDist = GlobalVariableGet("BqS_d"); sSl = GlobalVariableGet("BqS_sl"); sTp = GlobalVariableGet("BqS_tp");
+   sLots = GlobalVariableGet("BqS_l"); sMs = GlobalVariableGet("BqS_ms");
+   sSym = "XAUUSD" + SymbolSuffix; if(!SymbolSelect(sSym, true)) sSym = FindSymbol("XAUUSD");
+   sOn = sSym != "" && SymbolSelect(sSym, true);
+}
+bool IsStrad() { return OrderGetInteger(ORDER_MAGIC) == Magic && OrderGetString(ORDER_COMMENT) == SCMT; }
+void StradDeletePending()
+{
+   for(int i = OrdersTotal() - 1; i >= 0; i--) { ulong t = OrderGetTicket(i); if(t > 0 && IsStrad()) trade.OrderDelete(t); }
+}
+double Rnd(string sym, double p) { double ts = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE); if(ts <= 0) ts = SymbolInfoDouble(sym, SYMBOL_POINT); return NormalizeDouble(MathRound(p / ts) * ts, (int)SymbolInfoInteger(sym, SYMBOL_DIGITS)); }
+// a straddle trade closed: report its real result (profit + commission + swap) to the app
+void StradReportClosed(long posId)
+{
+   if(!HistorySelectByPosition(posId)) return;
+   double pnl = 0, px = 0, vol = 0; string side = "";
+   for(int i = 0; i < HistoryDealsTotal(); i++)
+   {
+      ulong d = HistoryDealGetTicket(i); if(d == 0) continue;
+      pnl += HistoryDealGetDouble(d, DEAL_PROFIT) + HistoryDealGetDouble(d, DEAL_COMMISSION) + HistoryDealGetDouble(d, DEAL_SWAP);
+      long en = HistoryDealGetInteger(d, DEAL_ENTRY);
+      if(en == DEAL_ENTRY_IN) { side = HistoryDealGetInteger(d, DEAL_TYPE) == DEAL_TYPE_BUY ? "BUY" : "SELL"; vol = HistoryDealGetDouble(d, DEAL_VOLUME); }
+      else px = HistoryDealGetDouble(d, DEAL_PRICE);
+   }
+   Report("SP" + IntegerToString(posId), true, (ulong)posId, px, "strad " + side + " " + DoubleToString(vol, 2) + " profit " + DoubleToString(pnl, 2));
+}
+void StradTick()
+{
+   // position still open?
+   long pid = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) == Magic && PositionGetString(POSITION_COMMENT) == SCMT) pid = PositionGetInteger(POSITION_IDENTIFIER);
+   }
+   if(pid != 0) { if(sPosId != pid) { sPosId = pid; StradDeletePending(); } return; }   // one side filled: cancel the other (OCO)
+   if(sPosId != 0) { StradReportClosed(sPosId); sPosId = 0; }
+   if(!sOn) return;
+   int n = 0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--) { ulong t = OrderGetTicket(i); if(t > 0 && IsStrad()) n++; }
+   if(n == 2 && TimeCurrent() - sPlaced < 3600) return;
+   if(n > 0) { StradDeletePending(); return; }                 // expired or half-placed: start again
+   double ask = SymbolInfoDouble(sSym, SYMBOL_ASK), bid = SymbolInfoDouble(sSym, SYMBOL_BID);
+   if(ask <= 0 || bid <= 0) return;
+   if(sMs > 0 && ask - bid > sMs) { Show("Straddle: waiting, spread " + DoubleToString(ask - bid, 2) + " > " + DoubleToString(sMs, 2)); return; }
+   double minD = SymbolInfoInteger(sSym, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(sSym, SYMBOL_POINT);
+   double d = MathMax(sDist, minD), sl = MathMax(sSl, minD), tp = MathMax(sTp, minD);
+   double bp = Rnd(sSym, ask + d), sp = Rnd(sSym, bid - d);
+   bool a = trade.BuyStop(sLots, bp, sSym, Rnd(sSym, bp - sl), Rnd(sSym, bp + tp), ORDER_TIME_GTC, 0, SCMT);
+   bool b = trade.SellStop(sLots, sp, sSym, Rnd(sSym, sp + sl), Rnd(sSym, sp - tp), ORDER_TIME_GTC, 0, SCMT);
+   if(a && b) { sPlaced = TimeCurrent(); Show("Straddle ON: Buy Stop " + DoubleToString(bp, 2) + " / Sell Stop " + DoubleToString(sp, 2)); }
+   else { Show("Straddle: order error " + IntegerToString(trade.ResultRetcode()) + " " + trade.ResultRetcodeDescription()); StradDeletePending(); }
+}
+void StradCmd(string id, string sym, string side, string &f[], int nf)
+{
+   if(side == "STRADOFF") { sOn = false; StradSave(); StradDeletePending(); Report(id, true, 0, 0, "strad off"); Show("Straddle OFF"); return; }
+   if(!SymbolSelect(sym, true)) sym = FindSymbol(f[1]);
+   if(sym == "" || !SymbolSelect(sym, true)) { Report(id, false, 0, 0, "symbol " + f[1] + " not found - set SymbolSuffix"); return; }
+   double step = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP), mn = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN); if(step <= 0) step = 0.01;
+   sSym = sym; sDist = StringToDouble(f[3]); sSl = StringToDouble(f[4]); sTp = StringToDouble(f[5]);
+   sLots = NormalizeDouble(MathMax(mn, MathFloor((nf > 6 ? StringToDouble(f[6]) : 1) / 100.0 / step) * step), 2);
+   sMs = nf > 7 ? StringToDouble(f[7]) : 0;
+   StradDeletePending(); sOn = true; StradSave();
+   Report(id, true, 0, SymbolInfoDouble(sym, SYMBOL_BID), "strad on " + sym + " " + DoubleToString(sLots, 2) + " lots");
+}
 // Safety: if the app stops (phone off, browser closed) no trade of this EA stays open longer than MaxHoldSec
 void CloseOld()
 {
@@ -40,7 +124,7 @@ void CloseOld()
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong t = PositionGetTicket(i); if(t == 0) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != Magic) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != Magic || PositionGetString(POSITION_COMMENT) == SCMT) continue;
       if((long)TimeCurrent() - (long)PositionGetInteger(POSITION_TIME) > MaxHoldSec)
       { if(trade.PositionClose(t)) Print("Baqer Sniper: closed ticket ", t, " after ", MaxHoldSec, " s (safety)"); }
    }
@@ -91,7 +175,7 @@ void Poll()
    string head = lines[0]; StringTrimRight(head); StringTrimLeft(head);
    if(head == "PAUSED") { Show("Subscription inactive - renew in the app"); return; }
    if(head != "OK") { Show("Server: " + head); return; }
-   Show("Connected - waiting for signals");
+   if(!sOn) Show("Connected - waiting for signals");
    for(int i = 1; i < n; i++) { string l = lines[i]; StringTrimRight(l); if(StringLen(l) > 5) Execute(l); }
 }
 
@@ -169,6 +253,7 @@ void Execute(string line)
    string f[]; int nf = StringSplit(line, ';', f); if(nf < 6) return;
    string id = f[0], sym = f[1] + SymbolSuffix, side = f[2];
    if(side == "CLOSE") { CloseRef(id, sym); return; }
+   if(side == "STRAD" || side == "STRADOFF") { StradCmd(id, sym, side, f, nf); return; }
    double risk = StringToDouble(f[3]), sl = StringToDouble(f[4]), tp = StringToDouble(f[5]);
    double usd = nf > 6 ? StringToDouble(f[6]) : 0;
    if(!SymbolSelect(sym, true)) sym = FindSymbol(f[1]);

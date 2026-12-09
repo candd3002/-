@@ -1,5 +1,5 @@
 // POST /api/trade/signal { asset, side: "BUY"|"SELL", sl, tp, risk, usd? } or { asset, side: "CLOSE", ref }  -> queued for the customer's MT5 expert advisor.
-import { json, readSession } from "../../../lib/auth.js";
+import { json, readSession, isOwner } from "../../../lib/auth.js";
 import { getAccount } from "../../../lib/account.js";
 import { eaState, eaSave, EA_SYMBOLS } from "../../../lib/ea-bridge.js";
 import { cloudSignal } from "../../../lib/cloud-trade.js";
@@ -24,6 +24,15 @@ export async function onRequestPost({ request, env }) {
     st.q = (st.q || []).filter(o => !(o.id === ref && (o.t || 0) > st.cur));   // not delivered yet: just drop it
     st.q.push({ id: ref, sym, side: "CLOSE", risk: 0, sl: 0, tp: 0, t }); st.q = st.q.slice(-30);
     await eaSave(env, s.email, st); return json({ ok: true, id: ref });
+  }
+  if (b.side === "STRAD" || b.side === "STRADOFF") {   // gold Buy Stop / Sell Stop straddle, run inside the EA (owner only)
+    if (!isOwner(env, s.email)) return json({ error: "owner_only" }, 403);
+    const n = (v, lo, hi, d) => { v = +v; return v >= lo && v <= hi ? +v.toFixed(3) : d; };
+    const st = await eaState(env, s.email), id = "S" + Date.now().toString(36);
+    const o = b.side === "STRADOFF" ? { id, sym, side: "STRADOFF", risk: 0, sl: 0, tp: 0, usd: 0, ms: 0 }
+      : { id, sym, side: "STRAD", risk: n(b.dist, 0.05, 20, 0.5), sl: n(b.slDist, 0.1, 50, 1), tp: n(b.tpDist, 0.1, 100, 8), usd: Math.round(n(b.lots, 0.01, 5, 0.01) * 100), ms: n(b.maxSpread, 0, 5, 0.05) };
+    o.t = nextT(st); st.q = (st.q || []).concat([o]).slice(-30);
+    await eaSave(env, s.email, st); return json({ ok: true, id });
   }
   if (b.side !== "BUY" && b.side !== "SELL") return json({ error: "bad_side" }, 400);
   const sl = +b.sl, tp = +b.tp, risk = Math.max(0.1, Math.min(parseFloat(env.MAX_RISK_PCT) || 2, +b.risk || 1));
