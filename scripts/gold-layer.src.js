@@ -287,10 +287,11 @@ AFTER['set-notif'] = function(){ const v=$('view');
     const send=async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return {e:'no-sub'};
       const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); return await r.json(); };
     try{
-      if(!(await enablePush())){ say('الإشعارات غير مفعّلة', gPushErr||'فعّلها ثم جرّب','sell'); return; }
+      const reg0=await enablePush(), err0=gPushErr;
       let j=await send();
-      if(!j.sent){ gPushRenew=true; if(await enablePush()) j=await send(); }
-      if(j.sent) say('أُرسلت '+j.sent+' إشعارات تجربة','تصلك خلال ثوانٍ. إن لم تصل: أغلق التطبيق تماماً وانتظر دقيقة','buy');
+      if(!j.sent&&reg0){ gPushRenew=true; if(await enablePush()) j=await send(); }
+      if(j.sent) say('أُرسلت '+j.sent+' إشعارات تجربة', reg0?'تصلك خلال ثوانٍ. إن لم تصل: أغلق التطبيق وانتظر دقيقة':'وصلت التجربة · '+err0,'buy');
+      else if(j.e==='no-sub') say('الإشعارات غير مفعّلة', err0||'فعّلها ثم جرّب','sell');
       else say('الخادم لم يستطع الإرسال', 'رمز: '+(j.error||j.e||'')+' '+((j.codes||[]).join(','))+' · احذف التطبيق من الشاشة الرئيسية وأضفه مجدداً ثم فعّل الإشعارات','sell');
     }catch(e){ say('تعذّرت التجربة', String(e&&e.message||e).slice(0,80),'sell'); }
   };
@@ -470,7 +471,8 @@ enablePush = async function(){ gPushErr='';
     try{ const ok=sub&&sub.options&&sub.options.applicationServerKey; if(sub&&(gPushRenew||(ok&&b64uFromBuf(ok)!==key.replace(/=+$/,'')))){ gPushRenew=false; await sub.unsubscribe().catch(()=>{}); sub=null; } }catch(e){}
     if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
     const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
-    if(!r.ok){ gPushErr='الخادم رفض الاشتراك ('+r.status+')'; return false; }
+    if(!r.ok){ store.set('pushPending',1); gPushErr= r.status===503?'خادم الإشعارات ممتلئ اليوم · سيُسجَّل هاتفك تلقائياً بعد منتصف الليل UTC':'الخادم رفض الاشتراك ('+r.status+')'; return false; }
+    store.set('pushPending',0); store.set('pushRegAt',Date.now());
     S.prefs.push=true; store.set('prefs',S.prefs); return true;
   }catch(e){ gPushErr='خطأ: '+String(e&&e.message||e).slice(0,80); return false; } };
 
@@ -787,5 +789,8 @@ AFTER.hamoody = function(){ const cvs=$('h2Cv'); if(!cvs) return; H3.t0=performa
   $('h2Push').onclick=async()=>{ const m=$('h2Msg'), b=$('h2Push'); b.classList.add('ring'); m.textContent='جارٍ تفعيل الإشعارات…'; const ok=await enablePush(); b.classList.remove('ring'); m.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل — '+(gPushErr||'حاول مرة أخرى'); }; };
 setInterval(()=>{ if(document.hidden||S.route!=='hamoody') return; const s=$('h2Sig'); if(s&&!(H2.k%6)) s.innerHTML=h2SigHtml(); }, 10000);
 
+/* Keep this phone registered for alerts: retry a refused registration, and refresh it twice a day (silent). */
+setTimeout(()=>{ try{ if(!('Notification' in window)||Notification.permission!=='granted'||!window.PUSH_WORKER) return;
+  if(store.get('pushPending',0)||Date.now()-(store.get('pushRegAt',0)||0)>12*3600e3) enablePush(); }catch(e){} }, 6000);
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
