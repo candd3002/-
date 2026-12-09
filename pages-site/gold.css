@@ -290,3 +290,11 @@ html.g-en .gintro-arr{animation-name:gin-nudge2}@keyframes gin-nudge2{50%{transf
 .hm-last{margin-top:8px;padding:12px;border-radius:16px;display:flex;flex-direction:column;gap:4px;border:1px solid}.hm-last.buy{border-color:rgba(125,220,138,.35);background:rgba(125,220,138,.07)}.hm-last.sell{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.07)}
 .hm-last span{font-size:13px}.hm-last small{font-size:11px;color:#9a8e72}
 .hm-push{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:16px;border:0;font:700 14px "Noto Sans Arabic",sans-serif;color:#1e1503;background:linear-gradient(135deg,#fff4c8,#d4af37);cursor:pointer}
+.hr-box{padding:14px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.18);display:flex;flex-direction:column;gap:12px}
+.hr-top{display:flex;flex-direction:column;gap:2px}.hr-top b{font-size:17px;color:#f6e3a1}.hr-mu{font-size:11.5px;color:#9a8e72}
+.hr-seg{display:flex;gap:6px}.hr-seg button{flex:1;padding:8px 4px;border-radius:12px;border:1px solid rgba(212,175,55,.25);background:transparent;color:#cdbf9a;font:700 12.5px "Noto Sans Arabic",sans-serif}.hr-seg button.on{background:linear-gradient(135deg,#fff4c8,#d4af37);color:#1e1503;border-color:transparent}
+.hr-in{display:flex;gap:10px}.hr-in label{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#cdbf9a;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.25)}.hr-in select{background:transparent;color:#f6e3a1;border:0;font:700 13px Inter,sans-serif}
+.hr-st{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hr-st>div{padding:10px;border-radius:14px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px}.hr-st small{font-size:11px;color:#9a8e72}.hr-st b{font-size:19px;color:#f5efe0}
+.hr-eq{width:100%;height:130px;display:block}
+.hr-list{display:flex;flex-direction:column;font-size:12px;max-height:320px;overflow:auto}.hr-h,.hr-r{display:grid;grid-template-columns:1.1fr .8fr 1.1fr 1fr 1.1fr;gap:4px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.05)}.hr-h{color:#9a8e72;font-size:11px;position:sticky;top:0;background:#0b0907}
+.up2{color:#7ddc8a}.dn2{color:#ff6b6b}
