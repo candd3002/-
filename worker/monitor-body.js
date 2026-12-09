@@ -565,6 +565,10 @@ async function run(env) {
         const id = A.setupId(inst.id, tf, sig.dir, last.t);
         const known = Object.values(state.open).map(t => ({ inst: t.inst, tf: t.tf, dir: t.dir, t: t.t, status: "open" })).concat(state.recent || []);
         if (state.seen[id] || A.isRepeat(known, inst.id, tf, sig.dir, last.t, TF_MS[tf])) continue;
+        // Daily rollover (New York 16:45-18:15): gold and FX close for an hour and spreads are very wide.
+        // No new trade then; the setup is looked at again once the market is open.
+        if (inst.id !== "BTC") { const ny = new Date(now).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false }).split(":").map(Number), mm = ny[0] * 60 + ny[1];
+          if (mm >= 16 * 60 + 45 && mm < 18 * 60 + 15) continue; }
         state.seen[id] = now;
         state.recent = (state.recent || []).concat([{ inst: inst.id, tf: tf, dir: sig.dir, t: last.t, status: "seen" }]).slice(-300);
         // Late setup: the price already reached the first target before we could announce it.
