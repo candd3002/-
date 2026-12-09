@@ -489,5 +489,15 @@ AFTER.admin = (function(prev){ return function(){ if(prev) prev(); const b=$('bc
     catch(e){ m.textContent='تعذّر الاتصال'; } b.disabled=false; }; }; })(AFTER.admin);
 VIEWS.home = (function(prev){ return function(){ const h=prev(); return S.isOwner? h.replace('<div class="g3qs">', `<a class="hm-tile own" href="#admin"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>⚙</i></span><span class="hm-tx"><b>لوحة التحكم</b><small>إشعارات لكل المستخدمين · إشارات · الصيانة</small></span></a><div class="g3qs">`) : h; }; })(VIEWS.home);
 
+/* ===== Remove the old robot / old plan from the chart page; the indicator replaces them ===== */
+VIEWS.analysis = (function(prev){ return function(){ let h=prev();
+  h=h.replace(/<div class="rb-card"><div class="rb-row"><b>صفقة (بيع|شراء)[\s\S]*?id="anOpen"[\s\S]*?<\/button><\/div>/,'');
+  h=h.replace(/<button class="btn ghost" id="anRobot"[\s\S]*?<\/button>/,'');
+  h=h.replace(/<p class="rb-note">[\s\S]*?<\/p>/,'');
+  h=h.replace('<div class="rb-btns">', hmTile()+'<div class="rb-btns">');
+  return h; }; })(VIEWS.analysis);
+VIEWS.home = (function(prev){ return function(){ return prev().replace(/<a class="g3q" href="#robot"[\s\S]*?<\/a>/, m=>m.replace('#robot','#hamoody').replace(/<span class="g3qi">[\s\S]*?<\/span><span>[^<]*<\/span>/,`<span class="g3qi">${gic('chart',28,1.7)}</span><span>مؤشر باقر</span>`)); }; })(VIEWS.home);
+S.ch.show.lv=false;
+
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
