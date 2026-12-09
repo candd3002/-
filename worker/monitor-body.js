@@ -575,15 +575,25 @@ async function run(env) {
         }
         if (!firstRun && fresh) {
           const m = setupMsg(inst, tf, profile, sig, priceNow, moved / risk);
+          // One trade per instrument and timeframe: an opposite setup closes the old trade at the current price.
+          for (const oid of Object.keys(state.open)) { const o = state.open[oid];
+            if (o.inst !== inst.id || o.tf !== tf || o.dir === sig.dir) continue;
+            const pts = (o.dir === "LONG" ? priceNow - o.entry : o.entry - priceNow);
+            m.body += "\n🔄 أُغلقت صفقة " + (o.dir === "LONG" ? "الشراء" : "البيع") + " السابقة على نفس الإطار عند " + fmt(inst, priceNow) + " (" + (pts >= 0 ? "+" : "−") + fmtMove(inst, Math.abs(pts)) + ")";
+            hist.push({ t: now, kind: pts >= 0 ? "win" : "loss", inst: inst.name, tf: o.tf, profile: o.profile || "", dir: o.dir, entry: o.entry, pts: pts, digits: inst.digits });
+            delete state.open[oid]; }
           state.open[id] = { inst: inst.id, tf: tf, profile: profile, dir: sig.dir, entry: sig.entry, sl: sig.sl,
             tp1: sig.tp1, tp2: sig.tp2, tp3: sig.tp3, tpHits: 0, t: last.t };
           out.push({ id: "new|" + id, title: m.title, body: m.body });
           hist.push({ t: now, kind: "open", inst: inst.name, tf: tf, profile: profile, dir: sig.dir, entry: sig.entry, digits: inst.digits });
         }
       }
+      // A trade still open after its time limit (15m: 12 h, 1h: 2 days, 4h: 6 days) is dropped quietly.
+      const MAXAGE = { "15m": 12 * 3600e3, "1h": 2 * 864e5, "4h": 6 * 864e5 };
       for (const id of Object.keys(state.open)) {
         const tr = state.open[id];
         if (tr.inst !== inst.id || tr.tf !== tf) continue;
+        if (now - (tr.t || 0) > (MAXAGE[tf] || 2 * 864e5)) { hist.push({ t: now, kind: "expired", inst: inst.name, tf: tf, profile: tr.profile || "", dir: tr.dir, entry: tr.entry, digits: inst.digits }); delete state.open[id]; continue; }
         manage(tr, id, live, inst, now, out, hist, state);
       }
     }
@@ -630,9 +640,9 @@ function historyHtml(h) {
   const d = (n, x) => (x == null || isNaN(x) ? "—" : Number(x).toFixed(n));
   const rows = h.slice().reverse().map(e => {
     const dt = new Date(e.t).toISOString().replace("T", " ").slice(0, 16);
-    const res = e.kind === "late" ? "فاتت (وصل الهدف قبل الإشعار)" : e.kind === "open" ? "دخول / entry" : e.kind === "win" ? "ربح / win" : e.kind === "loss" ? "خسارة / loss" : "وصل الهدف " + e.kind.slice(2);
+    const res = e.kind === "expired" ? "انتهت مدتها" : e.kind === "late" ? "فاتت (وصل الهدف قبل الإشعار)" : e.kind === "open" ? "دخول / entry" : e.kind === "win" ? "ربح / win" : e.kind === "loss" ? "خسارة / loss" : "وصل الهدف " + e.kind.slice(2);
     const cls = e.kind === "win" ? "w" : e.kind === "loss" ? "l" : "o";
-    const pts = (e.kind === "open" || e.kind === "late") ? "" : (e.pts >= 0 ? "+" : "") + d(e.digits, e.pts) + " pts";
+    const pts = (e.kind === "open" || e.kind === "late" || e.kind === "expired") ? "" : (e.pts >= 0 ? "+" : "") + d(e.digits, e.pts) + " pts";
     return '<tr class="' + cls + '"><td>' + dt + "</td><td>" + e.inst + " · " + e.tf + "</td><td>" +
       (e.dir === "LONG" ? "شراء" : "بيع") + "</td><td>" + d(e.digits, e.entry) + "</td><td>" + res + "</td><td>" + pts + "</td></tr>";
   }).join("");
