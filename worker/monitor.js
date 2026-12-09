@@ -734,7 +734,40 @@ async function vapidAuth(vapid, endpoint) {
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(data));
   return "vapid t=" + data + "." + b64u(sig) + ", k=" + vapid.pub;
 }
-async function getSubs(env) { const r = await env.MONITOR_KV.get("subs"); return r ? JSON.parse(r) : []; }
+// Phone subscriptions live in a Durable Object (SQLite, its own write limits), not in KV: the KV free plan allows
+// about 1000 writes a day for the whole account, and when it ran out phones could not register.
+// The old KV list is copied in once, then KV is only a fallback when the Durable Object is not bound.
+const subsDO = env => env.SUBS ? env.SUBS.get(env.SUBS.idFromName("all")) : null;
+async function doCall(env, path, body) { const r = await subsDO(env).fetch("https://subs" + path, { method: "POST", body: JSON.stringify(body || {}) }); if (!r.ok) throw new Error("subs " + r.status); return r.json(); }
+async function getSubs(env) {
+  if (!subsDO(env)) { const r = await env.MONITOR_KV.get("subs"); return r ? JSON.parse(r) : []; }
+  let L = await doCall(env, "/list");
+  if (!L.imported) { const r = await env.MONITOR_KV.get("subs"); await doCall(env, "/import", { subs: r ? JSON.parse(r) : [] }); L = await doCall(env, "/list"); }
+  return L.subs;
+}
+async function addSub(env, sub) {
+  if (subsDO(env)) return doCall(env, "/add", { endpoint: sub.endpoint, keys: sub.keys || {} });
+  const subs = (await getSubs(env)).filter(s => s.endpoint !== sub.endpoint); subs.push({ endpoint: sub.endpoint, keys: sub.keys || {} });
+  await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-3000)));
+}
+async function removeSubs(env, endpoints) {
+  if (!endpoints.length) return;
+  if (subsDO(env)) return doCall(env, "/remove", { endpoints });
+  const subs = (await getSubs(env)).filter(s => !endpoints.includes(s.endpoint)); await env.MONITOR_KV.put("subs", JSON.stringify(subs));
+}
+export class SubStore {
+  constructor(ctx) { this.st = ctx.storage; }
+  async fetch(req) {
+    const p = new URL(req.url).pathname; let b = {}; try { b = await req.json(); } catch (e) {}
+    if (p === "/list") return Response.json({ subs: [...(await this.st.list({ prefix: "s:" })).values()], imported: !!(await this.st.get("imported")) });
+    if (p === "/add" && typeof b.endpoint === "string" && b.endpoint.startsWith("https://")) { await this.st.put("s:" + b.endpoint, { endpoint: b.endpoint, keys: b.keys || {}, at: Date.now() }); return Response.json({ ok: true }); }
+    if (p === "/import") { if (await this.st.get("imported")) return Response.json({ imported: false });
+      for (const x of (b.subs || []).slice(0, 3000)) if (x && typeof x.endpoint === "string" && x.endpoint.startsWith("https://")) await this.st.put("s:" + x.endpoint, { endpoint: x.endpoint, keys: x.keys || {}, at: Date.now() });
+      await this.st.put("imported", 1); return Response.json({ imported: true }); }
+    if (p === "/remove") { for (const e of (b.endpoints || []).slice(0, 500)) await this.st.delete("s:" + e); return Response.json({ ok: true }); }
+    return new Response("not found", { status: 404 });
+  }
+}
 
 // Urgency high: Apple and Google deliver at once instead of batching (they may delay "normal" pushes
 // for a long time on a sleeping phone). TTL 15 min: a message that cannot arrive in time is dropped.
@@ -750,7 +783,7 @@ async function pushAll(env) {
       keep.push(s);
     } catch (e) { keep.push(s); }
   }
-  if (keep.length !== subs.length) await env.MONITOR_KV.put("subs", JSON.stringify(keep));
+  if (keep.length !== subs.length) { const k = new Set(keep.map(x => x.endpoint)); try { await removeSubs(env, subs.filter(x => !k.has(x.endpoint)).map(x => x.endpoint)); } catch (e) {} }
 }
 
 // ---- Bar archive: closed candles kept in KV, saved once per hour (KV free plan write limit) ----
@@ -1066,7 +1099,7 @@ async function pushText(env, msg) {
       if (r.status === 404 || r.status === 410) return; keep.push(s); if (r.ok) sent++;
     } catch (e) { keep.push(s); }
   }));
-  if (keep.length !== subs.length) { try { await env.MONITOR_KV.put("subs", JSON.stringify(keep)); } catch (e) {} }
+  if (keep.length !== subs.length) { const k = new Set(keep.map(x => x.endpoint)); try { await removeSubs(env, subs.filter(x => !k.has(x.endpoint)).map(x => x.endpoint)); } catch (e) {} }
   return { sent, total: subs.length };
 }
 // The owner's panel posts here. The worker has no secret: it asks the app to confirm the HMAC it signed.
@@ -1258,16 +1291,14 @@ export default {
     if (url.pathname === "/latest") { const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
-      const subs = (await getSubs(env)).filter(s => !sub || s.endpoint !== sub.endpoint);
-      try { await env.MONITOR_KV.put("subs", JSON.stringify(subs)); } catch (e) { return json({ error: "kv_full" }, 503); }
-      return json({ ok: true, left: subs.length });
+      if (!sub || typeof sub.endpoint !== "string") return json({ error: "bad subscription" }, 400);
+      try { await removeSubs(env, [sub.endpoint]); } catch (e) { return json({ error: "kv_full" }, 503); }
+      return json({ ok: true });
     }
     if (url.pathname === "/subscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
       if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://")) return json({ error: "bad subscription" }, 400);
-      const subs = (await getSubs(env)).filter(s => s.endpoint !== sub.endpoint);
-      subs.push({ endpoint: sub.endpoint, keys: sub.keys || {} });
-      try { await env.MONITOR_KV.put("subs", JSON.stringify(subs.slice(-3000))); } catch (e) { return json({ error: "kv_full" }, 503); }
+      try { await addSub(env, sub); } catch (e) { return json({ error: "kv_full" }, 503); }
       return json({ ok: true }, 201);
     }
     // One sample of every alert kind, pushed to the caller's own (already subscribed) phone only. Marked as a test.
