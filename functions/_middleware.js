@@ -45,7 +45,7 @@ export async function onRequest(context) {
       const st = status(await getAccount(env, s.email), false);
       if (!st.active) {
         if (api) return json({ error: "trial_ended", plan: st.plan }, 402);
-        return new Response(paywallPage(s.name, await cfgCached(env)), { status: 402, headers: html });
+        return new Response(paywallPage(s.name, await cfgCached(env), s.email), { status: 402, headers: html });
       }
       if (st.needsBroker && !api) return new Response(onboardPage(s.name, st), { status: 200, headers: html });
     }
