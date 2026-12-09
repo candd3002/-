@@ -4341,8 +4341,8 @@ document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target
   if(on && RB.run) rbStop();
   if(on && c.lots>0.01 && !(String(MT.st&&MT.st.hb&&MT.st.hb.srv||'').match(/demo/i)) && !confirm('حساب حقيقي ولوت '+c.lots+'. متأكد؟')) return;
   b.disabled=true; try{ const r=await fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
-    body:JSON.stringify(on?{asset:'XAU', side:'STRAD', dist:c.dist, tpDist:c.tp, slDist:c.sl, maxSpread:c.ms, lots:c.lots}:{asset:'XAU', side:'STRADOFF'})}); const j=await r.json();
-    if(!j.ok) throw new Error(j.error||'error'); c.on=on; strSave(); toast(on?'أُرسل التشغيل إلى MT5':'أُرسل الإيقاف إلى MT5'); }catch(err){ if(!on){ c.on=false; strSave(); } toast((on?'لم يعمل روبوت الذهب: ':'أُوقف في التطبيق، والخادم ردّ: ')+err.message); }
+    body:JSON.stringify(on?{asset:'XAU', side:'STRAD', dist:c.dist, tpDist:c.tp, slDist:c.sl, maxSpread:c.ms, lots:c.lots}:{asset:'XAU', side:'STRADOFF'})}); const tx=await r.text(); let j; try{ j=JSON.parse(tx); }catch(_){ throw new Error('HTTP '+r.status+' '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,120)); }
+    if(!j.ok) throw new Error((j.error||'error')+(j.detail?' '+j.detail:'')); c.on=on; strSave(); toast(on?'أُرسل التشغيل إلى MT5':'أُرسل الإيقاف إلى MT5'); }catch(err){ if(!on){ c.on=false; strSave(); } toast((on?'لم يعمل روبوت الذهب: ':'أُوقف في التطبيق، والخادم ردّ: ')+err.message); }
   render(); });
 setInterval(async ()=>{ try{ if(!STR.cfg.on || !isMT()) return; await mtStatus(true); const box=$('stradBox'); if(box && !box.contains(document.activeElement)) box.innerHTML=stradInner(); }catch(e){} }, 5000);
 window.__rx && (window.__rx.STR=STR);
