@@ -104,6 +104,8 @@ var int   bIdx = na
 var box   bxA = na
 var box   bxB = na
 var int   preBars = 0
+var string aWhy = ""
+var string bWhy = ""
 
 if not isGold
     if newNY
@@ -116,6 +118,8 @@ if not isGold
         aDone := false
         aSH := false
         aSL := false
+        aWhy := "لا يوجد كسر قوي"
+        bWhy := "لا يوجد كسر قوي"
         bHi := na
         bLo := na
         bN := 0
@@ -144,6 +148,7 @@ if not isGold
     if useA and m >= 570 and m < 585 and not aDone and aN >= 2 and not na(prevClose)
         if dATR > 0 and (aHi - aLo) > dATR * 0.35
             aDone := true
+            aWhy := "الصندوق واسع جداً"
         else
             int d = close > aHi + atr * 0.2 ? 1 : close < aLo - atr * 0.2 ? -1 : 0
             if d == 0
@@ -153,8 +158,12 @@ if not isGold
                     aSL := true
             else if (d > 0 and aSL) or (d < 0 and aSH)
                 aDone := true
-            else if not ((d > 0 and close < prevClose) or (d < 0 and close > prevClose))
+                aWhy := "كُسر الطرف الآخر أولاً"
+            else if (d > 0 and close < prevClose) or (d < 0 and close > prevClose)
+                aWhy := "عكس اتجاه إغلاق أمس"
+            else
                 aDone := true
+                aWhy := "صفقة"
                 float en = close
                 float sl = d > 0 ? aLo : aHi
                 float risk = math.abs(en - sl)
@@ -182,6 +191,7 @@ if not isGold
     if useB and m >= 600 and m < 660 and not bDone and bN >= 2 and not na(prevClose)
         if dATR > 0 and (bHi - bLo) > dATR * 0.5
             bDone := true
+            bWhy := "الصندوق واسع جداً"
         else
             int d = close > bHi + atr * 0.5 ? 1 : close < bLo - atr * 0.5 ? -1 : 0
             if d == 0
@@ -191,8 +201,12 @@ if not isGold
                     bSL := true
             else if (d > 0 and bSL) or (d < 0 and bSH)
                 bDone := true
-            else if not ((d > 0 and close < prevClose) or (d < 0 and close > prevClose))
+                bWhy := "كُسر الطرف الآخر أولاً"
+            else if (d > 0 and close < prevClose) or (d < 0 and close > prevClose)
+                bWhy := "عكس اتجاه إغلاق أمس"
+            else
                 bDone := true
+                bWhy := "صفقة"
                 float en = d > 0 ? bHi : bLo
                 float sl = (bHi + bLo) / 2
                 float risk = math.abs(en - sl)
@@ -202,6 +216,11 @@ if not isGold
                     vB := newViz(d, en, sl, tp, "B")
                     strategy.entry("B", d > 0 ? strategy.long : strategy.short, limit = en)
                     strategy.exit("B x", "B", stop = sl, limit = tp)
+    // write on each box why there was no trade
+    if showBox and m >= 585 and m[1] < 585 and not na(bxA) and aN > 0 and aWhy != "صفقة"
+        box.set_text(bxA, "A · لا صفقة: " + aWhy)
+    if showBox and m >= 660 and m[1] < 660 and not na(bxB) and bN > 0 and bWhy != "صفقة"
+        box.set_text(bxB, "B · لا صفقة: " + bWhy)
     // pending B order lives 12 bars
     if not na(bIdx) and bar_index - bIdx >= 12
         strategy.cancel("B")
