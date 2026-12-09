@@ -1040,6 +1040,26 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
     if(rthClose!=null&&last.m>=955) prevClose=rthClose; else if(rthClose!=null&&D!==days[days.length-1]) prevClose=rthClose; });
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
 function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
+// Follows each indicator trade of the last 12 h and sends one push when it changes: pending order filled,
+// target hit, stop hit, closed at session end, or pending order cancelled.
+function hmFollow(state, out, now, firstRun, id, name, list, dg) {
+  const S = state.hmSt = state.hmSt || {};
+  for (const k of Object.keys(S)) if (now - (+k.split("|")[1] || 0) > 864e5) delete S[k];
+  for (const g of list) {
+    if (now - g.t > 12 * 3600e3) continue;
+    const key = id + "|" + g.t, prev = S[key]; S[key] = g.st;
+    if (firstRun || !prev || prev === g.st) continue;
+    const side = g.d > 0 ? "الشراء" : "البيع", f = v => (+v).toFixed(dg);
+    const pts = g.st === "won" ? Math.abs((g.timeout ? g.ex : g.tp) - g.en) : g.st === "lost" ? Math.abs((g.timeout ? g.ex : g.sl) - g.en) : 0;
+    let title, body;
+    if (g.st === "active") { title = "▶️ تفعّل الأمر · " + name; body = "أمر " + side + " المعلّق دخل عند " + f(g.en) + "\nوقف الخسارة: " + f(g.sl) + "\nالهدف: " + f(g.tp) + "\nالصفقة الآن مفتوحة"; }
+    else if (g.st === "won") { title = (g.timeout ? "🏁 انتهت الجلسة بربح · " : "✅ ربح · وصل الهدف · ") + name; body = "صفقة " + side + " من " + f(g.en) + (g.timeout ? " أُغلقت عند " + f(g.ex) : " وصلت الهدف " + f(g.tp)) + " · ربح +" + pts.toFixed(dg) + " نقطة\nالصفقة انتهت"; }
+    else if (g.st === "lost") { title = (g.timeout ? "🏁 انتهت الجلسة بخسارة · " : "❌ خسارة · ضرب وقف الخسارة · ") + name; body = "صفقة " + side + " من " + f(g.en) + (g.timeout ? " أُغلقت عند " + f(g.ex) : " ضربت الوقف " + f(g.sl)) + " · خسارة −" + pts.toFixed(dg) + " نقطة\nالصفقة انتهت"; }
+    else if (g.st === "expired") { title = "⏹ أُلغي الأمر المعلّق · " + name; body = "السعر لم يصل " + f(g.en) + " في الوقت المحدد\nلا توجد صفقة · احذف الأمر إن وضعته"; }
+    else continue;
+    out.push({ id: "hm|" + key + "|" + g.st, url: "/#hamoody", title: "🎯 مؤشر باقر · " + title, body: body });
+  }
+}
 async function indexTick(state, out, now, firstRun) {
   for (const [id, sym] of [["US500", "US500"], ["US100", "USTEC"]]) {
     try {
@@ -1049,7 +1069,8 @@ async function indexTick(state, out, now, firstRun) {
       if (bars.length < 60) continue;
       const dk = "datr_" + id;
       if (!state[dk] || now - (state[dk + "_t"] || 0) > 3600e3) { try { const rd = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1d&limit=40", { cache: "no-store" }); if (rd.ok) { state[dk] = dailyATR(toBars((await rd.json()).bars || []).filter(b => b.t < now - 864e5)); state[dk + "_t"] = now; } } catch (e) {} }
-      const g = idxSignals(bars, state[dk] || 0).pop(), key = "hm_" + id;
+      const all = idxSignals(bars, state[dk] || 0); hmFollow(state, out, now, firstRun, id, id, all, 2);
+      const g = all[all.length - 1], key = "hm_" + id;
       if (!g || g.t <= (state[key] || 0)) continue;
       state[key] = g.t;
       if (firstRun || now - g.t > 10 * 60e3) continue;
@@ -1065,7 +1086,8 @@ async function hamoodyTick(state, out, now, firstRun) {
   if (!r.ok) throw new Error("biquote " + r.status);
   const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
   if (bars.length < 260) return;
-  const g = asiaSignals(bars).pop();
+  const all = asiaSignals(bars); hmFollow(state, out, now, firstRun, "XAU", "الذهب XAUUSD", all, 2);
+  const g = all[all.length - 1];
   if (!g || g.t <= (state.hmLast || 0)) return;
   state.hmLast = g.t;
   if (firstRun || now - (g.t + 5 * 60e3) > 10 * 60e3) return; // only fresh setups
