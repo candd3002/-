@@ -4337,6 +4337,7 @@ function stradInner(){ strSync(); const c=STR.cfg, L=Object.values(STR.log).sort
 function stradHtml(){ if(!(S.isOwner && realOn() && realKind()==='mt5')) return ''; return `<div id="stradBox" class="rx-sub" style="margin-top:10px;display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">${stradInner()}</div>`; }
 document.addEventListener('change', e=>{ const i=e.target.closest&&e.target.closest('[data-str]'); if(!i) return; const v=+i.value; if(v>0 || (i.dataset.str==='ms' && v>=0)){ STR.cfg[i.dataset.str]=v; strSave(); } });
 document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-strgo]'); if(!b) return; const c=STR.cfg, on=!c.on;
+  if(on && RB.run) rbStop();
   if(on && c.lots>0.01 && !(String(MT.st&&MT.st.hb&&MT.st.hb.srv||'').match(/demo/i)) && !confirm('حساب حقيقي ولوت '+c.lots+'. متأكد؟')) return;
   b.disabled=true; try{ const r=await fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
     body:JSON.stringify(on?{asset:'XAU', side:'STRAD', dist:c.dist, tpDist:c.tp, slDist:c.sl, maxSpread:c.ms, lots:c.lots}:{asset:'XAU', side:'STRADOFF'})}); const j=await r.json();
@@ -4344,6 +4345,9 @@ document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target
   const box=$('stradBox'); if(box) box.innerHTML=stradInner(); else b.disabled=false; });
 setInterval(async ()=>{ try{ if(!STR.cfg.on || !isMT()) return; await mtStatus(true); const box=$('stradBox'); if(box && !box.contains(document.activeElement)) box.innerHTML=stradInner(); }catch(e){} }, 5000);
 window.__rx && (window.__rx.STR=STR);
+// while the gold robot runs, nothing else may open instant (market) trades on MT5
+mtSignal = (function(prev){ return function(body){ if(STR.cfg.on && body && (body.side==='BUY' || body.side==='SELL')) return Promise.reject(new Error('روبوت الذهب يعمل')); return prev(body); }; })(mtSignal);
+rbStart = (function(prev){ return function(){ if(STR.cfg.on && realOn() && isMT()){ toast('أوقف روبوت الذهب أولاً','روبوت الذهب يعمل الآن على MT5'); return; } return prev.apply(this, arguments); }; })(rbStart);
 
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };
