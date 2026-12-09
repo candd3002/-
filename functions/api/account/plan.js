@@ -1,4 +1,5 @@
-// POST /api/account/plan (owner only)  { email, plan: "pro" | "vip" | "trial", days }
+// POST /api/account/plan (owner only)  { email, plan: "free" | "none" | "pro" | "vip" | "trial", days }
+// free = no subscription needed, no end date · none = access removed (trial ended, no plan).
 // Grants or extends a subscription by hand until online payments are switched on.
 import { json, readSession, normEmail, validEmail } from "../../../lib/auth.js";
 import { getAccount, ensureAccount, saveAccount, status, PLANS } from "../../../lib/account.js";
@@ -11,10 +12,12 @@ export async function onRequestPost({ request, env }) {
   const email = normEmail(b && b.email), days = Math.max(1, Math.min(400, parseInt(b && b.days, 10) || 30));
   if (!validEmail(email)) return json({ error: "bad_email" }, 400);
   const a = (await getAccount(env, email)) || (await ensureAccount(env, email, ""));
-  if (b.plan === "trial") { a.plan = "trial"; a.trialStart = Date.now(); a.planUntil = 0; }
+  if (b.plan === "free") { a.plan = "free"; a.planUntil = 0; }
+  else if (b.plan === "none") { a.plan = "expired"; a.planUntil = 0; a.trialStart = 0; }
+  else if (b.plan === "trial") { a.plan = "trial"; a.trialStart = Date.now(); a.planUntil = 0; }
   else if (PLANS.includes(b.plan)) { a.plan = b.plan; a.planUntil = Math.max(Date.now(), a.planUntil || 0) + days * 864e5; }
   else return json({ error: "bad_plan" }, 400);
-  await saveAccount(env, a);
+  try { await saveAccount(env, a); } catch (e) { return json({ error: "kv_full" }, 503); }
   return json({ ok: true, email, ...status(a, false) });
 }
 export function onRequest() { return json({ error: "POST only" }, 405); }
