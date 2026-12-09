@@ -841,5 +841,21 @@ render = (function(prev){ return function(){ if(GONE.includes(S.route)){ S.route
 VIEWS.agenda = (function(prev){ return function(){ let h=prev(); try{ if(typeof EVENTS!=='undefined' && !EVENTS.length){
   h=h.replace('لا أخبار قوية اليوم على الدولار واليورو والباوند','الأجندة الاقتصادية غير متاحة مؤقتاً · العناوين بالأسفل محدّثة').replace('لا أخبار مهمة في هذا اليوم.','الأجندة غير متاحة مؤقتاً من المصدر. نعيد المحاولة تلقائياً.').replace('>هادئ<','>—<'); } }catch(e){} return h; }; })(VIEWS.agenda);
 
+/* Bitcoin prices and candles from biquote BTCUSD, the same feed the radar server uses. */
+try{ Object.assign(ASSETS.BTC,{sym:'BTC/USD', src:'bq', id:'BTCUSD'}); }catch(e){}
+/* ===== One source of alerts: the radar server. The app's own scanner no longer pops trade alerts;
+   the server feed (/latest, the same messages as the phone pushes) is shown inside the app. ===== */
+const gNotifyLocal = notifyUser;
+notifyUser = function(title, body, kind, tag){ if(/^(إشارة جديدة|صفقة رابحة|صفقة خاسرة)/.test(String(title||'')) || /^x\|/.test(String(tag||''))) return; return gNotifyLocal.apply(this, arguments); };
+function gFeedPoll(){ if(!window.PUSH_WORKER) return;
+  fetch(PUSH_WORKER+'/latest',{cache:'no-store'}).then(r=>r.json()).then(j=>{ const items=(j&&j.items)||[]; const seen=store.get('feedSeen',null);
+    if(seen==null){ store.set('feedSeen', items.length? items[items.length-1].at : Date.now()); return; }
+    const fresh=items.filter(it=>it.at>seen && !/^test\||^tm\d/.test(it.id||'')); if(!fresh.length) return;
+    store.set('feedSeen', fresh[fresh.length-1].at);
+    fresh.slice(-3).forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':''; gNotifyLocal(t, String(it.body||'').replace(/\n/g,' · '), k, 'feed|'+it.id); });
+  }).catch(()=>{}); }
+setTimeout(gFeedPoll, 4000); setInterval(()=>{ if(!document.hidden) gFeedPoll(); }, 60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) gFeedPoll(); });
+
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
