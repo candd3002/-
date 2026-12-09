@@ -597,14 +597,15 @@ export default {
         { id: "tm3|" + t, title: "🧪 تجربة · ✅ وصل الهدف · US500", body: "الصفقة أغلقت على الهدف", url: "/#hamoody" },
         { id: "tm4|" + t, title: "🧪 تجربة · ⛔ ضرب الوقف · US100", body: "الصفقة أغلقت على الوقف", url: "/#hamoody" },
         { id: "tm5|" + t, title: "🧪 تجربة · 📰 خبر قوي بعد 30 دقيقة", body: "مثال على تنبيه الأخبار الاقتصادية", url: "/#alerts" }];
-      const vapid = await getVapid(env); let sent = 0;
+      const vapid = await getVapid(env); let sent = 0; const codes = [];
       for (const m of M) {
         try {
           const r = await fetch(me.endpoint, { method: "POST", headers: { TTL: "600", Urgency: "high", Authorization: await vapidAuth(vapid, me.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" }, body: await encryptPush(me, JSON.stringify(m)) });
-          if (r.ok) sent++;
-        } catch (e) {}
+          codes.push(r.status); if (r.ok) sent++;
+          if (r.status === 404 || r.status === 410 || r.status === 403) break;
+        } catch (e) { codes.push("x"); }
       }
-      return json({ ok: true, sent: sent });
+      return json({ ok: true, sent: sent, codes: codes });
     }
     if (url.pathname === "/test") {
       const { state } = await loadState(env);
