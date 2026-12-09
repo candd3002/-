@@ -84,17 +84,26 @@ function gNoDisc(root){ if(!root) return; const w=document.createTreeWalker(root
 /* Entry page (v3 design) instead of the old photo portal. Shown once per app session. */
 splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){} if(seen) return;
   const ar=G.lang==='ar', w=document.createElement('div'); w.className='gintro'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Baqer Sniper');
-  w.innerHTML=`<div class="gintro-glow" aria-hidden="true"></div>
-   <div class="gintro-emb" aria-hidden="true"><svg class="r1" viewBox="0 0 196 196"><circle cx="98" cy="98" r="92" fill="none" stroke="var(--a2)" stroke-width="1.5" stroke-dasharray="3 7"/><circle cx="98" cy="98" r="80" fill="none" stroke="var(--a2)" stroke-width="2.5" stroke-dasharray="120 40 30 40"/></svg><svg class="r2" viewBox="0 0 196 196"><circle cx="98" cy="98" r="68" fill="none" stroke="var(--at)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 9"/></svg>
-    <div class="gintro-coin"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#2a1d05" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></div></div>
+  const dust=[...Array(22)].map((_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*.6}s;animation-duration:${6+(i%5)}s;width:${2+(i%3)}px;height:${2+(i%3)}px"></i>`).join('');
+  const candles=[...Array(18)].map((_,i)=>{ const h=18+((i*29)%46), y=70-((i*17)%30)-i*1.6, up=(i*7)%3!==0; return `<rect x="${6+i*21.5}" y="${y}" width="9" height="${h}" rx="2" fill="${up?'var(--a2)':'#6b5a30'}" opacity="${up?.55:.4}" style="animation-delay:${(i*.06).toFixed(2)}s"/>`; }).join('');
+  const F=ar?[['zap','إشارة لحظية','على هاتفك'],['temple','5 مدارس','في قرار واحد'],['mt5','دخول تلقائي','مع MT5']]:[['zap','Instant signal','on your phone'],['temple','5 schools','one decision'],['mt5','Auto entry','with MT5']];
+  w.innerHTML=`<div class="gintro-bg" aria-hidden="true"><div class="gintro-grid"></div><div class="gintro-glow"></div><div class="gintro-dust">${dust}</div><svg class="gintro-candles" viewBox="0 0 400 130" preserveAspectRatio="none">${candles}<path d="M0 96 C60 80 90 104 140 84 S220 40 270 54 S350 30 400 22" fill="none" stroke="var(--at)" stroke-width="2" stroke-dasharray="600" class="gintro-line"/></svg></div>
+   <div class="gintro-in">
+   <div class="gintro-emb" aria-hidden="true"><span class="gintro-pulse"></span><span class="gintro-pulse p2"></span>
+    <svg class="r1" viewBox="0 0 196 196"><circle cx="98" cy="98" r="92" fill="none" stroke="var(--a2)" stroke-width="1.5" stroke-dasharray="3 7"/><circle cx="98" cy="98" r="80" fill="none" stroke="var(--a2)" stroke-width="2.5" stroke-dasharray="120 40 30 40"/><circle cx="98" cy="6" r="4" fill="var(--a1)"/></svg>
+    <svg class="r2" viewBox="0 0 196 196"><circle cx="98" cy="98" r="68" fill="none" stroke="var(--at)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1 9"/><circle cx="166" cy="98" r="3" fill="var(--at)"/></svg>
+    <div class="gintro-coin"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#2a1d05" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg><span class="gintro-shine"></span></div></div>
    <div class="gintro-t"><b>Baqer Sniper</b><span>${ar?'قنّاص الذهب · خمس مدارس في قرار واحد':'Gold sniper · five schools, one decision'}</span></div>
-   <p class="gintro-d">${ar?'نقرأ سوق الذهب لحظة بلحظة، ونرسل لك الصفقة كاملة على هاتفك: الدخول والوقف والهدف.':'We read the gold market every second and send the full trade to your phone: entry, stop and target.'}</p>
-   <button class="btn gintro-go" id="gGo">${ar?'ادخل إلى التطبيق':'Enter the app'}</button>
-   <div class="gintro-lang"><button data-gl="ar" aria-pressed="${ar}">العربية</button><button data-gl="en" aria-pressed="${!ar}">English</button></div>`;
+   <div class="gintro-f">${F.map((x,i)=>`<div style="animation-delay:${(.9+i*.12).toFixed(2)}s"><span>${gic(x[0],22)}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div>
+   <button class="btn gintro-go" id="gGo"><span>${ar?'ادخل إلى التطبيق':'Enter the app'}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gintro-arr"><path d="${ar?'M15 6l-6 6 6 6':'M9 6l6 6-6 6'}"/></svg></button>
+   <div class="gintro-lang"><button data-gl="ar" aria-pressed="${ar}">العربية</button><button data-gl="en" aria-pressed="${!ar}">English</button></div></div>`;
   document.body.appendChild(w);
-  w.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{ G.lang=b.dataset.gl; gSave(); gApplyLang(); navLinks(); if(S.route) render(); w.remove(); try{ sessionStorage.removeItem('mr-welcome2'); }catch(e){} splash(); });
-  $('gGo').onclick=()=>{ try{ sessionStorage.setItem('mr-welcome2','1'); }catch(e){} w.classList.add('out'); setTimeout(()=>w.remove(),600); };
+  w.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{ G.lang=b.dataset.gl; gSave(); gApplyLang(); navLinks(); if(S.route) render(); w.remove(); splash(); });
+  $('gGo').onclick=()=>{ try{ sessionStorage.setItem('mr-welcome2','1'); }catch(e){} w.classList.add('out'); setTimeout(()=>w.remove(),700); };
 };
+/* Fit the app to the phone: everything scales with the screen width (phones only). */
+function gZoom(){ const w=window.innerWidth, z= w<640 ? Math.max(1, Math.min(1.2, w/370)) : 1; document.documentElement.style.setProperty('--gz', z.toFixed(3)); }
+gZoom(); window.addEventListener('resize', gZoom); window.addEventListener('orientationchange', ()=>setTimeout(gZoom,300));
 /* No "loading prices" screen: the home layout shows at once, filling in as prices arrive. */
 bootScreen = (function(prev){ return function(msg, err){ if(err) return prev(msg, err); const v=$('view'); if(!v) return; const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
   v.innerHTML=`<div class="screen"><section class="g3home g3skel"><header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${new Date().getHours()<12?'صباح الخير':'مساء الخير'}</small><b>${nm||'&nbsp;'}</b></div></div><span class="g3bell">${gic('bell',24)}</span></header>

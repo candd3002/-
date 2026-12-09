@@ -210,22 +210,47 @@ html[dir=rtl] .ghero-px{justify-content:flex-end}
 .gs-crest.still1 .gi{animation:none}
 
 /* ===== entry page ===== */
-.gintro{position:fixed;inset:0;z-index:110;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;text-align:center;overflow:hidden;
-  background:radial-gradient(70% 50% at 50% 38%,rgba(var(--argb),.16),transparent 70%),#050403;transition:opacity .6s,transform .6s}
-.gintro.out{opacity:0;transform:scale(1.04);pointer-events:none}
-.gintro-glow{position:absolute;width:520px;height:520px;border-radius:50%;top:8%;left:50%;margin-left:-260px;background:radial-gradient(circle,rgba(var(--argb),.20),transparent 62%);filter:blur(20px);animation:gs-bob 7s ease-in-out infinite}
-.gintro-emb{position:relative;width:196px;height:196px;animation:g3pop .9s both}
+.gintro{position:fixed;inset:0;z-index:110;overflow:hidden;background:#050403;transition:opacity .7s,transform .7s;display:flex;align-items:center;justify-content:center}
+.gintro.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.gintro-bg{position:absolute;inset:0}
+.gintro-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(var(--argb),.06) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--argb),.06) 1px,transparent 1px);background-size:34px 34px;-webkit-mask:radial-gradient(70% 55% at 50% 40%,#000,transparent 75%);mask:radial-gradient(70% 55% at 50% 40%,#000,transparent 75%)}
+.gintro-glow{position:absolute;width:560px;height:560px;border-radius:50%;top:12%;left:50%;margin-left:-280px;background:radial-gradient(circle,rgba(var(--argb),.24),transparent 62%);filter:blur(24px);animation:gin-breath 6s ease-in-out infinite}
+@keyframes gin-breath{50%{transform:scale(1.12);opacity:.75}}
+.gintro-dust i{position:absolute;border-radius:50%;background:var(--a1);box-shadow:0 0 8px var(--a2);opacity:0;animation:gin-dust 7s ease-in-out infinite}
+@keyframes gin-dust{0%{opacity:0;transform:translateY(20px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-60px)}}
+.gintro-candles{position:absolute;left:0;right:0;bottom:0;width:100%;height:150px;opacity:.55;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
+.gintro-candles rect{transform-origin:bottom;transform-box:fill-box;animation:gin-rise .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gin-rise{from{transform:scaleY(0)}}
+.gintro-line{animation:gin-draw 2.4s .6s ease-out both;filter:drop-shadow(0 0 6px var(--a2))}
+@keyframes gin-draw{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}
+.gintro-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;padding:30px 24px 60px;text-align:center;width:100%;max-width:440px;zoom:var(--gz,1)}
+.gintro-emb{position:relative;width:200px;height:200px;animation:g3pop 1s cubic-bezier(.2,.8,.2,1.2) both}
 .gintro-emb svg{position:absolute;inset:0;width:100%;height:100%}
 .gintro-emb .r1{animation:gs-spin 16s linear infinite}.gintro-emb .r2{animation:gs-spin 9s linear infinite reverse}
-.gintro-coin{position:absolute;inset:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 28%,var(--a1),var(--a2) 55%,var(--a3));box-shadow:0 0 60px rgba(var(--argb),.5),inset 0 -6px 14px rgba(0,0,0,.25);animation:gs-bob 4s 1s ease-in-out infinite}
-.gintro-t{display:flex;flex-direction:column;gap:8px;animation:gs-in .8s .5s both}
-.gintro-t b{font-family:'Playfair Display',serif;font-size:42px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,var(--a1),var(--a2) 55%,var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.gintro-pulse{position:absolute;inset:40px;border-radius:50%;border:2px solid rgba(var(--argb),.6);animation:gin-pulse 2.8s ease-out infinite}
+.gintro-pulse.p2{animation-delay:1.4s}
+@keyframes gin-pulse{from{transform:scale(1);opacity:.8}to{transform:scale(1.9);opacity:0}}
+.gintro-coin{position:absolute;inset:42px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 32% 28%,var(--a1),var(--a2) 55%,var(--a3));box-shadow:0 0 70px rgba(var(--argb),.55),inset 0 -8px 16px rgba(0,0,0,.28),inset 0 6px 12px rgba(255,255,255,.35);animation:gs-bob 4s 1s ease-in-out infinite}
+.gintro-coin svg{animation:gs-spin 30s linear infinite}
+.gintro-shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);transform:translateX(-120%);animation:gin-shine 4s 1.4s ease-in-out infinite}
+@keyframes gin-shine{40%,100%{transform:translateX(120%)}}
+.gintro-t{display:flex;flex-direction:column;gap:8px;animation:gs-in .8s .45s both}
+.gintro-t b{font-family:'Playfair Display',serif;font-size:44px;font-weight:700;letter-spacing:1px;background:linear-gradient(100deg,var(--a3) 0%,var(--a1) 25%,var(--a2) 45%,var(--a3) 60%,var(--a1) 80%,var(--a2) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gin-gold 5s linear infinite}
+@keyframes gin-gold{to{background-position:-200% 0}}
 .gintro-t span{font-family:var(--f-display);font-size:17px;color:#cdbf9a}
-.gintro-d{margin:0;max-width:310px;font-size:15px;line-height:1.8;color:var(--muted);animation:gs-in .8s .75s both}
-.gintro-go{width:min(100%,380px);min-height:58px;border-radius:20px;font-size:18px;animation:gs-in .8s 1s both}
-.gintro-lang{display:flex;gap:8px;animation:gs-in 1s 1.3s both}
+.gintro-f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.gintro-f div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px 12px;border-radius:20px;background:linear-gradient(180deg,rgba(var(--argb),.10),rgba(12,9,5,.85));border:1px solid rgba(var(--argb),.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:gs-in .7s both}
+.gintro-f span{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:var(--at);background:rgba(var(--argb),.12);margin-bottom:4px}
+.gintro-f b{font-size:13.5px;color:var(--ivory)}.gintro-f small{font-size:11.5px;color:var(--muted)}
+.gintro-go{width:100%;min-height:60px;border-radius:20px;font-size:18px;gap:10px;animation:gs-in .8s 1.3s both}
+.gintro-arr{animation:gin-nudge 1.6s ease-in-out infinite}
+@keyframes gin-nudge{50%{transform:translateX(-4px)}}
+html.g-en .gintro-arr{animation-name:gin-nudge2}@keyframes gin-nudge2{50%{transform:translateX(4px)}}
+.gintro-lang{display:flex;gap:8px;animation:gs-in 1s 1.5s both}
 .gintro-lang button{min-height:36px;padding:0 16px;border-radius:99px;border:1px solid rgba(var(--argb),.3);background:rgba(0,0,0,.35);color:var(--muted);font-size:13px;font-weight:700}
 .gintro-lang button[aria-pressed="true"]{background:linear-gradient(135deg,var(--a1),var(--a2));color:#1e1503;border-color:transparent}
+/* fit to phone width */
+@media (max-width:639px){ .device{zoom:var(--gz,1);min-height:calc(100dvh / var(--gz,1))} #island,.toasts{zoom:var(--gz,1)} }
 /* boot skeleton */
 .sk{min-height:240px;position:relative;overflow:hidden}
 .g3now.sk,.g3row.sk{min-height:0}
