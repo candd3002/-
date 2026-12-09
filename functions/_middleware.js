@@ -3,7 +3,8 @@
 import { readSession, json, isFreeEnv } from "../lib/auth.js";
 import { loginPage, setupPage } from "../lib/login-page.js";
 import { readShared } from "../lib/app-store.js";
-import { getAccount, status } from "../lib/account.js";
+import { getAccount, saveAccount, status } from "../lib/account.js";
+import { grantGet, grantDel, grantValid } from "../lib/grants.js";
 import { onboardPage, paywallPage } from "../lib/account-pages.js";
 
 // A page navigation (not a script, style, image or data file).
@@ -42,7 +43,17 @@ export async function onRequest(context) {
     // Free trial / subscription and the linked trading account (customers only, needs KV).
     const p = url.pathname, api = p.startsWith("/api/");
     if (!s.owner && !isFreeEnv(env, s.email) && env.AUTH_KV && !p.startsWith("/api/auth/") && !p.startsWith("/api/account/") && p !== "/api/account" && (api || isPage(p))) {
-      const st = status(await getAccount(env, s.email), false);
+      const acct = await getAccount(env, s.email);
+      let st = status(acct, false);
+      if (!st.active) {
+        // Free access the owner gave while KV was full: let them in, and save it in KV when possible.
+        const g = await grantGet(s.email);
+        if (grantValid(g)) {
+          st = { plan: g.plan, active: true, needsBroker: false };
+          try { const a = acct || { email: s.email, name: s.name || "", trialStart: 0, broker: null, createdAt: Date.now() };
+            a.plan = g.plan; a.planUntil = g.plan === "free" ? 0 : g.until; await saveAccount(env, a); await grantDel(s.email); } catch (e) {}
+        }
+      }
       if (!st.active) {
         if (api) return json({ error: "trial_ended", plan: st.plan }, 402);
         return new Response(paywallPage(s.name, await cfgCached(env), s.email), { status: 402, headers: html });
