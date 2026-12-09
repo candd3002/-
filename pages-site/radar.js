@@ -1989,8 +1989,8 @@ VIEWS.admin = function(){
   </div>`;
 };
 async function saveCfg(patch, ok){
-  try{ const j=await api('/api/app/config', patch); S.cfg=j.cfg||S.cfg; island('تم الحفظ', ok||'التعديل ظاهر للجميع الآن','buy'); return true; }
-  catch(e){ island('تعذّر الحفظ', e.code==='forbidden'?'ليست لديك صلاحية التعديل': e.code==='no_kv'?'اربط AUTH_KV في Cloudflare أولاً':'حاول مرة أخرى', 'sell'); return false; }
+  try{ const j=await api('/api/app/config', patch); S.cfg=j.cfg||S.cfg; island('تم الحفظ', j.saved==='edge'?'حُفظ مؤقتاً: وصل حد الحفظ اليومي في Cloudflare، ويُثبَّت تلقائياً بعد تجدّده':(ok||'التعديل ظاهر للجميع الآن'),'buy'); return true; }
+  catch(e){ island('تعذّر الحفظ', e.code==='forbidden'?'ليست لديك صلاحية التعديل': e.code==='no_kv'?'اربط AUTH_KV في Cloudflare أولاً': e.code==='kv_write'?'وصل حد الحفظ اليومي في Cloudflare · جرّب بعد منتصف الليل (توقيت غرينتش)': e.code==='signed_out'?'سجّل الدخول من جديد':'تحقق من الإنترنت ثم أعد المحاولة', 'sell'); return false; }
 }
 async function sigOp(body, ok){
   try{ const j=await api('/api/app/signal', body); S.sigs=j.sigs||S.sigs; renderAdminSigs(); if(ok) island(ok[0], ok[1], 'buy'); return true; }
