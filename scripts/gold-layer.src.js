@@ -678,5 +678,127 @@ setInterval(()=>{ if(document.hidden||S.route!=='hamoody') return; H2.k++; h2Loa
 /* Old schools' setups no longer notify (only the Baqer indicator, owner broadcasts and news do). */
 signalAlertOn = function(){ return false; };
 
+/* ===== Indicator page v3: compact animated chart, session timeline, signal card ===== */
+const H3={ct:store.get('h3ct','candle'), lo:null, hi:null, t0:0, flash:0, lastPx:null};
+H2.ha=store.get('h3ha',false); H2.bw=Math.max(5,Math.min(22,H2.bw||8));
+const h3Ease=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3);
+function h3NyOff(now){ const p=Object.fromEntries(ETF.formatToParts(new Date(now)).map(x=>[x.type,x.value])); return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute)-Math.floor(now/6e4)*6e4; }
+function h3NyMin(now){ const p=Object.fromEntries(ETF.formatToParts(new Date(now)).map(x=>[x.type,x.value])); return (+p.hour%24)*60+(+p.minute); }
+function h3Local(nyMin){ const now=Date.now(), off=h3NyOff(now), m=h3NyMin(now); const t=now-(m-nyMin)*6e4; const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function h3Utc(h){ const d=new Date(); d.setUTCHours(h,0,0,0); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function h3Session(){ const gold=H2.a==='XAU'; let st, now, a, b;
+  if(gold){ const d=new Date(); now=d.getUTCHours()*60+d.getUTCMinutes(); a=0; b=1440; st=[['تجميع آسيا',0,360,h3Utc(0)],['الكسر والدخول',360,720,h3Utc(6)],['إدارة الصفقة',720,1440,h3Utc(12)]]; }
+  else { now=h3NyMin(Date.now()); a=480; b=960; st=[['تجميع ما قبل الافتتاح',480,570,h3Local(480)],['الكسر والدخول',570,660,h3Local(570)],['إدارة الصفقة',660,960,h3Local(660)]]; }
+  const pos=(now-a)/(b-a), inS=pos>=0&&pos<=1, cur=st.findIndex(s=>now>=s[1]&&now<s[2]);
+  const seg=st.map((s,i)=>`<div class="h3-seg ${i===cur?'on':''} ${now>=s[2]?'done':''}" style="flex:${s[2]-s[1]}"><i></i><b>${s[0]}</b><small class="num">${s[3]}</small></div>`).join('');
+  const note= inS? `<span class="h3-now-t">الآن: ${cur>=0?st[cur][0]:''}</span>` : `<span class="h3-now-t off">خارج وقت المؤشر · يبدأ ${st[0][3]}</span>`;
+  return `<div class="h3-sess h3-in" style="--d:.12s"><div class="h3-sess-h"><b>جلسة اليوم</b>${note}</div><div class="h3-bar">${seg}${inS?`<span class="h3-mark" style="inset-inline-start:${(pos*100).toFixed(1)}%"></span>`:''}</div></div>`; }
+h2SigHtml = function(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zone, f=v=>v.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec});
+  if(H2.a==='US30') return `<div class="h3-card off h3-in" style="--d:.18s"><div class="h3-empty"><span class="h3-ico">⏸</span><b>المؤشر متوقف على US30</b><p>لم يكن رابحاً في الاختبار. استعمل US500 أو US100.</p></div></div>`;
+  const zt= z&&z.ok? `<div class="h3-zone"><span></span>${z.forming?'صندوق التجميع يتكوّن الآن':'الصندوق جاهز · ننتظر الكسر'}</div>`:'';
+  const live=g&&(g.st==='active'||g.st==='pending');
+  if(!g||(!live&&Date.now()-g.t>18*3600e3)) return `<div class="h3-card h3-in" style="--d:.18s">${zt}<div class="h3-empty"><span class="h3-radar"><i></i><i></i><i></i></span><b>ننتظر الفرصة القادمة</b><p>يصلك إشعار فور ظهور صفقة على ${A.name}</p></div></div>`;
+  const ST={pending:['أمر معلّق','wait'],active:['الصفقة مفتوحة','live'],won:['وصلت الهدف ✓','won'],lost:['ضربت الوقف','lost'],expired:['انتهت دون دخول','off']}, s=ST[g.st]||['',''], buy=g.d>0;
+  const px=H2.B.length?H2.B[H2.B.length-1].c:g.en, pct=Math.max(0,Math.min(1,(px-g.sl)/(g.tp-g.sl))), pe=Math.max(0,Math.min(1,(g.en-g.sl)/(g.tp-g.sl)));
+  const plan=H2.a==='XAU'?'كسر صندوق آسيا':g.set==='B'?'إعادة اختبار نصف ساعة الافتتاح':'كسر صندوق ما قبل الافتتاح';
+  return `<div class="h3-card ${buy?'buy':'sell'} h3-in" style="--d:.18s">${zt}
+   <div class="h3-sh"><span class="h3-dir">${buy?'▲':'▼'}</span><div><b>${buy?'شراء':'بيع'} ${H2.a==='XAU'?'الذهب':H2.a}</b><small>${plan} · ${gWhen(g.t)}</small></div><span class="h3-st ${s[1]}">${live?'<i></i>':''}${s[0]}</span></div>
+   <div class="h3-lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="en"><small>الدخول</small><b class="num">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
+   ${live?`<div class="h3-prog"><div class="h3-track"><span class="h3-fill" style="width:${(pct*100).toFixed(1)}%"></span><em style="inset-inline-start:${(pe*100).toFixed(1)}%"></em><span class="h3-dot" style="inset-inline-start:${(pct*100).toFixed(1)}%"></span></div><div class="h3-pl"><small>الوقف</small><small>السعر الآن <b class="num">${f(px)}</b></small><small>الهدف</small></div></div>`:''}
+  </div>`; };
+h2Quote = function(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=B[B.length-1], ref=B.find(b=>b.t>=L0.t-864e5)||B[0], ch=(L0.c-ref.o)/ref.o*100;
+  const px=$('h2Px'), cg=$('h2Chg'); if(px){ px.textContent=L0.c.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec});
+    if(H3.lastPx!=null&&L0.c!==H3.lastPx){ px.classList.remove('fu','fd'); void px.offsetWidth; px.classList.add(L0.c>H3.lastPx?'fu':'fd'); } H3.lastPx=L0.c; }
+  if(cg){ cg.textContent=(ch>=0?'▲ +':'▼ ')+ch.toFixed(2)+'%'; cg.className='h3-chg '+(ch>=0?'up':'dn'); } };
+VIEWS.hamoody = function(){ const keys=['US500','US100','US30','XAU'], i=Math.max(0,keys.indexOf(H2.a));
+  return `<section class="h3p">
+  <header class="h3-top h3-in"><div class="h3-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · تجميع وكسر</small></div></div>
+    <button class="h3-bell" id="h2Push" aria-label="إشعارات">${gic('bell',21)}</button></header>
+  <div class="h3-seg-c h3-in" style="--d:.04s" id="h3Seg"><span class="h3-pill" id="h3Pill"></span>${keys.map(k=>`<button data-h2a="${k}" class="${H2.a===k?'on':''}">${k==='XAU'?'الذهب':k}${k==='US30'?'<i class="h3-pz"></i>':''}</button>`).join('')}</div>
+  <div class="h3-quote h3-in" style="--d:.08s"><div><small>${H2A[H2.a].name}</small><b class="num" id="h2Px">—</b></div><span class="h3-chg" id="h2Chg"></span></div>
+  <div class="h3-chart h3-in" style="--d:.1s"><canvas id="h2Cv"></canvas><div class="h2-ohlc num" id="h2Ohlc"></div>
+    <div class="h3-tools"><button data-h3ct="candle" class="${H3.ct==='candle'?'on':''}">شموع</button><button data-h3ct="line" class="${H3.ct==='line'?'on':''}">خط</button><span></span>${['5m','15m'].map(t=>`<button data-h2tf="${t}" class="${H2.tf===t?'on':''}">${t}</button>`).join('')}<button id="h2Ha" class="${H2.ha?'on':''}">HA</button></div></div>
+  ${h3Session()}
+  <div id="h2Sig">${h2SigHtml()}</div>
+  <p class="h2-msg" id="h2Msg"></p>
+</section>`; };
+h2Draw = function(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.devicePixelRatio||1, w=cvs.clientWidth, h=cvs.clientHeight; if(!w||!h) return;
+  if(cvs.width!==Math.round(w*dpr)||cvs.height!==Math.round(h*dpr)){ cvs.width=Math.round(w*dpr); cvs.height=Math.round(h*dpr); }
+  const x=cvs.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h); const A=H2A[H2.a], now=performance.now();
+  const raw=H2.B; if(raw.length<5){ const t=now/400; for(let k=0;k<3;k++){ x.fillStyle=`rgba(212,175,55,${.25+.5*Math.max(0,Math.sin(t-k*.6))})`; x.beginPath(); x.arc(w/2-16+k*16,h/2,4,0,7); x.fill(); } return; }
+  const B=H2.ha?haOf(raw):raw, tH=20, pw=w-6, ph=h-tH-34, top=34, n=Math.max(12,Math.floor((pw-76)/H2.bw)); H2.off=Math.max(-6,Math.min(B.length-12,H2.off));
+  const i1=B.length-1-Math.round(H2.off)+3, i0=Math.max(0,i1-n+1); let lo=1e12,hi=-1e12;
+  for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
+  const idx=t=>{ let a=0,b=B.length-1; if(t<B[0].t) return -1; while(a<b){ const m=(a+b+1)>>1; if(B[m].t<=t) a=m; else b=m-1; } return a; };
+  const vis=H2.sig.filter(g=>g.bt>=B[i0].t||g.st==='active'||g.st==='pending'), lg=H2.sig[H2.sig.length-1], z=H2.sig.zone, live=lg&&(lg.st==='active'||lg.st==='pending');
+  if(live){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); } if(z&&z.ok){ lo=Math.min(lo,z.zL); hi=Math.max(hi,z.zH); }
+  const pad=(hi-lo)*.08||1; lo-=pad; hi+=pad;
+  if(H3.lo==null||H3.reset){ H3.lo=lo; H3.hi=hi; H3.reset=false; } else { H3.lo+=(lo-H3.lo)*.18; H3.hi+=(hi-H3.hi)*.18; } lo=H3.lo; hi=H3.hi;
+  const gr=h3Ease((now-H3.t0)/700), XI=i=>pw-76-(i1-i)*H2.bw-H2.bw/2, YP=p=>top+(hi-p)/(hi-lo)*ph, mid=(lo+hi)/2, YG=p=>YP(mid+(p-mid)*gr);
+  // grid
+  const step=niceStep((hi-lo)/4); x.font='500 10px Inter, sans-serif'; x.textBaseline='middle'; x.textAlign='right';
+  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const y=Math.round(YP(v))+.5; if(y<top-2||y>top+ph) continue; x.strokeStyle='rgba(255,255,255,.04)'; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.fillStyle='rgba(205,191,154,.55)'; x.fillText(v.toLocaleString('en-US',{maximumFractionDigits:step<1?2:0}),w-6,y-7); }
+  x.textAlign='center'; x.fillStyle='rgba(205,191,154,.45)'; const ev=Math.max(1,Math.ceil(70/H2.bw)); for(let i=i0;i<=i1&&i<B.length;i++){ if(i%ev) continue; const d=new Date(B[i].t); x.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),XI(i),h-tH/2); }
+  x.save(); x.beginPath(); x.rect(0,0,pw-72,h-tH); x.clip();
+  // zone box
+  if(z&&z.ok){ const xa=XI(Math.max(0,idx(z.zt))), xe=pw-76, y1=YG(z.zH), y2=YG(z.zL), p=.5+.5*Math.sin(now/600);
+    const g1=x.createLinearGradient(0,y1,0,y2); g1.addColorStop(0,'rgba(212,175,55,.16)'); g1.addColorStop(1,'rgba(212,175,55,.05)'); x.fillStyle=g1; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xe-xa,y2-y1,8):x.rect(xa,y1,xe-xa,y2-y1); x.fill();
+    x.strokeStyle=`rgba(212,175,55,${.45+.35*p})`; x.setLineDash([6,5]); x.lineDashOffset=-now/60; x.stroke(); x.setLineDash([]);
+    x.font='700 10px "Noto Sans Arabic", Inter'; const lb='صندوق التجميع', tw=x.measureText(lb).width+14; x.fillStyle='rgba(212,175,55,.92)'; x.beginPath(); x.roundRect?x.roundRect(xa+4,y1-18,tw,15,7):x.rect(xa+4,y1-18,tw,15); x.fill(); x.fillStyle='#1e1503'; x.textAlign='center'; x.fillText(lb,xa+4+tw/2,y1-10); }
+  vis.forEach(g=>{ const i=idx(g.bt), za=Math.max(0,idx(g.zt)); if(i<0) return; const xa=XI(za), xb=XI(i), y1=YG(g.zH), y2=YG(g.zL), buy=g.d>0;
+    x.fillStyle=buy?'rgba(46,204,143,.08)':'rgba(255,95,109,.08)'; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xb-xa,y2-y1,6):x.rect(xa,y1,xb-xa,y2-y1); x.fill(); });
+  // price
+  if(H3.ct==='line'){ const pts=[]; for(let i=i0;i<=i1&&i<B.length;i++) pts.push([XI(i),YG(raw[i].c)]);
+    const gA=x.createLinearGradient(0,top,0,top+ph); gA.addColorStop(0,'rgba(212,175,55,.32)'); gA.addColorStop(1,'rgba(212,175,55,0)');
+    x.beginPath(); pts.forEach((p,k)=>{ if(!k) x.moveTo(p[0],p[1]); else { const q=pts[k-1], cx=(q[0]+p[0])/2; x.bezierCurveTo(cx,q[1],cx,p[1],p[0],p[1]); } });
+    x.strokeStyle='#e8c766'; x.lineWidth=2; x.shadowColor='rgba(212,175,55,.6)'; x.shadowBlur=8; x.stroke(); x.shadowBlur=0;
+    x.lineTo(pts[pts.length-1][0],top+ph); x.lineTo(pts[0][0],top+ph); x.closePath(); x.fillStyle=gA; x.fill(); x.lineWidth=1; }
+  else { const bw=Math.max(2,H2.bw*.62);
+    for(let i=i0;i<=i1&&i<B.length;i++){ const d=B[i], cx=XI(i), up=d.c>=d.o, last=i===B.length-1, col=up?'#2ecc8f':'#ff5f6d';
+      x.globalAlpha=gr; x.strokeStyle=col; x.lineWidth=1; x.beginPath(); x.moveTo(Math.round(cx)+.5,YG(d.h)); x.lineTo(Math.round(cx)+.5,YG(d.l)); x.stroke();
+      const y1=YG(Math.max(d.o,d.c)), y2=YG(Math.min(d.o,d.c)), hh=Math.max(1.5,y2-y1); const g2=x.createLinearGradient(0,y1,0,y1+hh); g2.addColorStop(0,up?'#5ff0b4':'#ff8a95'); g2.addColorStop(1,col);
+      if(last){ x.shadowColor=col; x.shadowBlur=12; } x.fillStyle=g2; x.beginPath(); x.roundRect?x.roundRect(cx-bw/2,y1,bw,hh,Math.min(2,bw/3)):x.rect(cx-bw/2,y1,bw,hh); x.fill(); x.shadowBlur=0; }
+    x.globalAlpha=1; }
+  // trades
+  vis.forEach(g=>{ const i=idx(g.bt); if(i<0) return; const cx=XI(i), buy=g.d>0, lv=g.st==='pending'||g.st==='active', xe=lv?pw-76:Math.min(pw-76,cx+H2.bw*14);
+    if(lv){ x.fillStyle='rgba(46,204,143,.07)'; x.fillRect(cx,Math.min(YG(g.en),YG(g.tp)),xe-cx,Math.abs(YG(g.tp)-YG(g.en))); x.fillStyle='rgba(255,95,109,.07)'; x.fillRect(cx,Math.min(YG(g.en),YG(g.sl)),xe-cx,Math.abs(YG(g.sl)-YG(g.en))); }
+    [[g.tp,'#2ecc8f',[]],[g.en,'#e8c766',[5,4]],[g.sl,'#ff5f6d',[]]].forEach(([p,c,ds])=>{ const y=Math.round(YG(p))+.5; x.globalAlpha=lv?.95:.45; x.strokeStyle=c; x.setLineDash(ds); x.lineWidth=1.2; x.beginPath(); x.moveTo(cx,y); x.lineTo(xe,y); x.stroke(); }); x.setLineDash([]); x.globalAlpha=1; x.lineWidth=1;
+    const d=B[i], ty=buy?YG(d.l)+15:YG(d.h)-15, col=buy?'#2ecc8f':'#ff5f6d', pr=lv?3*(.5+.5*Math.sin(now/300)):0;
+    x.fillStyle=buy?'rgba(46,204,143,.22)':'rgba(255,95,109,.22)'; x.beginPath(); x.arc(cx,ty,11+pr,0,7); x.fill(); x.fillStyle=col; x.beginPath(); x.arc(cx,ty,8,0,7); x.fill();
+    x.fillStyle='#06120a'; x.beginPath(); if(buy){ x.moveTo(cx,ty-4); x.lineTo(cx+4,ty+2.5); x.lineTo(cx-4,ty+2.5); } else { x.moveTo(cx,ty+4); x.lineTo(cx+4,ty-2.5); x.lineTo(cx-4,ty-2.5); } x.fill();
+    if(g.st==='won'||g.st==='lost'){ x.fillStyle=g.st==='won'?'#2ecc8f':'#ff5f6d'; x.font='800 10px Inter'; x.textAlign='center'; x.fillText(g.st==='won'?'✓':'✕',cx,buy?ty+19:ty-19); } });
+  x.restore();
+  const tg=(p,bg,fg,t)=>{ const y=YG(p); if(y<top-8||y>top+ph+6) return; const s=(t?t+' ':'')+p.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec}); x.font='700 10px Inter, "Noto Sans Arabic"'; const tw=x.measureText(s).width+12;
+    x.fillStyle=bg; x.beginPath(); x.roundRect?x.roundRect(w-tw-4,y-9,tw,18,9):x.rect(w-tw-4,y-9,tw,18); x.fill(); x.fillStyle=fg; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,w-4-tw/2,y+.5); };
+  if(live){ tg(lg.tp,'#1d8f63','#fff','TP'); tg(lg.sl,'#c2414e','#fff','SL'); }
+  const real=raw[raw.length-1], ly=Math.round(YG(real.c))+.5, lc=real.c>=real.o?'#2ecc8f':'#ff5f6d', lxi=XI(Math.min(B.length-1,i1));
+  x.strokeStyle=lc; x.globalAlpha=.6; x.setLineDash([2,4]); x.beginPath(); x.moveTo(0,ly); x.lineTo(w,ly); x.stroke(); x.setLineDash([]); x.globalAlpha=1;
+  const pr=(now%1600)/1600; x.fillStyle=lc; x.globalAlpha=1-pr; x.beginPath(); x.arc(lxi,ly,4+pr*10,0,7); x.fill(); x.globalAlpha=1; x.beginPath(); x.arc(lxi,ly,3.5,0,7); x.fill();
+  tg(real.c,lc,'#06120a','');
+  const o=$('h2Ohlc'); if(H2.hv){ const hx=H2.hv.x, hy=H2.hv.y, ii=Math.max(i0,Math.min(Math.min(i1,B.length-1),Math.round(i1-(pw-76-hx-H2.bw/2)/H2.bw))), d=raw[ii];
+    x.strokeStyle='rgba(245,239,224,.35)'; x.setLineDash([4,4]); x.beginPath(); x.moveTo(XI(ii)+.5,top); x.lineTo(XI(ii)+.5,top+ph); x.moveTo(0,hy+.5); x.lineTo(w,hy+.5); x.stroke(); x.setLineDash([]); tg(hi-(hy-top)/ph*(hi-lo),'#3a3227','#f5efe0','');
+    if(o&&d){ const dt=new Date(d.t); o.innerHTML=`<span>${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</span> O <b>${d.o.toFixed(A.dec)}</b> H <b>${d.h.toFixed(A.dec)}</b> L <b>${d.l.toFixed(A.dec)}</b> C <b class="${d.c>=d.o?'up2':'dn2'}">${d.c.toFixed(A.dec)}</b>`; o.style.opacity=1; } }
+  else if(o) o.style.opacity=0; };
+function h3Pill(anim){ const c=$('h3Seg'), p=$('h3Pill'), b=c&&c.querySelector('button.on'); if(!b||!p) return; if(!anim) p.style.transition='none'; p.style.left=b.offsetLeft+'px'; p.style.width=b.offsetWidth+'px'; if(!anim){ void p.offsetWidth; p.style.transition=''; } }
+AFTER.hamoody = function(){ const cvs=$('h2Cv'); if(!cvs) return; H3.t0=performance.now(); H3.reset=true; h3Pill(false);
+  if(!H2.B.length||Date.now()-H2.at>60000) h2Load(true).then(()=>{ H3.t0=performance.now(); H3.reset=true; const s=$('h2Sig'); if(s) s.innerHTML=h2SigHtml(); }); else h2Quote();
+  cancelAnimationFrame(H2.raf); let lt=0; const loop=t=>{ if(S.route!=='hamoody'||!$('h2Cv')) return; if(t-lt>33){ lt=t; h2Draw(); } H2.raf=requestAnimationFrame(loop); }; H2.raf=requestAnimationFrame(loop);
+  const v=$('view');
+  v.querySelectorAll('[data-h2a]').forEach(b=>b.onclick=()=>{ if(H2.a===b.dataset.h2a) return; v.querySelectorAll('[data-h2a]').forEach(x=>x.classList.toggle('on',x===b)); h3Pill(true); H2.a=b.dataset.h2a; store.set('h2a',H2.a); H2.B=[]; H2.sig=[]; H2.off=0; H3.lastPx=null; setTimeout(render,260); });
+  v.querySelectorAll('[data-h2tf]').forEach(b=>b.onclick=()=>{ H2.tf=b.dataset.h2tf; store.set('h2tf',H2.tf); H2.B=[]; H2.sig=[]; H2.off=0; render(); });
+  v.querySelectorAll('[data-h3ct]').forEach(b=>b.onclick=()=>{ H3.ct=b.dataset.h3ct; store.set('h3ct',H3.ct); v.querySelectorAll('[data-h3ct]').forEach(x=>x.classList.toggle('on',x===b)); H3.t0=performance.now(); });
+  $('h2Ha').onclick=e=>{ H2.ha=!H2.ha; store.set('h3ha',H2.ha); e.currentTarget.classList.toggle('on',H2.ha); H3.t0=performance.now(); };
+  const pts=new Map(); let pinch=null, drag=null, moved=false, lastTap=0;
+  const pos=e=>{ const r=cvs.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
+  cvs.onpointerdown=e=>{ cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId,e.clientX); moved=false; if(pts.size===2){ const q=[...pts.values()]; pinch={d:Math.abs(q[0]-q[1])||1,bw:H2.bw}; H2.hv=null; } else { drag={x:e.clientX,off:H2.off,t:Date.now()}; if(Date.now()-lastTap<300){ H2.off=0; H2.bw=8; } lastTap=Date.now(); } };
+  cvs.onpointermove=e=>{ const p=pos(e); if(!pts.has(e.pointerId)){ if(e.pointerType==='mouse') H2.hv=p; return; } pts.set(e.pointerId,e.clientX);
+    if(pinch&&pts.size===2){ const q=[...pts.values()]; H2.bw=Math.max(4,Math.min(24,pinch.bw*(Math.abs(q[0]-q[1])||1)/pinch.d)); }
+    else if(drag){ if(Date.now()-drag.t>350&&!moved){ H2.hv=p; return; } if(H2.hv){ H2.hv=p; return; } if(Math.abs(e.clientX-drag.x)>4) moved=true; H2.off=drag.off+(e.clientX-drag.x)/H2.bw; } };
+  cvs.onpointerup=cvs.onpointercancel=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!pts.size){ drag=null; if(e.pointerType!=='mouse') H2.hv=null; } };
+  cvs.onpointerleave=()=>{ H2.hv=null; };
+  cvs.onwheel=e=>{ e.preventDefault(); H2.bw=Math.max(4,Math.min(24,H2.bw*(e.deltaY>0?.9:1.1))); };
+  $('h2Push').onclick=async()=>{ const m=$('h2Msg'), b=$('h2Push'); b.classList.add('ring'); m.textContent='جارٍ تفعيل الإشعارات…'; const ok=await enablePush(); b.classList.remove('ring'); m.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل — '+(gPushErr||'حاول مرة أخرى'); }; };
+setInterval(()=>{ if(document.hidden||S.route!=='hamoody') return; const s=$('h2Sig'); if(s&&!(H2.k%6)) s.innerHTML=h2SigHtml(); }, 10000);
+
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
