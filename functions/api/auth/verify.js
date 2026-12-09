@@ -15,8 +15,9 @@ export async function onRequestPost({ request, env }) {
   // Wrong guesses are counted per code request; after MAX_ATTEMPTS the code is dead.
   const tries = await bump(env, "try:" + p.j, CODE_MINUTES * 60);
   if (tries > MAX_ATTEMPTS) return json({ error: "too_many" }, 429, [["set-cookie", cookie(PENDING_COOKIE, "", 0)]]);
-  const mac = await codeMac(env.AUTH_SECRET, p.e, code, p.x, p.j);
-  if (mac !== p.h) return json({ error: "wrong_code", left: Math.max(0, MAX_ATTEMPTS - tries) }, 400);
+  let ok = false;
+  for (const c of [{ x: p.x, j: p.j, h: p.h }].concat(p.o || [])) if (c.x > Date.now() && (await codeMac(env.AUTH_SECRET, p.e, code, c.x, c.j)) === c.h) { ok = true; break; }
+  if (!ok) return json({ error: "wrong_code", left: Math.max(0, MAX_ATTEMPTS - tries) }, 400);
   if (!isAllowed(env, p.e)) return json({ error: "not_allowed" }, 403);
   try { await addMember(env, p.e, p.n); } catch (e) {}
   let acct = null;
