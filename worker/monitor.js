@@ -950,12 +950,30 @@ function hamoody(B) { const P = { zone: 30, tr: 0.3, sw: 5, body: 2, avg: 20, co
     const en = (b.c + b.o) / 2, dist = rng * P.slm + b.atr * P.buf;
     out.push({ t: b.t, d, en, sl: en - d * dist, tp: en + d * dist * P.rr }); }
   return out; }
+function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:144}; const out=[];
+  let a=0,e50=0,e200=0; const k50=2/51,k200=2/201;
+  B.forEach((b,i)=>{ const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; e50=i?b.c*k50+e50*(1-k50):b.c; e200=i?b.c*k200+e200*(1-k200):b.c; b.e50=e50; b.e200=e200; });
+  let day=null,hi=-1e9,lo=1e9,t0=0,done=false,busy=-1,zone=null;
+  for(let i=0;i<B.length;i++){ const b=B[i], h=new Date(b.t).getUTCHours(), dk=Math.floor(b.t/864e5);
+    if(dk!==day){ day=dk; hi=-1e9; lo=1e9; t0=b.t; done=false; }
+    if(h<P.end){ hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); zone={zt:t0,zH:hi,zL:lo,ok:true,forming:true}; continue; }
+    zone= (hi>lo && !done && h<P.win)? {zt:t0,zH:hi,zL:lo,ok:true,forming:false} : (zone&&zone.zt===t0? Object.assign({},zone,{ok:false}) : null);
+    if(i<200||done||h>=P.win||i<=busy||!(hi>lo)) continue;
+    let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1; if(!d) continue;
+    if(d>0? !(b.e50>b.e200) : !(b.e50<b.e200)) continue; done=true;
+    const edge=d>0?hi:lo, en=edge+d*b.atr*P.eo, sl=(hi+lo)/2, risk=Math.abs(en-sl), g={t:b.t+300000, bt:b.t, zt:t0, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:'pending'};
+    let k=i+1; for(;k<B.length;k++){ const x=B[k];
+      if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; } else if(k-i>=P.wait){ g.st='expired'; break; } else continue; }
+      if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} }
+      if(k-i>=P.mb){ g.st=(x.c-en)*d>0?'won':'lost'; g.timeout=true; break; } }
+    busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
+  if(zone) out.zone=zone; return out; }
 async function hamoodyTick(state, out, now, firstRun) {
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
   const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
   if (bars.length < 260) return;
-  const g = hamoody(bars).pop();
+  const g = asiaSignals(bars).pop();
   if (!g || g.t <= (state.hmLast || 0)) return;
   state.hmLast = g.t;
   if (firstRun || now - (g.t + 5 * 60e3) > 10 * 60e3) return; // only fresh setups

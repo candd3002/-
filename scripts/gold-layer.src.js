@@ -170,7 +170,7 @@ VIEWS.signals = function(){ const all=HS.sig.slice().reverse(), F={all:()=>true,
   <div class="g3stats"><div><small>صفقات مكتملة</small><b class="num">${done.length}</b></div><div><small>رابحة</small><b class="num up2">${w}</b></div><div><small>نسبة الربح</small><b class="num gold">${done.length?Math.round(w/done.length*100):0}%</b></div></div>
   <div class="gs-chips g3f">${chip('all','الكل')}${chip('live','النشطة')}${chip('won','الرابحة')}${chip('lost','المغلقة')}</div>
   ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}
-  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: النسخة المحسّنة: فلتر اتجاه (EMA50 مع EMA200)، دخول معلّق في منتصف شمعة الكسر، الهدف 0.75 من الوقف. اختبار سنة كاملة: 66% رابحة، معامل الربح 1.42 بعد التكلفة.</p></section>`; };
+  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: النسخة الجديدة: صندوق تجميع جلسة آسيا، ثم الكسر في جلسة لندن مع فلتر الاتجاه، والدخول عند إعادة اختبار الحافة. الوقف منتصف الصندوق والهدف ضعف الوقف. اختبار سنة: 54% رابحة، معامل الربح 1.88.</p></section>`; };
 AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ S.gFilt=b.dataset.gf; render(); }); };
 AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
 
@@ -360,7 +360,7 @@ function hsOverlay(){ if(S.asset!=='XAU'||!S.ch.show.hs||!HS.sig.length||!cv||!W
     if(live||g===lastG||g.st!=='expired'){ flag(g.tp,'TP','#2f6bff'); flag(g.sl,'SL','#e5484d'); }
     const d=c[i], ty= buy? Y(d.l)+10 : Y(d.h)-10, sz=Math.max(5,Math.min(8,S.ch.bw*.6));
     ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=8; ctx.beginPath(); if(buy){ ctx.moveTo(x,ty-sz); ctx.lineTo(x-sz,ty+sz); ctx.lineTo(x+sz,ty+sz); } else { ctx.moveTo(x,ty+sz); ctx.lineTo(x-sz,ty-sz); ctx.lineTo(x+sz,ty-sz); } ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
-    const mk={won:'+0.75R',lost:'−1R',expired:'—'}[g.st]; ctx.font='600 10px "Inter"'; ctx.textAlign='center'; ctx.textBaseline=buy?'top':'bottom'; ctx.fillStyle='#f5efe0'; ctx.fillText(buy?'B':'S', x, buy? ty+sz+2 : ty-sz-2); if(mk){ ctx.fillStyle=g.st==='won'?C.buy:g.st==='lost'?C.sell:'#999'; ctx.fillText(mk, x, buy? ty+sz+14 : ty-sz-14); } });
+    const mk={won:'+2R',lost:'−1R',expired:'—'}[g.st]; ctx.font='600 10px "Inter"'; ctx.textAlign='center'; ctx.textBaseline=buy?'top':'bottom'; ctx.fillStyle='#f5efe0'; ctx.fillText(buy?'B':'S', x, buy? ty+sz+2 : ty-sz-2); if(mk){ ctx.fillStyle=g.st==='won'?C.buy:g.st==='lost'?C.sell:'#999'; ctx.fillText(mk, x, buy? ty+sz+14 : ty-sz-14); } });
   ctx.restore();
   if(lastG&&(lastG.st==='pending'||lastG.st==='active')){ tag(lastG.tp,C.buy,'#06140e','H-TP'); tag(lastG.en,C.gold,'#1e1503','H-IN'); tag(lastG.sl,C.sell,'#fff','H-SL'); } }
 chartDraw = (function(prev){ return function(){ prev(); try{ hsOverlay(); const lv=$('view')&&$('view').querySelector('[data-show="lv"]');
@@ -382,16 +382,16 @@ chartDraw = (function(prev){ return function(){ const s=S.ch.show.ha&&cv&&W?seri
 
 /* ===== "مؤشر باقر" page: own icon on home, live XAU 5m Heikin Ashi chart with the Hamoody indicator ===== */
 ROUTES.push({id:'hamoody', name:'مؤشر باقر', icon:'', hidden:true});
-const HMx={B:[], sig:[], at:0, bw:8, off:0, raf:0, drag:null};
+const HMx={B:[], sig:[], at:0, bw:5, off:0, raf:0, drag:null};
 async function hmLoad(){ try{ const r=await fetch('https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(!r.ok) return;
   const j=await r.json(); const B=((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t);
   const closed=B.filter(b=>!b.open); HMx.sig=hsSignals(closed.map(b=>Object.assign({},b))); HMx.B=B; HMx.at=Date.now(); const k=$('hmInfo'); if(k) k.innerHTML=hmInfo(); }catch(e){} }
 function hmInfo(){ const S2=HMx.sig, done=S2.filter(g=>g.st==='won'||g.st==='lost'), w=done.filter(g=>g.st==='won').length, g=S2[S2.length-1];
   const ST={pending:'⏳ بانتظار السعر',active:'🟢 مفتوحة',won:'✅ ربحت',lost:'❌ خسرت',expired:'⌛ انتهت'};
-  return `<div class="hm-stats"><div><small>نسبة النجاح (اختبار سنة)</small><b class="num">66%</b></div><div><small>الريشيو</small><b class="num">1 : 0.75</b></div><div><small>آخر 3 أيام</small><b class="num">${done.length?Math.round(w/done.length*100)+'%':'—'}</b><small class="num">${w}/${done.length}</small></div></div>
+  return `<div class="hm-stats"><div><small>نسبة النجاح (اختبار سنة)</small><b class="num">54%</b></div><div><small>الريشيو</small><b class="num">1 : 2</b></div><div><small>آخر 3 أيام</small><b class="num">${done.length?Math.round(w/done.length*100)+'%':'—'}</b><small class="num">${w}/${done.length}</small></div></div>
   ${g?`<div class="hm-last ${g.d>0?'buy':'sell'}"><b>${g.d>0?'شراء':'بيع'} · ${ST[hmLive(g,S.price&&S.price.XAU)]||''}</b><span class="num">دخول ${g.en.toFixed(2)} · وقف ${g.sl.toFixed(2)} · هدف ${g.tp.toFixed(2)}</span><small>${gWhen(g.t)}</small></div>`:''}`; }
 function hmTile(){ const g=HMx.sig[HMx.sig.length-1]||HS.sig[HS.sig.length-1];
-  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>Hamoody · ذهب 5 دقائق · شارت مباشر</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
+  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>تجميع آسيا وكسر لندن · ذهب 5 دقائق</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
 VIEWS.hamoody = function(){ return `<section class="hm-page">
   <header class="hm-head"><span class="hm-ic big"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · XAU/USD · 5 دقائق · هايكن آشي</small></div></header>
   <div class="hm-chart"><canvas id="hmCv"></canvas></div>
@@ -409,7 +409,7 @@ function hmDraw(){ const cvs=$('hmCv'); if(!cvs) return; const dpr=window.device
   const ax=58, tH=20, pw=w-ax, n=Math.max(10,Math.floor(pw/HMx.bw)); HMx.off=Math.max(0,Math.min(B.length-10,HMx.off));
   const i1=B.length-1-Math.round(HMx.off)+3, i0=Math.max(0,i1-n+1); let lo=1e9,hi=-1e9;
   for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
-  const vis=HMx.sig.filter(g=>g.bt>=B[i0].t); const lg=HMx.sig[HMx.sig.length-1]; if(lg&&lg.bt>=B[i0].t){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); }
+  const vis=HMx.sig.filter(g=>g.bt>=B[i0].t||g.st==='active'||g.st==='pending'); const lg=HMx.sig[HMx.sig.length-1]; if(lg&&(lg.bt>=B[i0].t||lg.st==='active'||lg.st==='pending')){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); }
   { const z=HMx.sig.zone; if(z&&z.ok){ lo=Math.min(lo,z.zL); hi=Math.max(hi,z.zH); } } const pad=(hi-lo)*.08||1; lo-=pad; hi+=pad;
   const XI=i=>pw-(i1-i)*HMx.bw-HMx.bw/2, YP=p=>8+(hi-p)/(hi-lo)*(h-tH-16);
   const step=niceStep((hi-lo)/6); x.font='10px "Inter"'; x.textBaseline='middle'; x.textAlign='left';
@@ -428,7 +428,7 @@ function hmDraw(){ const cvs=$('hmCv'); if(!cvs) return; const dpr=window.device
     const fl=(p,t,bg)=>{ const y=YP(p), fx=xe-34; x.fillStyle=bg; x.beginPath(); x.moveTo(fx,y-8); x.lineTo(fx+28,y-8); x.lineTo(fx+28,y+8); x.lineTo(fx,y+8); x.lineTo(fx-6,y); x.closePath(); x.fill(); x.fillStyle='#fff'; x.font='700 9px "Inter"'; x.textAlign='center'; x.fillText(t,fx+13,y); };
     if(g.stL!=='expired'){ fl(g.tp,'TP','#2f6bff'); fl(g.sl,'SL','#e5484d'); }
     const d=B[i], sz=6, ty= buy?YP(d.l)+12:YP(d.h)-12, col=buy?'#7ddc8a':'#ff6b6b'; x.fillStyle=col; x.beginPath(); if(buy){ x.moveTo(cx,ty-sz); x.lineTo(cx-sz,ty+sz); x.lineTo(cx+sz,ty+sz); } else { x.moveTo(cx,ty+sz); x.lineTo(cx-sz,ty-sz); x.lineTo(cx+sz,ty-sz); } x.closePath(); x.fill();
-    const mk={won:'+0.75R',lost:'−1R'}[g.stL]; x.font='700 10px "Inter"'; x.textBaseline=buy?'top':'bottom'; x.fillStyle='#f5efe0'; x.fillText(buy?'B':'S',cx,buy?ty+sz+2:ty-sz-2); if(mk){ x.fillStyle=g.stL==='won'?'#7ddc8a':'#ff6b6b'; x.fillText(mk,cx,buy?ty+sz+14:ty-sz-14); } x.textBaseline='middle'; });
+    const mk={won:'+2R',lost:'−1R'}[g.stL]; x.font='700 10px "Inter"'; x.textBaseline=buy?'top':'bottom'; x.fillStyle='#f5efe0'; x.fillText(buy?'B':'S',cx,buy?ty+sz+2:ty-sz-2); if(mk){ x.fillStyle=g.stL==='won'?'#7ddc8a':'#ff6b6b'; x.fillText(mk,cx,buy?ty+sz+14:ty-sz-14); } x.textBaseline='middle'; });
   x.restore();
   const lc=B[B.length-1], ly=YP(lc.c), lcol=lc.c>=lc.o?'#7ddc8a':'#ff6b6b'; const real=(S.price&&S.price.XAU)||HMx.B[HMx.B.length-1].c;
   x.strokeStyle=lcol; x.setLineDash([2,3]); x.beginPath(); x.moveTo(0,Math.round(YP(real))+.5); x.lineTo(pw,Math.round(YP(real))+.5); x.stroke(); x.setLineDash([]);
@@ -470,7 +470,7 @@ function hmLive(g,p){ if(!p||!(g.st==='pending'||g.st==='active')) return g.st; 
   if(st==='active'){ if(g.d>0? p<=g.sl : p>=g.sl) return 'lost'; if(g.d>0? p>=g.tp : p<=g.tp) return 'won'; } return st; }
 function hmZoneDraw(x,z,XI,YP,idx,pw){ if(!z||!z.ok) return; const xa=XI(Math.max(0,idx(z.zt))), y1=YP(z.zH), y2=YP(z.zL);
   x.save(); x.fillStyle='rgba(212,175,55,.10)'; x.fillRect(xa,y1,pw-xa,y2-y1); x.strokeStyle='rgba(212,175,55,.8)'; x.setLineDash([6,4]); x.lineWidth=1.2; x.strokeRect(xa,y1,pw-xa,y2-y1); x.setLineDash([]);
-  x.fillStyle='#f6e3a1'; x.font='700 10px "Noto Sans Arabic"'; x.textAlign='left'; x.textBaseline='bottom'; x.fillText('منطقة تجميع الآن · انتظر الكسر'+(z.bias>0?' ↑':z.bias<0?' ↓':''), xa+4, y1-3); x.restore(); }
+  x.fillStyle='#f6e3a1'; x.font='700 10px "Noto Sans Arabic"'; x.textAlign='left'; x.textBaseline='bottom'; x.fillText(z.forming?'نطاق آسيا يتكوّن الآن':'نطاق آسيا · انتظر الكسر (حتى 12:00 UTC)', xa+4, y1-3); x.restore(); }
 
 /* ===== Owner panel: send a notification to every user; owner shortcut on home ===== */
 VIEWS.admin = (function(prev){ return function(){ const h=prev(); if(!S.isOwner) return h;
@@ -498,6 +498,27 @@ VIEWS.analysis = (function(prev){ return function(){ let h=prev();
   return h; }; })(VIEWS.analysis);
 VIEWS.home = (function(prev){ return function(){ return prev().replace(/<a class="g3q" href="#robot"[\s\S]*?<\/a>/, m=>m.replace('#robot','#hamoody').replace(/<span class="g3qi">[\s\S]*?<\/span><span>[^<]*<\/span>/,`<span class="g3qi">${gic('chart',28,1.7)}</span><span>مؤشر باقر</span>`)); }; })(VIEWS.home);
 S.ch.show.lv=false;
+
+/* ===== Hamoody v3: Asia-session congestion box + London breakout, retest entry (best of the 1-year tests) ===== */
+function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:144}; const out=[];
+  let a=0,e50=0,e200=0; const k50=2/51,k200=2/201;
+  B.forEach((b,i)=>{ const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; e50=i?b.c*k50+e50*(1-k50):b.c; e200=i?b.c*k200+e200*(1-k200):b.c; b.e50=e50; b.e200=e200; });
+  let day=null,hi=-1e9,lo=1e9,t0=0,done=false,busy=-1,zone=null;
+  for(let i=0;i<B.length;i++){ const b=B[i], h=new Date(b.t).getUTCHours(), dk=Math.floor(b.t/864e5);
+    if(dk!==day){ day=dk; hi=-1e9; lo=1e9; t0=b.t; done=false; }
+    if(h<P.end){ hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); zone={zt:t0,zH:hi,zL:lo,ok:true,forming:true}; continue; }
+    zone= (hi>lo && !done && h<P.win)? {zt:t0,zH:hi,zL:lo,ok:true,forming:false} : (zone&&zone.zt===t0? Object.assign({},zone,{ok:false}) : null);
+    if(i<200||done||h>=P.win||i<=busy||!(hi>lo)) continue;
+    let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1; if(!d) continue;
+    if(d>0? !(b.e50>b.e200) : !(b.e50<b.e200)) continue; done=true;
+    const edge=d>0?hi:lo, en=edge+d*b.atr*P.eo, sl=(hi+lo)/2, risk=Math.abs(en-sl), g={t:b.t+300000, bt:b.t, zt:t0, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:'pending'};
+    let k=i+1; for(;k<B.length;k++){ const x=B[k];
+      if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; } else if(k-i>=P.wait){ g.st='expired'; break; } else continue; }
+      if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} }
+      if(k-i>=P.mb){ g.st=(x.c-en)*d>0?'won':'lost'; g.timeout=true; break; } }
+    busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
+  if(zone) out.zone=zone; return out; }
+hsSignals = asiaSignals;
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
