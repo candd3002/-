@@ -293,9 +293,30 @@ async function newsTick(state, out, now) {
     if (g.every(e => state.newsSent["soon|" + e.id])) continue;
     g.forEach(e => { state.newsSent["soon|" + e.id] = now; });
     const lead = +t - now, curs = Array.from(new Set(g.map(e => e.cur))).join(" / ");
-    out.push({ id: id.slice(0, 180), title: "📰 بعد " + Math.max(1, Math.round(lead / 60e3)) + " دقيقة: خبر قوي · " + curs,
+    out.push({ id: id.slice(0, 180), url: "/#agenda", title: "⏰ قبل الخبر بـ " + Math.max(1, Math.round(lead / 60e3)) + " دقيقة · خبر قوي · " + curs,
       body: g.slice(0, 4).map(e => e.title + (e.forecast ? " · المتوقع " + e.forecast : "") + (e.previous ? " · السابق " + e.previous : "")).join("\n") +
         "\n" + hm(+t) + " · تقلب متوقع، انتبه لصفقاتك · المصدر: Forex Factory" });
+  }
+  // After the release (5 to 30 min later): the result when the feed has it, and how gold, US500 and EUR/USD reacted.
+  const after = {};
+  for (const e of strong) { const ago = now - e.t; if (ago < 5 * 60e3 || ago > 30 * 60e3 || state.newsSent["after|" + e.id]) continue; (after[e.t] = after[e.t] || []).push(e); }
+  for (const t of Object.keys(after)) {
+    const g = after[t]; g.forEach(e => { state.newsSent["after|" + e.id] = now; });
+    const curs = Array.from(new Set(g.map(e => e.cur))).join(" / ");
+    const res = g.slice(0, 4).map(e => {
+      if (!e.actual) return e.title + (e.forecast ? " · المتوقع " + e.forecast : "");
+      const n = v => parseFloat(String(v).replace(/[^0-9.\-]/g, "")), a = n(e.actual), f = n(e.forecast);
+      const cmp = isFinite(a) && isFinite(f) ? (a > f ? " ⬆️ أعلى من المتوقع" : a < f ? " ⬇️ أقل من المتوقع" : " = مثل المتوقع") : "";
+      return e.title + ": النتيجة " + e.actual + (e.forecast ? " · المتوقع " + e.forecast : "") + cmp; });
+    const moves = [];
+    for (const [sym, name, dg] of [["XAUUSD", "الذهب", 2], ["US500", "US500", 1], ["EURUSD", "EUR/USD", 5]]) {
+      try { const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1m&limit=40", { cache: "no-store" }); if (!r.ok) continue;
+        const B = toBars((await r.json()).bars || []), b0 = B.filter(b => b.t < +t).pop(), b1 = B[B.length - 1]; if (!b0 || !b1) continue;
+        const d = b1.c - b0.c, pct = d / b0.c * 100;
+        moves.push(name + " " + (d >= 0 ? "▲ +" : "▼ −") + Math.abs(d).toFixed(dg) + " (" + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2) + "%)"); } catch (e) {}
+    }
+    out.push({ id: ("after|" + g.map(e => e.id).join(",")).slice(0, 180), url: "/#agenda", title: "📊 صدر الخبر · " + curs,
+      body: res.join("\n") + (moves.length ? "\nحركة السوق منذ الخبر: " + moves.join(" · ") : "") + "\nالمصدر: Forex Factory" });
   }
   // Holidays today (Forex Factory "Holiday" rows): one message per day, e.g. US Thanksgiving.
   const hol = cal.filter(e => e.imp === 0 && dayKey(e.t) === today);
