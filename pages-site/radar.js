@@ -4149,7 +4149,7 @@ function rxCtl(sec, live){ const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.t
   c.innerHTML=`<div class="rx-top"><span class="rx-av ${live?'on':''}">${RXI.robot(28)}</span><div class="rx-t"><b>${live?'الروبوت يعمل':'الروبوت متوقف'}</b><span>${RB.cfg.style==='sec'?'تداول الثواني · بيتكوين وإيثريوم':'ارتداد VWAP'} · ${realOn()?'حقيقي · '+realName():'تجريبي'}</span></div>
    <a class="rx-hl ${lv}" href="#control"><i></i>${lv==='ok'?'كل شيء سليم':lv==='warn'?'تنبيه':'مشكلة'}</a></div>
    ${realOn()&&realKind()==='mt5'?`<div><div class="rx-sub">رصيد حساب MT5 (${MT.st&&MT.st.connected?'متصل':'غير متصل'})</div><div class="rx-bal num ltr" style="text-align:right">${MT.st&&MT.st.hb?fmt(MT.st.hb.eq,2)+' '+(MT.st.hb.cur||''):'…'}</div><div class="rx-sub">الأرقام تحت هي محاكاة التطبيق. النتيجة الحقيقية هي رصيد MT5 وسجل History فيه.</div>${(()=>{ const R=((MT.st&&MT.st.reports)||[]).slice(0,4), q=MT.st&&MT.st.queued, e=v=>String(v||'').replace(/[<>&"]/g,''), tm=t=>new Date(t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  return `<div class="rx-sub" style="margin-top:6px;display:grid;gap:3px">${R.length?'<b>ردود MT5:</b>'+R.map(r=>`<span class="ltr" style="direction:ltr;text-align:right;${r.ok?'':'color:#ff5a5f'}">${r.ok?'✓':'✗'} ${/-x$/.test(r.id||'')?'close':'open'} · ${e(r.msg)} · ${tm(r.t)}</span>`).join(''):'لم يصل أي أمر إلى MT5 بعد'}${q?'<span>في الانتظار: '+q+'</span>':''}</div>`; })()}${mtMatch()}${(()=>{ const L=+(store.get('secLot',0.01))||0.01; return `<div class="rx-sub" style="margin-top:8px"><b>حجم اللوت في MT5:</b><div class="rb-chs" style="margin-top:6px">${[0.01,0.05,0.1,0.5,1].map(v=>`<button class="rb-ch ${Math.abs(L-v)<1e-9?'on':''}" data-lot="${v}">${v}</button>`).join('')}</div><span style="font-size:12px">كل صفقة بيتكوين تخسر السبريد تقريباً ${(L*14).toFixed(2)}$ قبل أي ربح</span></div>`; })()}</div>`
+  return `<div class="rx-sub" style="margin-top:6px;display:grid;gap:3px">${R.length?'<b>ردود MT5:</b>'+R.map(r=>`<span class="ltr" style="direction:ltr;text-align:right;${r.ok?'':'color:#ff5a5f'}">${r.ok?'✓':'✗'} ${/-x$/.test(r.id||'')?'close':'open'} · ${e(r.msg)} · ${tm(r.t)}</span>`).join(''):'لم يصل أي أمر إلى MT5 بعد'}${q?'<span>في الانتظار: '+q+'</span>':''}</div>`; })()}${stradHtml()}${mtMatch()}${(()=>{ const L=+(store.get('secLot',0.01))||0.01; return `<div class="rx-sub" style="margin-top:8px"><b>حجم اللوت في MT5:</b><div class="rb-chs" style="margin-top:6px">${[0.01,0.05,0.1,0.5,1].map(v=>`<button class="rb-ch ${Math.abs(L-v)<1e-9?'on':''}" data-lot="${v}">${v}</button>`).join('')}</div><span style="font-size:12px">كل صفقة بيتكوين تخسر السبريد تقريباً ${(L*14).toFixed(2)}$ قبل أي ربح</span></div>`; })()}</div>`
    :`<div><div class="rx-sub">الرصيد التجريبي</div><div class="rx-bal num ltr" style="text-align:right">${rbMoney(bal)}</div></div>`}`;
   return c; }
 document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-lot]'); if(!b) return; const v=+b.dataset.lot, br=RB.acct&&RB.acct.broker;
@@ -4315,6 +4315,35 @@ setInterval(()=>{ try{ if(!MTO.list.length || !isMT()) return; const live=mtoLiv
   for(const o of MTO.list){ if(live.has(o.id) || now-o.t<60000 || (o.lastClose && now-o.lastClose<30000)) continue;
     o.lastClose=now; ch=true; fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({asset:o.a, side:'CLOSE', ref:o.id})}).catch(()=>{}); }
   if(ch) mtoSave(); }catch(e){} }, 10000);
+
+
+// Gold seconds robot (Buy Stop + Sell Stop straddle). The EA in MT5 places and manages the pending orders itself
+// (no 2-4 s delay from the app); the app only starts/stops it and shows the real results MT5 reports back.
+const STR = { cfg: Object.assign({dist:0.5, tp:8, sl:1, ms:0.05, lots:0.01, on:false}, store.get('strad', {})), log: store.get('stradLog', {}) };
+const strSave = ()=> store.set('strad', STR.cfg);
+function strSync(){ let ch=false; Object.values(MT.rep||{}).forEach(r=>{ if(r && /^SP/.test(r.id||'') && !STR.log[r.id]){ const m=/strad (\w+) ([\d.]+) profit (-?[\d.]+)/.exec(r.msg||''); if(m){ STR.log[r.id]={side:m[1], lots:+m[2], pnl:+m[3], px:r.price, t:r.t}; ch=true; } } });
+  if(ch){ const k=Object.keys(STR.log).sort((a,b)=>STR.log[b].t-STR.log[a].t).slice(0,200), o={}; k.forEach(i=>o[i]=STR.log[i]); STR.log=o; store.set('stradLog', o); } }
+function stradInner(){ strSync(); const c=STR.cfg, L=Object.values(STR.log).sort((a,b)=>b.t-a.t), tot=L.reduce((s,x)=>s+x.pnl,0), w=L.filter(x=>x.pnl>0).length;
+  const last=Object.values(MT.rep||{}).filter(r=>/^S[0-9a-z]+$/.test(r.id||'') && /^strad (on|off)/.test(r.msg||'')).sort((a,b)=>b.t-a.t)[0];
+  const inp=(k,lb)=>`<label style="display:grid;gap:2px;font-size:12px">${lb}<input data-str="${k}" type="number" step="0.01" value="${c[k]}" style="width:100%;padding:6px;border-radius:8px;border:1px solid #333;background:#111;color:inherit" ${c.on?'disabled':''}></label>`;
+  return `<b>روبوت الثواني: ذهب (Buy Stop / Sell Stop)</b>
+   <span style="font-size:12px">الروبوت في MT5 يضع أمرين معلّقين حول السعر. عند تفعيل أحدهما يُلغى الآخر، والصفقة تُغلق بالهدف أو الوقف داخل MT5 نفسه.</span>
+   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${inp('dist','المسافة $')}${inp('tp','الهدف $')}${inp('sl','الوقف $')}${inp('ms','أقصى سبريد')}${inp('lots','اللوت')}</div>
+   <button class="btn ${c.on?'':'primary'}" data-strgo="1" style="margin-top:4px">${c.on?'⏹ إيقاف روبوت الذهب':'▶ تشغيل روبوت الذهب'}</button>
+   <span>${c.on?'🟢 يعمل':'⚪ متوقف'}${last?` · آخر رد MT5: ${last.ok?'✓':'✗'} ${String(last.msg).replace(/[<>&"]/g,'')}`:''}</span>
+   <span>الصفقات: ${L.length} · رابحة ${w} · المجموع <b class="${tot>=0?'up':'dn'} ltr">${(tot>=0?'+':'')+tot.toFixed(2)}$</b> (حقيقي من MT5 بعد العمولة)</span>
+   ${L.slice(0,8).map(x=>`<span class="ltr" style="direction:ltr;text-align:right;font-size:12px">${x.side} ${x.lots.toFixed(2)} · <b class="${x.pnl>=0?'up':'dn'}">${(x.pnl>=0?'+':'')+x.pnl.toFixed(2)}$</b> · ${new Date(x.t).toLocaleTimeString()}</span>`).join('')}
+   <span style="font-size:11px;opacity:.75">تنبيه: الاختبار على 8 أشهر يربح فقط إذا كانت التكلفة الكلية (سبريد + عمولة) أقل من 0.12$ للأونصة. استخدم حساب Raw تجريبي أولاً.</span>`; }
+function stradHtml(){ if(!(S.isOwner && realOn() && realKind()==='mt5')) return ''; return `<div id="stradBox" class="rx-sub" style="margin-top:10px;display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">${stradInner()}</div>`; }
+document.addEventListener('change', e=>{ const i=e.target.closest&&e.target.closest('[data-str]'); if(!i) return; const v=+i.value; if(v>0 || (i.dataset.str==='ms' && v>=0)){ STR.cfg[i.dataset.str]=v; strSave(); } });
+document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-strgo]'); if(!b) return; const c=STR.cfg, on=!c.on;
+  if(on && c.lots>0.01 && !(String(MT.st&&MT.st.hb&&MT.st.hb.srv||'').match(/demo/i)) && !confirm('حساب حقيقي ولوت '+c.lots+'. متأكد؟')) return;
+  b.disabled=true; try{ const r=await fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
+    body:JSON.stringify(on?{asset:'XAU', side:'STRAD', dist:c.dist, tpDist:c.tp, slDist:c.sl, maxSpread:c.ms, lots:c.lots}:{asset:'XAU', side:'STRADOFF'})}); const j=await r.json();
+    if(!j.ok) throw new Error(j.error||'error'); c.on=on; strSave(); toast(on?'أُرسل التشغيل إلى MT5':'أُرسل الإيقاف إلى MT5'); }catch(err){ toast('فشل: '+err.message); }
+  const box=$('stradBox'); if(box) box.innerHTML=stradInner(); else b.disabled=false; });
+setInterval(async ()=>{ try{ if(!STR.cfg.on || !isMT()) return; await mtStatus(true); const box=$('stradBox'); if(box && !box.contains(document.activeElement)) box.innerHTML=stradInner(); }catch(e){} }, 5000);
+window.__rx && (window.__rx.STR=STR);
 
 // Account picker: choose the account before the robot starts
 const ACC = { list: store.get('mtAccts', []) };

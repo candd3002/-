@@ -43,6 +43,15 @@ assert.deepStrictEqual(L, ["OK", [rid, "BTCUSD", "CLOSE", 0, 0, 0].join(";")], "
 await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "BTC", side: "BUY", sl: 96000, tp: 99000, risk: 1, usd: 5000 }), env });
 L = (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).text()).split("\n");
 assert.ok(L[1].endsWith(";5000"), "notional sent to the EA");
+// gold straddle: owner only, delivered with lots*100 and max spread; STRADOFF always delivered
+assert.strictEqual((await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "XAU", side: "STRAD" }), env })).status, 403);
+const envO = Object.assign({}, env, { OWNER_EMAIL: "cu@x.com" });
+assert.ok((await (await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "XAU", side: "STRAD", dist: 0.5, tpDist: 8, slDist: 1, lots: 0.05, maxSpread: 0.05 }), env: envO })).json()).ok);
+L = (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).text()).split("\n");
+assert.match(L[1], /^S[0-9a-z]+;XAUUSD;STRAD;0.5;1;8;5;0.05$/);
+await signal.onRequestPost({ request: post("/api/trade/signal", { asset: "XAU", side: "STRADOFF" }), env: envO });
+L = (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).text()).split("\n");
+assert.match(L[1], /;XAUUSD;STRADOFF;/);
 // report
 await report.onRequest({ request: get("/api/ea/report?token=" + encodeURIComponent(tok) + "&id=" + id + "&ok=1&ticket=991&price=2650.1&msg=0.10%20lots"), env });
 j = await (await ea.onRequest({ request: get("/api/trade/ea", ck), env })).json(); assert.strictEqual(j.reports[0].ticket, "991");

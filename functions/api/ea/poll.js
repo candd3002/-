@@ -17,7 +17,7 @@ export async function onRequest({ request, env }) {
   if (!act) return text("PAUSED");
   const now = Date.now(), fresh = (st.q || []).filter(o => (o.t || 0) > st.cur), last = fresh.length ? fresh[Math.min(4, fresh.length - 1)].t : 0;
   // an entry older than 30 s is never sent (no late entries); closes are always sent
-  const out = fresh.slice(0, 5).filter(o => o.side === "CLOSE" || now - (o.t || 0) < 30000);
+  const out = fresh.slice(0, 5).filter(o => o.side === "CLOSE" || o.side === "STRADOFF" || now - (o.t || 0) < 30000);
   if (last) await eaSaveCur(env, email, last);
-  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].concat(o.usd ? [o.usd] : []).join(";"))).join("\n"));
+  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].concat(o.side === "STRAD" ? [o.usd, o.ms] : o.usd ? [o.usd] : []).join(";"))).join("\n"));
 }
