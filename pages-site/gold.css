@@ -257,3 +257,7 @@ html.g-en .gintro-arr{animation-name:gin-nudge2}@keyframes gin-nudge2{50%{transf
 .sk::before,.skl::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(var(--argb),.10) 50%,transparent 70%);animation:gsk 1.4s ease-in-out infinite}
 .skl{position:relative;overflow:hidden;display:block;width:44px;height:10px;border-radius:6px;background:rgba(255,255,255,.06)}
 @keyframes gsk{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+/* calm: after a page has opened, redraws never replay entry animations (no blinking) */
+#view.g-calm .screen>*,#view.g-calm .gs,#view.g-calm .ghero,#view.g-calm .g3head,#view.g-calm .g3q,#view.g-calm .g3now,#view.g-calm .g3row,#view.g-calm .g3tr,#view.g-calm .gsn-ring circle,#view.g-calm .reveal h2,#view.g-calm .reveal .lrow,#view.g-calm .gs-acc,#view.g-calm .g3pill a::before{animation:none!important}
+#view.g-calm .g3now.live{animation:g3glow 3.2s ease-in-out infinite!important}
+.gsn-st.wait,.g3badge{animation:none}

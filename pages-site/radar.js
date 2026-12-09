@@ -4601,7 +4601,7 @@ function gHero(){ const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return '
    <div class="ghero-px"><b class="num ltr" id="gHeroPx">${fp(a,px)}</b><span class="num ltr ${ch>=0?'up':'dn'}" id="gHeroCh">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</span></div>
    <div class="ghero-sp">${sp}</div>
    <div class="ghero-st"><div><small>أعلى اليوم</small><b class="num">${fp(a,r.hi)}</b></div><div><small>أدنى اليوم</small><b class="num">${fp(a,r.lo)}</b></div><div><small>الجلسة</small><b>${(()=>{ try{ const s=sessNow(); return s.kill?s.kill.n:(s.open&&s.open.length?s.open.map(x=>x.n).join(' + '):'هادئة'); }catch(e){ return '—'; } })()}</b></div></div></a>`; }
-setInterval(()=>{ if(S.route!=='home' || document.hidden) return; const e=$('gHeroPx'); if(!e) return; const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return; const t=fp(a,px); if(e.textContent!==t){ e.textContent=t; e.classList.remove('gflash'); void e.offsetWidth; e.classList.add('gflash'); }
+setInterval(()=>{ if(S.route!=='home' || document.hidden) return; const e=$('gHeroPx'); if(!e) return; const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return; const t=fp(a,px); if(e.textContent!==t){ e.textContent=t; }
   try{ const ch=change24(a), c=$('gHeroCh'); if(c){ c.textContent=(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%'; c.className='num ltr '+(ch>=0?'up':'dn'); } }catch(err){} }, 1500);
 function gHome(){}
 function gUnread(){ const seen=store.get('gSeenAt',0); return (S.history||[]).filter(h=>h.at>seen).length; }
@@ -4645,7 +4645,14 @@ AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('g
 const GNAV=[['home','home','الرئيسية','Home'],['signals','target','الصفقات','Trades'],['analysis','chart','الشارت','Chart'],['schools','temple','المدارس','Schools'],['prefs','gear','الإعدادات','Settings']];
 const GNAV_OF={set_:'prefs', trades:'signals', positions:'signals', alerts:'home'};
 function gNavHtml(){ return `<div class="pill g3pill">${GNAV.map(([id,ic,ar,en])=>`<a href="#${id}" data-r="${id}">${gic(ic,23,1.7)}<span>${G.lang==='ar'?ar:en}</span></a>`).join('')}</div>`; }
-render = (function(prev){ return function(){ prev(); gHome(); gTiles(); gMarkNav(); gNoDisc($('view')); gFix($('view')); if(S.route==='robot'||S.route==='auto') setTimeout(()=>awakeAsk(),800); }; })(render);
+/* No blinking: a page is redrawn only when its content changed, and entry animations play only when a page is opened. */
+let gLastR=null, gLastH=null, gCalmT=0;
+render = (function(prev){ return function(){ const v=$('view'), same=S.route===gLastR;
+  if(same && v){ let h=null; try{ h=(VIEWS[S.route]||VIEWS.home)(); }catch(e){}
+    if(h!=null && h===gLastH){ const n=S.alerts.filter(a=>a.on).length, bd=$('alertBadge'); if(bd){ bd.textContent=n; bd.hidden=!n; } return; } }
+  prev(); try{ gLastH=(VIEWS[S.route]||VIEWS.home)(); }catch(e){ gLastH=null; }
+  if(v){ if(!same){ v.classList.remove('g-calm'); clearTimeout(gCalmT); gCalmT=setTimeout(()=>v.classList.add('g-calm'),1600); } else v.classList.add('g-calm'); }
+  gLastR=S.route; gHome(); gTiles(); gMarkNav(); gNoDisc(v); gFix(v); if(!same && (S.route==='robot'||S.route==='auto')) setTimeout(()=>awakeAsk(),800); }; })(render);
 
 /* In-app alerts follow the notification settings (types + quiet hours). */
 function gQuiet(){ if(!G.nt.quiet) return false; const h=new Date().getHours(), s=+G.nt.qs, e=+G.nt.qe; return s<e ? (h>=s && h<e) : (h>=s || h<e); }
