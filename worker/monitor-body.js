@@ -575,7 +575,7 @@ export default {
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
       const subs = (await getSubs(env)).filter(s => !sub || s.endpoint !== sub.endpoint);
-      await env.MONITOR_KV.put("subs", JSON.stringify(subs));
+      try { await env.MONITOR_KV.put("subs", JSON.stringify(subs)); } catch (e) { return json({ error: "kv_full" }, 503); }
       return json({ ok: true, left: subs.length });
     }
     if (url.pathname === "/subscribe" && req.method === "POST") {

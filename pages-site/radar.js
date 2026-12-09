@@ -4925,24 +4925,26 @@ VIEWS.home = (function(prev){ return function(){ return prev().replace('<div cla
 /* ===== Push subscribe, robust for iPhone: wait for the active service worker, retry with a fresh subscription, say why it failed ===== */
 let gPushErr='';
 let gPushRenew=false; const b64uFromBuf=b=>{ let t=''; new Uint8Array(b).forEach(x=>t+=String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
-enablePush = async function(){ gPushErr='';
+enablePush = async function(){ gPushErr=''; let step='بدء';
   try{
     if(!window.PUSH_WORKER){ gPushErr='إعداد الإشعارات غير محمّل'; return false; }
     if(!('serviceWorker' in navigator)||!('PushManager' in window)){ gPushErr='افتح التطبيق من أيقونته على الشاشة الرئيسية (وليس من Safari)'; return false; }
     if(!('Notification' in window)||Notification.permission!=='granted'){ let r='default'; try{ r=await Notification.requestPermission(); }catch(e){} if(r!=='granted'){ gPushErr='الإذن مرفوض: الإعدادات ← الإشعارات ← Baqer Sniper ← سماح'; return false; } }
-    await navigator.serviceWorker.register('sw.js');
+    step='تسجيل sw'; try{ await navigator.serviceWorker.register('sw.js'); }catch(e){ await new Promise(r=>setTimeout(r,1500)); await navigator.serviceWorker.register('sw.js'); }
+    step='تجهيز sw';
     const reg=await Promise.race([navigator.serviceWorker.ready, new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),15000))]);
-    let key; try{ key=(await (await fetch(PUSH_WORKER+'/vapid-public',{cache:'no-store'})).json()).key; }catch(e){ gPushErr='تعذّر الوصول لخادم الإشعارات'; return false; }
+    step='مفتاح الخادم'; let key; try{ key=(await (await fetch(PUSH_WORKER+'/vapid-public',{cache:'no-store'})).json()).key; }catch(e){ gPushErr='تعذّر الوصول لخادم الإشعارات'; return false; }
     let sub=await reg.pushManager.getSubscription();
     const opts={userVisibleOnly:true, applicationServerKey:b64uToU8(key)};
     // A subscription made with an older server key is rejected by Apple/Google: renew it.
     try{ const ok=sub&&sub.options&&sub.options.applicationServerKey; if(sub&&(gPushRenew||(ok&&b64uFromBuf(ok)!==key.replace(/=+$/,'')))){ gPushRenew=false; await sub.unsubscribe().catch(()=>{}); sub=null; } }catch(e){}
-    if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
+    step='اشتراك Apple'; if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ await new Promise(r=>setTimeout(r,1500)); const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
+    step='تسجيل بالخادم';
     const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
     if(!r.ok){ store.set('pushPending',1); gPushErr= r.status===503?'خادم الإشعارات ممتلئ اليوم · سيُسجَّل هاتفك تلقائياً بعد منتصف الليل UTC':'الخادم رفض الاشتراك ('+r.status+')'; return false; }
     store.set('pushPending',0); store.set('pushRegAt',Date.now());
     S.prefs.push=true; store.set('prefs',S.prefs); return true;
-  }catch(e){ gPushErr='خطأ: '+String(e&&e.message||e).slice(0,80); return false; } };
+  }catch(e){ gPushErr='خطأ ['+step+']: '+String(e&&(e.name&&e.name!=='TypeError'?e.name+' ':'')+(e&&e.message||e)).slice(0,90); return false; } };
 
 /* ===== Live congestion zone + live trade status (price ticks between refreshes) ===== */
 function hmLive(g,p){ if(!p||!(g.st==='pending'||g.st==='active')) return g.st; let st=g.st;
