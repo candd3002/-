@@ -809,7 +809,7 @@ AFTER.admin = (function(prev){ return function(){ if(prev) prev(); const v=$('vi
     if(p==='none'&&!confirm('إلغاء دخول '+e+'؟')) return;
     b.disabled=true; m.textContent='جارٍ الحفظ…';
     try{ const r=await fetch('/api/account/plan',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email:e,plan:p,days:30})}), j=await r.json();
-      m.textContent= r.ok? (p==='free'?'✅ '+e+' يدخل الآن بدون اشتراك':p==='pro'?'✅ '+e+' عنده شهر مجاني':'تم إلغاء دخول '+e) : j.error==='kv_full'?'الخادم ممتلئ اليوم · جرّب بعد منتصف الليل UTC':'تعذّر الحفظ ('+(j.error||r.status)+')'; }
+      m.textContent= r.ok? (j.held?'✅ '+e+' يدخل الآن · يُحفظ نهائياً تلقائياً عند أول دخول له':p==='free'?'✅ '+e+' يدخل الآن بدون اشتراك':p==='pro'?'✅ '+e+' عنده شهر مجاني':'تم إلغاء دخول '+e) : j.error==='kv_full'?'الخادم ممتلئ اليوم · جرّب بعد منتصف الليل UTC':'تعذّر الحفظ ('+(j.error||r.status)+')'; }
     catch(err){ m.textContent='تعذّر الاتصال'; } b.disabled=false; }); }; })(AFTER.admin);
 VIEWS.prefs = (function(prev){ return function(){ const h=prev(); if(S.isOwner) return h;
   const row=`<a class="gs-prof" href="#" id="gSub" style="margin-top:10px"><span class="gs-av">€</span><span class="gs-t"><b>اشتراكي</b><small id="gSubT">4.99 € شهرياً · إدارة أو إلغاء</small></span></a>`;
