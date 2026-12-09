@@ -8,10 +8,6 @@
   <circle cx="256" cy="256" r="190" fill="url(#gl)"/>
   <circle cx="256" cy="256" r="150" fill="none" stroke="url(#g)" stroke-width="14"/>
   <circle cx="256" cy="256" r="178" fill="none" stroke="url(#g)" stroke-width="3" stroke-opacity=".45"/>
-  <g stroke="url(#g)" stroke-width="14" stroke-linecap="round">
-    <line x1="256" y1="70" x2="256" y2="132"/><line x1="256" y1="380" x2="256" y2="442"/>
-    <line x1="70" y1="256" x2="132" y2="256"/><line x1="380" y1="256" x2="442" y2="256"/>
-  </g>
   <text x="256" y="262" text-anchor="middle" dominant-baseline="central" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="190" fill="url(#g)">B</text>
   <circle cx="338" cy="176" r="11" fill="#fff4c8"/>
 </svg>
