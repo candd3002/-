@@ -362,5 +362,18 @@ chartDraw = (function(prev){ return function(){ prev(); try{ hsOverlay(); const 
   if(lv&&!$('view').querySelector('[data-show="hs"]')){ const b=document.createElement('button'); b.className='tog'; b.dataset.show='hs'; b.setAttribute('aria-pressed',String(S.ch.show.hs)); b.innerHTML='<i style="color:#d4af37"></i>مؤشر Hamoody';
     b.onclick=()=>{ S.ch.show.hs=!S.ch.show.hs; b.setAttribute('aria-pressed',String(S.ch.show.hs)); chartDraw(); }; lv.after(b); } }catch(e){} }; })(chartDraw);
 
+/* ===== Heikin Ashi candles on the chart (toggle, saved) ===== */
+S.ch.show.ha = store.get('gHA', true);
+const HAC = new WeakMap();
+function haOf(c){ const k=c.length+'|'+(c.length?c[c.length-1].c+'|'+c[c.length-1].h+'|'+c[c.length-1].l:''); const m=HAC.get(c); if(m&&m.k===k) return m.v;
+  const v=[]; let po=0, pc=0; c.forEach((d,i)=>{ const hc=(d.o+d.h+d.l+d.c)/4, ho= i?(po+pc)/2:(d.o+d.c)/2; v.push(Object.assign({},d,{o:ho,c:hc,h:Math.max(d.h,ho,hc),l:Math.min(d.l,ho,hc)})); po=ho; pc=hc; });
+  HAC.set(c,{k,v}); return v; }
+chartDraw = (function(prev){ return function(){ const s=S.ch.show.ha&&cv&&W?series(S.asset,S.tf):null; const real=s&&s.c;
+  if(real&&real.length) s.c=haOf(real);
+  try{ prev(); } finally { if(real) s.c=real; }
+  try{ const lv=$('view')&&$('view').querySelector('[data-show="lv"]');
+    if(lv&&!$('view').querySelector('[data-show="ha"]')){ const b=document.createElement('button'); b.className='tog'; b.dataset.show='ha'; b.setAttribute('aria-pressed',String(S.ch.show.ha)); b.innerHTML='<i style="color:#7ddc8a"></i>شموع هايكن آشي';
+      b.onclick=()=>{ S.ch.show.ha=!S.ch.show.ha; store.set('gHA',S.ch.show.ha); b.setAttribute('aria-pressed',String(S.ch.show.ha)); chartDraw(); }; lv.after(b); } }catch(e){} }; })(chartDraw);
+
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
