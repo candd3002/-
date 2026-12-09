@@ -4149,9 +4149,12 @@ function rxCtl(sec, live){ const st=rbStats(), bal=RB.st.bal + (RB.run&&RB.run.t
   c.innerHTML=`<div class="rx-top"><span class="rx-av ${live?'on':''}">${RXI.robot(28)}</span><div class="rx-t"><b>${live?'الروبوت يعمل':'الروبوت متوقف'}</b><span>${RB.cfg.style==='sec'?'تداول الثواني · بيتكوين وإيثريوم':'ارتداد VWAP'} · ${realOn()?'حقيقي · '+realName():'تجريبي'}</span></div>
    <a class="rx-hl ${lv}" href="#control"><i></i>${lv==='ok'?'كل شيء سليم':lv==='warn'?'تنبيه':'مشكلة'}</a></div>
    ${realOn()&&realKind()==='mt5'?`<div><div class="rx-sub">رصيد حساب MT5 (${MT.st&&MT.st.connected?'متصل':'غير متصل'})</div><div class="rx-bal num ltr" style="text-align:right">${MT.st&&MT.st.hb?fmt(MT.st.hb.eq,2)+' '+(MT.st.hb.cur||''):'…'}</div><div class="rx-sub">الأرقام تحت هي محاكاة التطبيق. النتيجة الحقيقية هي رصيد MT5 وسجل History فيه.</div>${(()=>{ const R=((MT.st&&MT.st.reports)||[]).slice(0,4), q=MT.st&&MT.st.queued, e=v=>String(v||'').replace(/[<>&"]/g,''), tm=t=>new Date(t).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  return `<div class="rx-sub" style="margin-top:6px;display:grid;gap:3px">${R.length?'<b>ردود MT5:</b>'+R.map(r=>`<span class="ltr" style="direction:ltr;text-align:right;${r.ok?'':'color:#ff5a5f'}">${r.ok?'✓':'✗'} ${/-x$/.test(r.id||'')?'close':'open'} · ${e(r.msg)} · ${tm(r.t)}</span>`).join(''):'لم يصل أي أمر إلى MT5 بعد'}${q?'<span>في الانتظار: '+q+'</span>':''}</div>`; })()}${mtMatch()}</div>`
+  return `<div class="rx-sub" style="margin-top:6px;display:grid;gap:3px">${R.length?'<b>ردود MT5:</b>'+R.map(r=>`<span class="ltr" style="direction:ltr;text-align:right;${r.ok?'':'color:#ff5a5f'}">${r.ok?'✓':'✗'} ${/-x$/.test(r.id||'')?'close':'open'} · ${e(r.msg)} · ${tm(r.t)}</span>`).join(''):'لم يصل أي أمر إلى MT5 بعد'}${q?'<span>في الانتظار: '+q+'</span>':''}</div>`; })()}${mtMatch()}${(()=>{ const L=+(store.get('secLot',0.01))||0.01; return `<div class="rx-sub" style="margin-top:8px"><b>حجم اللوت في MT5:</b><div class="rb-chs" style="margin-top:6px">${[0.01,0.05,0.1,0.5,1].map(v=>`<button class="rb-ch ${Math.abs(L-v)<1e-9?'on':''}" data-lot="${v}">${v}</button>`).join('')}</div><span style="font-size:12px">كل صفقة بيتكوين تخسر السبريد تقريباً ${(L*14).toFixed(2)}$ قبل أي ربح</span></div>`; })()}</div>`
    :`<div><div class="rx-sub">الرصيد التجريبي</div><div class="rx-bal num ltr" style="text-align:right">${rbMoney(bal)}</div></div>`}`;
   return c; }
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('[data-lot]'); if(!b) return; const v=+b.dataset.lot, br=RB.acct&&RB.acct.broker;
+  if(v>0.01 && !(br && /demo/i.test(br.server||'')) && !confirm('حساب حقيقي: لوت '+v+' يعني خسارة السبريد حوالي '+(v*14).toFixed(2)+'$ في كل صفقة بيتكوين. متابعة؟')) return;
+  store.set('secLot', v); toast('حجم اللوت '+v, 'يطبَّق على الصفقات القادمة في MT5'); render(); });
 AFTER.robot = (function(prev){ return function(){ prev(); try{ const v=$('view'), setup=v.querySelector('section.rb-setup'), live=v.querySelector('section.rb-live'), s=setup||live; if(!s || s._rx) return; s._rx=1;
   const head=s.querySelector('header.subhead'), ctl=rxCtl(s, !!live); head.after(ctl);
   const stats=[...s.children].find(e=>e.classList&&e.classList.contains('rb-stats')); if(stats) ctl.appendChild(stats);
@@ -4224,7 +4227,7 @@ rbStart = (function(prev){ return function(){ if(RB.cfg.style==='sec' && realOn(
   return prev(); }; })(rbStart);
 mtSignal = (function(prev){ return function(body){ if(RB.run && RB.cfg.style==='sec' && body && body.side!=='CLOSE'){
     if(++SECR.n > SECR.max){ setTimeout(()=>{ toast('توقف الروبوت الحقيقي', 'وصل إلى '+SECR.max+' صفقة'); rbStop(); }, 0); return Promise.reject({error:'حد الصفقات'}); }
-    body=Object.assign({}, body, {usd:1}); }   // usd 1 -> the EA uses the broker's minimum lot
+    const lot=+(store.get('secLot',0.01))||0.01, en=(+body.sl + +body.tp)/2, cs=({BTC:1,ETH:1,SOL:1,XRP:1})[body.asset]||1; body=Object.assign({}, body, {usd: lot>0.01 && en>0 ? lot*en*cs*1.002 : 1}); }   // usd 1 -> the EA uses the broker's minimum lot
   return prev(body); }; })(mtSignal);
 // Seconds mode: every extra-asset trade is also sent to MT5 and closed there
 secXOpen = (function(prev){ return function(a){ const had=!!SEC.x[a]; prev(a); const x=SEC.x[a];
