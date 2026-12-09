@@ -70,6 +70,15 @@ async function removeSubs(env, endpoints) {
   if (subsDO(env)) return doCall(env, "/remove", { endpoints });
   const subs = (await getSubs(env)).filter(s => !endpoints.includes(s.endpoint)); await env.MONITOR_KV.put("subs", JSON.stringify(subs));
 }
+// Worker state and run status live in the Durable Object too (no daily write limit); KV is read once as a fallback.
+async function kvGet(env, k) {
+  if (subsDO(env)) { try { const r = await doCall(env, "/kget", { k }); if (r.v != null) return r.v; } catch (e) {} }
+  return env.MONITOR_KV.get(k);
+}
+async function kvPut(env, k, v) {
+  if (subsDO(env)) { try { await doCall(env, "/kput", { k, v }); return; } catch (e) {} }
+  await env.MONITOR_KV.put(k, v);
+}
 export class SubStore {
   constructor(ctx) { this.st = ctx.storage; }
   async fetch(req) {
@@ -79,6 +88,8 @@ export class SubStore {
     if (p === "/import") { if (await this.st.get("imported")) return Response.json({ imported: false });
       for (const x of (b.subs || []).slice(0, 3000)) if (x && typeof x.endpoint === "string" && x.endpoint.startsWith("https://")) await this.st.put("s:" + x.endpoint, { endpoint: x.endpoint, keys: x.keys || {}, at: Date.now() });
       await this.st.put("imported", 1); return Response.json({ imported: true }); }
+    if (p === "/kget") return Response.json({ v: (await this.st.get("k:" + b.k)) ?? null });
+    if (p === "/kput") { await this.st.put("k:" + b.k, b.v); return Response.json({ ok: true }); }
     if (p === "/remove") { for (const e of (b.endpoints || []).slice(0, 500)) await this.st.delete("s:" + e); return Response.json({ ok: true }); }
     return new Response("not found", { status: 404 });
   }
@@ -171,7 +182,7 @@ function manage(tr, id, bars, inst, now, out, hist, state) {
 // seen setups, the notification feed and the trade history) lives in ONE key, written only when it
 // changed. The candle archive is saved every 6 hours.
 async function loadState(env) {
-  const raw = await env.MONITOR_KV.get("state");
+  const raw = await kvGet(env, "state");
   const state = raw ? JSON.parse(raw) : { init: false, seen: {}, open: {} };
   if (!state.history) { try { state.history = JSON.parse((await env.MONITOR_KV.get("history")) || "[]"); } catch (e) { state.history = []; } }
   if (!state.feed) { try { const l = JSON.parse((await env.MONITOR_KV.get("latest")) || "{}"); state.feed = (l.items || []).map(it => Object.assign({ at: l.at || Date.now() }, it)); } catch (e) { state.feed = []; } }
@@ -498,7 +509,7 @@ async function run(env) {
   if (out.length) state.feed = (state.feed || []).concat(out.map(it => Object.assign({ at: now }, it))).slice(-40);
   const hourly = now - (state.beatAt || 0) >= 3600e3;
   if (hourly) state.beatAt = now;
-  if (JSON.stringify(state) !== before) await env.MONITOR_KV.put("state", JSON.stringify(state));
+  if (JSON.stringify(state) !== before) await kvPut(env, "state", JSON.stringify(state));
   // One push per phone per run (the free Workers plan allows about 50 outgoing requests per run).
   // Up to 2 separate pushes per run, trades first (entries, targets, stops), then news.
   if (out.length) { const rank = it => /^(hm|new|exit|tp)\|/.test(it.id || "") ? 0 : 1;
@@ -513,9 +524,9 @@ async function runSafe(env) {
   try {
     const info = await run(env);
     // The run status is written at most once an hour (or when something was sent) to save KV writes.
-    if (info.write) await env.MONITOR_KV.put("lastrun", JSON.stringify(Object.assign({ ok: true, at: at, finished: Date.now() }, info)));
+    await kvPut(env, "lastrun", JSON.stringify(Object.assign({ ok: true, at: at, finished: Date.now() }, info)));
   } catch (e) {
-    await env.MONITOR_KV.put("lastrun", JSON.stringify({ ok: false, at: at, error: String(e && e.stack || e).slice(0, 500) }));
+    await kvPut(env, "lastrun", JSON.stringify({ ok: false, at: at, error: String(e && e.stack || e).slice(0, 500) }));
   }
 }
 
@@ -596,7 +607,7 @@ export default {
     if (url.pathname === "/history") { const h = (await loadState(env)).state.history || []; return new Response(historyHtml(h), { headers: { "content-type": "text/html; charset=utf-8" } }); }
     if (url.pathname === "/backtest") return backtestRoute(url, env);
     if (url.pathname === "/export.csv") return exportCsv(url);
-    if (url.pathname === "/status") { const r = await env.MONITOR_KV.get("lastrun"); return json(r ? JSON.parse(r) : { note: "no run yet" }); }
+    if (url.pathname === "/status") { const r = await kvGet(env, "lastrun"); return json(r ? JSON.parse(r) : { note: "no run yet" }); }
     // Calendar (this week) and latest headlines, with their sources, for the app's news page.
     if (url.pathname === "/news") {
       let calendar = [], headlines = [], err = null;
@@ -648,7 +659,7 @@ export default {
     if (url.pathname === "/test") {
       const { state } = await loadState(env);
       state.feed = (state.feed || []).concat([{ id: "test|" + Date.now(), at: Date.now(), title: "اختبار الإشعارات", body: "الإشعارات تعمل من التطبيق. هذه ليست إشارة تداول." }]).slice(-40);
-      await env.MONITOR_KV.put("state", JSON.stringify(state));
+      await kvPut(env, "state", JSON.stringify(state));
       await pushAll(env);
       return json({ ok: true });
     }
