@@ -70,13 +70,79 @@ TABS.forEach(t=>{ if(t.id==='account'||t.id==='more'){ t.id='prefs'; t.ik='gear'
 const GTAB = {home:['home','home'], markets:['markets','zig'], analysis:['analysis','chart'], prefs:['settings','gear']};
 const G_SUBS = ['set-notif','set-lang','set-theme','set-risk'];
 G_SUBS.forEach(id=>ROUTES.push({id, name:'', icon:'', hidden:true}));
-navLinks = (function(prev){ return function(){ prev(); const bn=$('bnav'); if(!bn) return;
-  bn.querySelectorAll('a[data-r]').forEach(a=>{ const m=GTAB[a.dataset.r]; if(!m) return; const sv=a.querySelector('svg'); const ic=document.createElement('span'); ic.className='gnav-i'; ic.innerHTML=gic(m[1],23,1.7); if(sv) sv.replaceWith(ic.firstChild); else a.prepend(ic.firstChild); const sp=a.querySelector('span'); if(sp) sp.textContent=gL(m[0]); });
-  gMarkNav(); gFix(bn); }; })(navLinks);
-function gMarkNav(){ const id=S.route; if(!G_SUBS.includes(id)) return; document.querySelectorAll('#bnav [data-r]').forEach(a=>{ a.dataset.r==='prefs'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); }); }
+navLinks = (function(prev){ return function(){ prev(); const bn=$('bnav'); if(!bn) return; bn.innerHTML=gNavHtml(); gMarkNav(); }; })(navLinks);
+function gMarkNav(){ const id=S.route, on=GNAV.some(n=>n[0]===id)?id:(id.startsWith('set-')?'prefs':(GNAV_OF[id]||'')); document.querySelectorAll('#bnav [data-r]').forEach(a=>{ a.dataset.r===on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); }); }
 const GQA = {'#link':'mt5', '#strategies':'target', '#positions':'chart', '#trades':'bars'};
 function gTiles(){ document.querySelectorAll('#view .rb-qa a').forEach(a=>{ const n=GQA[a.getAttribute('href')]; if(!n || a.querySelector('.gs-ic')) return; const t=document.createElement('span'); t.className='gs-ic gs-qt'; t.innerHTML=gic(n,22); if(a.children.length>1) a.children[0].replaceWith(t); else a.prepend(t); }); }
-render = (function(prev){ return function(){ prev(); gTiles(); gMarkNav(); gFix($('view')); }; })(render);
+
+/* ---------- home, v3 layout ---------- */
+// Trading modes: gold tiles instead of purple/green.
+MODES3.forEach((m,i)=>{ if(i){ m.bg='linear-gradient(145deg,rgba(212,175,55,.24),rgba(212,175,55,.06))'; m.fg='#f6e3a1'; } });
+const GDAY = {ar:['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']};
+function gWhen(t){ const d=new Date(t), h=d.getHours(), m=String(d.getMinutes()).padStart(2,'0'); const hh=S.prefs.clock===24?String(h).padStart(2,'0'):String(h%12||12);
+  return (GDAY[G.lang]||GDAY.ar)[d.getDay()]+' '+hh+':'+m+(S.prefs.clock===24?'':(h<12?(G.lang==='ar'?' ص':' AM'):(G.lang==='ar'?' م':' PM'))); }
+// Sniper trade "now" card (owner's Hamoody indicator, gold 5m): the newest signal, with where price is between stop and target.
+const GST={pending:['بانتظار السعر','wait'], active:['مفتوحة الآن','open'], won:['ربحت ✓','win'], lost:['خسرت','loss'], expired:['انتهت دون دخول','exp']};
+hsHtml = function(){ const g=HS.sig[HS.sig.length-1];
+  if(!g) return `<div id="hsBox" class="g3now g3empty"><span class="gs-ic">${gic('target',22)}</span><span>${HS.at?'لا توجد صفقة الآن · يصلك إشعار عند أول إشارة':'جارٍ تحميل صفقات القنّاص…'}</span></div>`;
+  const px=last('XAU')||g.en, k=Math.max(0,Math.min(1,(px-g.sl)/((g.tp-g.sl)||1))), dist=Math.abs(px-g.en);
+  const txt = g.st==='pending' ? `السعر الآن ${px.toFixed(2)} · يبعد ${dist.toFixed(2)}$ عن الدخول` : g.st==='active' ? `الصفقة مفتوحة · الآن ${px.toFixed(2)} (${((px-g.en)*g.d>=0?'+':'')}${((px-g.en)*g.d).toFixed(2)}$)` : `${GST[g.st][0]} · ${gWhen(g.t)}`;
+  return `<a id="hsBox" class="g3now${g.st==='pending'||g.st==='active'?' live':''}" href="#signals"><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء معلّق':'بيع معلّق'} · <span class="ltr">${g.d>0?'Buy':'Sell'} Limit</span></span><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div>
+   <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${g.sl.toFixed(2)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${g.en.toFixed(2)}</b></div><div><small>الهدف</small><b class="num up2">${g.tp.toFixed(2)}</b></div></div>
+   <div class="g3bar"><i class="c"></i><i class="m" style="left:${(k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; };
+// Gold price card at the top of home (live).
+function gHero(){ const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return '';
+  let ch=0, r={lo:px,hi:px}; try{ ch=change24(a); r=range24(a); }catch(e){}
+  const sp=(()=>{ try{ return sparkSVG(a,320,54,'#d4af37'); }catch(e){ return ''; } })();
+  return `<a class="ghero" href="#analysis"><div class="ghero-top"><span class="gs-coin">Au</span><div class="gs-t"><b>الذهب</b><small class="ltr">XAU / USD</small></div><span class="ghero-live"><i></i>LIVE</span></div>
+   <div class="ghero-px"><b class="num ltr" id="gHeroPx">${fp(a,px)}</b><span class="num ltr ${ch>=0?'up':'dn'}" id="gHeroCh">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</span></div>
+   <div class="ghero-sp">${sp}</div>
+   <div class="ghero-st"><div><small>أعلى اليوم</small><b class="num">${fp(a,r.hi)}</b></div><div><small>أدنى اليوم</small><b class="num">${fp(a,r.lo)}</b></div><div><small>الجلسة</small><b>${(()=>{ try{ const s=sessNow(); return s.kill?s.kill.n:(s.open&&s.open.length?s.open.map(x=>x.n).join(' + '):'هادئة'); }catch(e){ return '—'; } })()}</b></div></div></a>`; }
+setInterval(()=>{ if(S.route!=='home' || document.hidden) return; const e=$('gHeroPx'); if(!e) return; const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return; const t=fp(a,px); if(e.textContent!==t){ e.textContent=t; e.classList.remove('gflash'); void e.offsetWidth; e.classList.add('gflash'); }
+  try{ const ch=change24(a), c=$('gHeroCh'); if(c){ c.textContent=(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%'; c.className='num ltr '+(ch>=0?'up':'dn'); } }catch(err){} }, 1500);
+function gHome(){}
+function gUnread(){ const seen=store.get('gSeenAt',0); return (S.history||[]).filter(h=>h.at>seen).length; }
+function gSchoolsRow(){ const A=S.analysis['XAU|'+S.tf]||S.analysis['XAU|1H']; const n=enabledIds().length;
+  let pct=0, sub='جارٍ التحليل…'; if(A){ pct=Math.round(A.conf||0); const ag=A.agree!=null?A.agree:0; sub=(A.wait?'لا توجد صفقة مؤكدة الآن':((A.sell?'بيع':'شراء')+' مؤكد'))+' · '+ag+' من '+n+' مدارس'; }
+  const off=(169.6*(1-pct/100)).toFixed(1);
+  return `<a class="g3row" href="#schools"><svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true" class="gsn-ring"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="6"/><circle cx="32" cy="32" r="27" fill="none" stroke="#d4af37" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="${off}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#f6e3a1" font-size="15" font-weight="700" font-family="Inter">${pct}%</text></svg><span class="gs-t"><b>اتفاق المدارس على الذهب</b><small>${sub}</small></span>${gChev()}</a>`; }
+function gMtRow(){ const st=gMtState(); const t=st==='on'?'حساب MT5 متصل':st==='wait'?'حساب MT5 مربوط':'اربط حساب MT5', d=st==='on'?'الصفقات تدخل تلقائياً عند كل إشارة':st==='wait'?'بانتظار اتصال الحساب':'اختياري · لتدخل الصفقات تلقائياً';
+  return `<a class="g3row" href="#link"><span class="gs-ic g3big">${gic('mt5',24)}</span><span class="gs-t"><b>${t}</b><small>${d}</small></span><i class="gs-dot ${st}"></i></a>`; }
+VIEWS.home = function(){ const me=S.session||{}, nm=(me.name||'باقر').replace(/[<>&"]/g,''), hr=new Date().getHours(), un=gUnread();
+  const qt=(href,ic,lab,i)=>`<a class="g3q" href="${href}" style="animation-delay:${(.3+i*.08).toFixed(2)}s"><span class="g3qi">${gic(ic,28,1.7)}</span><span>${lab}</span></a>`;
+  return `<section class="g3home">
+  <header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${hr<12?'صباح الخير':'مساء الخير'}</small><b>${nm}</b></div></div>
+    <a class="g3bell" href="#alerts" aria-label="التنبيهات">${gic('bell',24)}${un?`<span class="g3badge num">${un>9?'9+':un}</span>`:''}</a></header>
+  ${gHero()}
+  <div class="g3qs">${qt('#analysis','chart','الشارت',0)}${qt('#schools','temple','المدارس',1)}${qt('#robot','zap','الروبوت',2)}${qt('#link','mt5','حساب MT5',3)}</div>
+  <div class="g3sec"><h2>الصفقة الآن</h2><a href="#signals">عرض الكل ${gChev()}</a></div>
+  ${hsHtml()}
+  ${gSchoolsRow()}
+  ${gMtRow()}
+  <p class="note gs-disc">تحليل تعليمي وليس نصيحة مالية · لا ربح مضمون</p></section>`; };
+AFTER.home = function(){ try{ ofConnect(); }catch(e){} };
+// Live marker on the "now" card
+setInterval(()=>{ if(S.route!=='home'||document.hidden) return; const b=$('hsBox'); if(b && HS.sig.length){ const n=document.createElement('div'); n.innerHTML=hsHtml(); const fresh=n.firstElementChild; const m=fresh.querySelector('.g3bar .m'), t=fresh.querySelector('.g3txt'); const om=b.querySelector('.g3bar .m'), ot=b.querySelector('.g3txt'); if(m&&om) om.style.left=m.style.left; if(t&&ot) ot.textContent=t.textContent; } }, 2000);
+
+/* ---------- trades page (sniper signals) ---------- */
+ROUTES.push({id:'signals', name:'الصفقات', icon:''});
+S.gFilt = 'all';
+VIEWS.signals = function(){ const all=HS.sig.slice().reverse(), F={all:()=>true, live:g=>g.st==='pending'||g.st==='active', won:g=>g.st==='won', lost:g=>g.st==='lost'||g.st==='expired'};
+  const L5=all.filter(F[S.gFilt]||F.all), done=all.filter(g=>g.st==='won'||g.st==='lost'), w=done.filter(g=>g.st==='won').length;
+  const chip=(k,t)=>`<button data-gf="${k}" aria-pressed="${S.gFilt===k}">${t}</button>`;
+  return `<section class="g3home"><header class="gs-head"><h1 class="gs-title">الصفقات</h1><span class="gs-crest still1">${gic("target",22)}</span></header>
+  <div class="g3stats"><div><small>صفقات مكتملة</small><b class="num">${done.length}</b></div><div><small>رابحة</small><b class="num up2">${w}</b></div><div><small>نسبة الربح</small><b class="num gold">${done.length?Math.round(w/done.length*100):0}%</b></div></div>
+  <div class="gs-chips g3f">${chip('all','الكل')}${chip('live','النشطة')}${chip('won','الرابحة')}${chip('lost','المغلقة')}</div>
+  ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}
+  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: الدخول بأمر معلّق في منتصف شمعة الكسر، والهدف بقدر الوقف. اختبار 8 أشهر: 55% رابحة بربح صغير بعد التكلفة. تعليمي وليس ضماناً.</p></section>`; };
+AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ S.gFilt=b.dataset.gf; render(); }); };
+AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
+
+/* Bottom bar = the v3 design: Home · Trades · Chart · Schools · Settings */
+const GNAV=[['home','home','الرئيسية','Home'],['signals','target','الصفقات','Trades'],['analysis','chart','الشارت','Chart'],['schools','temple','المدارس','Schools'],['prefs','gear','الإعدادات','Settings']];
+const GNAV_OF={set_:'prefs', trades:'signals', positions:'signals', alerts:'home'};
+function gNavHtml(){ return `<div class="pill g3pill">${GNAV.map(([id,ic,ar,en])=>`<a href="#${id}" data-r="${id}">${gic(ic,23,1.7)}<span>${G.lang==='ar'?ar:en}</span></a>`).join('')}</div>`; }
+render = (function(prev){ return function(){ prev(); gHome(); gTiles(); gMarkNav(); gFix($('view')); }; })(render);
 
 /* In-app alerts follow the notification settings (types + quiet hours). */
 function gQuiet(){ if(!G.nt.quiet) return false; const h=new Date().getHours(), s=+G.nt.qs, e=+G.nt.qe; return s<e ? (h>=s && h<e) : (h>=s || h<e); }
