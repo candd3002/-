@@ -4483,7 +4483,7 @@ const GT = {
   on:'مفعّل', off:'متوقف', clear:'مسح', resetB:'إعادة',
   // notifications
   nPush:'إشعارات الهاتف', nPushS:'تصلك حتى والتطبيق مغلق', nTypes:'ماذا يصلك', nEntry:'الدخول في الصفقة', nExit:'الهدف والوقف', nSchool:'اتفاق المدارس', nDaily:'ملخص يومي',
-  nQuiet:'ساعات الهدوء', nQuietS:'بدون صوت ولا تنبيه داخل التطبيق', nFrom:'من', nTo:'إلى', nTest:'أرسل إشعاراً تجريبياً', nTestS:'اضغط على الإشعار ليفتح لك الشارت مباشرة.',
+  nQuiet:'ساعات الهدوء', nQuietS:'بدون صوت ولا تنبيه داخل التطبيق', nFrom:'من', nTo:'إلى', nTest:'جرّب كل الإشعارات', nTestS:'يصل لهاتفك فقط نموذج من كل نوع: إشارة المؤشر، أمر معلّق، الهدف، الوقف، الأخبار.',
   nUnsup:'على آيفون: أضف التطبيق للشاشة الرئيسية من زر المشاركة ثم افتحه من هناك', nDenied:'الإشعارات مرفوضة · فعّلها من إعدادات المتصفح',
   nOk:'تم تفعيل الإشعارات', nOkS:'تصلك الإشارات على الهاتف حتى والتطبيق مغلق', nFail:'تعذّر التفعيل · تحقق من الإنترنت', nTestT:'إشعار تجريبي · الذهب', nTestB:'اضغط هنا ليفتح الشارت',
   // language
@@ -4503,7 +4503,7 @@ const GT = {
   sHelp:'Support', about:'About the analyst', academy:'Schools & frameworks', version:'Version', disc:'Analysis is for education, not financial advice. No guaranteed profit.',
   on:'On', off:'Off', clear:'Clear', resetB:'Reset',
   nPush:'Phone notifications', nPushS:'Arrive even when the app is closed', nTypes:'What you receive', nEntry:'Trade entry', nExit:'Target & stop', nSchool:'Schools agree', nDaily:'Daily summary',
-  nQuiet:'Quiet hours', nQuietS:'No sound or in-app alert', nFrom:'From', nTo:'To', nTest:'Send a test notification', nTestS:'Tap the notification and it opens the chart directly.',
+  nQuiet:'Quiet hours', nQuietS:'No sound or in-app alert', nFrom:'From', nTo:'To', nTest:'Test all notifications', nTestS:'Only this phone gets one sample of each kind: indicator, pending order, target, stop, news.',
   nUnsup:'On iPhone: add the app to the Home Screen from Share, then open it from there', nDenied:'Notifications are blocked · allow them in browser settings',
   nOk:'Notifications on', nOkS:'Signals reach your phone even when the app is closed', nFail:'Could not turn on · check your connection', nTestT:'Test notification · Gold', nTestB:'Tap here to open the chart',
   lNote:'The whole app switches instantly, with text direction.', soon:'Soon',
@@ -4749,9 +4749,13 @@ AFTER['set-notif'] = function(){ const v=$('view');
   v.querySelectorAll('[data-gnt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.gnt; G.nt[k]=!G.nt[k]; gSave(); if(k==='quiet') render(); else b.setAttribute('aria-checked',String(G.nt[k])); });
   const qs=$('gQs'), qe=$('gQe'); if(qs) qs.onchange=()=>{ G.nt.qs=+qs.value; gSave(); }; if(qe) qe.onchange=()=>{ G.nt.qe=+qe.value; gSave(); };
   $('gTest').onclick=async()=>{
-    // A real phone notification (from the service worker). Tapping it opens the chart.
+    // Real Web Push through the server, to THIS phone only: one sample of every kind of alert (indicator, order, target, stop, news).
     try{ if('Notification' in window && Notification.permission!=='granted') await Notification.requestPermission();
-      if('Notification' in window && Notification.permission==='granted' && 'serviceWorker' in navigator){ const reg=await navigator.serviceWorker.register('sw.js'); await reg.showNotification(gL('nTestT'), {body:gL('nTestB'), tag:'baqer-test', icon:'assets/apple-touch-icon.png', badge:'icon.svg', data:{url:'/#analysis'}}); return; }
+      if('Notification' in window && Notification.permission==='granted' && 'serviceWorker' in navigator){ const reg=await navigator.serviceWorker.register('sw.js');
+        let sub=await reg.pushManager.getSubscription(); if(!sub){ await enablePush(); sub=await reg.pushManager.getSubscription(); }
+        if(sub&&window.PUSH_WORKER){ try{ const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); const j=await r.json();
+          if(r.ok&&j.sent){ island('أُرسلت '+j.sent+' إشعارات تجربة','تصلك خلال ثوانٍ: المؤشر، أمر معلّق، الهدف، الوقف، الأخبار','buy'); return; } }catch(e){} }
+        await reg.showNotification(gL('nTestT'), {body:gL('nTestB'), tag:'baqer-test', icon:'assets/apple-touch-icon.png', badge:'icon.svg', data:{url:'/#hamoody'}}); island('خادم الإشعارات لم يرد','ظهر إشعار محلي فقط · فعّل الإشعارات ثم جرّب مرة أخرى','sell'); return; }
     }catch(e){}
     island(gL('nTestT'), gL('nUnsup'), 'sell'); };
 };
@@ -4987,33 +4991,9 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:1
   if(zone) out.zone=zone; return out; }
 hsSignals = asiaSignals;
 
-/* ===== Indicator results panel (like a strategy tester): 1-year backtest on real prices ===== */
-const HR={data:null, per:30, cap:store.get('hrCap',100), risk:store.get('hrRisk',2)};
-async function hrLoad(){ if(HR.data) return; try{ HR.data=await (await fetch('hm-backtest.json',{cache:'no-store'})).json(); }catch(e){} }
-function hrHtml(){ const D=HR.data; if(!D) return '<div class="hr-box"><p class="hr-mu">جارٍ تحميل النتائج…</p></div>';
-  const end=Math.max(...D.trades.map(t=>t[0]))*6e4, from=HR.per? end-HR.per*864e5 : 0, T=D.trades.filter(t=>t[0]*6e4>=from);
-  let bal=HR.cap, pk=bal, dd=0, gp=0, gl=0, w=0; const pts=[bal], rows=[];
-  T.forEach(t=>{ const pnl=bal*HR.risk/100*t[5]; bal+=pnl; pk=Math.max(pk,bal); dd=Math.max(dd,(pk-bal)/pk); if(pnl>0){gp+=pnl;w++;} else gl-=pnl; pts.push(bal); rows.push({t:t[0]*6e4,d:t[1],en:t[2],r:t[5],pnl}); });
-  const net=bal-HR.cap, W=320, Hh=130, mn=Math.min(...pts), mx=Math.max(...pts), sx=i=>pts.length>1?i/(pts.length-1)*W:0, sy=v=>Hh-6-(v-mn)/((mx-mn)||1)*(Hh-14);
-  const path=pts.map((v,i)=>(i?'L':'M')+sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(''), dots=pts.map((v,i)=>`<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="2.2"/>`).join('');
-  const seg=(v,l)=>`<button data-hrp="${v}" class="${HR.per===v?'on':''}">${l}</button>`, opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
-  const f=v=>(v<0?'−':'+')+Math.abs(v).toFixed(2)+' €';
-  return `<div class="hr-box"><div class="hr-top"><b>نتائج المؤشر</b><span class="hr-mu">ذهب 5 دقائق · أسعار حقيقية مع السبريد</span></div>
-  <div class="hr-seg">${seg(30,'آخر 30 يوم')}${seg(90,'3 أشهر')}${seg(0,'سنة كاملة')}</div>
-  <div class="hr-in"><label>رأس المال € <select id="hrCap">${opt([100,500,1000,5000],HR.cap)}</select></label><label>المخاطرة % <select id="hrRisk">${opt([1,2,3],HR.risk)}</select></label></div>
-  <div class="hr-st"><div><small>صافي الربح</small><b class="num ${net>=0?'up2':'dn2'}">${f(net)}</b><small class="num">${(net/HR.cap*100).toFixed(1)}%</small></div>
-   <div><small>الصفقات الرابحة</small><b class="num">${T.length?(w/T.length*100).toFixed(1):0}%</b><small class="num">${w}/${T.length}</small></div>
-   <div><small>معامل الربح</small><b class="num">${gl?(gp/gl).toFixed(2):'—'}</b></div>
-   <div><small>أكبر تراجع</small><b class="num dn2">${(dd*100).toFixed(1)}%</b></div></div>
-  <svg class="hr-eq" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><defs><linearGradient id="hrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ddc8a" stop-opacity=".45"/><stop offset="1" stop-color="#7ddc8a" stop-opacity="0"/></linearGradient></defs><path d="${path}L${W},${Hh}L0,${Hh}Z" fill="url(#hrg)"/><path d="${path}" fill="none" stroke="#7ddc8a" stroke-width="2"/><g fill="#7ddc8a">${pts.length<60?dots:''}</g></svg>
-  <div class="hr-list"><div class="hr-h"><span>التاريخ</span><span>النوع</span><span>الدخول</span><span>النتيجة</span><span>الربح</span></div>
-  ${rows.slice().reverse().slice(0,40).map(r=>`<div class="hr-r"><span class="num">${new Date(r.t).toLocaleDateString('ar',{day:'numeric',month:'short'})}</span><span class="${r.d>0?'up2':'dn2'}">${r.d>0?'شراء':'بيع'}</span><span class="num">${r.en.toFixed(2)}</span><span class="num ${r.r>0?'up2':'dn2'}">${r.r>0?'+':''}${r.r.toFixed(2)}R</span><span class="num ${r.pnl>0?'up2':'dn2'}">${f(r.pnl)}</span></div>`).join('')}</div></div>`; }
-function hrBind(){ const v=$('hrWrap'); if(!v) return; v.querySelectorAll('[data-hrp]').forEach(b=>b.onclick=()=>{ HR.per=+b.dataset.hrp; v.innerHTML=hrHtml(); hrBind(); });
-  const c=$('hrCap'), r=$('hrRisk'); if(c) c.onchange=()=>{ HR.cap=+c.value; store.set('hrCap',HR.cap); v.innerHTML=hrHtml(); hrBind(); }; if(r) r.onchange=()=>{ HR.risk=+r.value; store.set('hrRisk',HR.risk); v.innerHTML=hrHtml(); hrBind(); }; }
-
 /* ===== Indicator page v2: clean live chart for US30 / US500 / US100 / gold ===== */
 const H2A={US30:{sym:'US30',name:'داو جونز',dec:1}, US500:{sym:'US500',name:'إس آند بي 500',dec:1}, US100:{sym:'USTEC',name:'ناسداك 100',dec:1}, XAU:{sym:'XAUUSD',name:'الذهب',dec:2}};
-const H2={a:store.get('h2a','US30'), tf:store.get('h2tf','5m'), B:[], sig:[], at:0, bw:7, off:0, hv:null, ha:store.get('h2ha',true), raf:0, k:0};
+const H2={a:store.get('h2a','US500'), tf:store.get('h2tf','5m'), B:[], sig:[], at:0, bw:7, off:0, hv:null, ha:store.get('h2ha',true), raf:0, k:0};
 
 /* US30 / US500 / US100: A = pre-market range (08:00-09:30 NY) breakout; B = opening range (09:30-10:00) breakout, limit retest of the edge; both only on the side of yesterday close */
 const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });

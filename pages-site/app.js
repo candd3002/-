@@ -18,7 +18,7 @@
   // ---------- translations (UI chrome) ----------
   var I18N = {
     en: {
-      tag: "ICT · SMC · STRUCTURE", sample: "Sample", live: "Live", swing: "Swing", scalp: "Scalp", dayIct: "Day ICT",
+      tag: "ICT · SMC · STRUCTURE", sample: "Reconnecting…", live: "Live", swing: "Swing", scalp: "Scalp", dayIct: "Day ICT",
       bias: "Bias", orderBlock: "ORDER BLOCK", fvgLbl: "FAIR VALUE GAP", sslLbl: "SELL-SIDE LIQ.", bslLbl: "BUY-SIDE LIQ.",
       noSource: "No data source", noData: "No data for this instrument yet. Connect a data source in Settings.", tvLoad: "Loading TradingView…", tvFail: "TradingView could not load (needs internet).", chartTitle2: "Chart",
       sniperEntry: "SNIPER ENTRY", stop: "Stop", entry: "Entry", finalTarget: "Final target", targets: "Targets", sweep: "Sweep",
@@ -46,7 +46,7 @@
       noActive: "No active setup", sourceLive: "Binance · live", sourceSample: "Sample", sourceCsv: "CSV file", sourceLinked: "Linked feed", sourceAuto: "Auto feed"
     },
     ar: {
-      tag: "ICT · SMC · الهيكل", sample: "عينة", live: "مباشر", swing: "سوينغ", scalp: "سكالب", dayIct: "يومي ICT",
+      tag: "ICT · SMC · الهيكل", sample: "جارٍ الاتصال…", live: "مباشر", swing: "سوينغ", scalp: "سكالب", dayIct: "يومي ICT",
       bias: "الاتجاه", orderBlock: "كتلة الأوامر", fvgLbl: "فجوة القيمة العادلة", sslLbl: "سيولة البيع SSL", bslLbl: "سيولة الشراء BSL",
       sniperEntry: "دخول القناص", stop: "وقف", entry: "دخول", finalTarget: "الهدف النهائي", targets: "الأهداف", sweep: "سحب",
       noSetup: "لا توجد صفقة نشطة", marketsTitle: "الأسواق", alertsTitle: "التنبيهات", settingsTitle: "الإعدادات", calendarTitle: "التقويم",
