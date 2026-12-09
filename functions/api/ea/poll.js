@@ -2,7 +2,7 @@
 // Plain-text answer the EA can parse:  "OK" / "PAUSED" / "BAD_TOKEN", then one order per line:
 //   id;symbol;side;risk;sl;tp[;usd]   (side CLOSE closes the positions of app order <id>)
 import { eaFromToken, eaSaveHb, eaSaveHbLive, eaSaveCur, eaClean, eaHbCache, edgeGet, edgePut } from "../../../lib/ea-bridge.js";
-import { unsign } from "../../../lib/auth.js";
+import { unsign, isFreeEnv } from "../../../lib/auth.js";
 import { getAccount, status } from "../../../lib/account.js";
 import { isOwner } from "../../../lib/auth.js";
 const text = (s, st) => new Response(s, { status: st || 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
@@ -26,7 +26,7 @@ export async function onRequest({ request, env }) {
   async function full() {
   const me = await eaFromToken(env, p.get("token")); if (!me) return text("BAD_TOKEN", 401);
   const { email, st } = me;
-  const acct = await getAccount(env, email), act = status(acct, isOwner(env, email)).active;
+  const acct = await getAccount(env, email), act = isFreeEnv(env, email) || status(acct, isOwner(env, email)).active;
   const hb = { t: Date.now(), bal: +p.get("bal") || 0, eq: +p.get("eq") || 0, cur: eaClean(p.get("cur"), 6), login: eaClean(p.get("login"), 20), srv: eaClean(p.get("srv"), 40), pos: +p.get("pos") || 0, st: eaClean(p.get("st"), 90) };
   // st.hb may come from the edge cache; KV keeps its own copy (kvT) and is written only on real changes or every 5 min
   const kvT = st.hbKvT || 0, important = !st.hb || st.hb.login !== hb.login || st.hb.bal !== hb.bal || st.hb.pos !== hb.pos;
