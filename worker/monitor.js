@@ -893,28 +893,39 @@ async function cachedFetch(url, ttl) {
   if (!r.ok) throw new Error(url + " HTTP " + r.status);
   return r;
 }
-// Forex Factory answers 429 when asked too often, so the last good copy is kept in storage and the
-// feed is asked at most every 30 minutes (every 10 minutes while there is no copy yet).
+// Primary: biquote economic calendar (no key, has actual results). Fallback: Forex Factory weekly feed,
+// which answers 429 when asked too often. The last good copy is kept in storage.
+async function bqCalendar() {
+  const d0 = new Date(Date.now() - 864e5).toISOString().slice(0, 10), d1 = new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10);
+  const r = await fetch("https://biquote.io/api/calendar?from=" + d0 + "&to=" + d1, { cache: "no-store" });
+  if (!r.ok) throw new Error("biquote calendar HTTP " + r.status);
+  const L = await r.json(); if (!Array.isArray(L) || !L.length) throw new Error("biquote calendar empty");
+  const val = (v, e) => v == null || v === "" ? "" : (typeof v === "number" ? v.toFixed(e.digits == null ? 2 : Math.min(4, e.digits)) : String(v)) +
+    (e.unit === "percent" ? "%" : e.multiplier === "thousands" ? "K" : e.multiplier === "millions" ? "M" : e.multiplier === "billions" ? "B" : "");
+  return L.map(e => ({ id: "bq|" + e.id, t: Date.parse(e.time), cur: e.currency || "", title: e.name || "",
+    imp: e.type === "holiday" ? 0 : e.importance === "high" ? 3 : e.importance === "medium" ? 2 : 1,
+    forecast: val(e.forecast, e), previous: val(e.revisedPrevious != null ? e.revisedPrevious : e.previous, e), actual: val(e.actual, e) }));
+}
 let CAL_ENV = null;
 async function getCalendar() {
-  let saved = null; try { saved = JSON.parse((CAL_ENV && await kvGet(CAL_ENV, "calendar")) || "null"); } catch (e) {}
-  const age = saved ? Date.now() - saved.at : Infinity, tryAt = saved && saved.tryAt || 0;
+  let saved = null; try { saved = JSON.parse((CAL_ENV && await kvGet(CAL_ENV, "calendar2")) || "null"); } catch (e) {}
   let rows = saved && saved.rows, err = null;
-  if (age > 30 * 60e3 && Date.now() - tryAt > (rows ? 30 : 10) * 60e3) {
-    let got = false;
-    for (const u of [CAL_URL, CAL_URL.replace("//nfs.", "//cdn-nfs.")]) {
-      try { const j = await (await cachedFetch(u, 1800)).json(); if (Array.isArray(j) && j.length) { rows = j; got = true; break; } } catch (e) { err = e; }
+  if (!saved || Date.now() - saved.at > 3 * 60e3) {
+    let got = null;
+    try { got = await bqCalendar(); } catch (e) { err = e; }
+    if (!got && (!saved || Date.now() - (saved.ffAt || 0) > 30 * 60e3)) {
+      try { const j = await (await cachedFetch(CAL_URL, 1800)).json();
+        if (Array.isArray(j) && j.length) got = j.map(e => { const t = Date.parse(e.date);
+          return { id: "ff|" + e.country + "|" + e.title + "|" + t, t: t, cur: e.country || "", title: e.title || "",
+            imp: /high/i.test(e.impact) ? 3 : /medium/i.test(e.impact) ? 2 : /holiday/i.test(e.impact) ? 0 : 1, forecast: e.forecast || "", previous: e.previous || "", actual: e.actual || "" }; });
+      } catch (e) { err = e; }
     }
-    saved = got ? { at: Date.now(), rows: rows } : { at: saved ? saved.at : 0, rows: rows || [], tryAt: Date.now() };
-    try { if (CAL_ENV) await kvPut(CAL_ENV, "calendar", JSON.stringify(saved)); } catch (e) {}
+    if (got) { rows = got; saved = { at: Date.now(), rows: got }; }
+    else saved = Object.assign({}, saved || { rows: [] }, { at: Date.now(), ffAt: Date.now() });
+    try { if (CAL_ENV) await kvPut(CAL_ENV, "calendar2", JSON.stringify(saved)); } catch (e) {}
   }
   if (!rows || !rows.length) throw err || new Error("calendar unavailable");
-  return (Array.isArray(rows) ? rows : []).map(e => {
-    const t = Date.parse(e.date);
-    const imp = /high/i.test(e.impact) ? 3 : /medium/i.test(e.impact) ? 2 : /holiday/i.test(e.impact) ? 0 : 1;
-    return { id: "ff|" + e.country + "|" + e.title + "|" + t, t: t, cur: e.country || "", title: e.title || "", imp: imp,
-      forecast: e.forecast || "", previous: e.previous || "", actual: e.actual || "" };
-  }).filter(e => isFinite(e.t)).sort((a, b) => a.t - b.t);
+  return rows.filter(e => isFinite(e.t)).sort((a, b) => a.t - b.t);
 }
 function rssText(x, tag) {
   const m = new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">", "i").exec(x);
@@ -956,6 +967,23 @@ function holidayAr(title) {
 }
 // Called from run(): a morning summary of today's strong news (08:00 local) and an alert 15 minutes
 // before each strong (high impact) release. Each message once (ids kept in state.newsSent).
+// Arabic names, flags and currency names for news messages.
+const FLAG = { USD: "🇺🇸", EUR: "🇪🇺", GBP: "🇬🇧", CNY: "🇨🇳", JPY: "🇯🇵", CAD: "🇨🇦", AUD: "🇦🇺", CHF: "🇨🇭", NZD: "🇳🇿" };
+const CUR_NAME = { USD: "الدولار الأمريكي", EUR: "اليورو", GBP: "الجنيه الإسترليني", CNY: "اليوان الصيني", JPY: "الين الياباني", CAD: "الدولار الكندي", AUD: "الدولار الأسترالي", CHF: "الفرنك السويسري", NZD: "الدولار النيوزيلندي" };
+const BANK = { USD: "الفيدرالي", EUR: "المركزي الأوروبي", GBP: "بنك إنجلترا", JPY: "بنك اليابان", CNY: "بنك الشعب الصيني", CAD: "بنك كندا", AUD: "المركزي الأسترالي", CHF: "المركزي السويسري" };
+const EV_AR = [[/FOMC Press Conference|Press Conference/i, c => "المؤتمر الصحفي لـ" + (BANK[c] || "البنك المركزي")], [/FOMC Meeting Minutes|Minutes/i, c => "محضر اجتماع " + (BANK[c] || "البنك المركزي")],
+  [/Interest Rate Decision|Rate Decision|Funds Rate|Main Refinancing Rate|Official Bank Rate/i, c => "قرار الفائدة " + (BANK[c] || "")], [/President .*Speech|Chair.*Speech|Speaks|Speech/i, c => "خطاب رئيس " + (BANK[c] || "البنك المركزي")],
+  [/Non-?Farm Payrolls|Nonfarm Payrolls/i, () => "الوظائف غير الزراعية"], [/Unemployment Rate/i, () => "معدل البطالة"], [/Jobless Claims/i, () => "طلبات إعانة البطالة"], [/ADP/i, () => "وظائف القطاع الخاص ADP"],
+  [/Core CPI/i, () => "التضخم الأساسي (مؤشر أسعار المستهلك)"], [/CPI|Consumer Price/i, () => "التضخم (مؤشر أسعار المستهلك)"], [/Core PCE/i, () => "مؤشر نفقات الاستهلاك الأساسي PCE"], [/PCE/i, () => "مؤشر نفقات الاستهلاك PCE"],
+  [/PPI|Producer Price/i, () => "مؤشر أسعار المنتجين"], [/GDP/i, () => "الناتج المحلي الإجمالي"], [/Retail Sales/i, () => "مبيعات التجزئة"], [/ISM Manufacturing/i, () => "مؤشر ISM الصناعي"], [/ISM (Services|Non-Manufacturing)/i, () => "مؤشر ISM للخدمات"],
+  [/Manufacturing PMI/i, () => "مؤشر مديري المشتريات الصناعي"], [/Services PMI/i, () => "مؤشر مديري المشتريات الخدمي"], [/PMI/i, () => "مؤشر مديري المشتريات"], [/Existing Home Sales/i, () => "مبيعات المنازل القائمة"], [/New Home Sales/i, () => "مبيعات المنازل الجديدة"],
+  [/Crude Oil/i, () => "مخزونات النفط الخام"], [/Consumer (Sentiment|Confidence)/i, () => "ثقة المستهلك"], [/Durable Goods/i, () => "طلبيات السلع المعمرة"], [/Trade Balance/i, () => "الميزان التجاري"], [/JOLTS|Job Openings/i, () => "فرص العمل JOLTS"], [/Average Hourly Earnings/i, () => "متوسط الأجر بالساعة"]];
+function evAr(e) { for (const [re, f] of EV_AR) if (re.test(e.title)) return f(e.cur).trim(); return e.title; }
+function evWhen(t) { const d = new Date(t), o = { timeZone: NEWS_TZ };
+  const day = d.toLocaleDateString("en-GB", Object.assign({ day: "numeric", month: "numeric", year: "numeric" }, o));
+  let [h, m] = d.toLocaleTimeString("en-GB", Object.assign({ hour: "2-digit", minute: "2-digit", hour12: false }, o)).split(":").map(Number);
+  const pm = h >= 12; h = h % 12 || 12; return day + "، " + h + ":" + String(m).padStart(2, "0") + (pm ? " م" : " ص") + " — بتوقيت فنلندا"; }
+function evLine(e) { const p = []; if (e.previous) p.push("السابق: " + e.previous); if (e.forecast) p.push("المتوقع: " + e.forecast); return p.join(" | "); }
 async function newsTick(state, out, now) {
   let cal;
   try { cal = await getCalendar(); } catch (e) { return; }
@@ -967,32 +995,36 @@ async function newsTick(state, out, now) {
   if (+local >= 8 && !state.newsSent[briefId]) {
     state.newsSent[briefId] = now;
     out.push(todays.length
-      ? { id: briefId, title: "📅 أخبار اليوم القوية · " + todays.length, body: todays.slice(0, 6).map(e => hm(e.t) + " " + e.cur + " · " + e.title).join("\n") + "\nالمصدر: Forex Factory" }
-      : { id: briefId, title: "📅 أخبار اليوم", body: "لا توجد أخبار قوية اليوم على الدولار واليورو والباوند.\nالمصدر: Forex Factory" });
+      ? { id: briefId, title: "📅 أخبار اليوم القوية · " + todays.length, body: todays.slice(0, 6).map(e => hm(e.t) + " " + (FLAG[e.cur] || e.cur) + " " + evAr(e)).join("\n") }
+      : { id: briefId, title: "📅 أخبار اليوم", body: "لا توجد أخبار قوية اليوم على الدولار واليورو والباوند." });
   }
   // Releases at the same minute (e.g. CPI m/m + core CPI) go out as one message.
   const groups = {};
-  for (const e of strong) { const lead = e.t - now; if (lead > 15 * 60e3 || lead < 0) continue; (groups[e.t] = groups[e.t] || []).push(e); }
+  for (const e of strong) { const lead = e.t - now; if (lead > 31 * 60e3 || lead < 0) continue; (groups[e.t] = groups[e.t] || []).push(e); }
   for (const t of Object.keys(groups)) {
     const g = groups[t], stage = +t - now <= 6 * 60e3 ? "soon5|" : "soon|", id = stage + g.map(e => e.id).join(",");
     if (g.every(e => state.newsSent[stage + e.id])) continue;
     g.forEach(e => { state.newsSent[stage + e.id] = now; if (stage === "soon5|") state.newsSent["soon|" + e.id] = state.newsSent["soon|" + e.id] || now; });
-    const lead = +t - now, curs = Array.from(new Set(g.map(e => e.cur))).join(" / ");
-    out.push({ id: id.slice(0, 180), url: "/#agenda", title: (stage === "soon5|" ? "⏳ بقي على الخبر " : "⏰ قبل الخبر بـ ") + Math.max(1, Math.round(lead / 60e3)) + " دقائق · خبر قوي · " + curs,
-      body: g.slice(0, 4).map(e => e.title + (e.forecast ? " · المتوقع " + e.forecast : "") + (e.previous ? " · السابق " + e.previous : "")).join("\n") +
-        "\n" + hm(+t) + " · تقلب متوقع، انتبه لصفقاتك · المصدر: Forex Factory" });
+    const lead = +t - now, mins = Math.max(1, Math.round(lead / 60e3)), e0 = g[0];
+    const left = mins >= 25 ? "نصف ساعة" : mins === 1 ? "دقيقة واحدة" : mins === 2 ? "دقيقتان" : mins <= 10 ? mins + " دقائق" : mins + " دقيقة";
+    out.push({ id: id.slice(0, 180), url: "/#agenda", title: (mins <= 6 ? "⏳" : "⏰") + " باقي " + left + " على صدور الخبر",
+      body: g.slice(0, 3).map(e => (FLAG[e.cur] || "") + " " + evAr(e)).join("\n") + "\nسوف يصدر عن " + (CUR_NAME[e0.cur] || e0.cur) + ".\n⏰ " + evWhen(+t) +
+        g.slice(0, 3).map(evLine).filter(Boolean).map(x => "\n" + x).join("") });
   }
   // After the release (5 to 30 min later): the result when the feed has it, and how gold, US500 and EUR/USD reacted.
   const after = {};
-  for (const e of strong) { const ago = now - e.t; if (ago < 5 * 60e3 || ago > 30 * 60e3 || state.newsSent["after|" + e.id]) continue; (after[e.t] = after[e.t] || []).push(e); }
+  for (const e of strong) { const ago = now - e.t; if (ago < 60e3 || ago > 40 * 60e3 || state.newsSent["after|" + e.id]) continue; (after[e.t] = after[e.t] || []).push(e); }
   for (const t of Object.keys(after)) {
-    const g = after[t]; g.forEach(e => { state.newsSent["after|" + e.id] = now; });
+    const g = after[t], ago = now - +t;
+    if (!g.some(e => e.actual) && ago < 20 * 60e3 && g.some(e => e.forecast || e.previous)) continue; // wait for the result
+    if (!g.some(e => e.forecast || e.previous || e.actual) && ago < 5 * 60e3) continue; // speeches: report the move after 5 min
+    g.forEach(e => { state.newsSent["after|" + e.id] = now; });
     const curs = Array.from(new Set(g.map(e => e.cur))).join(" / ");
     const res = g.slice(0, 4).map(e => {
-      if (!e.actual) return e.title + (e.forecast ? " · المتوقع " + e.forecast : "");
+      if (!e.actual) return (FLAG[e.cur] || "") + " " + evAr(e) + (evLine(e) ? "\n" + evLine(e) : "");
       const n = v => parseFloat(String(v).replace(/[^0-9.\-]/g, "")), a = n(e.actual), f = n(e.forecast);
       const cmp = isFinite(a) && isFinite(f) ? (a > f ? " ⬆️ أعلى من المتوقع" : a < f ? " ⬇️ أقل من المتوقع" : " = مثل المتوقع") : "";
-      return e.title + ": النتيجة " + e.actual + (e.forecast ? " · المتوقع " + e.forecast : "") + cmp; });
+      return (FLAG[e.cur] || "") + " " + evAr(e) + "\nالنتيجة: " + e.actual + (e.forecast ? " | المتوقع: " + e.forecast : "") + (e.previous ? " | السابق: " + e.previous : "") + (cmp ? "\n" + cmp.trim() : ""); });
     const moves = [];
     for (const [sym, name, dg] of [["XAUUSD", "الذهب", 2], ["US500", "US500", 1], ["EURUSD", "EUR/USD", 5]]) {
       try { const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1m&limit=40", { cache: "no-store" }); if (!r.ok) continue;
@@ -1000,8 +1032,8 @@ async function newsTick(state, out, now) {
         const d = b1.c - b0.c, pct = d / b0.c * 100;
         moves.push(name + " " + (d >= 0 ? "▲ +" : "▼ −") + Math.abs(d).toFixed(dg) + " (" + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2) + "%)"); } catch (e) {}
     }
-    out.push({ id: ("after|" + g.map(e => e.id).join(",")).slice(0, 180), url: "/#agenda", title: "📊 صدر الخبر · " + curs,
-      body: res.join("\n") + (moves.length ? "\nحركة السوق منذ الخبر: " + moves.join(" · ") : "") + "\nالمصدر: Forex Factory" });
+    out.push({ id: ("after|" + g.map(e => e.id).join(",")).slice(0, 180), url: "/#agenda", title: "📊 صدر الخبر الآن",
+      body: res.join("\n") + (moves.length ? "\nحركة السوق منذ الخبر: " + moves.join(" · ") : "") });
   }
   // Holidays today (Forex Factory "Holiday" rows): one message per day, e.g. US Thanksgiving.
   const hol = cal.filter(e => e.imp === 0 && dayKey(e.t) === today);
