@@ -13,7 +13,7 @@ boxSess  = input.session("0000-0600", "وقت صندوق آسيا")
 tradeSess = input.session("0600-2000", "وقت البحث عن دخول")
 useExit  = input.bool(true, "إغلاق الصفقة في نهاية وقت الدخول")
 buf      = input.float(0.1, "مسافة الكسر (× ATR)", step = 0.05, minval = 0)
-useTrend = input.bool(true, "فلتر الاتجاه EMA50 / EMA200")
+biasIn   = input.string("اتجاه الصندوق", "تحديد الاتجاه", options = ["اتجاه الصندوق", "EMA50 / EMA200", "بدون"])
 slMode   = input.string("الطرف الآخر", "مكان الوقف", options = ["الطرف الآخر", "منتصف الصندوق"])
 rr       = input.float(1.5, "الهدف (× المخاطرة)", step = 0.25, minval = 0.5)
 maxBox   = input.float(0.0, "أقصى حجم للصندوق (× ATR اليومي، 0 = بدون)", step = 0.1, minval = 0)
@@ -30,7 +30,6 @@ atr   = ta.atr(14)
 e50   = ta.ema(close, 50)
 e200  = ta.ema(close, 200)
 dATR  = request.security(syminfo.tickerid, "D", ta.rma(ta.tr(true), 14)[1], lookahead = barmerge.lookahead_on)
-bias  = not useTrend ? 0 : e50 > e200 ? 1 : -1
 
 inBox   = not na(time(timeframe.period, boxSess, tz))
 inTrade = not na(time(timeframe.period, tradeSess, tz))
@@ -42,6 +41,9 @@ var box   bx = na
 var box   zs = na
 var box   zt = na
 var bool  live = false
+var float bo = na
+var float bc = na
+var int   bias = 0
 var int   boxBars = 0
 
 // ---------- Asia box ----------
@@ -50,6 +52,7 @@ if inBox
 if inBox and not inBox[1]
     hi := high
     lo := low
+    bo := open
     done := false
     bx := box.new(bar_index, high, bar_index, low, border_color = cGy, bgcolor = color.new(cGy, 85),
          text = "آسيا", text_color = cGy, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
@@ -60,8 +63,12 @@ else if inBox
     box.set_bottom(bx, lo)
     box.set_right(bx, bar_index)
 
-// colour the box by trend when the session ends
+if inBox
+    bc := close
+
+// direction + colour when the session ends
 if not inBox and inBox[1] and not na(bx)
+    bias := biasIn == "بدون" ? 0 : biasIn == "EMA50 / EMA200" ? (e50 > e200 ? 1 : -1) : (bc > bo ? 1 : -1)
     color c = bias > 0 ? cUp : bias < 0 ? cDn : cGy
     box.set_border_color(bx, c)
     box.set_bgcolor(bx, color.new(c, 85))
