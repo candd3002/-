@@ -4904,9 +4904,27 @@ AFTER.hamoody = function(){ const cvs=$('hmCv'); if(!cvs) return; if(!HMx.B.leng
   cvs.onpointermove=e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,e.clientX); if(pinch&&pts.size===2){ const v=[...pts.values()]; HMx.bw=Math.max(3,Math.min(24,pinch.bw*(Math.abs(v[0]-v[1])||1)/pinch.d)); } else if(HMx.drag) HMx.off=HMx.drag.off+(e.clientX-HMx.drag.x)/HMx.bw; hmDraw(); };
   cvs.onpointerup=cvs.onpointercancel=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!pts.size) HMx.drag=null; };
   cvs.onwheel=e=>{ e.preventDefault(); HMx.bw=Math.max(3,Math.min(24,HMx.bw*(e.deltaY>0?.9:1.1))); hmDraw(); };
-  $('hmPush').onclick=async e=>{ const b=e.currentTarget; b.disabled=true; let ok=false; try{ if('Notification' in window&&Notification.permission!=='granted') await Notification.requestPermission(); ok=await enablePush(); }catch(x){} b.disabled=false; b.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل: أضف التطبيق للشاشة الرئيسية ثم حاول'; }; };
+  $('hmPush').onclick=async e=>{ const b=e.currentTarget; b.disabled=true; let ok=false; try{ if('Notification' in window&&Notification.permission!=='granted') await Notification.requestPermission(); ok=await enablePush(); }catch(x){} b.disabled=false; b.textContent= ok?'✅ الإشعارات مفعّلة: يصلك تنبيه عند كل فرصة':'تعذّر التفعيل — '+(gPushErr||'حاول مرة أخرى'); }; };
 setInterval(()=>{ if(!document.hidden&&(S.route==='hamoody'||S.route==='home')) hmLoad(); }, 60000);
 VIEWS.home = (function(prev){ return function(){ return prev().replace('<div class="g3qs">', hmTile()+'<div class="g3qs">'); }; })(VIEWS.home);
+
+/* ===== Push subscribe, robust for iPhone: wait for the active service worker, retry with a fresh subscription, say why it failed ===== */
+let gPushErr='';
+enablePush = async function(){ gPushErr='';
+  try{
+    if(!window.PUSH_WORKER){ gPushErr='إعداد الإشعارات غير محمّل'; return false; }
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){ gPushErr='افتح التطبيق من أيقونته على الشاشة الرئيسية (وليس من Safari)'; return false; }
+    if(!('Notification' in window)||Notification.permission!=='granted'){ let r='default'; try{ r=await Notification.requestPermission(); }catch(e){} if(r!=='granted'){ gPushErr='الإذن مرفوض: الإعدادات ← الإشعارات ← Baqer Sniper ← سماح'; return false; } }
+    await navigator.serviceWorker.register('sw.js');
+    const reg=await Promise.race([navigator.serviceWorker.ready, new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),15000))]);
+    let key; try{ key=(await (await fetch(PUSH_WORKER+'/vapid-public',{cache:'no-store'})).json()).key; }catch(e){ gPushErr='تعذّر الوصول لخادم الإشعارات'; return false; }
+    let sub=await reg.pushManager.getSubscription();
+    const opts={userVisibleOnly:true, applicationServerKey:b64uToU8(key)};
+    if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
+    const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
+    if(!r.ok){ gPushErr='الخادم رفض الاشتراك ('+r.status+')'; return false; }
+    S.prefs.push=true; store.set('prefs',S.prefs); return true;
+  }catch(e){ gPushErr='خطأ: '+String(e&&e.message||e).slice(0,80); return false; } };
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
