@@ -1,0 +1,143 @@
+//@version=6
+// باقر · صندوق آسيا للمؤشرات (US30 / US500 / US100) — strategy for backtesting
+// Idea: every day draw the Asia session box (high/low). After the session, the first candle that CLOSES
+// outside the box (+ a small ATR buffer), in the trend direction (EMA50 vs EMA200, optional), opens one trade.
+// Stop = other side of the box (or middle), target = RR x risk. One trade per day. Optional daily close time.
+// Test it on NORMAL candles (not Heikin Ashi / Renko) and a normal size. Past results do not promise future profit.
+strategy("باقر · صندوق آسيا للمؤشرات", overlay = true, pyramiding = 0, default_qty_type = strategy.fixed, default_qty_value = 1,
+     process_orders_on_close = true, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
+
+// ---------- inputs ----------
+tz       = input.string("UTC", "المنطقة الزمنية", options = ["UTC", "Europe/Helsinki", "Europe/London", "America/New_York"])
+boxSess  = input.session("0000-0600", "وقت صندوق آسيا")
+tradeSess = input.session("0600-2000", "وقت البحث عن دخول")
+useExit  = input.bool(true, "إغلاق الصفقة في نهاية وقت الدخول")
+buf      = input.float(0.1, "مسافة الكسر (× ATR)", step = 0.05, minval = 0)
+biasIn   = input.string("اتجاه الصندوق", "تحديد الاتجاه", options = ["اتجاه الصندوق", "EMA50 / EMA200", "بدون"])
+slMode   = input.string("الطرف الآخر", "مكان الوقف", options = ["الطرف الآخر", "منتصف الصندوق"])
+rr       = input.float(1.5, "الهدف (× المخاطرة)", step = 0.25, minval = 0.5)
+maxBox   = input.float(0.0, "أقصى حجم للصندوق (× ATR اليومي، 0 = بدون)", step = 0.1, minval = 0)
+showTr   = input.bool(true, "إظهار الصفقات")
+showTb   = input.bool(true, "إظهار جدول النتائج")
+
+cUp = #1fbf75
+cDn = #ef4f5a
+cGy = #8a8f98
+cGold = #d4af37
+
+fmt(float x) => str.tostring(x, format.mintick)
+atr   = ta.atr(14)
+e50   = ta.ema(close, 50)
+e200  = ta.ema(close, 200)
+dATR  = request.security(syminfo.tickerid, "D", ta.rma(ta.tr(true), 14)[1], lookahead = barmerge.lookahead_on)
+
+inBox   = not na(time(timeframe.period, boxSess, tz))
+inTrade = not na(time(timeframe.period, tradeSess, tz))
+
+var float hi = na
+var float lo = na
+var bool  done = true
+var box   bx = na
+var box   zs = na
+var box   zt = na
+var bool  live = false
+var float bo = na
+var float bc = na
+var int   bias = 0
+var int   boxBars = 0
+
+// ---------- Asia box ----------
+if inBox
+    boxBars += 1
+if inBox and not inBox[1]
+    hi := high
+    lo := low
+    bo := open
+    done := false
+    bx := box.new(bar_index, high, bar_index, low, border_color = cGy, bgcolor = color.new(cGy, 85),
+         text = "آسيا", text_color = cGy, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+else if inBox
+    hi := math.max(hi, high)
+    lo := math.min(lo, low)
+    box.set_top(bx, hi)
+    box.set_bottom(bx, lo)
+    box.set_right(bx, bar_index)
+
+if inBox
+    bc := close
+
+// direction + colour when the session ends
+if not inBox and inBox[1] and not na(bx)
+    bias := biasIn == "بدون" ? 0 : biasIn == "EMA50 / EMA200" ? (e50 > e200 ? 1 : -1) : (bc > bo ? 1 : -1)
+    color c = bias > 0 ? cUp : bias < 0 ? cDn : cGy
+    box.set_border_color(bx, c)
+    box.set_bgcolor(bx, color.new(c, 85))
+    box.set_text_color(bx, c)
+    if maxBox > 0 and dATR > 0 and (hi - lo) > dATR * maxBox
+        done := true
+        box.set_text(bx, "آسيا · صندوق واسع")
+
+// ---------- entry ----------
+if not inBox and inTrade and not done and not na(hi) and hi > lo and strategy.position_size == 0 and bar_index > 200
+    int d = close > hi + atr * buf ? 1 : close < lo - atr * buf ? -1 : 0
+    if d != 0 and (bias == 0 or d == bias)
+        done := true
+        float en = close
+        float sl = slMode == "منتصف الصندوق" ? (hi + lo) / 2 : d > 0 ? lo : hi
+        float risk = math.abs(en - sl)
+        if risk > 0
+            float tp = en + d * risk * rr
+            strategy.entry("AS", d > 0 ? strategy.long : strategy.short)
+            strategy.exit("AS x", "AS", stop = sl, limit = tp)
+            if showTr
+                zs := box.new(bar_index, math.max(en, sl), bar_index + 1, math.min(en, sl), border_color = color.new(cDn, 60), bgcolor = color.new(cDn, 82))
+                zt := box.new(bar_index, math.max(en, tp), bar_index + 1, math.min(en, tp), border_color = color.new(cUp, 60), bgcolor = color.new(cUp, 82))
+                label.new(bar_index, d > 0 ? low : high, (d > 0 ? "▲ شراء" : "▼ بيع") + "\nدخول " + fmt(en) + "\nوقف " + fmt(sl) + "\nهدف " + fmt(tp),
+                     style = d > 0 ? label.style_label_up : label.style_label_down, color = d > 0 ? cUp : cDn, textcolor = color.white, size = size.small)
+                live := true
+
+// ---------- daily close ----------
+if useExit and inTrade[1] and not inTrade and strategy.position_size != 0
+    strategy.close_all(comment = "نهاية الوقت")
+
+// ---------- results ----------
+var int nClosed = 0
+if strategy.closedtrades > nClosed
+    for i = nClosed to strategy.closedtrades - 1
+        float pts = (strategy.closedtrades.exit_price(i) - strategy.closedtrades.entry_price(i)) * math.sign(strategy.closedtrades.size(i))
+        bool win = pts >= 0
+        if showTr
+            label.new(bar_index, win ? high : low, (win ? "✅ ربح +" : "❌ خسارة ") + fmt(pts),
+                 style = win ? label.style_label_down : label.style_label_up, color = win ? cUp : cDn, textcolor = color.white, size = size.tiny)
+    nClosed := strategy.closedtrades
+    live := false
+if live and not na(zs)
+    box.set_right(zs, bar_index)
+    box.set_right(zt, bar_index)
+
+// ---------- stats table ----------
+var table tb = table.new(position.top_right, 2, 8, bgcolor = color.new(#0e1320, 5), frame_color = cGold, frame_width = 1, border_color = color.new(cGold, 80), border_width = 1)
+row(int r, string k, string v, color c) =>
+    table.cell(tb, 0, r, k, text_color = color.new(color.white, 30), text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, r, v, text_color = c, text_size = size.small, text_halign = text.align_right)
+
+if showTb and barstate.islast
+    table.clear(tb, 0, 0, 1, 7)
+    int   n  = strategy.closedtrades
+    float wr = n > 0 ? strategy.wintrades / n * 100 : na
+    float pf = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    table.cell(tb, 0, 0, "🎯 باقر · صندوق آسيا", text_color = cGold, text_size = size.normal)
+    table.merge_cells(tb, 0, 0, 1, 0)
+    row(1, "الصفقات", str.tostring(n), color.white)
+    row(2, "نسبة الربح", na(wr) ? "—" : str.tostring(wr, "#.#") + "%", na(wr) ? color.white : wr >= 50 ? cUp : color.orange)
+    row(3, "Profit Factor", na(pf) ? "—" : str.tostring(pf, "#.##"), na(pf) ? color.white : pf >= 1 ? cUp : cDn)
+    row(4, "صافي الربح", str.tostring(strategy.netprofit, "#,###.##"), strategy.netprofit >= 0 ? cUp : cDn)
+    row(5, "أكبر تراجع", str.tostring(strategy.max_drawdown, "#,###.##"), color.orange)
+    string w = ""
+    if boxBars == 0
+        w += "⚠️ هذا الرمز بلا بيانات ليلية (جلسة آسيا)\nاستعمل رمز CFD مثل PEPPERSTONE:US30"
+    if chart.is_heikinashi or chart.is_renko or chart.is_kagi or chart.is_linebreak or chart.is_pnf
+        w += (w == "" ? "" : "\n") + "⚠️ الشارت ليس شموعاً عادية: النتائج غير واقعية"
+    if w != ""
+        table.cell(tb, 0, 6, w, text_color = color.orange, text_size = size.small)
+        table.merge_cells(tb, 0, 6, 1, 6)

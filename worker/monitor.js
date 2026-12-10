@@ -1110,6 +1110,25 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
         if(g.st!=='expired') out.push(g); if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } });
     if(rthClose!=null&&last.m>=955) prevClose=rthClose; else if(rthClose!=null&&D!==days[days.length-1]) prevClose=rthClose; });
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
+/* US100 false break of the pre-market box (08:00-09:30 NY): price pokes out of one side, comes back in, and a candle closes past the previous candle -> trade the other way (only with yesterday's close side). Stop beyond the false-break extreme, target = other side of the box, closed 15:55. */
+function fbSignals(B){ const out=[]; let a=0, prevClose=null;
+  const X=B.map((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14;
+    return {t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,day:p.year+p.month+p.day,m:(+p.hour%24)*60+(+p.minute),atr:a}; });
+  const days=[]; let cur=null; X.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
+  days.forEach(D=>{ let rthClose=null; for(let k=D.i0;k<=D.i1;k++){ if(X[k].m>=570&&X[k].m<960) rthClose=X[k].c; }
+    let hi=-1e12,lo=1e12,n=0,zt=0; for(let k=D.i0;k<=D.i1;k++){ const b=X[k]; if(b.m>=480&&b.m<570){ if(!n) zt=b.t; hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); n++; } }
+    if(n>=2&&prevClose!=null){ let xh=-1e12,xl=1e12,sH=false,sL=false;
+      for(let k=Math.max(D.i0,1);k<=D.i1;k++){ const b=X[k], pb=X[k-1]; if(b.m<570) continue; if(b.m>=690) break;
+        xh=Math.max(xh,b.h); xl=Math.min(xl,b.l); if(b.h>hi) sH=true; if(b.l<lo) sL=true;
+        const d= sH&&b.c<hi&&b.c<pb.l ? -1 : sL&&b.c>lo&&b.c>pb.h ? 1 : 0; if(!d) continue;
+        if(d>0? b.c<prevClose : b.c>prevClose) continue;
+        const en=b.c, sl=d<0? xh+b.atr*0.05 : xl-b.atr*0.05, risk=Math.abs(en-sl), tp=d<0?lo:hi; if(risk<=0||(tp-en)*d/risk<0.5) break;
+        const g={t:b.t+300000, bt:b.t, ft:b.t, zt, zH:hi, zL:lo, d, en, sl, tp, st:'active', set:'F'};
+        for(let j=k+1;j<=D.i1;j++){ const x=X[j]; if(x.m>=955){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; break; }
+          if(d>0){ if(x.l<=sl){g.st='lost';break;} if(x.h>=tp){g.st='won';break;} } else { if(x.h>=sl){g.st='lost';break;} if(x.l<=tp){g.st='won';break;} } }
+        out.push(g); break; } }
+    const last=X[D.i1]; if(rthClose!=null&&(last.m>=955||D!==days[days.length-1])) prevClose=rthClose; });
+  return out; }
 function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
 // Follows each indicator trade of the last 12 h and sends one push when it changes: pending order filled,
 // target hit, stop hit, closed at session end, or pending order cancelled.
@@ -1140,14 +1159,14 @@ async function indexTick(state, out, now, firstRun) {
       if (bars.length < 60) continue;
       const dk = "datr_" + id;
       if (!state[dk] || now - (state[dk + "_t"] || 0) > 3600e3) { try { const rd = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1d&limit=40", { cache: "no-store" }); if (rd.ok) { state[dk] = dailyATR(toBars((await rd.json()).bars || []).filter(b => b.t < now - 864e5)); state[dk + "_t"] = now; } } catch (e) {} }
-      const all = idxSignals(bars, state[dk] || 0); hmFollow(state, out, now, firstRun, id, id, all, 2);
+      const all = idxSignals(bars, state[dk] || 0).concat(id === "US100" ? fbSignals(bars) : []).sort((x, y) => x.t - y.t); hmFollow(state, out, now, firstRun, id, id, all, 2);
       const g = all[all.length - 1], key = "hm_" + id;
       if (!g || g.t <= (state[key] || 0)) continue;
       state[key] = g.t;
       if (firstRun || now - g.t > 10 * 60e3) continue;
       const dg = id === "US30" ? 1 : 2;
-      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id,
-        body: (g.st === "pending" ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + g.en.toFixed(dg) +
+      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + (g.set === "F" ? " · كسر كاذب" : ""),
+        body: (g.set === "F" ? "السعر كسر صندوق ما قبل الافتتاح ورجع داخله\n" : "") + (g.st === "pending" ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + g.en.toFixed(dg) +
           "\nوقف الخسارة: " + g.sl.toFixed(dg) + "\nالهدف: " + g.tp.toFixed(dg) + "\nأغلق الصفقة قبل نهاية الجلسة" });
     } catch (e) {}
   }
