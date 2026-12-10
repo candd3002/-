@@ -9,13 +9,15 @@
 // Gold (XAUUSD, UTC, 5-minute chart): Asia box 00:00-06:00. Until 12:00 a close beyond box +/- 0.2 ATR with EMA50/EMA200.
 //   Limit at edge + 0.2 ATR (24 bars), stop = box middle, target 2R, closed after 144 bars.
 // Past results only; no promise of future profit.
-strategy("مؤشر باقر · Baqer Indicator", overlay = true, pyramiding = 2, default_qty_type = strategy.fixed, default_qty_value = 1,
+strategy("مؤشر باقر · Baqer Indicator", overlay = true, pyramiding = 3, default_qty_type = strategy.fixed, default_qty_value = 1,
      process_orders_on_close = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
 
 // ---------- inputs ----------
 modeIn  = input.string("Auto", "الأصل / Mode", options = ["Auto", "Indices (US500/US100)", "Gold (Asia box)"])
 useA    = input.bool(true, "النمط A (صندوق ما قبل الافتتاح)")
 useB    = input.bool(true, "النمط B (صندوق أول 30 دقيقة)")
+fIn     = input.string("تلقائي: US100 فقط", "كسر كاذب لصندوق A", options = ["تلقائي: US100 فقط", "دائماً", "إيقاف"])
+useF    = fIn == "دائماً" or (fIn == "تلقائي: US100 فقط" and (str.contains(syminfo.ticker, "100") or str.contains(syminfo.ticker, "NAS") or str.contains(syminfo.ticker, "NDX") or str.contains(syminfo.ticker, "NDQ") or str.contains(syminfo.ticker, "TEC") or str.contains(syminfo.ticker, "QQQ")))
 showBox = input.bool(true, "إظهار الصناديق")
 showTr  = input.bool(true, "إظهار الصفقات (دخول / وقف / هدف)")
 showTb  = input.bool(true, "إظهار جدول النتائج")
@@ -77,6 +79,7 @@ isOpen(string id) =>
 var Viz vA = Viz.new()
 var Viz vB = Viz.new()
 var Viz vG = Viz.new()
+var Viz vF = Viz.new()
 
 // =====================================================================
 // Indices (New York time)
@@ -104,6 +107,11 @@ var int   bIdx = na
 var box   bxA = na
 var box   bxB = na
 var int   preBars = 0
+var float fxh = na
+var float fxl = na
+var bool  fSH = false
+var bool  fSL = false
+var bool  fDone = false
 var string aWhy = ""
 var string bWhy = ""
 
@@ -119,6 +127,11 @@ if not isGold
         aSH := false
         aSL := false
         aWhy := "لا يوجد كسر قوي"
+        fxh := na
+        fxl := na
+        fSH := false
+        fSL := false
+        fDone := false
         bWhy := "لا يوجد كسر قوي"
         bHi := na
         bLo := na
@@ -172,6 +185,26 @@ if not isGold
                     vA := newViz(d, en, sl, tp, "A")
                     strategy.entry("A", d > 0 ? strategy.long : strategy.short)
                     strategy.exit("A x", "A", stop = sl, limit = tp)
+
+    // ---- False break of box A: 09:30-11:30 ----
+    if useF and m >= 570 and m < 690 and not fDone and aN >= 2 and not na(prevClose)
+        fxh := na(fxh) ? high : math.max(fxh, high)
+        fxl := na(fxl) ? low : math.min(fxl, low)
+        if high > aHi
+            fSH := true
+        if low < aLo
+            fSL := true
+        int d = fSH and close < aHi and close < low[1] ? -1 : fSL and close > aLo and close > high[1] ? 1 : 0
+        if d != 0 and not ((d > 0 and close < prevClose) or (d < 0 and close > prevClose))
+            fDone := true
+            float en = close
+            float sl = d < 0 ? fxh + atr * 0.05 : fxl - atr * 0.05
+            float risk = math.abs(en - sl)
+            float tp = d < 0 ? aLo : aHi
+            if risk > 0 and (tp - en) * d / risk >= 0.5
+                vF := newViz(d, en, sl, tp, "كسر كاذب")
+                strategy.entry("F", d > 0 ? strategy.long : strategy.short)
+                strategy.exit("F x", "F", stop = sl, limit = tp)
 
     // ---- Set B box 09:30-10:00 ----
     if m >= 570 and m < 600
@@ -304,10 +337,13 @@ if strategy.closedtrades > nClosed
             vB.stop(false)
         else if id == "G"
             vG.stop(false)
+        else if id == "F"
+            vF.stop(false)
     nClosed := strategy.closedtrades
 vA.grow()
 vB.grow()
 vG.grow()
+vF.grow()
 
 // ---------- stats table ----------
 var table tb = table.new(position.top_right, 2, 9, bgcolor = color.new(cPanel, 5), frame_color = cGold, frame_width = 1, border_color = color.new(cGold, 80), border_width = 1)
@@ -322,7 +358,7 @@ if showTb and barstate.islast
     table.clear(tb, 0, 0, 1, 8)
     table.cell(tb, 0, 0, "🎯 مؤشر باقر", text_color = cGold, text_size = size.normal)
     table.merge_cells(tb, 0, 0, 1, 0)
-    row(1, "الوضع", isGold ? "ذهب · صندوق آسيا" : "مؤشرات · A + B", color.white)
+    row(1, "الوضع", isGold ? "ذهب · صندوق آسيا" : "مؤشرات · A + B" + (useF ? " + كسر كاذب" : ""), color.white)
     row(2, "الصفقات", str.tostring(n), color.white)
     row(3, "نسبة الربح", na(wr) ? "—" : str.tostring(wr, "#.#") + "%", na(wr) ? color.white : wr >= 50 ? cUp : color.orange)
     row(4, "Profit Factor", na(pf) ? "—" : str.tostring(pf, "#.##"), na(pf) ? color.white : pf >= 1 ? cUp : cDn)
