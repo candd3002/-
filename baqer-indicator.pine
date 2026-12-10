@@ -10,6 +10,7 @@
 //   Limit at edge + 0.2 ATR (24 bars), stop = box middle, target 2R, closed after 144 bars.
 // Past results only; no promise of future profit.
 strategy("BAQER SNIPER 🎯", overlay = true, pyramiding = 3, default_qty_type = strategy.fixed, default_qty_value = 1,
+     initial_capital = 5000, currency = currency.USD, margin_long = 1, margin_short = 1,
      process_orders_on_close = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
 
 // ---------- inputs ----------
