@@ -5059,7 +5059,12 @@ async function h2Daily(a){ if(a==='XAU'||H2.datr[a+'_t']>Date.now()-36e5) return
 async function h2Load(full){ const A=H2A[H2.a]; try{ if(full) await h2Daily(H2.a); const r=await fetch('https://biquote.io/api/'+A.sym+'/ohlc?interval='+H2.tf+'&limit='+(full?1000:3),{cache:'no-store'}); if(!r.ok) return;
   const j=await r.json(), a0=H2.a, tf0=H2.tf; if(a0!==H2.a||tf0!==H2.tf) return;
   const nb=((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t);
-  if(full||!H2.B.length){ H2.B=nb; H2.sig=H2.fn(H2.a, nb.filter(b=>!b.open).map(b=>Object.assign({},b))); H2.at=Date.now(); }
+  if(full||!H2.B.length){
+    // The indicator's rules are made for 5-minute candles: signals always come from 5m bars, whatever timeframe the chart shows.
+    let sb=nb; if(H2.tf!=='5m'){ sb=[]; try{ const r5=await fetch('https://biquote.io/api/'+A.sym+'/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(r5.ok){ const j5=await r5.json();
+      sb=((j5&&j5.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t); } }catch(e){} }
+    if(a0!==H2.a||tf0!==H2.tf) return;
+    H2.B=nb; H2.sig=H2.fn(H2.a, sb.filter(b=>!b.open).map(b=>Object.assign({},b))); H2.at=Date.now(); }
   else { nb.forEach(b=>{ const i=H2.B.findIndex(x=>x.t===b.t); if(i>=0) H2.B[i]=b; else if(b.t>H2.B[H2.B.length-1].t){ H2.B.push(b); } }); }
   h2Quote(); }catch(e){} }
 function h2Quote(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=B[B.length-1], ref=B.find(b=>b.t>=L0.t-864e5)||B[0], ch=(L0.c-ref.o)/ref.o*100;

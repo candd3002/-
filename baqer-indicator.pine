@@ -1,5 +1,5 @@
 //@version=6
-// مؤشر باقر · Baqer Indicator (strategy version for backtesting)
+// BAQER SNIPER · مؤشر باقر (strategy version for backtesting)
 // Indices (US500 / US100, New York time, 5-minute chart):
 //   Set A: box 08:00-09:30. Close beyond box +/- 0.2 ATR between 09:30-09:45, same side as yesterday's close,
 //          other side not swept first, box <= 0.35 x daily ATR. Market entry, stop = other side, target 4R.
@@ -9,7 +9,8 @@
 // Gold (XAUUSD, UTC, 5-minute chart): Asia box 00:00-06:00. Until 12:00 a close beyond box +/- 0.2 ATR with EMA50/EMA200.
 //   Limit at edge + 0.2 ATR (24 bars), stop = box middle, target 2R, closed after 144 bars.
 // Past results only; no promise of future profit.
-strategy("مؤشر باقر · Baqer Indicator", overlay = true, pyramiding = 3, default_qty_type = strategy.fixed, default_qty_value = 1,
+strategy("BAQER SNIPER 🎯", overlay = true, pyramiding = 3, default_qty_type = strategy.fixed, default_qty_value = 1,
+     initial_capital = 5000, currency = currency.USD, margin_long = 1, margin_short = 1,
      process_orders_on_close = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
 
 // ---------- inputs ----------
@@ -19,8 +20,7 @@ useB    = input.bool(true, "النمط B (صندوق أول 30 دقيقة)")
 fIn     = input.string("تلقائي: US100 فقط", "كسر كاذب لصندوق A", options = ["تلقائي: US100 فقط", "دائماً", "إيقاف"])
 useF    = fIn == "دائماً" or (fIn == "تلقائي: US100 فقط" and (str.contains(syminfo.ticker, "100") or str.contains(syminfo.ticker, "NAS") or str.contains(syminfo.ticker, "NDX") or str.contains(syminfo.ticker, "NDQ") or str.contains(syminfo.ticker, "TEC") or str.contains(syminfo.ticker, "QQQ")))
 showBox = input.bool(true, "إظهار الصناديق")
-showTr  = input.bool(true, "إظهار الصفقات (دخول / وقف / هدف)")
-showTb  = input.bool(true, "إظهار جدول النتائج")
+showTr  = input.bool(true, "إظهار BUY / SELL / SL / TP")
 
 // ---------- colors ----------
 cGold  = #d4af37
@@ -34,38 +34,33 @@ isGold = modeIn == "Gold (Asia box)" or (modeIn == "Auto" and (str.contains(symi
 atr = ta.atr(14)
 fmt(float x) => str.tostring(x, format.mintick)
 
-// ---------- trade drawing ----------
+// ---------- trade drawing (simple: BUY / SELL, SL, TP) ----------
+cTag = #2962ff
 type Viz
-    box  zs
-    box  zt
-    line le
-    bool live = false
+    label sg
+    label ls
+    label lt
+    bool  live = false
 
-newViz(int d, float en, float sl, float tp, string tag) =>
+newViz(int d, float en, float sl, float tp, string name) =>
     Viz v = Viz.new()
     if showTr
-        v.zs := box.new(bar_index, math.max(en, sl), bar_index + 1, math.min(en, sl), border_color = color.new(cDn, 60), bgcolor = color.new(cDn, 82))
-        v.zt := box.new(bar_index, math.max(en, tp), bar_index + 1, math.min(en, tp), border_color = color.new(cUp, 60), bgcolor = color.new(cUp, 82))
-        v.le := line.new(bar_index, en, bar_index + 1, en, color = color.new(color.gray, 0), width = 2)
-        string t = (d > 0 ? "▲ شراء " : "▼ بيع ") + tag + "\nدخول " + fmt(en) + "\nوقف " + fmt(sl) + "\nهدف " + fmt(tp)
-        label.new(bar_index, d > 0 ? low : high, t, style = d > 0 ? label.style_label_up : label.style_label_down,
-             color = d > 0 ? cUp : cDn, textcolor = color.white, size = size.small)
+        v.sg := label.new(bar_index, d > 0 ? low : high, d > 0 ? "BUY" : "SELL", style = d > 0 ? label.style_label_up : label.style_label_down,
+             color = d > 0 ? cUp : cDn, textcolor = color.white, size = size.small,
+             tooltip = name + "\nEntry " + fmt(en) + "\nSL " + fmt(sl) + "\nTP " + fmt(tp))
+        v.ls := label.new(bar_index + 2, sl, "SL", style = label.style_label_left, color = cTag, textcolor = color.white, size = size.tiny, tooltip = fmt(sl))
+        v.lt := label.new(bar_index + 2, tp, "TP", style = label.style_label_left, color = cTag, textcolor = color.white, size = size.tiny, tooltip = fmt(tp))
     v.live := true
     v
 
 method grow(Viz v) =>
-    if v.live and not na(v.zs)
-        box.set_right(v.zs, bar_index)
-        box.set_right(v.zt, bar_index)
-        line.set_x2(v.le, bar_index)
+    v.live
 
 method stop(Viz v, bool cancelled) =>
-    if v.live and cancelled and not na(v.zs)
-        box.set_bgcolor(v.zs, color.new(color.gray, 88))
-        box.set_bgcolor(v.zt, color.new(color.gray, 88))
-        box.set_border_color(v.zs, color.new(color.gray, 70))
-        box.set_border_color(v.zt, color.new(color.gray, 70))
-        label.new(bar_index, line.get_y1(v.le), "أُلغي الأمر", style = label.style_label_left, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+    if v.live and cancelled and not na(v.sg)
+        label.delete(v.sg)
+        label.delete(v.ls)
+        label.delete(v.lt)
     v.live := false
 
 isOpen(string id) =>
@@ -150,8 +145,7 @@ if not isGold
         aN += 1
         if showBox and useA
             if aN == 1
-                bxA := box.new(bar_index, aHi, bar_index, aLo, border_color = cA, border_width = 1, bgcolor = color.new(cA, 88),
-                     text = "A", text_color = cA, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+                bxA := box.new(bar_index, aHi, bar_index, aLo, border_color = color.new(cA, 100), bgcolor = color.new(cA, 85))
             else
                 box.set_top(bxA, aHi)
                 box.set_bottom(bxA, aLo)
@@ -213,8 +207,7 @@ if not isGold
         bN += 1
         if showBox and useB
             if bN == 1
-                bxB := box.new(bar_index, bHi, bar_index, bLo, border_color = cB, border_width = 1, bgcolor = color.new(cB, 88),
-                     text = "B", text_color = cB, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+                bxB := box.new(bar_index, bHi, bar_index, bLo, border_color = color.new(cB, 100), bgcolor = color.new(cB, 85))
             else
                 box.set_top(bxB, bHi)
                 box.set_bottom(bxB, bLo)
@@ -249,11 +242,6 @@ if not isGold
                     vB := newViz(d, en, sl, tp, "B")
                     strategy.entry("B", d > 0 ? strategy.long : strategy.short, limit = en)
                     strategy.exit("B x", "B", stop = sl, limit = tp)
-    // write on each box why there was no trade
-    if showBox and m >= 585 and m[1] < 585 and not na(bxA) and aN > 0 and aWhy != "صفقة"
-        box.set_text(bxA, "A · لا صفقة: " + aWhy)
-    if showBox and m >= 660 and m[1] < 660 and not na(bxB) and bN > 0 and bWhy != "صفقة"
-        box.set_text(bxB, "B · لا صفقة: " + bWhy)
     // pending B order lives 12 bars
     if not na(bIdx) and bar_index - bIdx >= 12
         strategy.cancel("B")
@@ -293,8 +281,7 @@ if isGold
         gLo := na(gLo) ? low : math.min(gLo, low)
         if showBox
             if first
-                bxG := box.new(bar_index, gHi, bar_index, gLo, border_color = cGold, border_width = 1, bgcolor = color.new(cGold, 88),
-                     text = "آسيا", text_color = cGold, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+                bxG := box.new(bar_index, gHi, bar_index, gLo, border_color = color.new(cGold, 100), bgcolor = color.new(cGold, 85))
             else
                 box.set_top(bxG, gHi)
                 box.set_bottom(bxG, gLo)
@@ -328,9 +315,6 @@ if strategy.closedtrades > nClosed
         string id  = strategy.closedtrades.entry_id(i)
         float  pts = (strategy.closedtrades.exit_price(i) - strategy.closedtrades.entry_price(i)) * math.sign(strategy.closedtrades.size(i))
         bool   win = pts >= 0
-        if showTr
-            label.new(bar_index, win ? high : low, (win ? "✅ ربح " : "❌ خسارة ") + (win ? "+" : "") + fmt(pts),
-                 style = win ? label.style_label_down : label.style_label_up, color = win ? cUp : cDn, textcolor = color.white, size = size.tiny)
         if id == "A"
             vA.stop(false)
         else if id == "B"
@@ -345,32 +329,17 @@ vB.grow()
 vG.grow()
 vF.grow()
 
-// ---------- stats table ----------
-var table tb = table.new(position.top_right, 2, 9, bgcolor = color.new(cPanel, 5), frame_color = cGold, frame_width = 1, border_color = color.new(cGold, 80), border_width = 1)
-row(int r, string k, string v, color c) =>
-    table.cell(tb, 0, r, k, text_color = color.new(color.white, 30), text_size = size.small, text_halign = text.align_left)
-    table.cell(tb, 1, r, v, text_color = c, text_size = size.small, text_halign = text.align_right)
-
-if showTb and barstate.islast
-    int   n  = strategy.closedtrades
-    float wr = n > 0 ? strategy.wintrades / n * 100 : na
-    float pf = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
-    table.clear(tb, 0, 0, 1, 8)
-    table.cell(tb, 0, 0, "🎯 مؤشر باقر", text_color = cGold, text_size = size.normal)
-    table.merge_cells(tb, 0, 0, 1, 0)
-    row(1, "الوضع", isGold ? "ذهب · صندوق آسيا" : "مؤشرات · A + B" + (useF ? " + كسر كاذب" : ""), color.white)
-    row(2, "الصفقات", str.tostring(n), color.white)
-    row(3, "نسبة الربح", na(wr) ? "—" : str.tostring(wr, "#.#") + "%", na(wr) ? color.white : wr >= 50 ? cUp : color.orange)
-    row(4, "Profit Factor", na(pf) ? "—" : str.tostring(pf, "#.##"), na(pf) ? color.white : pf >= 1 ? cUp : cDn)
-    row(5, "صافي الربح", str.tostring(strategy.netprofit, "#,###.##"), strategy.netprofit >= 0 ? cUp : cDn)
-    row(6, "أكبر تراجع", str.tostring(strategy.max_drawdown, "#,###.##"), color.orange)
+// ---------- warnings only (shown only when something is wrong) ----------
+var table tw = table.new(position.top_right, 1, 1)
+if barstate.islast
     string w = ""
     if timeframe.period != "5"
         w += "⚠️ استعمل فريم 5 دقائق\n"
     if not isGold and preBars == 0
-        w += "⚠️ لا توجد بيانات قبل الافتتاح: فعّل ETH أو استعمل US500/US100 من وسيط\n"
+        w += "⚠️ لا توجد بيانات قبل الافتتاح: فعّل ETH\n"
     if str.contains(syminfo.ticker, "DJI") or str.contains(syminfo.ticker, "US30") or str.contains(syminfo.ticker, "YM")
-        w += "⚠️ US30 غير مفعّل في التطبيق (لم يكن رابحاً)"
+        w += "⚠️ US30 غير مفعّل (لم يكن رابحاً)"
     if w != ""
-        table.cell(tb, 0, 7, w, text_color = color.orange, text_size = size.small)
-        table.merge_cells(tb, 0, 7, 1, 7)
+        table.cell(tw, 0, 0, w, text_color = color.orange, bgcolor = color.new(cPanel, 10), text_size = size.small)
+    else
+        table.clear(tw, 0, 0)
