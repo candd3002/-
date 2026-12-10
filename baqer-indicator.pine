@@ -1,5 +1,5 @@
 //@version=6
-// مؤشر باقر · Baqer Indicator (strategy version for backtesting)
+// BAQER SNIPER · مؤشر باقر (strategy version for backtesting)
 // Indices (US500 / US100, New York time, 5-minute chart):
 //   Set A: box 08:00-09:30. Close beyond box +/- 0.2 ATR between 09:30-09:45, same side as yesterday's close,
 //          other side not swept first, box <= 0.35 x daily ATR. Market entry, stop = other side, target 4R.
@@ -9,7 +9,7 @@
 // Gold (XAUUSD, UTC, 5-minute chart): Asia box 00:00-06:00. Until 12:00 a close beyond box +/- 0.2 ATR with EMA50/EMA200.
 //   Limit at edge + 0.2 ATR (24 bars), stop = box middle, target 2R, closed after 144 bars.
 // Past results only; no promise of future profit.
-strategy("مؤشر باقر · Baqer Indicator", overlay = true, pyramiding = 3, default_qty_type = strategy.fixed, default_qty_value = 1,
+strategy("BAQER SNIPER 🎯", overlay = true, pyramiding = 3, default_qty_type = strategy.fixed, default_qty_value = 1,
      process_orders_on_close = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
 
 // ---------- inputs ----------
@@ -21,6 +21,7 @@ useF    = fIn == "دائماً" or (fIn == "تلقائي: US100 فقط" and (str
 showBox = input.bool(true, "إظهار الصناديق")
 showTr  = input.bool(true, "إظهار الصفقات (دخول / وقف / هدف)")
 showTb  = input.bool(true, "إظهار جدول النتائج")
+showFx  = input.bool(true, "تأثيرات وحركة (نبض حي، توهج، منطقة الصيد)")
 
 // ---------- colors ----------
 cGold  = #d4af37
@@ -29,6 +30,12 @@ cB     = #3fa9f5
 cUp    = #1fbf75
 cDn    = #ef4f5a
 cPanel = #0e1320
+
+// live pulse: changes on every real-time tick (moves only while the market is open)
+varip int tick = 0
+if barstate.isrealtime
+    tick += 1
+pulse = showFx and barstate.isrealtime and tick % 2 == 0
 
 isGold = modeIn == "Gold (Asia box)" or (modeIn == "Auto" and (str.contains(syminfo.ticker, "XAU") or str.contains(syminfo.ticker, "GOLD")))
 atr = ta.atr(14)
@@ -39,6 +46,7 @@ type Viz
     box  zs
     box  zt
     line le
+    line lg
     bool live = false
 
 newViz(int d, float en, float sl, float tp, string tag) =>
@@ -46,8 +54,11 @@ newViz(int d, float en, float sl, float tp, string tag) =>
     if showTr
         v.zs := box.new(bar_index, math.max(en, sl), bar_index + 1, math.min(en, sl), border_color = color.new(cDn, 60), bgcolor = color.new(cDn, 82))
         v.zt := box.new(bar_index, math.max(en, tp), bar_index + 1, math.min(en, tp), border_color = color.new(cUp, 60), bgcolor = color.new(cUp, 82))
-        v.le := line.new(bar_index, en, bar_index + 1, en, color = color.new(color.gray, 0), width = 2)
-        string t = (d > 0 ? "▲ شراء " : "▼ بيع ") + tag + "\nدخول " + fmt(en) + "\nوقف " + fmt(sl) + "\nهدف " + fmt(tp)
+        v.lg := line.new(bar_index, en, bar_index + 1, en, color = color.new(d > 0 ? cUp : cDn, showFx ? 75 : 100), width = 7)
+        v.le := line.new(bar_index, en, bar_index + 1, en, color = color.new(color.white, 0), width = 2)
+        line.new(bar_index, sl, bar_index + 1, sl, color = color.new(cDn, 0), style = line.style_dotted, width = 1)
+        line.new(bar_index, tp, bar_index + 1, tp, color = color.new(cUp, 0), style = line.style_dotted, width = 1)
+        string t = "🎯 SNIPER · " + (d > 0 ? "▲ شراء " : "▼ بيع ") + tag + "\n━━━━━━━━━━\n⌖ دخول  " + fmt(en) + "\n✖ وقف   " + fmt(sl) + "\n★ هدف   " + fmt(tp)
         label.new(bar_index, d > 0 ? low : high, t, style = d > 0 ? label.style_label_up : label.style_label_down,
              color = d > 0 ? cUp : cDn, textcolor = color.white, size = size.small)
     v.live := true
@@ -58,6 +69,11 @@ method grow(Viz v) =>
         box.set_right(v.zs, bar_index)
         box.set_right(v.zt, bar_index)
         line.set_x2(v.le, bar_index)
+        line.set_x2(v.lg, bar_index)
+        if barstate.islast and showFx
+            box.set_bgcolor(v.zs, color.new(cDn, pulse ? 70 : 84))
+            box.set_bgcolor(v.zt, color.new(cUp, pulse ? 70 : 84))
+            line.set_color(v.lg, color.new(box.get_top(v.zt) > line.get_y1(v.lg) ? cUp : cDn, pulse ? 55 : 80))
 
 method stop(Viz v, bool cancelled) =>
     if v.live and cancelled and not na(v.zs)
@@ -65,7 +81,8 @@ method stop(Viz v, bool cancelled) =>
         box.set_bgcolor(v.zt, color.new(color.gray, 88))
         box.set_border_color(v.zs, color.new(color.gray, 70))
         box.set_border_color(v.zt, color.new(color.gray, 70))
-        label.new(bar_index, line.get_y1(v.le), "أُلغي الأمر", style = label.style_label_left, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+        line.set_color(v.lg, color.new(color.gray, 100))
+        label.new(bar_index, line.get_y1(v.le), "⊘ أُلغي الأمر", style = label.style_label_left, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
     v.live := false
 
 isOpen(string id) =>
@@ -150,8 +167,8 @@ if not isGold
         aN += 1
         if showBox and useA
             if aN == 1
-                bxA := box.new(bar_index, aHi, bar_index, aLo, border_color = cA, border_width = 1, bgcolor = color.new(cA, 88),
-                     text = "A", text_color = cA, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+                bxA := box.new(bar_index, aHi, bar_index, aLo, border_color = cA, border_width = 2, bgcolor = color.new(cA, 88),
+                     text = "◆ A · ما قبل الافتتاح", text_color = cA, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
             else
                 box.set_top(bxA, aHi)
                 box.set_bottom(bxA, aLo)
@@ -213,8 +230,8 @@ if not isGold
         bN += 1
         if showBox and useB
             if bN == 1
-                bxB := box.new(bar_index, bHi, bar_index, bLo, border_color = cB, border_width = 1, bgcolor = color.new(cB, 88),
-                     text = "B", text_color = cB, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+                bxB := box.new(bar_index, bHi, bar_index, bLo, border_color = cB, border_width = 2, bgcolor = color.new(cB, 88),
+                     text = "◆ B · أول 30 دقيقة", text_color = cB, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
             else
                 box.set_top(bxB, bHi)
                 box.set_bottom(bxB, bLo)
@@ -293,8 +310,8 @@ if isGold
         gLo := na(gLo) ? low : math.min(gLo, low)
         if showBox
             if first
-                bxG := box.new(bar_index, gHi, bar_index, gLo, border_color = cGold, border_width = 1, bgcolor = color.new(cGold, 88),
-                     text = "آسيا", text_color = cGold, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+                bxG := box.new(bar_index, gHi, bar_index, gLo, border_color = cGold, border_width = 2, bgcolor = color.new(cGold, 88),
+                     text = "◆ صندوق آسيا", text_color = cGold, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
             else
                 box.set_top(bxG, gHi)
                 box.set_bottom(bxG, gLo)
@@ -329,7 +346,7 @@ if strategy.closedtrades > nClosed
         float  pts = (strategy.closedtrades.exit_price(i) - strategy.closedtrades.entry_price(i)) * math.sign(strategy.closedtrades.size(i))
         bool   win = pts >= 0
         if showTr
-            label.new(bar_index, win ? high : low, (win ? "✅ ربح " : "❌ خسارة ") + (win ? "+" : "") + fmt(pts),
+            label.new(bar_index, win ? high : low, (win ? "🏆 أصاب الهدف  +" : "❌ وقف  ") + fmt(pts),
                  style = win ? label.style_label_down : label.style_label_up, color = win ? cUp : cDn, textcolor = color.white, size = size.tiny)
         if id == "A"
             vA.stop(false)
@@ -356,8 +373,15 @@ if showTb and barstate.islast
     float wr = n > 0 ? strategy.wintrades / n * 100 : na
     float pf = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
     table.clear(tb, 0, 0, 1, 8)
-    table.cell(tb, 0, 0, "🎯 مؤشر باقر", text_color = cGold, text_size = size.normal)
+    table.cell(tb, 0, 0, "🎯  B A Q E R   S N I P E R", text_color = cGold, text_size = size.large, bgcolor = color.new(#000000, 0))
     table.merge_cells(tb, 0, 0, 1, 0)
+    string st = ""
+    if isGold
+        st := strategy.position_size != 0 ? "🔥 في صفقة" : hU < 6 ? "🔍 يرسم صندوق آسيا" : hU < 12 and not gDone ? "🎯 يصطاد الكسر" : "💤 انتهت فرص اليوم"
+    else
+        st := strategy.position_size != 0 ? "🔥 في صفقة" : m < 480 ? "💤 بانتظار 08:00 نيويورك" : m < 570 ? "🔍 يرسم صندوق A" : m < 690 ? "🎯 يصطاد الكسر" : "💤 انتهت فرص اليوم"
+    table.cell(tb, 0, 8, (barstate.isrealtime ? (pulse ? "◉ LIVE  " : "○ LIVE  ") : "") + st, text_color = pulse ? cGold : color.white, text_size = size.small)
+    table.merge_cells(tb, 0, 8, 1, 8)
     row(1, "الوضع", isGold ? "ذهب · صندوق آسيا" : "مؤشرات · A + B" + (useF ? " + كسر كاذب" : ""), color.white)
     row(2, "الصفقات", str.tostring(n), color.white)
     row(3, "نسبة الربح", na(wr) ? "—" : str.tostring(wr, "#.#") + "%", na(wr) ? color.white : wr >= 50 ? cUp : color.orange)
@@ -374,3 +398,21 @@ if showTb and barstate.islast
     if w != ""
         table.cell(tb, 0, 7, w, text_color = color.orange, text_size = size.small)
         table.merge_cells(tb, 0, 7, 1, 7)
+
+// ---------- effects ----------
+// hunting window shading (indices 09:30-11:30 NY, gold 06:00-12:00 UTC)
+bool hunt = showFx and (isGold ? (hU >= 6 and hU < 12) : (m >= 570 and m < 690))
+bgcolor(hunt ? color.new(isGold ? cGold : cA, 95) : na, title = "منطقة الصيد")
+// live scope on the last price
+var line scopeLn = na
+var label scopeLb = na
+if showFx and barstate.islast
+    line.delete(scopeLn)
+    label.delete(scopeLb)
+    scopeLn := line.new(bar_index - 30, close, bar_index + 8, close, color = color.new(cGold, pulse ? 0 : 50), style = line.style_dashed, width = 1)
+    scopeLb := label.new(bar_index + 8, close, (pulse ? "⌖ " : "⊕ ") + fmt(close), style = label.style_label_left,
+         color = color.new(cPanel, 0), textcolor = cGold, size = size.small)
+// watermark
+var table wm = table.new(position.bottom_right, 1, 1)
+if showFx and barstate.islast
+    table.cell(wm, 0, 0, "BAQER SNIPER 🎯", text_color = color.new(cGold, 55), text_size = size.huge)
