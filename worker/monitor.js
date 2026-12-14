@@ -1088,7 +1088,8 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:1
 const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
 function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:1.5,lim:true,sl:'mid',bw:0.5}], exitM=955, out=[]; let a=0;
   B.forEach((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); b.day=p.year+p.month+p.day; b.m=(+p.hour%24)*60+(+p.minute);
-    const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; });
+    const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a;
+    const hc=(b.o+b.h+b.l+b.c)/4, ho=i&&B[i-1].ho!=null?(B[i-1].ho+B[i-1].hc)/2:(b.o+b.c)/2, hh=Math.max(b.h,ho,hc), hl=Math.min(b.l,ho,hc), tol=(hh-hl)*0.02; b.ho=ho; b.hc=hc; b.hs=hc>ho?(ho-hl<=tol?1:0):(hh-ho<=tol?-1:0); });
   const days=[]; let cur=null; B.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
   let prevClose=null, zone=null;
   days.forEach(D=>{ let rthClose=null; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
@@ -1103,7 +1104,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
         if(d>0?sL:sH) break;
         if(d>0? b.c<prevClose : b.c>prevClose) continue;
         const en=P.lim?(d>0?hi:lo):b.c, sl=P.sl==='mid'?(hi+lo)/2:(d>0?lo:hi), risk=Math.abs(en-sl); if(risk<=0) break;
-        const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k, bx:dATR>0?(hi-lo)/dATR:0}; if(!P.lim) g.ft=b.t;
+        const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k, bx:dATR>0?(hi-lo)/dATR:0, hs:b.hs===d}; if(!P.lim) g.ft=b.t;
         for(let j=k+1;j<=D.i1;j++){ const x=B[j]; if(x.m>=exitM){ if(g.st==='active'){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; } else g.st='expired'; break; }
           if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; if(d>0?x.l<=g.sl:x.h>=g.sl){ g.st='lost'; break; } continue; } if(j-k>=12){ g.st='expired'; break; } continue; }
           if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} } }
@@ -1151,6 +1152,7 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
   }
 }
 async function indexTick(state, out, now, firstRun) {
+  const SIG = {};
   for (const [id, sym] of [["US500", "US500"], ["US100", "USTEC"]]) {
     try {
       const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=5m&limit=1000", { cache: "no-store" });
@@ -1160,18 +1162,27 @@ async function indexTick(state, out, now, firstRun) {
       const dk = "datr_" + id;
       if (!state[dk] || now - (state[dk + "_t"] || 0) > 3600e3) { try { const rd = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1d&limit=40", { cache: "no-store" }); if (rd.ok) { state[dk] = dailyATR(toBars((await rd.json()).bars || []).filter(b => b.t < now - 864e5)); state[dk + "_t"] = now; } } catch (e) {} }
       const all = idxSignals(bars, state[dk] || 0).concat(id === "US100" ? fbSignals(bars) : []).sort((x, y) => x.t - y.t); hmFollow(state, out, now, firstRun, id, id, all, 2);
+      SIG[id] = all;
+    } catch (e) {}
+  }
+  for (const id of ["US500", "US100"]) {
+    try {
+      const all = SIG[id]; if (!all) continue;
       const g = all[all.length - 1], key = "hm_" + id;
       if (!g || g.t <= (state[key] || 0)) continue;
       state[key] = g.t;
       if (firstRun || now - g.t > 10 * 60e3) continue;
       const dg = id === "US30" ? 1 : 2;
-      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + (g.set === "F" ? " · كسر كاذب" : "") + " · " + gradeTxt(g),
+      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + (g.set === "F" ? " · كسر كاذب" : "") + " · " + gradeTxt(g, SIG[id === "US500" ? "US100" : "US500"], id),
         body: (g.set === "F" ? "السعر كسر صندوق ما قبل الافتتاح ورجع داخله\n" : "") + (g.st === "pending" ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + g.en.toFixed(dg) +
-          "\nوقف الخسارة: " + g.sl.toFixed(dg) + "\nالهدف: " + g.tp.toFixed(dg) + "\nأغلق الصفقة قبل نهاية الجلسة" });
+          "\nوقف الخسارة: " + g.sl.toFixed(dg) + "\nالهدف: " + g.tp.toFixed(dg) + "\nأغلق الصفقة قبل نهاية الجلسة" + gradeWhy(g, SIG[id === "US500" ? "US100" : "US500"], id) });
     } catch (e) {}
   }
 }
-function gradeTxt(g) { return g.set === "A" ? "⭐⭐⭐ جيدة" : g.set === "B" && g.bx >= 0.4 ? "⭐ ضعيفة · خفّف الحجم" : "⭐⭐ متوسطة"; }
+function gradeN(g, peer) { if (g.set !== "A") return 1; const ag = !!(peer && peer.some(x => x.set === "A" && x.d === g.d && Math.abs(x.t - g.t) < 4 * 36e5)); return 1 + (ag ? 1 : 0) + (g.hs ? 1 : 0); }
+function gradeTxt(g, peer) { const n = gradeN(g, peer); return n === 3 ? "⭐⭐⭐ قوية جداً" : n === 2 ? "⭐⭐ قوية" : "⭐ عادية"; }
+function gradeWhy(g, peer, id) { if (g.set !== "A") return ""; const o = id === "US500" ? "US100" : "US500"; const ag = gradeN(Object.assign({}, g, { hs: false }), peer) === 2;
+  return "\n" + (ag ? "✓ " + o + " يؤكد نفس الاتجاه" : "✗ " + o + " لم يؤكد") + "\n" + (g.hs ? "✓ شمعة هايكن قوية" : "✗ لا شمعة هايكن قوية"); }
 async function hamoodyTick(state, out, now, firstRun) {
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
