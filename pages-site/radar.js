@@ -5010,8 +5010,7 @@ const H2={a:store.get('h2a','US500'), tf:store.get('h2tf','5m'), B:[], sig:[], a
 const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
 function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:1.5,lim:true,sl:'mid',bw:0.5}], exitM=955, out=[]; let a=0;
   B.forEach((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); b.day=p.year+p.month+p.day; b.m=(+p.hour%24)*60+(+p.minute);
-    const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a;
-    const hc=(b.o+b.h+b.l+b.c)/4, ho=i&&B[i-1].ho!=null?(B[i-1].ho+B[i-1].hc)/2:(b.o+b.c)/2, hh=Math.max(b.h,ho,hc), hl=Math.min(b.l,ho,hc), tol=(hh-hl)*0.02; b.ho=ho; b.hc=hc; b.hs=hc>ho?(ho-hl<=tol?1:0):(hh-ho<=tol?-1:0); });
+    const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; });
   const days=[]; let cur=null; B.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
   let prevClose=null, zone=null;
   days.forEach(D=>{ let rthClose=null; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
@@ -5026,7 +5025,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
         if(d>0?sL:sH) break;
         if(d>0? b.c<prevClose : b.c>prevClose) continue;
         const en=P.lim?(d>0?hi:lo):b.c, sl=P.sl==='mid'?(hi+lo)/2:(d>0?lo:hi), risk=Math.abs(en-sl); if(risk<=0) break;
-        const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k, bx:dATR>0?(hi-lo)/dATR:0, hs:b.hs===d}; if(!P.lim) g.ft=b.t;
+        const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k}; if(!P.lim) g.ft=b.t;
         for(let j=k+1;j<=D.i1;j++){ const x=B[j]; if(x.m>=exitM){ if(g.st==='active'){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; } else g.st='expired'; break; }
           if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; if(d>0?x.l<=g.sl:x.h>=g.sl){ g.st='lost'; break; } continue; } if(j-k>=12){ g.st='expired'; break; } continue; }
           if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} } }
@@ -5065,7 +5064,7 @@ async function h2Load(full){ const A=H2A[H2.a]; try{ if(full) await h2Daily(H2.a
     let sb=nb; if(H2.tf!=='5m'){ sb=[]; try{ const r5=await fetch('https://biquote.io/api/'+A.sym+'/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(r5.ok){ const j5=await r5.json();
       sb=((j5&&j5.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t); } }catch(e){} }
     if(a0!==H2.a||tf0!==H2.tf) return;
-    H2.B=nb; H2.sig=H2.fn(H2.a, sb.filter(b=>!b.open).map(b=>Object.assign({},b))); H2.at=Date.now(); await h2Peer(H2.a); }
+    H2.B=nb; H2.sig=H2.fn(H2.a, sb.filter(b=>!b.open).map(b=>Object.assign({},b))); H2.at=Date.now(); }
   else { nb.forEach(b=>{ const i=H2.B.findIndex(x=>x.t===b.t); if(i>=0) H2.B[i]=b; else if(b.t>H2.B[H2.B.length-1].t){ H2.B.push(b); } }); }
   h2Quote(); }catch(e){} }
 function h2Quote(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=B[B.length-1], ref=B.find(b=>b.t>=L0.t-864e5)||B[0], ch=(L0.c-ref.o)/ref.o*100;
@@ -5177,15 +5176,6 @@ function h3Session(){ const gold=H2.a==='XAU'; let st, now, a, b;
   const seg=st.map((s,i)=>`<div class="h3-seg ${i===cur?'on':''} ${now>=s[2]?'done':''}" style="flex:${s[2]-s[1]}"><i></i><b>${s[0]}</b><small class="num">${s[3]}</small></div>`).join('');
   const note= inS? `<span class="h3-now-t">الآن: ${cur>=0?st[cur][0]:''}</span>` : `<span class="h3-now-t off">خارج وقت المؤشر · يبدأ ${st[0][3]}</span>`;
   return `<div class="h3-sess h3-in" style="--d:.12s"><div class="h3-sess-h"><b>جلسة اليوم</b>${note}</div><div class="h3-bar">${seg}${inS?`<span class="h3-mark" style="inset-inline-start:${(pos*100).toFixed(1)}%"></span>`:''}</div></div>`; }
-function sGrade(g){ if(g.set!=='A') return {n:1,l:'صفقة عادية',w:g.set==='F'?'كسر كاذب ورجوع داخل الصندوق · بدون تأكيد إضافي':'إعادة اختبار نصف ساعة الافتتاح · بدون تأكيد إضافي'};
-  const o=H2.a==='US500'?'US100':H2.a==='US100'?'US500':null, P=o&&H2.peer[o], ag=!!(P&&P.some(x=>x.set==='A'&&x.d===g.d&&Math.abs(x.t-g.t)<4*36e5)), n=1+(ag?1:0)+(g.hs?1:0);
-  const why=[ag?'✓ المؤشران متفقان ('+o+' بنفس الاتجاه)':'✗ '+(o||'المؤشر الآخر')+' لم يؤكد', g.hs?'✓ شمعة هايكن قوية تؤكد الكسر':'✗ لا شمعة هايكن قوية'].join(' · ');
-  return {n,l:n===3?'صفقة قوية جداً':n===2?'صفقة قوية':'صفقة عادية',w:why}; }
-H2.peer={};
-async function h2Peer(a){ const o=a==='US500'?'US100':a==='US100'?'US500':null; if(!o||(H2.peer[o+'_t']>Date.now()-5*60e3)) return; try{ await h2Daily(o);
-  const r=await fetch('https://biquote.io/api/'+H2A[o].sym+'/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
-  const B=((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0&&!b.open).sort((x,y)=>x.t-y.t);
-  H2.peer[o]=idxSignals(B,H2.datr[o]||0).map(x=>({set:x.set,d:x.d,t:x.t})); H2.peer[o+'_t']=Date.now(); }catch(e){} }
 h2SigHtml = function(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zone, f=v=>v.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec});
   if(H2.a==='US30') return `<div class="h3-card off h3-in" style="--d:.18s"><div class="h3-empty"><span class="h3-ico">⏸</span><b>المؤشر متوقف على US30</b><p>لم يكن رابحاً في الاختبار. استعمل US500 أو US100.</p></div></div>`;
   const zt= z&&z.ok? `<div class="h3-zone"><span></span>${z.forming?'صندوق التجميع يتكوّن الآن':'الصندوق جاهز · ننتظر الكسر'}</div>`:'';
@@ -5194,10 +5184,8 @@ h2SigHtml = function(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.z
   const ST={pending:['أمر معلّق','wait'],active:['الصفقة مفتوحة','live'],won:['وصلت الهدف ✓','won'],lost:['ضربت الوقف','lost'],expired:['انتهت دون دخول','off']}, s=ST[g.st]||['',''], buy=g.d>0;
   const px=H2.B.length?H2.B[H2.B.length-1].c:g.en, pct=Math.max(0,Math.min(1,(px-g.sl)/(g.tp-g.sl))), pe=Math.max(0,Math.min(1,(g.en-g.sl)/(g.tp-g.sl)));
   const plan=H2.a==='XAU'?'كسر صندوق آسيا':g.set==='B'?'إعادة اختبار نصف ساعة الافتتاح':g.set==='F'?'كسر كاذب لصندوق ما قبل الافتتاح':'كسر صندوق ما قبل الافتتاح';
-  const gr=H2.a==='XAU'?null:sGrade(g);
   return `<div class="h3-card ${buy?'buy':'sell'} h3-in" style="--d:.18s">${zt}
    <div class="h3-sh"><span class="h3-dir">${buy?'▲':'▼'}</span><div><b>${buy?'شراء':'بيع'} ${H2.a==='XAU'?'الذهب':H2.a}</b><small>${plan} · ${gWhen(g.t)}</small></div><span class="h3-st ${s[1]}">${live?'<i></i>':''}${s[0]}</span></div>
-   ${gr?`<div class="h3-grade g${gr.n}"><b>${gr.l} ${'★'.repeat(gr.n)}${'☆'.repeat(3-gr.n)}</b><small>${gr.w}</small></div>`:''}
    <div class="h3-lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="en"><small>الدخول</small><b class="num">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
    ${live?`<div class="h3-prog"><div class="h3-track"><span class="h3-fill" style="width:${(pct*100).toFixed(1)}%"></span><em style="inset-inline-start:${(pe*100).toFixed(1)}%"></em><span class="h3-dot" style="inset-inline-start:${(pct*100).toFixed(1)}%"></span></div><div class="h3-pl"><small>الوقف</small><small>السعر الآن <b class="num">${f(px)}</b></small><small>الهدف</small></div></div>`:''}
   </div>`; };
