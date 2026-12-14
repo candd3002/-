@@ -1103,7 +1103,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
         if(d>0?sL:sH) break;
         if(d>0? b.c<prevClose : b.c>prevClose) continue;
         const en=P.lim?(d>0?hi:lo):b.c, sl=P.sl==='mid'?(hi+lo)/2:(d>0?lo:hi), risk=Math.abs(en-sl); if(risk<=0) break;
-        const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k}; if(!P.lim) g.ft=b.t;
+        const g={t:b.t+300000, bt:b.t, zt, zH:hi, zL:lo, d, en, sl, tp:en+d*risk*P.tp, st:P.lim?'pending':'active', set:P.k, bx:dATR>0?(hi-lo)/dATR:0}; if(!P.lim) g.ft=b.t;
         for(let j=k+1;j<=D.i1;j++){ const x=B[j]; if(x.m>=exitM){ if(g.st==='active'){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; } else g.st='expired'; break; }
           if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; if(d>0?x.l<=g.sl:x.h>=g.sl){ g.st='lost'; break; } continue; } if(j-k>=12){ g.st='expired'; break; } continue; }
           if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} } }
@@ -1165,12 +1165,13 @@ async function indexTick(state, out, now, firstRun) {
       state[key] = g.t;
       if (firstRun || now - g.t > 10 * 60e3) continue;
       const dg = id === "US30" ? 1 : 2;
-      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + (g.set === "F" ? " · كسر كاذب" : ""),
+      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + (g.set === "F" ? " · كسر كاذب" : "") + " · " + gradeTxt(g),
         body: (g.set === "F" ? "السعر كسر صندوق ما قبل الافتتاح ورجع داخله\n" : "") + (g.st === "pending" ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + g.en.toFixed(dg) +
           "\nوقف الخسارة: " + g.sl.toFixed(dg) + "\nالهدف: " + g.tp.toFixed(dg) + "\nأغلق الصفقة قبل نهاية الجلسة" });
     } catch (e) {}
   }
 }
+function gradeTxt(g) { return g.set === "A" ? "⭐⭐⭐ جيدة" : g.set === "B" && g.bx >= 0.4 ? "⭐ ضعيفة · خفّف الحجم" : "⭐⭐ متوسطة"; }
 async function hamoodyTick(state, out, now, firstRun) {
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
