@@ -1,5 +1,5 @@
 // Gate for the whole site: without a verified-email session nobody gets the app (HTML, scripts or data).
-// Only the sign-in page, the /api/auth endpoints and the brand images it shows are public.
+// Only the sign-in page, the /api/auth endpoints and the brand images it shows are public. Promo videos under /media are public too.
 import { readSession, json, isFreeEnv } from "../lib/auth.js";
 import { loginPage, setupPage } from "../lib/login-page.js";
 import { readShared } from "../lib/app-store.js";
@@ -12,7 +12,7 @@ import { shimKV } from "../lib/kvshim.js";
 const isPage = p => p === "/" || p.endsWith("/") || p.endsWith(".html") || !/\.[a-z0-9]{1,6}$/i.test(p.split("/").pop());
 
 // sw.js / push-config.js: the phone's service worker fetches them without the page's session (no secrets inside).
-const PUBLIC = [/^\/api\/auth\//, /^\/api\/app\/broadcast$/, /^\/api\/ea\/(poll|report)$/, /^\/api\/stripe\/webhook$/, /^\/assets\/(cover|me|apple-touch-icon|icon-192|icon-512|icon-maskable|badge)\.(jpg|png)$/, /^\/(logo|icon)\.svg$/, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/, /^\/(sw|push-config)\.js$/];
+const PUBLIC = [/^\/api\/auth\//, /^\/api\/app\/broadcast$/, /^\/api\/ea\/(poll|report)$/, /^\/api\/stripe\/webhook$/, /^\/assets\/(cover|me|apple-touch-icon|icon-192|icon-512|icon-maskable|badge)\.(jpg|png)$/, /^\/(logo|icon)\.svg$/, /^\/favicon\.ico$/, /^\/manifest\.webmanifest$/, /^\/media\/[a-z0-9-]+\.mp4$/, /^\/(sw|push-config)\.js$/];
 
 // The maintenance flag is read from KV at most every 30 s per worker instance.
 let CFG = null, CFG_AT = 0;
