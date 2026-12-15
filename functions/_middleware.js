@@ -44,7 +44,7 @@ export async function onRequest(context) {
     }
     // Free trial / subscription and the linked trading account (customers only, needs KV).
     const p = url.pathname, api = p.startsWith("/api/");
-    if (!s.owner && !isFreeEnv(env, s.email) && env.AUTH_KV && !p.startsWith("/api/auth/") && !p.startsWith("/api/account/") && p !== "/api/account" && (api || isPage(p))) {
+    if (!s.owner && !(await isFreeEnv(env, s.email)) && env.AUTH_KV && !p.startsWith("/api/auth/") && !p.startsWith("/api/account/") && p !== "/api/account" && (api || isPage(p))) {
       const acct = await getAccount(env, s.email);
       let st = status(acct, false);
       if (!st.active) {

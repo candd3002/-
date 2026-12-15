@@ -5,5 +5,5 @@ export async function onRequest({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
   const a = (await getAccount(env, s.email)) || (await ensureAccount(env, s.email, s.name));
-  return json({ ok: true, name: s.name, email: s.email, owner: s.owner, ...status(a, s.owner), ...(isFreeEnv(env, s.email) && !s.owner ? { plan: "free", active: true } : {}), providers: PROVIDERS });
+  return json({ ok: true, name: s.name, email: s.email, owner: s.owner, ...status(a, s.owner), ...((await isFreeEnv(env, s.email)) && !s.owner ? { plan: "free", active: true } : {}), providers: PROVIDERS });
 }
