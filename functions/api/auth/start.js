@@ -1,5 +1,5 @@
 // POST /api/auth/start  { name, email }  ->  emails a 6-digit code, sets the signed pending cookie.
-import { unsign, getCookie, json, normEmail, validEmail, cleanName, isAllowed, randomCode, codeMac, nonce, sign, cookie, bump, peek,
+import { unsign, getCookie, json, normEmail, validEmail, cleanName, isAllowed, isFreeEnv, randomCode, codeMac, nonce, sign, cookie, bump, peek,
   sendCodeEmail, PENDING_COOKIE, CODE_MINUTES, MAX_SENDS_PER_HOUR } from "../../../lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
   const email = normEmail(body && body.email), name = cleanName(body && body.name);
   if (!validEmail(email)) return json({ error: "bad_email" }, 400);
   if (!name) return json({ error: "bad_name" }, 400);
-  if (!isAllowed(env, email)) return json({ error: "not_allowed" }, 403);
+  if (!isAllowed(env, email) && !(await isFreeEnv(env, email))) return json({ error: "not_allowed" }, 403);
   const ip = request.headers.get("cf-connecting-ip") || "0";
   // Only emails that were really sent count toward the limit; a failed send never locks anyone out.
   const kE = "sent:e:" + email, kI = "sent:i:" + ip;
