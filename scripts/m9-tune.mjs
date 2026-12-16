@@ -1,5 +1,5 @@
 // M9 self-tuning (runs in GitHub Actions, see .github/workflows/m9-tune.yml).
-//   node scripts/m9-tune.mjs collect   adds the latest gold 5m candles to the history file (run daily)
+//   node scripts/m9-tune.mjs collect   adds the latest gold 5m candles to the history file
 //   node scripts/m9-tune.mjs tune      backtests small changes to pages-site/m9-params.json and keeps one only if it helps
 // A change is kept only when it is better on the older data (train) AND on the last 90 days (test), the
 // drawdown on the test part is not worse, the test part still has enough trades, and it is better in at
@@ -23,11 +23,15 @@ function loadBars() {
   return [...m.values()].sort((a, b) => a[0] - b[0]).map(r => ({ t: r[0] * 60000, o: r[1] / 100, h: r[2] / 100, l: r[3] / 100, c: r[4] / 100 }));
 }
 
+// Candles come from the phone-alert worker (it keeps every closed gold 5m candle once an hour) and from biquote (last ~3 days).
+const WORKER = process.env.M9_WORKER || "https://alert.llemurmf.workers.dev";
 async function collect() {
+  const live = readJSON(LIVE, []), m = new Map(live.map(x => [x[0], x]));
+  try { const w = await fetch(WORKER + "/m9-history?from=0"); if (w.ok) { const rows = (await w.json()).rows || []; for (const x of rows) m.set(x[0], x); console.log("worker: " + rows.length + " candles"); } }
+  catch (e) { console.log("worker history not available: " + e.message); }
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
   const bars = ((await r.json()).bars || []).filter(b => !b.isOpen);
-  const live = readJSON(LIVE, []), m = new Map(live.map(x => [x[0], x]));
   for (const b of bars) { const t = Date.parse(b.openTime); if (!isFinite(t)) continue;
     m.set(t / 60000, [t / 60000, Math.round(b.open * 100), Math.round(b.high * 100), Math.round(b.low * 100), Math.round(b.close * 100)]); }
   const out = [...m.values()].sort((a, b) => a[0] - b[0]);
