@@ -291,7 +291,9 @@ if isGold
             box.set_right(bxG, bar_index)
         if not gDone and hU < 12 and bar_index >= 200 and not na(gHi) and gHi > gLo and strategy.position_size == 0
             int d = close > gHi + atr * 0.2 ? 1 : close < gLo - atr * 0.2 ? -1 : 0
-            if d != 0 and ((d > 0 and e50 > e200) or (d < 0 and e50 < e200))
+            // Asia box wider than the daily ATR: no trade (on such a day the stop at mid-box is far too wide)
+            bool gWide = dATR > 0 and (gHi - gLo) > dATR
+            if d != 0 and not gWide and ((d > 0 and e50 > e200) or (d < 0 and e50 < e200))
                 gDone := true
                 float en = (d > 0 ? gHi : gLo) + d * atr * 0.2
                 float sl = (gHi + gLo) / 2

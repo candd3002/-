@@ -83,6 +83,11 @@ const ENG = window.Analysis, SCHOOLS = window.Schools;
 const TF_IV = {'15m':'15m','1H':'1h','4H':'4h'};
 const TF_MS = tf => TFS[tf]*60000;
 const PROFILE = {'15m':'scalp','1H':'balanced','4H':'balanced'}; // same as the server monitor: tight stops on 15m
+// Gold: sniper profile on every frame and a maximum stop in dollars (same as the server monitor).
+// Backtest on broker XAUUSD data (Dec 2025 - Dec 2026): more trades, far smaller drawdown.
+const GOLD_PROFILE = {'15m':'sniper','1H':'sniper','4H':'sniper'}, GOLD_MAXSTOP = {'15m':30,'1H':25,'4H':50};
+const profOf = (a, tf) => a==='XAU' ? GOLD_PROFILE[tf] : PROFILE[tf];
+function capStop(a, tf, r){ if(a==='XAU' && r && r.signal && Math.abs(r.signal.entry-r.signal.sl) > GOLD_MAXSTOP[tf]) r.signal=null; return r; }
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 S.lastTick = {}; S.fetchedAt = {}; S.live = {bq:false, bn:false}; S.loaded = false;
 
@@ -240,7 +245,7 @@ function schoolsOf(a, tf){
   const c=closedC(a,tf); if(c.length<60) return null;
   const L=c[c.length-1], k=c.length+':'+L.t+':'+L.c, hit=SCH_CACHE[a+'|'+tf];
   if(hit && hit.k===k) return hit.v;
-  const v=SCHOOLS.all(c, PROFILE[tf]); SCH_CACHE[a+'|'+tf]={k, v}; return v;
+  const v=SCHOOLS.all(c, profOf(a,tf)); SCH_CACHE[a+'|'+tf]={k, v}; return v;
 }
 function enabledIds(){ const P=S.prefs.schools||{}; const ids=Object.keys(SC_ID).filter(k=>P[k]!==false).map(k=>SC_ID[k]); return ids.length? ids : SCHOOLS.ORDER.slice(); }
 function frameVotes(a, tf){
@@ -256,7 +261,7 @@ function votesFor(s){ return frameVotes(s.a, s.tf); }
 function analyze(a, tf){
   const c=closedC(a,tf);
   const tfs=Object.keys(TFS), mtf=tfs.map(t=>({tf:t, votes:frameVotes(a,t)})), votes=frameVotes(a,tf);
-  const r = c.length>=60 ? ENG.analyze(c, PROFILE[tf], null) : {ready:false};
+  const r = c.length>=60 ? capStop(a, tf, ENG.analyze(c, profOf(a,tf), null)) : {ready:false};
   // A setup is reported on the candle it forms on; after that the trade stays open until its stop or
   // first target. An open trade is therefore still the current plan, even when the newest candle has
   // no fresh setup (this is what the phone notification announced).
@@ -346,7 +351,7 @@ function backfillJournal(done){
     const job=jobs.shift(); if(!job){ S.journal=S.journal.slice(-400); store.set('journal',S.journal); rebuildJournal(); if(done) done(); return; }
     const [a,tf]=job, c=closedC(a,tf), ms=TF_MS(tf);
     for(let i=Math.max(60,c.length-1-BACKFILL_BARS); i<c.length-1; i++){
-      const r=ENG.analyze(c.slice(0,i+1), PROFILE[tf], null); if(!(r.ready&&r.signal)) continue;
+      const r=capStop(a, tf, ENG.analyze(c.slice(0,i+1), profOf(a,tf), null)); if(!(r.ready&&r.signal)) continue;
       const g=r.signal, t=c[i].t; if(ENG.isRepeat(S.journal,a,tf,g.dir,t,ms)) continue;
       const e={id:ENG.setupId(a,tf,g.dir,t), inst:a, tf, dir:g.dir, entry:g.entry, sl:g.sl, tp1:g.tp1, tp2:g.tp2, tp3:g.tp3, t, status:'open', grade:g.grade, backfill:true};
       const ex=ENG.resolveExit(e,c); if(ex){ e.status=ex.status; e.closeT=ex.closeT; }
