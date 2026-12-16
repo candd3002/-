@@ -95,6 +95,14 @@ export class SubStore {
     if (p === "/kget") return Response.json({ v: (await this.st.get("k:" + b.k)) ?? null });
     if (p === "/kput") { await this.st.put("k:" + b.k, b.v); return Response.json({ ok: true }); }
     if (p === "/remove") { for (const e of (b.endpoints || []).slice(0, 500)) await this.st.delete("s:" + e); return Response.json({ ok: true }); }
+    // Gold 5m candle history for M9 self-tuning: rows [minute, o, h, l, c] (prices x100), one key per UTC day under "h:".
+    if (p === "/m9add") { const by = {}; for (const r of (b.rows || []).slice(0, 2000)) if (Array.isArray(r) && r.length === 5) (by[Math.floor(r[0] / 1440)] = by[Math.floor(r[0] / 1440)] || []).push(r.map(Number));
+      for (const d of Object.keys(by)) { const m = new Map(((await this.st.get("h:" + d)) || []).map(r => [r[0], r])); for (const r of by[d]) m.set(r[0], r);
+        await this.st.put("h:" + d, [...m.values()].sort((x, y) => x[0] - y[0])); }
+      return Response.json({ ok: true, days: Object.keys(by).length }); }
+    if (p === "/m9list") { const from = Math.floor((+b.from || 0) / 1440), out = [];
+      for (const [k, v] of await this.st.list({ prefix: "h:" })) if (+k.slice(2) >= from) out.push(...v);
+      return Response.json({ rows: out.sort((x, y) => x[0] - y[0]) }); }
     return new Response("not found", { status: 404 });
   }
 }
@@ -519,13 +527,16 @@ async function hamoodyTick(state, out, now, firstRun) {
 
 // ---- M9 (M5 + Bank Reload, gold 5m): one push per new setup, then one per change (filled, target, stop, cancelled) ----
 // The 5m candles are the ones the Baqer tick just fetched (no second request); 1h candles are fetched at most once an hour.
-let X5 = null, H1C = null;
-async function m9Tick(state, out, now, firstRun) {
+let X5 = null, H1C = null, X5H = 0;
+async function m9Tick(env, state, out, now, firstRun) {
   const get = async (iv, n) => { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=" + iv + "&limit=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("biquote " + r.status); return toBars((await r.json()).bars || []); };
   const bars = X5 && X5.now === now ? X5.bars : A.closedBars(await get("5m", 1000), 5 * 60e3, now);
   if (bars.length < 260) return;
   if (!H1C || now - H1C.at > 3600e3) { try { H1C = { at: now, bars: await get("1h", 600) }; } catch (e) {} }
   const h1 = H1C ? A.closedBars(H1C.bars, 3600e3, now) : [];
+  // once an hour: keep the closed 5m candles for the weekly self-tuning (one storage call)
+  if (subsDO(env) && (!X5H || now - X5H > 3300e3) && new Date(now).getUTCMinutes() % 5 === 2) { X5H = now;
+    try { await doCall(env, "/m9add", { rows: bars.map(b => [Math.round(b.t / 60000), Math.round(b.o * 100), Math.round(b.h * 100), Math.round(b.l * 100), Math.round(b.c * 100)]) }); } catch (e) {} }
   const all = M9E.signals(bars, h1, M9P), f = v => (+v).toFixed(2), S = state.m9St = state.m9St || {};
   for (const k of Object.keys(S)) if (now - (+k.split("|")[0] || 0) > 2 * 864e5) delete S[k];
   const KIND = { M5: "M5", BR: "Bank Reload" };
@@ -685,7 +696,7 @@ async function run(env) {
   state.recent = (state.recent || []).filter(r => now - r.t < 14 * 864e5);
   try { await indexTick(state, out, now, firstRun); } catch (e) { skipped.push("index: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
-  try { await m9Tick(state, out, now, firstRun); } catch (e) { skipped.push("m9: " + e.message); }
+  try { await m9Tick(env, state, out, now, firstRun); } catch (e) { skipped.push("m9: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   state.init = true;
   if (histDue) state.histAt = now;
@@ -808,6 +819,7 @@ export default {
     // Open trades (the ones the phone was told about), so the app shows the same trade.
     if (url.pathname === "/open") { const st = (await loadState(env)).state; return json({ at: Date.now(), open: Object.keys(st.open || {}).map(id => Object.assign({ id: id }, st.open[id])) }); }
     if (url.pathname === "/broadcast" && req.method === "POST") return broadcastRoute(req, env);
+    if (url.pathname === "/m9-history") { if (!subsDO(env)) return json({ rows: [] }); const r = await subsDO(env).fetch("https://subs/m9list", { method: "POST", body: JSON.stringify({ from: +(url.searchParams.get("from") || 0) }) }); return new Response(r.body, { headers: Object.assign({ "content-type": "application/json" }, CORS) }); }
     if (url.pathname === "/latest") { const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
