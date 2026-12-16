@@ -1020,10 +1020,10 @@ const EVENTS=[]; S.newsState='loading';
 // News: the calendar (Forex Factory) and headlines (FXStreet) come from the monitor (/news), which also
 // sends the morning summary and the 15-minute warnings. /api/news is the fallback for the calendar.
 S.headlines=[]; S.newsSources=[];
-function pushEvent(t, cur, n, imp, f, p){
+function pushEvent(t, cur, n, imp, f, p, act){
   const d=new Date(t), dd=new Date(t), d0=new Date(); d0.setHours(0,0,0,0); dd.setHours(0,0,0,0);
   const day=Math.round((dd-d0)/864e5); if(day<0||day>2) return;
-  EVENTS.push({t, day, h:d.getUTCHours()+d.getUTCMinutes()/60, n:String(n||''), cur:String(cur||''), imp, f:f!=null&&f!==''?String(f):'—', p:p!=null&&p!==''?String(p):'—'});
+  EVENTS.push({t, day, h:d.getUTCHours()+d.getUTCMinutes()/60, n:String(n||''), cur:String(cur||''), imp, f:f!=null&&f!==''?String(f):'—', p:p!=null&&p!==''?String(p):'—', a:act!=null&&act!==''?String(act):''});
 }
 async function loadNews(){
   let ok=false;
@@ -1032,7 +1032,7 @@ async function loadNews(){
       const r=await fetch(PUSH_WORKER+'/news',{cache:'no-store'}); const j=await r.json();
       if(r.ok){ S.headlines=(j.headlines||[]).filter(h=>/^https:\/\//.test(h.link)); S.newsSources=j.sources||[]; }
       if(r.ok && Array.isArray(j.calendar) && j.calendar.length){
-        EVENTS.length=0; j.calendar.forEach(e=>pushEvent(e.t, e.cur, e.title, e.imp, e.forecast, e.previous)); ok=true;
+        EVENTS.length=0; j.calendar.forEach(e=>pushEvent(e.t, e.cur, e.title, e.imp, e.forecast, e.previous, e.actual)); ok=true;
       }
     }
   }catch(e){}
@@ -1050,6 +1050,15 @@ async function loadNews(){
 const NEWS_CUR=['USD','EUR','GBP','CNY','ALL'];
 const CUR_AR={USD:'الولايات المتحدة',EUR:'منطقة اليورو',GBP:'بريطانيا',JPY:'اليابان',CNY:'الصين',AUD:'أستراليا',CAD:'كندا',NZD:'نيوزيلندا',CHF:'سويسرا',ALL:'عالمي'};
 function holidayAr(t){ t=String(t||''); return /thanksgiving/i.test(t)?'عيد الشكر':/christmas/i.test(t)?'عيد الميلاد':/new year/i.test(t)?'رأس السنة':/good friday/i.test(t)?'الجمعة العظيمة':/easter/i.test(t)?'عيد الفصح':/independence/i.test(t)?'عيد الاستقلال':/labou?r/i.test(t)?'عيد العمال':/bank holiday/i.test(t)?'عطلة البنوك':/early close/i.test(t)?'إغلاق مبكر':t; }
+// One news row in plain words: Arabic name, what it is, what it moves, and (tap) what a higher/lower result means.
+function newsRow(e){ const x=window.NEWSX? NEWSX.explain({cur:e.cur,title:e.n,forecast:e.f,previous:e.p,actual:e.a}) : {name:e.n,what:'',affects:''};
+  return `<details class="nx"><summary><b style="font-size:14.5px">${esc(x.name)}</b> <span class="label">· ${esc(x.country||e.cur)}</span><br>
+    <span class="label">${e.a?`<b class="num" style="color:var(--gold)">النتيجة ${esc(e.a)}</b> · `:''}المتوقع <span class="num">${esc(e.f)}</span> · السابق <span class="num">${esc(e.p)}</span></span>
+    ${x.result?`<span class="nx-res">💡 ${esc(x.result)}</span>`:''}<span class="nx-more">شنو يعني؟</span></summary>
+    <div class="nx-body"><p>📌 ${esc(x.what)}</p><p>🎯 يأثر على: ${esc(x.affects)}</p><p>↕️ ${esc(x.higher)}</p>${x.lower?`<p>↕️ ${esc(x.lower)}</p>`:''}<p class="label" dir="ltr" style="text-align:end">${esc(e.n)}</p></div></details>`; }
+(function(){ const st=document.createElement('style'); st.textContent=`.nx summary{list-style:none;cursor:pointer}.nx summary::-webkit-details-marker{display:none}
+.nx-res{display:block;margin-top:5px;font-size:12.5px;color:#f6e3a1}.nx-more{display:inline-block;margin-top:6px;font-size:11.5px;color:var(--gold);border:1px solid rgba(212,175,55,.35);border-radius:99px;padding:2px 9px}
+.nx[open] .nx-more{display:none}.nx-body{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.18)}.nx-body p{margin:0 0 6px;font-size:13px;line-height:1.7}`; document.head.appendChild(st); })();
 function holidaysToday(){ return EVENTS.filter(e=>e.day===0 && e.imp===0); }
 function strongToday(){ return EVENTS.filter(e=>e.day===0 && e.imp===3 && NEWS_CUR.includes(e.cur)); }
 function hhmm(t){ return new Date(t).toLocaleTimeString(S.prefs.clock===12?'ar':'en-GB',{hour:'2-digit',minute:'2-digit'}); }
@@ -1060,7 +1069,7 @@ function newsTodayCard(){
   return `<a class="card pad newscard" href="#agenda" aria-label="أخبار اليوم">
     ${holidaysToday().length?`<div class="holiday"><b>اليوم عطلة</b> · ${holidaysToday().slice(0,3).map(e=>esc((CUR_AR[e.cur]||e.cur)+': '+holidayAr(e.n))).join(' · ')}<br><span class="label">${holidaysToday().some(e=>e.cur==='USD')?'السيولة ضعيفة والسوق الأمريكي مغلق أو يغلق مبكراً. خفّف حجم صفقاتك.':'سيولة أقل على عملة هذا البلد اليوم.'}</span></div>`:''}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:15.5px">أخبار اليوم</b><span class="tag" style="color:${st.length?C.sell:C.muted}">${st.length? st.length+' قوية':'هادئ'}</span></div>
-    ${next?`<div style="margin-top:8px"><span class="label">الخبر القادم</span><br><b>${esc(next.cur)} · ${esc(next.n)}</b> <span class="num mut">${hhmm(next.t)}${mins>0?' · بعد '+(mins>=60?Math.floor(mins/60)+' س '+(mins%60)+' د':mins+' د'):' · الآن'}</span></div>`:`<p class="label" style="margin:8px 0 0">${S.newsState==='loading'?'جارٍ تحميل الأجندة…':st.length?'انتهت أخبار اليوم القوية':'لا أخبار قوية اليوم على الدولار واليورو والباوند'}</p>`}
+    ${next?`<div style="margin-top:8px"><span class="label">الخبر القادم</span><br><b>${esc(window.NEWSX?NEWSX.explain({cur:next.cur,title:next.n}).name:next.n)} · ${esc(CUR_AR[next.cur]||next.cur)}</b><br><span class="label">يأثر على: ${esc(window.NEWSX?NEWSX.affects(next.cur):'')}</span> <span class="num mut">${hhmm(next.t)}${mins>0?' · بعد '+(mins>=60?Math.floor(mins/60)+' س '+(mins%60)+' د':mins+' د'):' · الآن'}</span></div>`:`<p class="label" style="margin:8px 0 0">${S.newsState==='loading'?'جارٍ تحميل الأجندة…':st.length?'انتهت أخبار اليوم القوية':'لا أخبار قوية اليوم على الدولار واليورو والباوند'}</p>`}
     ${S.headlines[0]?`<p class="label" style="margin:8px 0 0">آخر خبر: ${esc(S.headlines[0].title)}</p>`:''}
   </a>`;
 }
@@ -1083,7 +1092,7 @@ VIEWS.agenda = function(){
   <section class="card" aria-label="الأخبار">
     <ul class="list">${ev.map(e=>`<li style="display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;padding:14px 18px">
       <span class="num mut" style="font-size:13px">${ht(e.h)}</span>
-      <span>${e.imp===0?`<b style="font-size:14.5px;color:var(--gold)">عطلة · ${esc(holidayAr(e.n))}</b><br><span class="label">${esc(CUR_AR[e.cur]||e.cur)} · ${esc(e.n)}</span>`:`<b style="font-size:14.5px">${esc(e.n)}</b><br><span class="label"><span class="num">${esc(e.cur)}</span> · المتوقع ${esc(e.f)} · السابق ${esc(e.p)}</span>`}</span>
+      <span>${e.imp===0?`<b style="font-size:14.5px;color:var(--gold)">عطلة · ${esc(holidayAr(e.n))}</b><br><span class="label">${esc(CUR_AR[e.cur]||e.cur)} · ${esc(e.n)}</span>`:newsRow(e)}</span>
       <span class="impact" role="img" aria-label="تأثير ${e.imp===3?'عالٍ':e.imp===2?'متوسط':'منخفض'}">${[1,2,3].map(i=>`<i style="background:${i<=e.imp?(e.imp===3?C.sell:C.gold):''}"></i>`).join('')}</span></li>`).join('') || `<li><p class="empty" style="padding:16px">${S.newsState==='loading'?'جارٍ تحميل الأجندة…':S.newsState==='err'?'تعذّر تحميل الأجندة الآن.':'لا أخبار مهمة في هذا اليوم.'}</p></li>`}</ul>
   </section>
   <section class="card" aria-label="آخر الأخبار">
@@ -1686,15 +1695,7 @@ VIEWS.about = function(){
     
   </section>
 
-  <section aria-label="المنهج">
-    <div class="sechead"><h2>منهجي في التحليل</h2></div>
-    <div class="method">${[
-      ['01','الهيكل والسيولة','أبدأ بقراءة اتجاه السوق ومناطق السيولة على الأطر الكبيرة.'],
-      ['02','توافق المدارس','لا أدخل إلا إذا اتفقت أغلب المدارس الخمس على نفس الاتجاه.'],
-      ['03','منطقة الدخول','أنتظر السعر في منطقة قوية ولا أطارد الحركة.'],
-      ['04','إدارة المخاطرة','وقف واضح قبل الدخول، وعائد لا يقل عن ضعف المخاطرة.']
-    ].map(([n,t,d])=>`<div class="mstep"><span class="mn num">${n}</span><b>${t}</b><span class="label">${d}</span></div>`).join('')}</div>
-  </section>
+
 
   <section class="bookcard" aria-label="الكتاب">
     <img src="${ME.book}" alt="غلاف كتاب اكتشف أسرار الذهب">
@@ -2128,11 +2129,8 @@ VIEWS.schools = function(){
   const cards=rs.map(r=>`<section class="card pad" id="sc-${r.id}" style="${S.schFocus===r.id?'border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset':''}">
     <div class="sechead" style="margin-bottom:6px"><h2>${r.title.ar}</h2><span class="tag" style="color:${r.ready?biasCol(r.bias):C.muted}">${r.ready?BIAS_AR[r.bias]+' · '+r.strength+'%':'غير جاهز'}</span></div>
     <div class="cbar" style="margin:2px 0 10px"><i style="width:${r.strength}%;background:${biasCol(r.bias)};color:${biasCol(r.bias)}"></i></div>
-    <b style="color:var(--gold-hi,#d4af37);font-size:14px">${esc(r.label.ar)}</b>
-    <ul class="list" style="margin-top:6px">${r.lines.ar.map(l=>`<li style="padding:6px 0;font-size:13px;color:var(--muted)">${esc(l)}</li>`).join('')}</ul>
-    ${r.levels.length?`<div class="chips" style="margin-top:8px">${r.levels.filter(q=>isFinite(q.price)).map(q=>`<span class="mchip">${esc(q.name)}<b>${fp(a,q.price)}</b></span>`).join('')}</div>`:''}
   </section>`).join('');
-  const lv=[]; rs.forEach(r=>r.levels.forEach(q=>{ if(isFinite(q.price)) lv.push({n:q.name, s:r.title.ar, p:q.price}); }));
+  const lv=[]; rs.forEach(r=>r.levels.forEach(q=>{ if(isFinite(q.price)) lv.push({n:'مستوى', s:r.title.ar, p:q.price}); }));
   lv.push({n:'السعر', s:'', p:price, now:true}); lv.sort((x,y)=>y.p-x.p);
   const ladder=`<section class="card pad"><div class="sechead"><h2>سلّم المستويات</h2><span class="sub">كل المدارس · <span class="ltr">${tf}</span></span></div>
     <div class="list">${lv.map(q=>`<div class="lrow" style="${q.now?'background:rgba(212,175,55,.12);border-radius:10px;padding-inline:8px':''}"><span class="ldot" style="background:${q.now?C.gold:q.p>price?C.sell:C.buy}"></span><span class="${q.now?'gold':'mut'}">${esc(q.n)}${q.s?' · '+q.s:''}</span><b class="num ltr" style="font-weight:500;color:${q.now?C.gold:q.p>price?C.sell:C.buy}">${fp(a,q.p)}</b></div>`).join('')}</div>
@@ -4417,7 +4415,7 @@ function hsHtml(){ const L=HS.sig.slice(-6).reverse(), done=HS.sig.filter(g=>g.s
   const ST={pending:['⏳ بانتظار السعر','#e6c35c'], active:['🟢 مفتوحة','#7ddc8a'], won:['✅ ربحت','#7ddc8a'], lost:['❌ خسرت','#ff6b6b'], expired:['⌛ انتهت دون دخول','#999']};
   return `<div id="hsBox" style="display:block;margin:14px 0"><h3 style="margin:0 0 8px;font-size:17px">🎯 صفقات القنّاص — ذهب 5 دقائق</h3>
    <div class="rx-sub" style="display:grid;gap:6px;padding:10px;border:1px solid #2a2a2a;border-radius:12px">
-   <span style="font-size:12px">مؤشرك Hamoody بعد التحسين: الدخول بأمر معلّق في منتصف شمعة الكسر بدل الدخول فوراً، والهدف بقدر الوقف.</span>
+   
    ${L.length? L.map(g=>`<div style="display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #222;font-size:13px">
      <span><b class="${g.d>0?'up':'dn'}">${g.d>0?'Buy Limit':'Sell Limit'}</b> <span class="ltr num">${g.en.toFixed(2)}</span><br><small class="rb-mu ltr">SL ${g.sl.toFixed(2)} · TP ${g.tp.toFixed(2)}</small></span>
      <span style="text-align:left"><span style="color:${ST[g.st][1]}">${ST[g.st][0]}</span><br><small class="rb-mu">${new Date(g.t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</small></span></div>`).join('')
@@ -4643,7 +4641,7 @@ VIEWS.signals = function(){ const all=HS.sig.slice().reverse(), F={all:()=>true,
   <div class="g3stats"><div><small>صفقات مكتملة</small><b class="num">${done.length}</b></div><div><small>رابحة</small><b class="num up2">${w}</b></div><div><small>نسبة الربح</small><b class="num gold">${done.length?Math.round(w/done.length*100):0}%</b></div></div>
   <div class="gs-chips g3f">${chip('all','الكل')}${chip('live','النشطة')}${chip('won','الرابحة')}${chip('lost','المغلقة')}</div>
   ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}
-  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: النسخة الجديدة: صندوق تجميع جلسة آسيا، ثم الكسر في جلسة لندن مع فلتر الاتجاه، والدخول عند إعادة اختبار الحافة. الوقف منتصف الصندوق والهدف ضعف الوقف.</p></section>`; };
+  <p class="note gs-disc">إشارات للمساعدة فقط، وليست ضماناً للربح.</p></section>`; };
 AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ S.gFilt=b.dataset.gf; render(); }); };
 AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
 
@@ -4872,7 +4870,7 @@ function hmInfo(){ const S2=HMx.sig, done=S2.filter(g=>g.st==='won'||g.st==='los
   const ST={pending:'⏳ بانتظار السعر',active:'🟢 مفتوحة',won:'✅ ربحت',lost:'❌ خسرت',expired:'⌛ انتهت'};
   return `${g?`<div class="hm-last ${g.d>0?'buy':'sell'}"><b>${g.d>0?'شراء':'بيع'} · ${ST[hmLive(g,S.price&&S.price.XAU)]||''}</b><span class="num">دخول ${g.en.toFixed(2)} · وقف ${g.sl.toFixed(2)} · هدف ${g.tp.toFixed(2)}</span><small>${gWhen(g.t)}</small></div>`:''}`; }
 function hmTile(){ const g=HMx.sig[HMx.sig.length-1]||HS.sig[HS.sig.length-1];
-  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>تجميع آسيا وكسر لندن · ذهب 5 دقائق</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
+  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>إشارات الذهب والمؤشرات الأمريكية</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
 VIEWS.hamoody = function(){ return `<section class="hm-page">
   <header class="hm-head"><span class="hm-ic big"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · XAU/USD · 5 دقائق · هايكن آشي</small></div></header>
   <div class="hm-chart"><canvas id="hmCv"></canvas></div>
@@ -4891,14 +4889,14 @@ function hmDraw(){ const cvs=$('hmCv'); if(!cvs) return; const dpr=window.device
   const i1=B.length-1-Math.round(HMx.off)+3, i0=Math.max(0,i1-n+1); let lo=1e9,hi=-1e9;
   for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
   const vis=HMx.sig.filter(g=>g.bt>=B[i0].t||g.st==='active'||g.st==='pending'); const lg=HMx.sig[HMx.sig.length-1]; if(lg&&(lg.bt>=B[i0].t||lg.st==='active'||lg.st==='pending')){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); }
-  { const z=HMx.sig.zone; if(z&&z.ok){ lo=Math.min(lo,z.zL); hi=Math.max(hi,z.zH); } } const pad=(hi-lo)*.08||1; lo-=pad; hi+=pad;
+  { const z=HMx.sig.zone; } const pad=(hi-lo)*.08||1; lo-=pad; hi+=pad;
   const XI=i=>pw-(i1-i)*HMx.bw-HMx.bw/2, YP=p=>8+(hi-p)/(hi-lo)*(h-tH-16);
   const step=niceStep((hi-lo)/6); x.font='10px "Inter"'; x.textBaseline='middle'; x.textAlign='left';
   for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const y=Math.round(YP(v))+.5; x.strokeStyle='rgba(255,255,255,.05)'; x.beginPath(); x.moveTo(0,y); x.lineTo(pw,y); x.stroke(); x.fillStyle='#8c826b'; x.fillText(v.toFixed(step<1?2:0),pw+6,y); }
   x.textAlign='center'; const ev=Math.max(1,Math.ceil(70/HMx.bw)); for(let i=i0;i<=i1&&i<B.length;i++){ if(i%ev) continue; const d=new Date(B[i].t); x.fillStyle='#6f6754'; x.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),XI(i),h-tH/2); }
   const idx=t=>{ let a=0,b=B.length-1; if(t<B[0].t) return -1; while(a<b){ const m=(a+b+1)>>1; if(B[m].t<=t) a=m; else b=m-1; } return a; };
   x.save(); x.beginPath(); x.rect(0,0,pw,h-tH); x.clip();
-  vis.forEach(g=>{ const i=idx(g.bt), za=Math.max(0,idx(g.zt)), buy=g.d>0; if(i<0) return; const xa=XI(za), xb=XI(i);
+  vis.forEach(g=>{ return; const i=idx(g.bt), za=Math.max(0,idx(g.zt)), buy=g.d>0; if(i<0) return; const xa=XI(za), xb=XI(i);
     x.fillStyle=buy?'rgba(125,220,138,.13)':'rgba(255,107,107,.13)'; x.fillRect(xa,YP(g.zH),xb-xa,YP(g.zL)-YP(g.zH)); x.strokeStyle=buy?'rgba(125,220,138,.5)':'rgba(255,107,107,.5)'; x.strokeRect(xa,YP(g.zH),xb-xa,YP(g.zL)-YP(g.zH)); });
   hmZoneDraw(x,HMx.sig.zone,XI,YP,idx,pw);
   const pLive=S.price&&S.price.XAU; vis.forEach(g=>{ g.stL=hmLive(g,pLive); });
@@ -4955,7 +4953,7 @@ enablePush = async function(){ gPushErr=''; let step='بدء';
 function hmLive(g,p){ if(!p||!(g.st==='pending'||g.st==='active')) return g.st; let st=g.st;
   if(st==='pending' && (g.d>0? p<=g.en : p>=g.en)) st='active';
   if(st==='active'){ if(g.d>0? p<=g.sl : p>=g.sl) return 'lost'; if(g.d>0? p>=g.tp : p<=g.tp) return 'won'; } return st; }
-function hmZoneDraw(x,z,XI,YP,idx,pw){ if(!z||!z.ok) return; const xa=XI(Math.max(0,idx(z.zt))), y1=YP(z.zH), y2=YP(z.zL);
+function hmZoneDraw(x,z,XI,YP,idx,pw){ return; const xa=XI(Math.max(0,idx(z.zt))), y1=YP(z.zH), y2=YP(z.zL);
   x.save(); x.fillStyle='rgba(212,175,55,.10)'; x.fillRect(xa,y1,pw-xa,y2-y1); x.strokeStyle='rgba(212,175,55,.8)'; x.setLineDash([6,4]); x.lineWidth=1.2; x.strokeRect(xa,y1,pw-xa,y2-y1); x.setLineDash([]);
   x.fillStyle='#f6e3a1'; x.font='700 10px "Noto Sans Arabic"'; x.textAlign='left'; x.textBaseline='bottom'; x.fillText(z.forming?'نطاق آسيا يتكوّن الآن':'نطاق آسيا · انتظر الكسر (حتى 12:00 UTC)', xa+4, y1-3); x.restore(); }
 
@@ -5058,9 +5056,14 @@ function fbSignals(B){ const out=[]; let a=0, prevClose=null;
   return out; }
 function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
 H2.datr={};
-H2.fn = (a,B)=> a==='XAU'? hsSignals(B) : a==='US30'? (s=>{ const o=[]; if(s.zone) o.zone=Object.assign({},s.zone,{ok:false}); return o; })(idxSignals(B, H2.datr[a]||0)) : a==='US100'? (s=>{ const o=s.concat(fbSignals(B)).sort((x,y)=>x.t-y.t); if(s.zone) o.zone=s.zone; return o; })(idxSignals(B, H2.datr[a]||0)) : idxSignals(B, H2.datr[a]||0);
+H2.fn = (a,B)=> a==='XAU'? hsSignals(B) : a==='US100'? (s=>{ const o=s.concat(fbSignals(B)).sort((x,y)=>x.t-y.t); if(s.zone) o.zone=s.zone; return o; })(idxSignals(B, H2.datr[a]||0)) : idxSignals(B, H2.datr[a]||0);
 async function h2Daily(a){ if(a==='XAU'||H2.datr[a+'_t']>Date.now()-36e5) return; try{ const r=await fetch('https://biquote.io/api/'+H2A[a].sym+'/ohlc?interval=1d&limit=40',{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
   H2.datr[a]=dailyATR(((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>b.c>0).sort((x,y)=>x.t-y.t)); H2.datr[a+'_t']=Date.now(); }catch(e){} }
+const H2H={};
+async function h2Hist(sym, live){ try{ const c=H2H[sym]; if(!c||Date.now()-c.at>600000){
+    const r=await fetch(PUSH_WORKER+'/hist5?sym='+encodeURIComponent(sym)+'&from='+Math.round((Date.now()-3*864e5)/60000),{cache:'no-store'});
+    if(r.ok){ const j=await r.json(); H2H[sym]={at:Date.now(), bars:(j.rows||[]).map(x=>({t:x[0]*60000,o:x[1]/100,h:x[2]/100,l:x[3]/100,c:x[4]/100}))}; } }
+  const m=new Map(); ((H2H[sym]||{}).bars||[]).forEach(b=>m.set(b.t,b)); live.forEach(b=>m.set(b.t,b)); return [...m.values()].sort((x,y)=>x.t-y.t); }catch(e){ return live; } }
 async function h2Load(full){ const A=H2A[H2.a]; try{ if(full) await h2Daily(H2.a); const r=await fetch('https://biquote.io/api/'+A.sym+'/ohlc?interval='+H2.tf+'&limit='+(full?1000:3),{cache:'no-store'}); if(!r.ok) return;
   const j=await r.json(), a0=H2.a, tf0=H2.tf; if(a0!==H2.a||tf0!==H2.tf) return;
   const nb=((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t);
@@ -5068,6 +5071,9 @@ async function h2Load(full){ const A=H2A[H2.a]; try{ if(full) await h2Daily(H2.a
     // The indicator's rules are made for 5-minute candles: signals always come from 5m bars, whatever timeframe the chart shows.
     let sb=nb; if(H2.tf!=='5m'){ sb=[]; try{ const r5=await fetch('https://biquote.io/api/'+A.sym+'/ohlc?interval=5m&limit=1000',{cache:'no-store'}); if(r5.ok){ const j5=await r5.json();
       sb=((j5&&j5.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen})).filter(b=>isFinite(b.t)&&b.c>0).sort((x,y)=>x.t-y.t); } }catch(e){} }
+    // The price source gives only the last 24 h of 5m candles: add the 3 days the alert server keeps, so the
+    // averages are warmed up and the morning's trade is still listed in the evening.
+    sb=await h2Hist(A.sym, sb);
     if(a0!==H2.a||tf0!==H2.tf) return;
     H2.B=nb; H2.sig=H2.fn(H2.a, sb.filter(b=>!b.open).map(b=>Object.assign({},b))); H2.at=Date.now(); }
   else { nb.forEach(b=>{ const i=H2.B.findIndex(x=>x.t===b.t); if(i>=0) H2.B[i]=b; else if(b.t>H2.B[H2.B.length-1].t){ H2.B.push(b); } }); }
@@ -5076,15 +5082,14 @@ function h2Quote(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=B[
   const px=$('h2Px'), cg=$('h2Chg'); if(px) px.textContent=L0.c.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec}); if(cg){ cg.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; cg.className='h2-chg '+(ch>=0?'up':'dn'); } }
 function h2SigHtml(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zone;
   const ST={pending:['بانتظار الدخول','wait'],active:['الصفقة مفتوحة','live'],won:['وصلت الهدف','won'],lost:['ضربت الوقف','lost'],expired:['انتهت دون دخول','off']};
-  const zoneTxt= z&&z.ok? `<div class="h2-zone"><span></span>${z.forming?'منطقة التجميع تتكوّن الآن':'منطقة تجميع جاهزة · انتظر الكسر'}</div>` : '';
-  if(H2.a==='US30') return `<div class="h2-card"><p class="h2-mu">المؤشر متوقف على US30 مؤقتاً: لم يكن رابحاً في الاختبار. استعمل US500 أو US100.</p></div>`;
+  const zoneTxt= z&&z.ok? `<div class="h2-zone"><span></span>${z.forming?'المؤشر يراقب السوق الآن':'المؤشر جاهز · ننتظر الإشارة'}</div>` : '';
   if(!g) return zoneTxt+`<div class="h2-card"><p class="h2-mu">لا توجد إشارة بعد على ${A.name}</p></div>`;
   const st=ST[g.st]||['',''], f=v=>v.toFixed(A.dec);
   return zoneTxt+`<div class="h2-card ${g.d>0?'buy':'sell'}"><div class="h2-ch"><span class="h2-dir">${g.d>0?'▲ شراء':'▼ بيع'}</span><span class="h2-st ${st[1]}">${st[0]}</span><small>${gWhen(g.t)}</small></div>
    <div class="h2-lv"><div><small>الدخول</small><b class="num">${f(g.en)}</b></div><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div></div>`; }
 VIEWS.hamoody = function(){ const chip=(k)=>`<button data-h2a="${k}" class="${H2.a===k?'on':''}">${k==='XAU'?'الذهب':k}</button>`;
   return `<section class="h2p">
-  <header class="h2-top"><div class="h2-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · تجميع وكسر</small></div></div>
+  <header class="h2-top"><div class="h2-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر</small></div></div>
     <button class="h2-bell" id="h2Push" aria-label="إشعارات">${gic('bell',22)}</button></header>
   <div class="h2-assets">${['US30','US500','US100','XAU'].map(chip).join('')}</div>
   <div class="h2-quote"><div><small>${H2A[H2.a].name} · ${H2.a==='XAU'?'XAU/USD':H2.a}</small><b class="num" id="h2Px">—</b></div><span class="h2-chg" id="h2Chg"></span>
@@ -5102,7 +5107,7 @@ function h2Draw(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.device
   for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
   const idx=t=>{ let a=0,b=B.length-1; if(t<B[0].t) return -1; while(a<b){ const m=(a+b+1)>>1; if(B[m].t<=t) a=m; else b=m-1; } return a; };
   const vis=H2.sig.filter(g=>g.bt>=B[i0].t||g.st==='active'||g.st==='pending'), lg=H2.sig[H2.sig.length-1], z=H2.sig.zone;
-  if(lg&&(lg.st==='active'||lg.st==='pending')){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); } if(z&&z.ok){ lo=Math.min(lo,z.zL); hi=Math.max(hi,z.zH); }
+  if(lg&&(lg.st==='active'||lg.st==='pending')){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); }
   const pad=(hi-lo)*.07||1; lo-=pad; hi+=pad;
   const XI=i=>pw-(i1-i)*H2.bw-H2.bw/2, YP=p=>10+(hi-p)/(hi-lo)*(ph-20);
   // grid + axes
@@ -5112,9 +5117,9 @@ function h2Draw(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.device
   x.strokeStyle='rgba(212,175,55,.18)'; x.beginPath(); x.moveTo(pw+.5,0); x.lineTo(pw+.5,h); x.moveTo(0,ph+.5); x.lineTo(w,ph+.5); x.stroke();
   x.save(); x.beginPath(); x.rect(0,0,pw,ph); x.clip();
   x.fillStyle='rgba(212,175,55,.045)'; x.font='700 40px Inter, sans-serif'; x.textAlign='center'; x.fillText(H2.a==='XAU'?'XAU/USD':H2.a,pw/2,ph/2);
-  // zones
-  if(z&&z.ok){ const xa=XI(Math.max(0,idx(z.zt))), y1=YP(z.zH), y2=YP(z.zL); const gr=x.createLinearGradient(xa,0,pw,0); gr.addColorStop(0,'rgba(212,175,55,.16)'); gr.addColorStop(1,'rgba(212,175,55,.04)'); x.fillStyle=gr; x.fillRect(xa,y1,pw-xa,y2-y1); x.strokeStyle='rgba(212,175,55,.7)'; x.setLineDash([5,4]); x.strokeRect(xa+.5,y1+.5,pw-xa,y2-y1); x.setLineDash([]); }
-  vis.forEach(g=>{ const i=idx(g.bt), za=Math.max(0,idx(g.zt)), buy=g.d>0; if(i<0) return; const xa=XI(za), xb=XI(i), y1=YP(g.zH), y2=YP(g.zL);
+  // zones: not drawn (the method stays private)
+  if(false&&z&&z.ok){ const xa=XI(Math.max(0,idx(z.zt))), y1=YP(z.zH), y2=YP(z.zL); const gr=x.createLinearGradient(xa,0,pw,0); gr.addColorStop(0,'rgba(212,175,55,.16)'); gr.addColorStop(1,'rgba(212,175,55,.04)'); x.fillStyle=gr; x.fillRect(xa,y1,pw-xa,y2-y1); x.strokeStyle='rgba(212,175,55,.7)'; x.setLineDash([5,4]); x.strokeRect(xa+.5,y1+.5,pw-xa,y2-y1); x.setLineDash([]); }
+  vis.forEach(g=>{ return; const i=idx(g.bt), za=Math.max(0,idx(g.zt)), buy=g.d>0; if(i<0) return; const xa=XI(za), xb=XI(i), y1=YP(g.zH), y2=YP(g.zL);
     x.fillStyle=buy?'rgba(52,199,123,.12)':'rgba(255,92,92,.12)'; x.fillRect(xa,y1,xb-xa,y2-y1); x.strokeStyle=buy?'rgba(52,199,123,.45)':'rgba(255,92,92,.45)'; x.strokeRect(xa+.5,y1+.5,xb-xa,y2-y1); });
   // candles
   const bw=Math.max(1,Math.floor(H2.bw*.66));
@@ -5175,20 +5180,19 @@ function h3NyMin(now){ const p=Object.fromEntries(ETF.formatToParts(new Date(now
 function h3Local(nyMin){ const now=Date.now(), off=h3NyOff(now), m=h3NyMin(now); const t=now-(m-nyMin)*6e4; const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function h3Utc(h){ const d=new Date(); d.setUTCHours(h,0,0,0); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function h3Session(){ const gold=H2.a==='XAU'; let st, now, a, b;
-  if(gold){ const d=new Date(); now=d.getUTCHours()*60+d.getUTCMinutes(); a=0; b=1440; st=[['تجميع آسيا',0,360,h3Utc(0)],['الكسر والدخول',360,720,h3Utc(6)],['إدارة الصفقة',720,1440,h3Utc(12)]]; }
-  else { now=h3NyMin(Date.now()); a=480; b=960; st=[['تجميع ما قبل الافتتاح',480,570,h3Local(480)],['الكسر والدخول',570,660,h3Local(570)],['إدارة الصفقة',660,960,h3Local(660)]]; }
+  if(gold){ const d=new Date(); now=d.getUTCHours()*60+d.getUTCMinutes(); a=0; b=1440; st=[['المراقبة',0,360,h3Utc(0)],['وقت الإشارات',360,720,h3Utc(6)],['المتابعة',720,1440,h3Utc(12)]]; }
+  else { now=h3NyMin(Date.now()); a=480; b=960; st=[['المراقبة',480,570,h3Local(480)],['وقت الإشارات',570,660,h3Local(570)],['المتابعة',660,960,h3Local(660)]]; }
   const pos=(now-a)/(b-a), inS=pos>=0&&pos<=1, cur=st.findIndex(s=>now>=s[1]&&now<s[2]);
   const seg=st.map((s,i)=>`<div class="h3-seg ${i===cur?'on':''} ${now>=s[2]?'done':''}" style="flex:${s[2]-s[1]}"><i></i><b>${s[0]}</b><small class="num">${s[3]}</small></div>`).join('');
   const note= inS? `<span class="h3-now-t">الآن: ${cur>=0?st[cur][0]:''}</span>` : `<span class="h3-now-t off">خارج وقت المؤشر · يبدأ ${st[0][3]}</span>`;
   return `<div class="h3-sess h3-in" style="--d:.12s"><div class="h3-sess-h"><b>جلسة اليوم</b>${note}</div><div class="h3-bar">${seg}${inS?`<span class="h3-mark" style="inset-inline-start:${(pos*100).toFixed(1)}%"></span>`:''}</div></div>`; }
 h2SigHtml = function(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zone, f=v=>v.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec});
-  if(H2.a==='US30') return `<div class="h3-card off h3-in" style="--d:.18s"><div class="h3-empty"><span class="h3-ico">⏸</span><b>المؤشر متوقف على US30</b><p>لم يكن رابحاً في الاختبار. استعمل US500 أو US100.</p></div></div>`;
-  const zt= z&&z.ok? `<div class="h3-zone"><span></span>${z.forming?'صندوق التجميع يتكوّن الآن':'الصندوق جاهز · ننتظر الكسر'}</div>`:'';
+  const zt= z&&z.ok? `<div class="h3-zone"><span></span>${z.forming?'المؤشر يراقب السوق الآن':'المؤشر جاهز · ننتظر الإشارة'}</div>`:'';
   const live=g&&(g.st==='active'||g.st==='pending');
   if(!g||(!live&&Date.now()-g.t>18*3600e3)) return `<div class="h3-card h3-in" style="--d:.18s">${zt}<div class="h3-empty"><span class="h3-radar"><i></i><i></i><i></i></span><b>ننتظر الفرصة القادمة</b><p>يصلك إشعار فور ظهور صفقة على ${A.name}</p></div></div>`;
   const ST={pending:['أمر معلّق','wait'],active:['الصفقة مفتوحة','live'],won:['وصلت الهدف ✓','won'],lost:['ضربت الوقف','lost'],expired:['انتهت دون دخول','off']}, s=ST[g.st]||['',''], buy=g.d>0;
   const px=H2.B.length?H2.B[H2.B.length-1].c:g.en, pct=Math.max(0,Math.min(1,(px-g.sl)/(g.tp-g.sl))), pe=Math.max(0,Math.min(1,(g.en-g.sl)/(g.tp-g.sl)));
-  const plan=H2.a==='XAU'?'كسر صندوق آسيا':g.set==='B'?'إعادة اختبار نصف ساعة الافتتاح':g.set==='F'?'كسر كاذب لصندوق ما قبل الافتتاح':'كسر صندوق ما قبل الافتتاح';
+  const plan='مؤشر باقر';
   return `<div class="h3-card ${buy?'buy':'sell'} h3-in" style="--d:.18s">${zt}
    <div class="h3-sh"><span class="h3-dir">${buy?'▲':'▼'}</span><div><b>${buy?'شراء':'بيع'} ${H2.a==='XAU'?'الذهب':H2.a}</b><small>${plan} · ${gWhen(g.t)}</small></div><span class="h3-st ${s[1]}">${live?'<i></i>':''}${s[0]}</span></div>
    <div class="h3-lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="en"><small>الدخول</small><b class="num">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
@@ -5200,7 +5204,7 @@ h2Quote = function(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=
   if(cg){ cg.textContent=(ch>=0?'▲ +':'▼ ')+ch.toFixed(2)+'%'; cg.className='h3-chg '+(ch>=0?'up':'dn'); } };
 VIEWS.hamoody = function(){ const keys=['US500','US100','US30','XAU'], i=Math.max(0,keys.indexOf(H2.a));
   return `<section class="h3p">
-  <header class="h3-top h3-in"><div class="h3-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · تجميع وكسر</small></div></div>
+  <header class="h3-top h3-in"><div class="h3-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر</small></div></div>
     <button class="h3-bell" id="h2Push" aria-label="إشعارات">${gic('bell',21)}</button></header>
   <div class="h3-seg-c h3-in" style="--d:.04s" id="h3Seg"><span class="h3-pill" id="h3Pill"></span>${keys.map(k=>`<button data-h2a="${k}" class="${H2.a===k?'on':''}">${k==='XAU'?'الذهب':k}${k==='US30'?'<i class="h3-pz"></i>':''}</button>`).join('')}</div>
   <div class="h3-quote h3-in" style="--d:.08s"><div><small>${H2A[H2.a].name}</small><b class="num" id="h2Px">—</b></div><span class="h3-chg" id="h2Chg"></span></div>
@@ -5219,7 +5223,7 @@ h2Draw = function(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.devi
   for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
   const idx=t=>{ let a=0,b=B.length-1; if(t<B[0].t) return -1; while(a<b){ const m=(a+b+1)>>1; if(B[m].t<=t) a=m; else b=m-1; } return a; };
   const vis=H2.sig.filter(g=>g.bt>=B[i0].t||g.st==='active'||g.st==='pending'), lg=H2.sig[H2.sig.length-1], z=H2.sig.zone, live=lg&&(lg.st==='active'||lg.st==='pending');
-  if(live){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); } if(z&&z.ok){ lo=Math.min(lo,z.zL); hi=Math.max(hi,z.zH); }
+  if(live){ lo=Math.min(lo,lg.sl,lg.tp); hi=Math.max(hi,lg.sl,lg.tp); }
   const pad=(hi-lo)*.08||1; lo-=pad; hi+=pad;
   if(H3.lo==null||H3.reset){ H3.lo=lo; H3.hi=hi; H3.reset=false; } else { H3.lo+=(lo-H3.lo)*.18; H3.hi+=(hi-H3.hi)*.18; } lo=H3.lo; hi=H3.hi;
   const gr=h3Ease((now-H3.t0)/700), XI=i=>pw-76-(i1-i)*H2.bw-H2.bw/2, YP=p=>top+(hi-p)/(hi-lo)*ph, mid=(lo+hi)/2, YG=p=>YP(mid+(p-mid)*gr);
@@ -5228,12 +5232,12 @@ h2Draw = function(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.devi
   for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const y=Math.round(YP(v))+.5; if(y<top-2||y>top+ph) continue; x.strokeStyle='rgba(255,255,255,.04)'; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.fillStyle='rgba(205,191,154,.55)'; x.fillText(v.toLocaleString('en-US',{maximumFractionDigits:step<1?2:0}),w-6,y-7); }
   x.textAlign='center'; x.fillStyle='rgba(205,191,154,.45)'; const ev=Math.max(1,Math.ceil(70/H2.bw)); for(let i=i0;i<=i1&&i<B.length;i++){ if(i%ev) continue; const d=new Date(B[i].t); x.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),XI(i),h-tH/2); }
   x.save(); x.beginPath(); x.rect(0,0,pw-72,h-tH); x.clip();
-  // zone box
-  if(z&&z.ok){ const xa=XI(Math.max(0,idx(z.zt))), xe=pw-76, y1=YG(z.zH), y2=YG(z.zL), p=.5+.5*Math.sin(now/600);
+  // zone box: not drawn (the method stays private)
+  if(false&&z&&z.ok){ const xa=XI(Math.max(0,idx(z.zt))), xe=pw-76, y1=YG(z.zH), y2=YG(z.zL), p=.5+.5*Math.sin(now/600);
     const g1=x.createLinearGradient(0,y1,0,y2); g1.addColorStop(0,'rgba(212,175,55,.16)'); g1.addColorStop(1,'rgba(212,175,55,.05)'); x.fillStyle=g1; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xe-xa,y2-y1,8):x.rect(xa,y1,xe-xa,y2-y1); x.fill();
     x.strokeStyle=`rgba(212,175,55,${.45+.35*p})`; x.setLineDash([6,5]); x.lineDashOffset=-now/60; x.stroke(); x.setLineDash([]);
     x.font='700 10px "Noto Sans Arabic", Inter'; const lb='صندوق التجميع', tw=x.measureText(lb).width+14; x.fillStyle='rgba(212,175,55,.92)'; x.beginPath(); x.roundRect?x.roundRect(xa+4,y1-18,tw,15,7):x.rect(xa+4,y1-18,tw,15); x.fill(); x.fillStyle='#1e1503'; x.textAlign='center'; x.fillText(lb,xa+4+tw/2,y1-10); }
-  vis.forEach(g=>{ const i=idx(g.bt), za=Math.max(0,idx(g.zt)); if(i<0) return; const xa=XI(za), xb=XI(i), y1=YG(g.zH), y2=YG(g.zL), buy=g.d>0;
+  vis.forEach(g=>{ return; const i=idx(g.bt), za=Math.max(0,idx(g.zt)); if(i<0) return; const xa=XI(za), xb=XI(i), y1=YG(g.zH), y2=YG(g.zL), buy=g.d>0;
     x.fillStyle=buy?'rgba(46,204,143,.08)':'rgba(255,95,109,.08)'; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xb-xa,y2-y1,6):x.rect(xa,y1,xb-xa,y2-y1); x.fill(); });
   // price
   if(H3.ct==='line'){ const pts=[]; for(let i=i0;i<=i1&&i<B.length;i++) pts.push([XI(i),YG(raw[i].c)]);

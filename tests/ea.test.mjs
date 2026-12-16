@@ -12,6 +12,8 @@ const kv = new Map();
 const env = { AUTH_SECRET: "test-secret-0123456789", OWNER_EMAIL: "owner@x.com",
   AUTH_KV: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } };
 const ck = "bs_s=" + await sign(env.AUTH_SECRET, { k: "s", e: "cu@x.com", n: "Cu", x: Date.now() + 864e5 });
+// There is no free trial any more: the customer has free access from the owner, so the EA is active.
+kv.set("acct:cu@x.com", JSON.stringify({ email: "cu@x.com", name: "Cu", trialStart: Date.now(), plan: "free", planUntil: 0, broker: null, createdAt: Date.now() }));
 const post = (p, b) => new Request("https://app.test" + p, { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify(b) });
 const get = (p, c) => new Request("https://app.test" + p, c ? { headers: { cookie: c } } : {});
 
@@ -63,8 +65,8 @@ assert.strictEqual((await poll.onRequest({ request: get("/api/ea/poll?token=" + 
 r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5012345", server: "Broker-Live", newToken: true }), env });
 assert.strictEqual((await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).status, 401);
 const tok2 = (await r.json()).broker.eaToken;
-// trial over -> PAUSED
-const a = JSON.parse(kv.get("acct:cu@x.com")); a.trialStart -= 9 * 864e5; kv.set("acct:cu@x.com", JSON.stringify(a));
+// access ended -> PAUSED
+const a = JSON.parse(kv.get("acct:cu@x.com")); a.plan = "trial"; a.trialStart -= 9 * 864e5; kv.set("acct:cu@x.com", JSON.stringify(a));
 assert.strictEqual(await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok2)), env })).text(), "PAUSED");
 // account linked before the free link: token issued on first status check
 const b = JSON.parse(kv.get("acct:cu@x.com")); delete b.broker.eaToken; kv.set("acct:cu@x.com", JSON.stringify(b));

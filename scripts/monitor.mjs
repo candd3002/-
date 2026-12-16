@@ -75,7 +75,7 @@ async function m9Notes(state, notes, now, firstRun) {
   for (const k of Object.keys(S)) if (now - (+k.split("|")[0] || 0) > 2 * 864e5) delete S[k];
   for (const g of all) {
     if (now - g.t > 24 * 3600e3) continue;
-    const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء / BUY" : "بيع / SELL", nm = "M9 · " + (g.kind === "M5" ? "M5" : "Bank Reload") + " · XAU/USD 5m";
+    const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء / BUY" : "بيع / SELL", nm = "M9 · XAU/USD";
     S[key] = g.st;
     if (firstRun) continue;
     if (!prev) {
