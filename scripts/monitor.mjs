@@ -104,7 +104,10 @@ async function main() {
       }
 
       // 2) new setup on the last closed bar
-      const r = A.analyze(bars, style.profile, null);
+      // Gold: sniper profile on every frame and a maximum stop in dollars (same as the app and the worker).
+      const gold = inst.id === "XAU";
+      const r = A.analyze(bars, gold ? "sniper" : style.profile, null);
+      if (gold && r.signal && Math.abs(r.signal.entry - r.signal.sl) > ({ "15m": 30, "1h": 25, "4h": 50 })[style.tf]) r.signal = null;
       if (r.ready && r.signal && !A.isRepeat(state.trades, inst.id, style.tf, r.signal.dir, last.t, TF_MS[style.tf])) {
         const s = r.signal;
         state.trades.push({ id: A.setupId(inst.id, style.tf, s.dir, last.t), inst: inst.id, style: style.id, tf: style.tf, dir: s.dir,

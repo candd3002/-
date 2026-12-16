@@ -818,6 +818,9 @@ async function saveHist(env, id, tf, bars) {
 // 15m uses the scalp profile (stop at most ~0.9 ATR, targets 1.2/2/3 R); 1h and 4h use balanced.
 // Same choice as the app (pages-site/radar.js PROFILE).
 const PROFILE_FOR = { "15m": "scalp", "1h": "balanced", "4h": "balanced" };
+// Gold: sniper profile on every frame and a maximum stop in dollars (same as the app, radar.js GOLD_PROFILE).
+const GOLD_PROFILE = { "15m": "sniper", "1h": "sniper", "4h": "sniper" };
+const GOLD_MAXSTOP = { "15m": 30, "1h": 25, "4h": 50 };
 const TFS = ["15m", "1h", "4h"];
 const PNAME = { balanced: "متوازن / balanced", sniper: "قناص / sniper", scalp: "مضاربة / scalp" };
 function fmt(inst, v) { return v == null || isNaN(v) ? "—" : v.toFixed(inst.digits); }
@@ -1272,10 +1275,11 @@ async function run(env) {
       if (histDue) await saveHist(env, inst.id, tf, bars);
       const last = bars[bars.length - 1];
       const fresh = now - (last.t + TF_MS[tf]) <= 2 * TF_MS[tf];
-      for (const profile of [PROFILE_FOR[tf] || "balanced"]) {
+      for (const profile of [(inst.id === "XAU" ? GOLD_PROFILE[tf] : PROFILE_FOR[tf]) || "balanced"]) {
         const r = A.analyze(bars, profile, null);
         if (!(r.ready && r.signal)) continue;
         const sig = r.signal;
+        if (inst.id === "XAU" && Math.abs(sig.entry - sig.sl) > GOLD_MAXSTOP[tf]) continue;
         // Same rules as the app (analysis.js isRepeat): one setup = instrument + timeframe + direction +
         // the closed candle it formed on; silent while that direction is open and for a few candles after.
         const id = A.setupId(inst.id, tf, sig.dir, last.t);
