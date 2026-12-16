@@ -505,6 +505,7 @@ async function hamoodyTick(state, out, now, firstRun) {
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
   const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
+  X5 = { now: now, bars: bars };
   if (bars.length < 260) return;
   const all = asiaSignals(bars); hmFollow(state, out, now, firstRun, "XAU", "الذهب XAUUSD", all, 2);
   const g = all[all.length - 1];
@@ -514,6 +515,48 @@ async function hamoodyTick(state, out, now, firstRun) {
   const side = g.d > 0 ? "شراء" : "بيع";
   out.push({ id: "hm|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 " : "🔴 ") + side + " ذهب XAUUSD",
     body: (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") + g.en.toFixed(2) + "\nوقف الخسارة: " + g.sl.toFixed(2) + "\nالهدف: " + g.tp.toFixed(2) });
+}
+
+// ---- M9 (M5 + Bank Reload, gold 5m): one push per new setup, then one per change (filled, target, stop, cancelled) ----
+// The 5m candles are the ones the Baqer tick just fetched (no second request); 1h candles are fetched at most once an hour.
+let X5 = null, H1C = null;
+async function m9Tick(state, out, now, firstRun) {
+  const get = async (iv, n) => { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=" + iv + "&limit=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("biquote " + r.status); return toBars((await r.json()).bars || []); };
+  const bars = X5 && X5.now === now ? X5.bars : A.closedBars(await get("5m", 1000), 5 * 60e3, now);
+  if (bars.length < 260) return;
+  if (!H1C || now - H1C.at > 3600e3) { try { H1C = { at: now, bars: await get("1h", 600) }; } catch (e) {} }
+  const h1 = H1C ? A.closedBars(H1C.bars, 3600e3, now) : [];
+  const all = M9E.signals(bars, h1, M9P), f = v => (+v).toFixed(2), S = state.m9St = state.m9St || {};
+  for (const k of Object.keys(S)) if (now - (+k.split("|")[0] || 0) > 2 * 864e5) delete S[k];
+  const KIND = { M5: "M5", BR: "Bank Reload" };
+  for (const g of all) {
+    if (now - g.t > 24 * 3600e3) continue;
+    const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء" : "بيع", nm = "M9 · " + KIND[g.kind] + " · ذهب";
+    S[key] = g.st;
+    if (firstRun) continue;
+    if (!prev) {
+      if (now - (g.t + 5 * 60e3) > 10 * 60e3) continue; // only fresh setups
+      const pend = g.st === "pending";
+      out.push({ id: "m9|" + key + "|new", url: "/#m9", title: "🎯 " + nm + " · " + (g.d > 0 ? "🟢 " : "🔴 ") + side,
+        body: (pend ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + f(g.en) +
+          "\nوقف الخسارة: " + f(g.sl0) + "\nالهدف: " + f(g.tp) + (g.kind === "M5" ? "\nالوقف على الدخول عند 1R ثم تتبّع الربح" : "") });
+      continue;
+    }
+    if (prev === g.st) continue;
+    const pips = g.exit != null ? Math.round((g.exit - g.en) * g.d * 10) : 0;
+    let title, body;
+    if (g.st === "open" && prev === "pending") { title = "▶️ تفعّل الأمر · " + nm; body = "أمر " + side + " دخل عند " + f(g.en) + "\nالوقف " + f(g.sl0) + " · الهدف " + f(g.tp); }
+    else if (g.st === "win") { title = "✅ ربح · " + nm; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت عند " + f(g.exit) + " · +" + pips + " بيب"; }
+    else if (g.st === "be") { title = "⚪ على الدخول · " + nm; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت على الدخول"; }
+    else if (g.st === "loss") { title = "❌ خسارة · " + nm; body = "صفقة " + side + " من " + f(g.en) + " ضربت الوقف " + f(g.exit) + " · " + pips + " بيب"; }
+    else if (g.st === "cancel" || g.st === "expired") { title = "⏹ أُلغي الأمر المعلّق · " + nm; body = "السعر لم يصل " + f(g.en) + " · احذف الأمر إن وضعته"; }
+    else continue;
+    out.push({ id: "m9|" + key + "|" + g.st, url: "/#m9", title: title, body: body });
+  }
+  // a pending order that ran out of time without filling drops out of the list: tell once that it is cancelled
+  for (const k of Object.keys(S)) if (S[k] === "pending" && !all.some(g => g.t + "|" + g.kind + "|" + g.d === k)) {
+    S[k] = "cancel"; if (firstRun) continue;
+    out.push({ id: "m9|" + k + "|cancel", url: "/#m9", title: "⏹ أُلغي الأمر المعلّق · M9", body: "السعر لم يرجع لسعر الدخول خلال ساعتين · احذف الأمر إن وضعته" }); }
 }
 
 // ---- Owner broadcast: messages queued in the app's owner panel go to every subscribed phone ----
@@ -642,20 +685,21 @@ async function run(env) {
   state.recent = (state.recent || []).filter(r => now - r.t < 14 * 864e5);
   try { await indexTick(state, out, now, firstRun); } catch (e) { skipped.push("index: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
+  try { await m9Tick(state, out, now, firstRun); } catch (e) { skipped.push("m9: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   state.init = true;
   if (histDue) state.histAt = now;
   while (hist.length > 200) hist.shift();
   // Notification feed: the last 40 messages stay available, so a push that reaches the phone late
   // still shows the entry message and not only the later target/stop messages.
-  // Phones get everything: Baqer indicator (hm|), schools' setups and their target/stop (new|, tp|, exit|), owner broadcasts (bc|), news (ff|).
+  // Phones get everything: Baqer indicator (hm|), M9 (m9|), schools' setups and their target/stop (new|, tp|, exit|), owner broadcasts (bc|), news (ff|).
   if (out.length) state.feed = (state.feed || []).concat(out.map(it => Object.assign({ at: now }, it))).slice(-40);
   const hourly = now - (state.beatAt || 0) >= 3600e3;
   if (hourly) state.beatAt = now;
   if (JSON.stringify(state) !== before) await kvPut(env, "state", JSON.stringify(state));
   // One push per phone per run (the free Workers plan allows about 50 outgoing requests per run).
   // Up to 2 separate pushes per run, trades first (entries, targets, stops), then news.
-  if (out.length) { const rank = it => /^(hm|new|exit|tp)\|/.test(it.id || "") ? 0 : 1;
+  if (out.length) { const rank = it => /^(hm|m9|new|exit|tp)\|/.test(it.id || "") ? 0 : 1;
     const pick = out.map((it, i) => [rank(it), -i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 2).map(x => Object.assign({}, x[2]));
     if (out.length > 2) pick[pick.length - 1].body = (pick[pick.length - 1].body || "") + "\n📲 و" + (out.length - 2) + " تنبيه آخر داخل التطبيق";
     for (const it of pick) { try { await pushText(env, it); } catch (e) { skipped.push("push: " + e.message); } } }

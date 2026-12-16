@@ -1,0 +1,45 @@
+name: M9 self-tuning
+# Daily: saves the latest gold 5m candles. Saturday: backtests small changes to the M9 settings and commits
+# a change only if it beats the current settings on old data, on the last 90 days and in 3 of 4 quarters.
+on:
+  schedule:
+    - cron: "37 21 * * *"
+  workflow_dispatch:
+    inputs:
+      tune:
+        description: "run the tuning now"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: m9-tune
+  cancel-in-progress: false
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: restore candle history
+        uses: actions/cache@v4
+        with:
+          path: m9-history.json
+          key: m9-history-${{ github.run_id }}
+          restore-keys: m9-history-
+      - name: collect candles
+        run: node scripts/m9-tune.mjs collect
+      - name: tune
+        if: ${{ github.event_name == 'schedule' || inputs.tune }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u)" != "6" ]; then echo "not Saturday"; exit 0; fi
+          node scripts/m9-tune.mjs tune
+          node worker/build.mjs
+          if git diff --quiet -- pages-site/m9-params.json; then echo "settings unchanged"; exit 0; fi
+          git config user.name "m9-tune"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pages-site/m9-params.json data/m9-tune-log.json worker/monitor.js
+          git commit -m "M9: self-tuning update ($(node -e 'console.log(require("./data/m9-tune-log.json").slice(-1)[0].change)'))"
+          git push

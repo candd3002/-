@@ -5361,6 +5361,8 @@ if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.ho
   document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:#050403;color:#f5efe0;font-family:Tahoma,Arial,sans-serif;text-align:center;padding:16px"><div><b style="color:#d4af37;letter-spacing:.3em">BAQER SNIPER</b><p>افتح التطبيق من رابطه الرسمي</p><a style="color:#f6e3a1" href="https://baqersniper.pages.dev">baqersniper.pages.dev</a></div></div>';
   throw new Error('wrong host');
 }
+// extra pages (m9.js and others) register their views here, before the first render
+(window.BS_PLUGINS||[]).forEach(f=>{ try{ f({VIEWS,AFTER,ROUTES,S,render}); }catch(e){ console.warn('plugin',e); } });
 navLinks(); updateSess(); startFx(); splash();
 bootScreen('جارٍ تحميل الأسعار الحية…');
 loadState(true);

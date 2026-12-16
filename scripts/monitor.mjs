@@ -7,6 +7,8 @@ import https from "https";
 
 const require = createRequire(import.meta.url);
 const A = require("../pages-site/analysis.js");
+const M9E = require("../pages-site/m9-engine.js");
+const M9P = JSON.parse(fs.readFileSync(new URL("../pages-site/m9-params.json", import.meta.url), "utf8"));
 
 const INSTR = [
   { id: "XAU", sym: "XAUUSD", name: "XAU/USD", digits: 2 },
@@ -33,9 +35,9 @@ function toBars(raw) {
   return raw.map(b => ({ t: Date.parse(b.openTime), o: +b.open, h: +b.high, l: +b.low, c: +b.close, v: +(b.tickVolume || 1) }))
     .filter(b => isFinite(b.t) && isFinite(b.c)).sort((a, b) => a.t - b.t);
 }
-async function fetchBars(sym, tf) {
+async function fetchBars(sym, tf, limit) {
   if (MOCK) return toBars(MOCK[sym + "|" + tf] || []);
-  const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=" + tf, { cache: "no-store" });
+  const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=" + tf + (limit ? "&limit=" + limit : ""), { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status + " " + sym + " " + tf);
   const j = await r.json();
   return toBars(j.bars || []);
@@ -62,6 +64,34 @@ function setupText(inst, style, sig, title) {
     "دخول / Entry: " + f(sig.entry) + "   وقف / Stop: " + f(sig.sl),
     "TP1 " + f(sig.tp1) + "   TP2 " + f(sig.tp2) + "   TP3 " + f(sig.tp3),
     "تعليمي، ليس نصيحة مالية / Educational, not advice"].join("\n");
+}
+
+// M9 (M5 + Bank Reload, gold 5m): a message for each new setup and each change (filled, target, stop, cancelled).
+async function m9Notes(state, notes, now, firstRun) {
+  const bars = A.closedBars(await fetchBars("XAUUSD", "5m", 1000), 5 * 60e3, now);
+  if (bars.length < 260) return;
+  let h1 = []; try { h1 = A.closedBars(await fetchBars("XAUUSD", "1h", 600), 3600e3, now); } catch (e) {}
+  const all = M9E.signals(bars, h1, M9P), f = v => (+v).toFixed(2), S = state.m9 = state.m9 || {};
+  for (const k of Object.keys(S)) if (now - (+k.split("|")[0] || 0) > 2 * 864e5) delete S[k];
+  for (const g of all) {
+    if (now - g.t > 24 * 3600e3) continue;
+    const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء / BUY" : "بيع / SELL", nm = "M9 · " + (g.kind === "M5" ? "M5" : "Bank Reload") + " · XAU/USD 5m";
+    S[key] = g.st;
+    if (firstRun) continue;
+    if (!prev) {
+      if (now - (g.t + 5 * 60e3) > 25 * 60e3) continue; // only fresh setups
+      notes.push(["إشارة جديدة / New setup · " + nm, side + (g.st === "pending" ? " · أمر معلّق / Limit" : " · الآن / Market"),
+        "دخول / Entry: " + f(g.en) + "   وقف / Stop: " + f(g.sl0) + "   هدف / TP: " + f(g.tp), "تعليمي، ليس نصيحة مالية / Educational, not advice"].join("\n"));
+      continue;
+    }
+    if (prev === g.st) continue;
+    const pips = g.exit != null ? Math.round((g.exit - g.en) * g.d * 10) : 0;
+    const head = { open: "تفعّل الأمر / Filled", win: "صفقة رابحة / Win", be: "على الدخول / Breakeven", loss: "صفقة خاسرة / Loss", cancel: "أُلغي الأمر / Cancelled", expired: "أُلغي الأمر / Cancelled" }[g.st];
+    if (!head) continue;
+    notes.push([head + " · " + nm, side + " · دخول " + f(g.en) + (g.exit != null ? " · خروج " + f(g.exit) + " · " + (pips > 0 ? "+" : "") + pips + " بيب / pips" : "")].join("\n"));
+  }
+  for (const k of Object.keys(S)) if (S[k] === "pending" && !all.some(g => g.t + "|" + g.kind + "|" + g.d === k)) {
+    S[k] = "cancel"; if (!firstRun) notes.push("أُلغي الأمر / Cancelled · M9 · السعر لم يرجع لسعر الدخول"); }
 }
 
 // No repeats: a setup is identified by instrument + timeframe + direction + the closed bar it formed on
@@ -117,6 +147,8 @@ async function main() {
       }
     }
   }
+
+  try { await m9Notes(state, notes, now, firstRun || !state.m9); } catch (e) { console.log("skip M9: " + e.message); }
 
   // Keep the state small: closed trades older than 14 days are dropped.
   state.trades = state.trades.filter(t => t.status === "open" || now - (t.closeT || t.t) < 14 * 864e5);
