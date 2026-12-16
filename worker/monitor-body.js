@@ -80,7 +80,22 @@ async function kvPut(env, k, v) {
   await env.MONITOR_KV.put(k, v);
 }
 export class SubStore {
-  constructor(ctx) { this.st = ctx.storage; }
+  constructor(ctx, env) { this.st = ctx.storage; this.env = env; }
+  async tx(subs, msgs, vapid, depth) {
+    const out = { sent: 0, fail: 0, gone: [] }; if (!subs.length || !msgs.length) return out;
+    const per = Math.max(1, Math.floor(40 / msgs.length));
+    if (subs.length <= per || depth > 4 || !this.env || !this.env.SUBS) {
+      for (const m of msgs) { const r = await sendPush(subs, vapid, m); out.sent += r.sent; out.fail += r.fail; out.gone.push(...r.gone); }
+      return out;
+    }
+    const groups = Math.min(40, Math.ceil(subs.length / per)), size = Math.ceil(subs.length / groups), jobs = [];
+    for (let g = 0; g < groups; g++) { const part = subs.slice(g * size, (g + 1) * size); if (!part.length) continue;
+      const stub = this.env.SUBS.get(this.env.SUBS.idFromName("tx|" + depth + "|" + g));
+      jobs.push(stub.fetch("https://subs/tx", { method: "POST", body: JSON.stringify({ subs: part, msgs, vapid, depth: depth + 1 }) })
+        .then(r => r.json()).catch(() => ({ sent: 0, fail: part.length * msgs.length, gone: [] }))); }
+    for (const r of await Promise.all(jobs)) { out.sent += r.sent || 0; out.fail += r.fail || 0; out.gone.push(...(r.gone || [])); }
+    return out;
+  }
   async fetch(req) {
     const p = new URL(req.url).pathname; let b = {}; try { b = await req.json(); } catch (e) {}
     if (p === "/list") return Response.json({ subs: [...(await this.st.list({ prefix: "s:" })).values()], imported: !!(await this.st.get("imported")) });
@@ -95,6 +110,13 @@ export class SubStore {
     if (p === "/kget") return Response.json({ v: (await this.st.get("k:" + b.k)) ?? null });
     if (p === "/kput") { await this.st.put("k:" + b.k, b.v); return Response.json({ ok: true }); }
     if (p === "/remove") { for (const e of (b.endpoints || []).slice(0, 500)) await this.st.delete("s:" + e); return Response.json({ ok: true }); }
+    // Push fan-out. "/fan" (on the main object) sends up to a few messages to every saved phone; "/tx" sends them to the
+    // phones it is given. Any list too big for one request's outgoing-call budget is split among child objects, each a
+    // new request with its own budget, so no phone is skipped however many there are.
+    if (p === "/fan") { const subs = [...(await this.st.list({ prefix: "s:" })).values()];
+      const r = await this.tx(subs, b.msgs || [], b.vapid, 0), gone = [...new Set(r.gone)]; for (const e of gone) await this.st.delete("s:" + e);
+      return Response.json({ phones: subs.length, sent: r.sent, fail: r.fail, gone: gone.length }); }
+    if (p === "/tx") return Response.json(await this.tx(b.subs || [], b.msgs || [], b.vapid, +b.depth || 0));
     // Gold 5m candle history for M9 self-tuning: rows [minute, o, h, l, c] (prices x100), one key per UTC day under "h:".
     if (p === "/m9add") { const by = {}; for (const r of (b.rows || []).slice(0, 2000)) if (Array.isArray(r) && r.length === 5) (by[Math.floor(r[0] / 1440)] = by[Math.floor(r[0] / 1440)] || []).push(r.map(Number));
       for (const d of Object.keys(by)) { const m = new Map(((await this.st.get("h:" + d)) || []).map(r => [r[0], r])); for (const r of by[d]) m.set(r[0], r);
@@ -105,23 +127,6 @@ export class SubStore {
       return Response.json({ rows: out.sort((x, y) => x[0] - y[0]) }); }
     return new Response("not found", { status: 404 });
   }
-}
-
-// Urgency high: Apple and Google deliver at once instead of batching (they may delay "normal" pushes
-// for a long time on a sleeping phone). TTL 15 min: a message that cannot arrive in time is dropped.
-async function pushAll(env) {
-  const subs = await getSubs(env);
-  if (!subs.length) return;
-  const vapid = await getVapid(env);
-  const keep = [];
-  for (const s of subs) {
-    try {
-      const r = await fetch(s.endpoint, { method: "POST", headers: { TTL: "900", Urgency: "high", Authorization: await vapidAuth(vapid, s.endpoint) } });
-      if (r.status === 404 || r.status === 410) continue; // subscription expired or removed
-      keep.push(s);
-    } catch (e) { keep.push(s); }
-  }
-  if (keep.length !== subs.length) { const k = new Set(keep.map(x => x.endpoint)); try { await removeSubs(env, subs.filter(x => !k.has(x.endpoint)).map(x => x.endpoint)); } catch (e) {} }
 }
 
 // ---- Bar archive: closed candles kept in KV, saved once per hour (KV free plan write limit) ----
@@ -598,20 +603,34 @@ async function encryptPush(sub, text) {
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(te.encode(text), new Uint8Array([2]))));
   return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asPub, ct);
 }
-async function pushText(env, msg) {
-  const subs = await getSubs(env); if (!subs.length) return { sent: 0, total: 0 };
-  const vapid = await getVapid(env), text = JSON.stringify(msg), keep = []; let sent = 0;
+// Sends one message to a list of phones. One VAPID header per push service (Apple, Google, Mozilla), reused.
+// A failed send is retried once. Phones whose subscription is gone (404/410) are returned for removal.
+async function sendPush(subs, vapid, msg) {
+  const text = JSON.stringify(msg), auth = {}, gone = []; let sent = 0, fail = 0;
+  const one = async s => {
+    const o = new URL(s.endpoint).origin; auth[o] = auth[o] || vapidAuth(vapid, s.endpoint);
+    const h = { TTL: "3600", Urgency: "high", Authorization: await auth[o] }; let body = null;
+    if (s.keys && s.keys.p256dh && s.keys.auth) { body = await encryptPush(s, text); h["Content-Encoding"] = "aes128gcm"; h["Content-Type"] = "application/octet-stream"; }
+    return fetch(s.endpoint, { method: "POST", headers: h, body });
+  };
   await Promise.all(subs.map(async s => {
-    try {
-      const h = { TTL: "3600", Urgency: "high", Authorization: await vapidAuth(vapid, s.endpoint) }; let body = null;
-      if (s.keys && s.keys.p256dh && s.keys.auth) { body = await encryptPush(s, text); h["Content-Encoding"] = "aes128gcm"; h["Content-Type"] = "application/octet-stream"; }
-      const r = await fetch(s.endpoint, { method: "POST", headers: h, body });
-      if (r.status === 404 || r.status === 410) return; keep.push(s); if (r.ok) sent++;
-    } catch (e) { keep.push(s); }
+    for (let k = 0; k < 2; k++) {
+      try { const r = await one(s); if (r.status === 404 || r.status === 410) { gone.push(s.endpoint); return; } if (r.ok) { sent++; return; } if (r.status < 500 && r.status !== 429) break; }
+      catch (e) {}
+    }
+    fail++;
   }));
-  if (keep.length !== subs.length) { const k = new Set(keep.map(x => x.endpoint)); try { await removeSubs(env, subs.filter(x => !k.has(x.endpoint)).map(x => x.endpoint)); } catch (e) {} }
-  return { sent, total: subs.length };
+  return { sent, fail, gone };
 }
+// One call sends up to a few messages to every phone (see SubStore "/fan").
+async function pushMany(env, msgs) {
+  const vapid = await getVapid(env);
+  if (!subsDO(env)) { const subs = await getSubs(env); let sent = 0, fail = 0; const gone = new Set();
+    for (const m of msgs) { const r = await sendPush(subs, vapid, m); sent += r.sent; fail += r.fail; r.gone.forEach(e => gone.add(e)); }
+    if (gone.size) await removeSubs(env, [...gone]); return { phones: subs.length, sent, fail, gone: gone.size }; }
+  return doCall(env, "/fan", { msgs, vapid });
+}
+async function pushText(env, msg) { const r = await pushMany(env, [msg]); return { sent: r.sent, fail: r.fail, total: r.phones }; }
 // The owner's panel posts here. The worker has no secret: it asks the app to confirm the HMAC it signed.
 async function broadcastRoute(req, env) {
   let m; try { m = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
@@ -627,13 +646,16 @@ async function run(env) {
   const skipped = [];
   const { state, before } = await loadState(env);
   const hist = state.history;
-  const now = Date.now(), firstRun = !state.init, out = [];
+  const now = Date.now(), firstRun = !state.init, out = []; let pushInfo = null;
   const histDue = now - (state.histAt || 0) >= 6 * 3600e3;
 
-  // The schools' scan runs every 5 minutes (closed candles only), to keep outgoing requests under the free plan's limit.
+  // Scan every 5 minutes, and every minute in the first 3 minutes after a candle closes (the data source can be a
+  // minute late) and while a trade is open on that market and timeframe (targets and stops on time).
   const oldDue = firstRun || new Date(now).getUTCMinutes() % 5 === 0;
-  for (const inst of (oldDue ? INSTR : [])) {
+  const tfDue = (inst, tf) => oldDue || now % TF_MS[tf] < 3 * 60e3 + 30e3 || Object.values(state.open || {}).some(o => o.inst === inst.id && o.tf === tf);
+  for (const inst of INSTR) {
     for (const tf of TFS) {
+      if (!tfDue(inst, tf)) continue;
       let bars;
       try { bars = await fetchBars(inst.sym, tf); } catch (e) { skipped.push(inst.id + " " + tf + ": " + e.message); continue; }
       // Closed candles only: the forming candle never produces (or changes) a signal.
@@ -708,14 +730,16 @@ async function run(env) {
   const hourly = now - (state.beatAt || 0) >= 3600e3;
   if (hourly) state.beatAt = now;
   if (JSON.stringify(state) !== before) await kvPut(env, "state", JSON.stringify(state));
-  // One push per phone per run (the free Workers plan allows about 50 outgoing requests per run).
-  // Up to 2 separate pushes per run, trades first (entries, targets, stops), then news.
   if (out.length) { const rank = it => /^(hm|m9|new|exit|tp)\|/.test(it.id || "") ? 0 : 1;
-    const pick = out.map((it, i) => [rank(it), -i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 2).map(x => Object.assign({}, x[2]));
-    if (out.length > 2) pick[pick.length - 1].body = (pick[pick.length - 1].body || "") + "\n📲 و" + (out.length - 2) + " تنبيه آخر داخل التطبيق";
-    for (const it of pick) { try { await pushText(env, it); } catch (e) { skipped.push("push: " + e.message); } } }
+    // Every trade message is its own push (entries, fills, targets, stops: none may be missed); up to 5 per run,
+    // anything beyond is listed by title inside the last one. News comes after the trades.
+    const ord = out.map((it, i) => [rank(it), i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => Object.assign({}, x[2]));
+    const pick = ord.slice(0, 5), rest = ord.slice(5);
+    if (rest.length) pick[4].body = (pick[4].body || "") + "\n\n📲 أيضاً:\n" + rest.map(x => "• " + x.title).join("\n").slice(0, 600);
+    try { const r = await pushMany(env, pick); pushInfo = { at: now, msgs: pick.length, phones: r.phones, sent: r.sent, fail: r.fail, gone: r.gone || 0 }; await kvPut(env, "lastpush", JSON.stringify(pushInfo)); }
+    catch (e) { skipped.push("push: " + e.message); } }
   console.log("run done: " + out.length + " notifications" + (firstRun ? " (first run: history recorded silently)" : ""));
-  return { firstRun: firstRun, notifications: out.length, skipped: skipped, write: hourly || out.length > 0 };
+  return { firstRun: firstRun, notifications: out.length, skipped: skipped, write: hourly || out.length > 0, push: pushInfo };
 }
 async function runSafe(env) {
   const at = Date.now();
@@ -806,7 +830,7 @@ export default {
     if (url.pathname === "/history") { const h = (await loadState(env)).state.history || []; return new Response(historyHtml(h), { headers: { "content-type": "text/html; charset=utf-8" } }); }
     if (url.pathname === "/backtest") return backtestRoute(url, env);
     if (url.pathname === "/export.csv") return exportCsv(url);
-    if (url.pathname === "/status") { const r = await kvGet(env, "lastrun"); return json(r ? JSON.parse(r) : { note: "no run yet" }); }
+    if (url.pathname === "/status") { const r = await kvGet(env, "lastrun"), lp = await kvGet(env, "lastpush"); return json(Object.assign(r ? JSON.parse(r) : { note: "no run yet" }, { lastPush: lp ? JSON.parse(lp) : null })); }
     // Calendar (this week) and latest headlines, with their sources, for the app's news page.
     if (url.pathname === "/news") {
       let calendar = [], headlines = [], err = null;
@@ -860,8 +884,8 @@ export default {
       const { state } = await loadState(env);
       state.feed = (state.feed || []).concat([{ id: "test|" + Date.now(), at: Date.now(), title: "اختبار الإشعارات", body: "الإشعارات تعمل من التطبيق. هذه ليست إشارة تداول." }]).slice(-40);
       await kvPut(env, "state", JSON.stringify(state));
-      await pushAll(env);
-      return json({ ok: true });
+      const r = await pushMany(env, [state.feed[state.feed.length - 1]]);
+      return json(Object.assign({ ok: true }, r));
     }
     return new Response("baqer monitor ok", { headers: { "content-type": "text/plain" } });
   }
