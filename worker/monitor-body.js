@@ -118,12 +118,14 @@ export class SubStore {
       return Response.json({ phones: subs.length, sent: r.sent, fail: r.fail, gone: gone.length }); }
     if (p === "/tx") return Response.json(await this.tx(b.subs || [], b.msgs || [], b.vapid, +b.depth || 0));
     // Gold 5m candle history for M9 self-tuning: rows [minute, o, h, l, c] (prices x100), one key per UTC day under "h:".
+    // Other symbols (indices) use the prefix "h<SYMBOL>:" in the same way.
+    const hp = !b.sym || b.sym === "XAUUSD" ? "h:" : "h" + String(b.sym).replace(/[^A-Z0-9]/g, "").slice(0, 12) + ":";
     if (p === "/m9add") { const by = {}; for (const r of (b.rows || []).slice(0, 2000)) if (Array.isArray(r) && r.length === 5) (by[Math.floor(r[0] / 1440)] = by[Math.floor(r[0] / 1440)] || []).push(r.map(Number));
-      for (const d of Object.keys(by)) { const m = new Map(((await this.st.get("h:" + d)) || []).map(r => [r[0], r])); for (const r of by[d]) m.set(r[0], r);
-        await this.st.put("h:" + d, [...m.values()].sort((x, y) => x[0] - y[0])); }
+      for (const d of Object.keys(by)) { const m = new Map(((await this.st.get(hp + d)) || []).map(r => [r[0], r])); for (const r of by[d]) m.set(r[0], r);
+        await this.st.put(hp + d, [...m.values()].sort((x, y) => x[0] - y[0])); }
       return Response.json({ ok: true, days: Object.keys(by).length }); }
     if (p === "/m9list") { const from = Math.floor((+b.from || 0) / 1440), out = [];
-      for (const [k, v] of await this.st.list({ prefix: "h:" })) if (+k.slice(2) >= from) out.push(...v);
+      for (const [k, v] of await this.st.list({ prefix: hp })) if (+k.slice(hp.length) >= from) out.push(...v);
       return Response.json({ rows: out.sort((x, y) => x[0] - y[0]) }); }
     return new Response("not found", { status: 404 });
   }
@@ -314,6 +316,8 @@ function evWhen(t) { const d = new Date(t), o = { timeZone: NEWS_TZ };
   const day = d.toLocaleDateString("en-GB", Object.assign({ day: "numeric", month: "numeric", year: "numeric" }, o));
   let [h, m] = d.toLocaleTimeString("en-GB", Object.assign({ hour: "2-digit", minute: "2-digit", hour12: false }, o)).split(":").map(Number);
   const pm = h >= 12; h = h % 12 || 12; return day + "، " + h + ":" + String(m).padStart(2, "0") + (pm ? " م" : " ص") + " — بتوقيت فنلندا"; }
+// Plain explanation under a news warning: what it is, what it moves, what a higher or lower result means.
+function newsWhy(e) { const x = NEWSX.explain(e); return "\n\n📌 " + x.what + "\n🎯 يأثر على: " + x.affects + "\n↕️ " + x.higher + (x.lower ? "\n↕️ " + x.lower : ""); }
 function evLine(e) { const p = []; if (e.previous) p.push("السابق: " + e.previous); if (e.forecast) p.push("المتوقع: " + e.forecast); return p.join(" | "); }
 async function newsTick(state, out, now) {
   let cal;
@@ -340,7 +344,7 @@ async function newsTick(state, out, now) {
     const left = mins >= 25 ? "نصف ساعة" : mins === 1 ? "دقيقة واحدة" : mins === 2 ? "دقيقتان" : mins <= 10 ? mins + " دقائق" : mins + " دقيقة";
     out.push({ id: id.slice(0, 180), url: "/#agenda", title: (mins <= 6 ? "⏳" : "⏰") + " باقي " + left + " على صدور الخبر",
       body: g.slice(0, 3).map(e => (FLAG[e.cur] || "") + " " + evAr(e)).join("\n") + "\nسوف يصدر عن " + (CUR_NAME[e0.cur] || e0.cur) + ".\n⏰ " + evWhen(+t) +
-        g.slice(0, 3).map(evLine).filter(Boolean).map(x => "\n" + x).join("") });
+        g.slice(0, 3).map(evLine).filter(Boolean).map(x => "\n" + x).join("") + newsWhy(e0) });
   }
   // After the release (5 to 30 min later): the result when the feed has it, and how gold, US500 and EUR/USD reacted.
   const after = {};
@@ -355,7 +359,8 @@ async function newsTick(state, out, now) {
       if (!e.actual) return (FLAG[e.cur] || "") + " " + evAr(e) + (evLine(e) ? "\n" + evLine(e) : "");
       const n = v => parseFloat(String(v).replace(/[^0-9.\-]/g, "")), a = n(e.actual), f = n(e.forecast);
       const cmp = isFinite(a) && isFinite(f) ? (a > f ? " ⬆️ أعلى من المتوقع" : a < f ? " ⬇️ أقل من المتوقع" : " = مثل المتوقع") : "";
-      return (FLAG[e.cur] || "") + " " + evAr(e) + "\nالنتيجة: " + e.actual + (e.forecast ? " | المتوقع: " + e.forecast : "") + (e.previous ? " | السابق: " + e.previous : "") + (cmp ? "\n" + cmp.trim() : ""); });
+      const x = NEWSX.explain(e);
+      return (FLAG[e.cur] || "") + " " + evAr(e) + "\nالنتيجة: " + e.actual + (e.forecast ? " | المتوقع: " + e.forecast : "") + (e.previous ? " | السابق: " + e.previous : "") + (cmp ? "\n" + cmp.trim() : "") + (x.result ? "\n💡 يعني: " + x.result.replace(/^النتيجة (أعلى|أقل) من المتوقع ← /, "").replace(/^النتيجة مثل المتوقع ← /, "") : ""); });
     const moves = [];
     for (const [sym, name, dg] of [["XAUUSD", "الذهب", 2], ["US500", "US500", 1], ["EURUSD", "EUR/USD", 5]]) {
       try { const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1m&limit=40", { cache: "no-store" }); if (!r.ok) continue;
@@ -462,6 +467,19 @@ function fbSignals(B){ const out=[]; let a=0, prevClose=null;
     const last=X[D.i1]; if(rthClose!=null&&(last.m>=955||D!==days[days.length-1])) prevClose=rthClose; });
   return out; }
 function dailyATR(bars){ const D=bars.filter(b=>!b.open); let a=null; D.forEach((b,i)=>{ if(!i) return; const t=Math.max(b.h-b.l,Math.abs(b.h-D[i-1].c),Math.abs(b.l-D[i-1].c)); a=a==null?t:(a*13+t)/14; }); return a||0; }
+// ---- 5m candle store (the data source now gives only the last 24 hours of 5m candles) ----
+// Each market's closed 5m candles are saved once an hour; the signals use 3 days (saved + live) so the indicator's
+// averages are warmed up and a morning trade still shows in the evening.
+const HSAVE = {}, HMEM = {};
+const toRows = bars => bars.map(b => [Math.round(b.t / 60000), Math.round(b.o * 100), Math.round(b.h * 100), Math.round(b.l * 100), Math.round(b.c * 100)]);
+async function keep5m(env, sym, bars, now) {
+  if (!subsDO(env) || !bars.length) return bars;
+  if (!HSAVE[sym] || now - HSAVE[sym] > 3300e3) { HSAVE[sym] = now; try { await doCall(env, "/m9add", { sym, rows: toRows(bars) }); } catch (e) {} }
+  if (!HMEM[sym] || now - HMEM[sym].at > 3600e3) { try { const r = await doCall(env, "/m9list", { sym, from: Math.round((now - 3 * 864e5) / 60000) });
+    HMEM[sym] = { at: now, bars: (r.rows || []).map(x => ({ t: x[0] * 60000, o: x[1] / 100, h: x[2] / 100, l: x[3] / 100, c: x[4] / 100 })) }; } catch (e) {} }
+  const m = new Map(); for (const b of (HMEM[sym] ? HMEM[sym].bars : [])) if (b.t >= now - 3 * 864e5) m.set(b.t, b); for (const b of bars) m.set(b.t, b);
+  return [...m.values()].sort((x, y) => x.t - y.t);
+}
 // Follows each indicator trade of the last 12 h and sends one push when it changes: pending order filled,
 // target hit, stop hit, closed at session end, or pending order cancelled.
 function hmFollow(state, out, now, firstRun, id, name, list, dg) {
@@ -484,11 +502,11 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
 }
 async function indexTick(state, out, now, firstRun) {
   const SIG = {};
-  for (const [id, sym] of [["US500", "US500"], ["US100", "USTEC"]]) {
+  for (const [id, sym] of [["US500", "US500"], ["US100", "USTEC"], ["US30", "US30"]]) {
     try {
       const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=5m&limit=1000", { cache: "no-store" });
       if (!r.ok) continue;
-      const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
+      const bars = await keep5m(CAL_ENV, sym, A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now), now);
       if (bars.length < 60) continue;
       const dk = "datr_" + id;
       if (!state[dk] || now - (state[dk + "_t"] || 0) > 3600e3) { try { const rd = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1d&limit=40", { cache: "no-store" }); if (rd.ok) { state[dk] = dailyATR(toBars((await rd.json()).bars || []).filter(b => b.t < now - 864e5)); state[dk + "_t"] = now; } } catch (e) {} }
@@ -496,7 +514,7 @@ async function indexTick(state, out, now, firstRun) {
       SIG[id] = all;
     } catch (e) {}
   }
-  for (const id of ["US500", "US100"]) {
+  for (const id of ["US500", "US100", "US30"]) {
     try {
       const all = SIG[id]; if (!all) continue;
       const g = all[all.length - 1], key = "hm_" + id;
@@ -504,21 +522,22 @@ async function indexTick(state, out, now, firstRun) {
       state[key] = g.t;
       if (firstRun || now - g.t > 10 * 60e3) continue;
       const dg = id === "US30" ? 1 : 2;
-      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + (g.set === "F" ? " · كسر كاذب" : "") + " · " + gradeTxt(g, SIG[id === "US500" ? "US100" : "US500"], id),
-        body: (g.set === "F" ? "السعر كسر صندوق ما قبل الافتتاح ورجع داخله\n" : "") + (g.st === "pending" ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + g.en.toFixed(dg) +
+      out.push({ id: "hm|" + id + "|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 شراء " : "🔴 بيع ") + id + "" + " · " + gradeTxt(g, SIG[id === "US500" ? "US100" : "US500"], id),
+        body:  (g.st === "pending" ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + g.en.toFixed(dg) +
           "\nوقف الخسارة: " + g.sl.toFixed(dg) + "\nالهدف: " + g.tp.toFixed(dg) + "\nأغلق الصفقة قبل نهاية الجلسة" + gradeWhy(g, SIG[id === "US500" ? "US100" : "US500"], id) });
     } catch (e) {}
   }
 }
 function gradeN(g, peer) { if (g.set !== "A") return 1; const ag = !!(peer && peer.some(x => x.set === "A" && x.d === g.d && Math.abs(x.t - g.t) < 4 * 36e5)); return 1 + (ag ? 1 : 0) + (g.hs ? 1 : 0); }
 function gradeTxt(g, peer) { const n = gradeN(g, peer); return n === 3 ? "⭐⭐⭐ قوية جداً" : n === 2 ? "⭐⭐ قوية" : "⭐ عادية"; }
-function gradeWhy(g, peer, id) { if (g.set !== "A") return ""; const o = id === "US500" ? "US100" : "US500"; const ag = gradeN(Object.assign({}, g, { hs: false }), peer) === 2;
+function gradeWhy(g, peer, id) { return ""; const o = id === "US500" ? "US100" : "US500"; const ag = gradeN(Object.assign({}, g, { hs: false }), peer) === 2;
   return "\n" + (ag ? "✓ " + o + " يؤكد نفس الاتجاه" : "✗ " + o + " لم يؤكد") + "\n" + (g.hs ? "✓ شمعة هايكن قوية" : "✗ لا شمعة هايكن قوية"); }
 async function hamoodyTick(state, out, now, firstRun) {
   const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=5m&limit=1000", { cache: "no-store" });
   if (!r.ok) throw new Error("biquote " + r.status);
-  const bars = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
-  X5 = { now: now, bars: bars };
+  const live5 = A.closedBars(toBars((await r.json()).bars || []), 5 * 60e3, now);
+  X5 = { now: now, bars: live5 };
+  const bars = await keep5m(CAL_ENV, "XAUUSD", live5, now);
   if (bars.length < 260) return;
   const all = asiaSignals(bars); hmFollow(state, out, now, firstRun, "XAU", "الذهب XAUUSD", all, 2);
   const g = all[all.length - 1];
@@ -532,22 +551,20 @@ async function hamoodyTick(state, out, now, firstRun) {
 
 // ---- M9 (M5 + Bank Reload, gold 5m): one push per new setup, then one per change (filled, target, stop, cancelled) ----
 // The 5m candles are the ones the Baqer tick just fetched (no second request); 1h candles are fetched at most once an hour.
-let X5 = null, H1C = null, X5H = 0;
+let X5 = null, H1C = null;
 async function m9Tick(env, state, out, now, firstRun) {
   const get = async (iv, n) => { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=" + iv + "&limit=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("biquote " + r.status); return toBars((await r.json()).bars || []); };
   const bars = X5 && X5.now === now ? X5.bars : A.closedBars(await get("5m", 1000), 5 * 60e3, now);
   if (bars.length < 260) return;
   if (!H1C || now - H1C.at > 3600e3) { try { H1C = { at: now, bars: await get("1h", 600) }; } catch (e) {} }
   const h1 = H1C ? A.closedBars(H1C.bars, 3600e3, now) : [];
-  // once an hour: keep the closed 5m candles for the weekly self-tuning (one storage call)
-  if (subsDO(env) && (!X5H || now - X5H > 3300e3) && new Date(now).getUTCMinutes() % 5 === 2) { X5H = now;
-    try { await doCall(env, "/m9add", { rows: bars.map(b => [Math.round(b.t / 60000), Math.round(b.o * 100), Math.round(b.h * 100), Math.round(b.l * 100), Math.round(b.c * 100)]) }); } catch (e) {} }
+  if (!(X5 && X5.now === now)) await keep5m(env, "XAUUSD", bars, now); // saves the candles for the weekly self-tuning
   const all = M9E.signals(bars, h1, M9P), f = v => (+v).toFixed(2), S = state.m9St = state.m9St || {};
   for (const k of Object.keys(S)) if (now - (+k.split("|")[0] || 0) > 2 * 864e5) delete S[k];
   const KIND = { M5: "M5", BR: "Bank Reload" };
   for (const g of all) {
     if (now - g.t > 24 * 3600e3) continue;
-    const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء" : "بيع", nm = "M9 · " + KIND[g.kind] + " · ذهب";
+    const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء" : "بيع", nm = "M9 · الذهب";
     S[key] = g.st;
     if (firstRun) continue;
     if (!prev) {
@@ -555,7 +572,7 @@ async function m9Tick(env, state, out, now, firstRun) {
       const pend = g.st === "pending";
       out.push({ id: "m9|" + key + "|new", url: "/#m9", title: "🎯 " + nm + " · " + (g.d > 0 ? "🟢 " : "🔴 ") + side,
         body: (pend ? (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") : (g.d > 0 ? "ادخل شراء الآن عند " : "ادخل بيع الآن عند ")) + f(g.en) +
-          "\nوقف الخسارة: " + f(g.sl0) + "\nالهدف: " + f(g.tp) + (g.kind === "M5" ? "\nالوقف على الدخول عند 1R ثم تتبّع الربح" : "") });
+          "\nوقف الخسارة: " + f(g.sl0) + "\nالهدف: " + f(g.tp) + (g.kind === "M5" ? "\nالوقف يتحرك مع الربح · تابعه من صفحة M9" : "") });
       continue;
     }
     if (prev === g.st) continue;
@@ -843,7 +860,10 @@ export default {
     // Open trades (the ones the phone was told about), so the app shows the same trade.
     if (url.pathname === "/open") { const st = (await loadState(env)).state; return json({ at: Date.now(), open: Object.keys(st.open || {}).map(id => Object.assign({ id: id }, st.open[id])) }); }
     if (url.pathname === "/broadcast" && req.method === "POST") return broadcastRoute(req, env);
-    if (url.pathname === "/m9-history") { if (!subsDO(env)) return json({ rows: [] }); const r = await subsDO(env).fetch("https://subs/m9list", { method: "POST", body: JSON.stringify({ from: +(url.searchParams.get("from") || 0) }) }); return new Response(r.body, { headers: Object.assign({ "content-type": "application/json" }, CORS) }); }
+    if (url.pathname === "/m9-history" || url.pathname === "/hist5") { if (!subsDO(env)) return json({ rows: [] });
+      const sym = url.pathname === "/hist5" ? (url.searchParams.get("sym") || "XAUUSD") : "XAUUSD";
+      const r = await subsDO(env).fetch("https://subs/m9list", { method: "POST", body: JSON.stringify({ sym, from: +(url.searchParams.get("from") || 0) }) });
+      return new Response(r.body, { headers: Object.assign({ "content-type": "application/json", "cache-control": "public, max-age=300" }, CORS) }); }
     if (url.pathname === "/latest") { const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
