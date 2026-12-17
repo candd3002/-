@@ -2858,9 +2858,10 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) retur
 AFTER.link = (function(prev){ return function(){ prev(); const c=$('mtCopy'); if(c) c.onclick=()=>{ const t=$('mtTok').textContent; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>island('تم نسخ الرمز','الصقه في خانة Token في MT5','buy')).catch(()=>{ const r=document.createRange(); r.selectNodeContents($('mtTok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }; if(isMT()) mtStatus(); }; })(AFTER.link);
 // Auto-trading of every app trade on a linked MT5 demo account (expert advisor v2)
 VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
-  if(!isMT() || !br || br.via==='cloud' || br.via==='oanda' || br.via==='host' || !st || st.cloud) return h;
-  const au=st.autoEa||{on:false,risk:1}, v2=st.hb&&st.hb.v>=2, demo=st.demo;
-  const warn=!st.connected?'الروبوت غير متصل الآن':!v2?'حمّل نسخة الروبوت الجديدة (2.00) وضعها مكان القديمة ثم أعد تشغيله':!demo?'الحساب المربوط ليس ديمو · التنفيذ الآلي يعمل على حساب ديمو فقط':st.autoNote==='daily_lock'?'توقف الدخول اليوم: الخسارة وصلت 3% من رصيد بداية اليوم':'';
+  const cl=!!(br&&br.via==='cloud');
+  if(!isMT() || !br || br.via==='oanda' || br.via==='host' || !st || (st.cloud&&!cl)) return h;
+  const au=st.autoEa||{on:false,risk:1}, v2=cl||(st.hb&&st.hb.v>=2), demo=st.demo;
+  const warn=!st.connected?(cl?'الحساب غير متصل الآن':'الروبوت غير متصل الآن'):!v2?'حمّل نسخة الروبوت الجديدة (2.00) وضعها مكان القديمة ثم أعد تشغيله':!demo?'الحساب المربوط ليس ديمو · التنفيذ الآلي يعمل على حساب ديمو فقط':st.autoNote==='daily_lock'?'توقف الدخول اليوم: الخسارة وصلت 3% من رصيد بداية اليوم':'';
   const card=`<div class="rb-card mtc" id="eaAuCard"><div class="rb-row"><b style="font-size:16px">تنفيذ كل صفقات التطبيق تلقائياً</b><span class="rb-badge ${au.on&&!warn?'up':''}">${au.on?(warn?'متوقف':'يعمل'):'مطفأ'}</span></div>
    <p class="rb-mu" style="font-size:12.5px;margin:8px 0">كل صفقة يرسلها التطبيق (المدارس، مؤشر باقر، M9) تُفتح على حساب الديمو مع الوقف والهدف، والأوامر المعلّقة تُوضع وتُلغى، والوقف يتحرك مع التطبيق.</p>
    <div class="rb-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><span class="rb-mu" style="font-size:13px">المخاطرة لكل صفقة:</span>${[0.5,1,2].map(r=>`<button class="rb-ch ${au.risk==r?'on':''}" data-aur="${r}">${r}%</button>`).join('')}</div>

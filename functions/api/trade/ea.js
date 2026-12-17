@@ -7,6 +7,7 @@ import { flushCloud } from "../../../lib/cloud-trade.js";
 import { oandaInfo } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
 import { getJSON } from "../../../lib/app-store.js";
+import { autoList } from "../../../lib/cloud-auto.js";
 export async function onRequest({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -17,7 +18,7 @@ export async function onRequest({ request, env }) {
     let b = {}; try { b = await request.json(); } catch (e) {}
     if (!a || !b.autoEa) return json({ error: "bad_request" }, 400);
     const risk = [0.5, 1, 2].includes(+b.autoEa.risk) ? +b.autoEa.risk : 1;
-    a.autoEa = { on: !!b.autoEa.on, risk, at: Date.now() }; await saveAccount(env, a);
+    a.autoEa = { on: !!b.autoEa.on, risk, at: Date.now() }; await saveAccount(env, a); await autoList(env, s.email, a.autoEa.on);
     return json({ ok: true, autoEa: a.autoEa });
   }
   if (a && a.broker && a.broker.via === "oanda") {
@@ -49,7 +50,7 @@ export async function onRequest({ request, env }) {
       const [i, p] = await Promise.all([maInfo(env, a.broker), maPositions(env, a.broker)]);
       if (a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
       if ((st.cq || []).length) { await flushCloud(env, s.email, a); st = await eaState(env, s.email); }
-      return json({ ok: true, cloud: true, connected: true, hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
+      return json({ ok: true, cloud: true, connected: true, autoEa: a.autoEa || { on: false, risk: 1 }, demo: /demo/i.test(a.broker.server || ""), autoNote: (st.auto && st.auto.note) || "", hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
     } catch (e) {
       let state = "", m = {}; try { m = await maState(env, a.broker.maId); state = (m.state || "") + "/" + (m.connectionStatus || ""); } catch (x) {}
       if (m.state === "UNDEPLOYED") await maDeploy(env, a.broker.maId);
