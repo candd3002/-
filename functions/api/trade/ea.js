@@ -12,6 +12,14 @@ export async function onRequest({ request, env }) {
   if (!s) return json({ error: "signed_out" }, 401);
   if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
   const a = await getAccount(env, s.email);
+  // POST {autoEa:{on,risk}}: auto-trading of every app trade on a linked MT5 demo account (expert advisor v2)
+  if (request.method === "POST") {
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    if (!a || !b.autoEa) return json({ error: "bad_request" }, 400);
+    const risk = [0.5, 1, 2].includes(+b.autoEa.risk) ? +b.autoEa.risk : 1;
+    a.autoEa = { on: !!b.autoEa.on, risk, at: Date.now() }; await saveAccount(env, a);
+    return json({ ok: true, autoEa: a.autoEa });
+  }
   if (a && a.broker && a.broker.via === "oanda") {
     const st = await eaState(env, s.email), k = await loadKeys(env, s.email);
     try { const i = await oandaInfo(a.broker, k && k.key); return json({ ok: true, cloud: true, oanda: true, connected: true, hb: Object.assign({ t: Date.now() }, i), reports: (st.rep || []).slice(0, 10), token: null }); }
@@ -61,5 +69,5 @@ export async function onRequest({ request, env }) {
     if (conn && a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
     return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
   }
-  return json({ ok: true, connected: eaConnected(st), hb: st.hb, queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
+  return json({ ok: true, connected: eaConnected(st), hb: st.hb, autoEa: a.autoEa || { on: false, risk: 1 }, demo: !!(st.hb && /demo/i.test(st.hb.srv || "")), autoNote: (st.auto && st.auto.note) || "", queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
 }

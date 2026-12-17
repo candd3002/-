@@ -5,9 +5,11 @@
 //|    and add  https://baqersniper.pages.dev                        |
 //| 2) Paste your personal token (app > Link account) in "Token".    |
 //| 3) Attach the EA to any chart and enable Algo Trading.           |
+//| v2: auto-trading of every app trade (demo accounts): limit       |
+//|     orders, stop moves and closes come from the app.             |
 //+------------------------------------------------------------------+
 #property copyright "Baqer Sniper"
-#property version   "1.12"
+#property version   "2.00"
 #property strict
 #include <Trade/Trade.mqh>
 
@@ -173,7 +175,8 @@ void Poll()
       + "&login=" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))
       + "&srv=" + Enc(AccountInfoString(ACCOUNT_SERVER))
       + "&pos=" + IntegerToString(MyPositions())
-      + "&st=" + Enc(StringSubstr(lastStatus, 0, 90));
+      + "&st=" + Enc(StringSubstr(lastStatus, 0, 90))
+      + "&v=2";
    string body;
    if(!Http(url, body)) { Show("Not connected: " + body); return; }
    string lines[]; int n = StringSplit(body, '\n', lines);
@@ -221,6 +224,12 @@ void CloseRef(string id, string sym)
       if(PositionGetString(POSITION_COMMENT) != "BaqerSniper " + id) continue;
       if(trade.PositionClose(t)) { n++; px = trade.ResultPrice(); } else ok = false;
    }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong t = OrderGetTicket(i); if(t == 0) continue;
+      if(OrderGetInteger(ORDER_MAGIC) != Magic || OrderGetString(ORDER_COMMENT) != "BaqerSniper " + id) continue;
+      if(trade.OrderDelete(t)) n++; else ok = false;
+   }
    Report(id + "-x", ok, 0, px, n > 0 ? "closed " + IntegerToString(n) : "nothing to close (stop/target already hit)");
 }
 
@@ -238,19 +247,75 @@ double LotsForUsd(string sym, double price, double usd)
    return NormalizeDouble(lots, 2);
 }
 
-// line: id;symbol;side;risk;sl;tp[;usd]     side = BUY | SELL | CLOSE
+// Limit order (auto-trading): if the price is already past the limit, enter at market while stop and target are still valid
+void PlaceLimit(string id, string sym, bool buy, double risk, double sl, double tp, double px, int expSec)
+{
+   int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+   px = NormalizeDouble(px, digits);
+   double ask = SymbolInfoDouble(sym, SYMBOL_ASK), bid = SymbolInfoDouble(sym, SYMBOL_BID);
+   if(px <= 0 || ask <= 0) { Report(id, false, 0, 0, "no price"); return; }
+   if((buy && (sl >= px || tp <= px)) || (!buy && (sl <= px || tp >= px))) { Report(id, false, 0, px, "bad stop/target"); return; }
+   double lots = LotsFor(sym, px, sl, risk);
+   if(lots <= 0) { Report(id, false, 0, px, "lot size error"); return; }
+   string cm = "BaqerSniper " + id; bool ok;
+   double minD = SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(sym, SYMBOL_POINT);
+   if((buy && px >= ask - minD) || (!buy && px <= bid + minD))
+   {  // price already at or past the entry: market order, unless stop or target is already reached
+      double p = buy ? ask : bid;
+      if((buy && (sl >= p || tp <= p)) || (!buy && (sl <= p || tp >= p))) { Report(id, false, 0, p, "price already past stop/target"); return; }
+      ok = buy ? trade.Buy(lots, sym, 0, sl, tp, cm) : trade.Sell(lots, sym, 0, sl, tp, cm);
+      Report(id, ok, trade.ResultOrder(), trade.ResultPrice(), ok ? "market " + DoubleToString(lots, 2) + " lots" : trade.ResultRetcodeDescription());
+      return;
+   }
+   long em = SymbolInfoInteger(sym, SYMBOL_EXPIRATION_MODE);
+   ENUM_ORDER_TYPE_TIME tt = ORDER_TIME_GTC; datetime ex = 0;
+   if(expSec > 0 && (em & SYMBOL_EXPIRATION_SPECIFIED) != 0) { tt = ORDER_TIME_SPECIFIED; ex = TimeCurrent() + expSec; }
+   else if((em & SYMBOL_EXPIRATION_GTC) == 0) tt = ORDER_TIME_DAY;
+   trade.SetTypeFillingBySymbol(sym);
+   ok = buy ? trade.BuyLimit(lots, px, sym, sl, tp, tt, ex, cm) : trade.SellLimit(lots, px, sym, sl, tp, tt, ex, cm);
+   Report(id, ok, trade.ResultOrder(), px, ok ? "limit " + DoubleToString(lots, 2) + " lots" : trade.ResultRetcodeDescription());
+}
+
+// Move stop/target of the position (or waiting limit order) of app order <id>
+void ModifyRef(string id, double sl, double tp)
+{
+   string cm = "BaqerSniper " + id; int n = 0; bool ok = true;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong t = PositionGetTicket(i); if(t == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != Magic || PositionGetString(POSITION_COMMENT) != cm) continue;
+      string sym = PositionGetString(POSITION_SYMBOL); int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+      double s2 = NormalizeDouble(sl, dg), t2 = NormalizeDouble(tp, dg);
+      if(MathAbs(PositionGetDouble(POSITION_SL) - s2) < SymbolInfoDouble(sym, SYMBOL_POINT) && MathAbs(PositionGetDouble(POSITION_TP) - t2) < SymbolInfoDouble(sym, SYMBOL_POINT)) { n++; continue; }
+      if(trade.PositionModify(t, s2, t2)) n++; else ok = false;
+   }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong t = OrderGetTicket(i); if(t == 0) continue;
+      if(OrderGetInteger(ORDER_MAGIC) != Magic || OrderGetString(ORDER_COMMENT) != cm) continue;
+      string sym = OrderGetString(ORDER_SYMBOL); int dg = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
+      if(trade.OrderModify(t, OrderGetDouble(ORDER_PRICE_OPEN), NormalizeDouble(sl, dg), NormalizeDouble(tp, dg), (ENUM_ORDER_TYPE_TIME)OrderGetInteger(ORDER_TYPE_TIME), (datetime)OrderGetInteger(ORDER_TIME_EXPIRATION))) n++; else ok = false;
+   }
+   if(n > 0 || !ok) Report(id + "-m", ok, 0, sl, ok ? "stop moved to " + DoubleToString(sl, 2) : trade.ResultRetcodeDescription());
+}
+
+// line: id;symbol;side;risk;sl;tp[;usd]     side = BUY | SELL | CLOSE | BUYL | SELLL (;price;expirySec) | MOD
 // the broker's name for a symbol: XAUUSD, XAUUSD.raw, XAUUSDm, GOLD ...
 string FindSymbol(string base)
 {
-   string alias = base == "XAUUSD" ? "GOLD" : base == "XAGUSD" ? "SILVER" : "";
+   string list = base == "XAUUSD" ? "XAUUSD,GOLD" : base == "XAGUSD" ? "XAGUSD,SILVER"
+               : base == "US30" ? "US30,DJ30,WS30,DJI30,DOW30,US30CASH" : base == "US500" ? "US500,SPX500,SP500,US500CASH,SPX"
+               : base == "USTEC" ? "USTEC,NAS100,US100,NDX100,USTECH,NQ100,US100CASH" : base;
+   string names[]; int na = StringSplit(list, ',', names);
    string best = ""; int n = SymbolsTotal(false);
-   for(int i = 0; i < n; i++)
-   {
-      string s = SymbolName(i, false), u = s; StringToUpper(u);
-      if(u == base || (alias != "" && u == alias)) return s;
-      if((StringFind(u, base) == 0 || (alias != "" && StringFind(u, alias) == 0)) && StringLen(u) <= StringLen(base) + 5)
-         if(best == "" || StringLen(s) < StringLen(best)) best = s;
-   }
+   for(int k = 0; k < na; k++)
+      for(int i = 0; i < n; i++)
+      {
+         string s = SymbolName(i, false), u = s; StringToUpper(u); StringReplace(u, ".", ""); StringReplace(u, "_", "");
+         if(u == names[k]) return s;
+         if(StringFind(u, names[k]) == 0 && StringLen(u) <= StringLen(names[k]) + 5)
+            if(best == "" || StringLen(s) < StringLen(best)) best = s;
+      }
    return best;
 }
 
@@ -259,6 +324,7 @@ void Execute(string line)
    string f[]; int nf = StringSplit(line, ';', f); if(nf < 6) return;
    string id = f[0], sym = f[1] + SymbolSuffix, side = f[2];
    if(side == "CLOSE") { CloseRef(id, sym); return; }
+   if(side == "MOD") { ModifyRef(id, StringToDouble(f[4]), StringToDouble(f[5])); return; }
    if(side == "STRAD" || side == "STRADOFF") { StradCmd(id, sym, side, f, nf); return; }
    double risk = StringToDouble(f[3]), sl = StringToDouble(f[4]), tp = StringToDouble(f[5]);
    double usd = nf > 6 ? StringToDouble(f[6]) : 0;
@@ -266,6 +332,8 @@ void Execute(string line)
    if(sym == "" || !SymbolSelect(sym, true)) { Report(id, false, 0, 0, "symbol " + f[1] + " not found - set SymbolSuffix"); return; }
    int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
    sl = NormalizeDouble(sl, digits); tp = NormalizeDouble(tp, digits);
+   if(side == "BUYL" || side == "SELLL") { PlaceLimit(id, sym, side == "BUYL", risk, sl, tp, nf > 6 ? StringToDouble(f[6]) : 0, nf > 7 ? (int)StringToInteger(f[7]) : 0); return; }
+   if(side != "BUY" && side != "SELL") { Report(id, false, 0, 0, "unknown order " + side); return; }
    double price = side == "BUY" ? SymbolInfoDouble(sym, SYMBOL_ASK) : SymbolInfoDouble(sym, SYMBOL_BID);
    if((side == "BUY" && (sl >= price || tp <= price)) || (side == "SELL" && (sl <= price || tp >= price))) { Report(id, false, 0, price, "price already past stop/target"); return; }
    double lots = usd > 0 ? LotsForUsd(sym, price, usd) : LotsFor(sym, price, sl, risk);
