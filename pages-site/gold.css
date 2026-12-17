@@ -363,3 +363,6 @@ html.g-en .gintro-arr{animation-name:gin-nudge2}@keyframes gin-nudge2{50%{transf
 .h3-radar{position:relative;width:56px;height:56px;margin-bottom:4px}.h3-radar i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(212,175,55,.7);animation:h3Rad 2.4s infinite}.h3-radar i:nth-child(2){animation-delay:.8s}.h3-radar i:nth-child(3){animation-delay:1.6s}
 .h3-radar::after{content:"";position:absolute;inset:22px;border-radius:50%;background:#d4af37;box-shadow:0 0 12px #d4af37}
 @media (prefers-reduced-motion:reduce){.h3-in,.h3-seg.on i,.h3-radar i{animation:none}}
+
+/* progress bar follows the boxes above it: stop on the right, target on the left */
+.h3-track{transform:scaleX(-1)}.h3-pl{direction:rtl}
