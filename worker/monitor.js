@@ -1358,17 +1358,19 @@ async function keep5m(env, sym, bars, now) {
 let ORDN = {};
 const ordId = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return "A" + (h >>> 0).toString(36); };
 const r5 = v => +(+v).toFixed(5);
-function ordAdd(key, src, sym, d, st, k, en, sl, tp, t) { ORDN[key] = { id: ordId(key), src, sym, d, st, k, en: r5(en), sl: r5(sl), tp: r5(tp), t }; }
+function ordAdd(key, src, sym, d, st, k, en, sl, tp, t, res) { ORDN[key] = Object.assign({ id: ordId(key), src, sym, d, st, k, en: r5(en), sl: r5(sl), tp: r5(tp), t }, res || {}); }
 const HM_SYM = { XAU: "XAUUSD", US500: "US500", US100: "USTEC", US30: "US30" };
 function ordMerge(state, now) {
   const O = state.orders = state.orders || {};
   for (const key of Object.keys(ORDN)) { const n = ORDN[key], o = O[key];
-    if (o && o.st === "done") continue;
+    if (o && o.st === "done") { if (n.res && !o.res) for (const f of ["res", "ex", "et", "ft", "sl0", "kind"]) if (n[f] != null) o[f] = n[f]; continue; }
     if (o) n.k = o.k;                                   // a limit order stays a limit order after it fills
     n.at = o ? o.at : now; n.u = o && o.st === n.st && o.sl === n.sl && o.tp === n.tp ? o.u : now; O[key] = n; }
   for (const key of Object.keys(O)) { const o = O[key];
-    if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now; }   // the school's trade ended
-    if (now - o.at > 3 * 864e5 || (o.st === "done" && now - o.u > 6 * 3600e3)) delete O[key]; }
+    if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now;   // the school's trade ended
+      const h = (state.history || []).slice().reverse().find(e => (e.kind === "win" || e.kind === "loss" || e.kind === "expired") && e.dir === (o.d > 0 ? "LONG" : "SHORT") && Math.abs(e.entry - o.en) < 1e-6);
+      if (h) { o.res = h.kind === "expired" ? "expired" : h.kind; o.pts = h.pts; o.et = h.t; o.tf = h.tf; } }
+    if (now - o.at > 3 * 864e5 || (o.st === "done" && now - o.u > 48 * 3600e3)) delete O[key]; }
 }
 // Follows each indicator trade of the last 12 h and sends one push when it changes: pending order filled,
 // target hit, stop hit, closed at session end, or pending order cancelled.
@@ -1378,7 +1380,8 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
   for (const g of list) {
     if (now - g.t > 12 * 3600e3) continue;
     const key = id + "|" + g.t, prev = S[key]; S[key] = g.st;
-    if (HM_SYM[id]) ordAdd("h|" + key, "h", HM_SYM[id], g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "active" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl, g.tp, g.t + 5 * 60e3);
+    if (HM_SYM[id]) ordAdd("h|" + key, "h", HM_SYM[id], g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "active" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl, g.tp, g.t + 5 * 60e3,
+      g.st === "won" || g.st === "lost" ? { res: g.st === "won" ? "win" : "loss", ex: r5(g.timeout ? g.ex : g.st === "won" ? g.tp : g.sl), et: g.et || g.xt || null, ft: g.ft || null } : g.st === "expired" ? { res: "cancel" } : null);
     if (firstRun || !prev || prev === g.st) continue;
     const side = g.d > 0 ? "الشراء" : "البيع", f = v => (+v).toFixed(dg);
     const pts = g.st === "won" ? Math.abs((g.timeout ? g.ex : g.tp) - g.en) : g.st === "lost" ? Math.abs((g.timeout ? g.ex : g.sl) - g.en) : 0;
@@ -1457,7 +1460,8 @@ async function m9Tick(env, state, out, now, firstRun) {
     if (now - g.t > 24 * 3600e3) continue;
     const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء" : "بيع", nm = "M9 · الذهب";
     S[key] = g.st;
-    ordAdd("m|" + key, "m", "XAUUSD", g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "open" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl != null ? g.sl : g.sl0, g.tp, g.t + 5 * 60e3);
+    ordAdd("m|" + key, "m", "XAUUSD", g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "open" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl != null ? g.sl : g.sl0, g.tp, g.t + 5 * 60e3,
+      ["win", "loss", "be", "cancel"].includes(g.st) ? { res: g.st, ex: g.exit != null ? r5(g.exit) : null, et: g.et || null, ft: g.ft || null, sl0: r5(g.sl0), kind: g.kind } : { kind: g.kind });
     if (firstRun) continue;
     if (!prev) {
       if (now - (g.t + 5 * 60e3) > 10 * 60e3) continue; // only fresh setups
