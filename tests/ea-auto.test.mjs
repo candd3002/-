@@ -1,0 +1,62 @@
+// Run with: node tests/ea-auto.test.mjs — every app trade auto-executed on a linked MT5 DEMO account.
+import assert from "assert";
+import * as broker from "../functions/api/account/broker.js";
+import * as poll from "../functions/api/ea/poll.js";
+import * as ea from "../functions/api/trade/ea.js";
+import { sign } from "../lib/auth.js";
+import { autoStep } from "../lib/ea-auto.js";
+
+const kv = new Map();
+const env = { AUTH_SECRET: "test-secret-0123456789", OWNER_EMAIL: "owner@x.com",
+  AUTH_KV: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } };
+const ck = "bs_s=" + await sign(env.AUTH_SECRET, { k: "s", e: "cu@x.com", n: "Cu", x: Date.now() + 864e5 });
+kv.set("acct:cu@x.com", JSON.stringify({ email: "cu@x.com", name: "Cu", trialStart: Date.now(), plan: "free", planUntil: 0, broker: null, createdAt: Date.now() }));
+const post = (p, b) => new Request("https://app.test" + p, { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify(b) });
+const get = (p, c) => new Request("https://app.test" + p, c ? { headers: { cookie: c } } : {});
+
+// the worker's feed (mocked)
+let FEED = [];
+globalThis.fetch = async u => { if (String(u).includes("/signals")) return new Response(JSON.stringify({ at: Date.now(), orders: FEED })); throw new Error("net " + u); };
+
+let r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "777", server: "Broker-Demo" }), env });
+const tok = (await r.json()).broker.eaToken;
+const P = async (q) => (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok) + "&bal=1000&eq=1000&cur=USD&login=777&pos=0&" + (q || "srv=Broker-Demo&v=2")), env })).text()).split("\n");
+const now = Date.now();
+FEED = [{ id: "Aold", src: "s", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2640, tp: 2670, t: now - 3600e3, at: now - 3600e3 }];
+
+// off by default
+assert.deepStrictEqual(await P(), ["OK"]);
+// switch on
+r = await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: true, risk: 1 } }), env }); assert.strictEqual((await r.json()).autoEa.on, true);
+// old trade (opened an hour ago) is never entered late
+assert.deepStrictEqual(await P(), ["OK"]);
+// new market trade (M9), a limit order (Baqer indicator) and a school trade
+FEED.push({ id: "Am1", src: "m", sym: "XAUUSD", d: -1, st: "open", k: "mkt", en: 2650, sl: 2655, tp: 2600, t: now - 60e3, at: now - 20e3 });
+FEED.push({ id: "Ah1", src: "h", sym: "US30", d: 1, st: "pending", k: "lmt", en: 44000, sl: 43900, tp: 44300, t: now - 60e3, at: now - 20e3 });
+let L = await P();
+assert.deepStrictEqual(L, ["OK", "Am1;XAUUSD;SELL;1;2655;2600", "Ah1;US30;BUYL;1;43900;44300;44000;21600"]);
+assert.deepStrictEqual(await P(), ["OK"], "sent once");
+// stop moves with the app, then the M9 trade ends and the indicator's limit is cancelled
+FEED[1] = Object.assign({}, FEED[1], { sl: 2650.1 });
+assert.deepStrictEqual(await P(), ["OK", "Am1;XAUUSD;MOD;0;2650.1;2600"]);
+FEED[1] = Object.assign({}, FEED[1], { st: "done" }); FEED[2] = Object.assign({}, FEED[2], { st: "done" });
+assert.deepStrictEqual(await P(), ["OK", "Am1;XAUUSD;CLOSE;0;0;0", "Ah1;US30;CLOSE;0;0;0"]);
+assert.deepStrictEqual(await P(), ["OK"]);
+// a live (not demo) account or an old EA gets nothing
+FEED.push({ id: "Am2", src: "m", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2645, tp: 2700, t: now, at: now });
+assert.deepStrictEqual(await P("srv=Broker-Live&v=2"), ["OK"], "live account: no auto trades");
+assert.deepStrictEqual(await P("srv=Broker-Demo"), ["OK"], "EA v1: no auto trades");
+// switched off: nothing
+r = await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: false, risk: 1 } }), env });
+assert.deepStrictEqual(await P(), ["OK"]);
+// status for the app
+r = await ea.onRequest({ request: get("/api/trade/ea", ck), env }); const j = await r.json();
+assert.strictEqual(j.autoEa.on, false); assert.strictEqual(j.demo, true);
+
+// daily loss lock: no new entries after -3%, but stop moves and closes go on
+const a = { risk: 1 }, t0 = Date.UTC(2026, 11, 17, 8);
+autoStep(a, { eq: 1000 }, [], t0);
+let s = autoStep(a, { eq: 960 }, [{ id: "X", sym: "XAUUSD", d: 1, st: "open", en: 1, sl: 0.5, tp: 2, t: t0, at: t0 }], t0 + 1000);
+assert.strictEqual(s.cmds.length, 0); assert.strictEqual(s.note, "daily_lock");
+s = autoStep(a, { eq: 960 }, [], t0 + 864e5); assert.strictEqual(s.note, "", "new day: unlocked");
+console.log("ea-auto tests passed");

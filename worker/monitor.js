@@ -1352,6 +1352,24 @@ async function keep5m(env, sym, bars, now) {
   const m = new Map(); for (const b of (HMEM[sym] ? HMEM[sym].bars : [])) if (b.t >= now - 3 * 864e5) m.set(b.t, b); for (const b of bars) m.set(b.t, b);
   return [...m.values()].sort((x, y) => x.t - y.t);
 }
+// ---- Order feed for auto-trading on a linked MT5 demo account ----
+// Every actionable trade of the app (schools, Baqer indicator, M9) as one order; the app server passes them
+// to the expert advisor of accounts that switched auto-trading on. A source that failed this run keeps its old orders.
+let ORDN = {};
+const ordId = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return "A" + (h >>> 0).toString(36); };
+const r5 = v => +(+v).toFixed(5);
+function ordAdd(key, src, sym, d, st, k, en, sl, tp, t) { ORDN[key] = { id: ordId(key), src, sym, d, st, k, en: r5(en), sl: r5(sl), tp: r5(tp), t }; }
+const HM_SYM = { XAU: "XAUUSD", US500: "US500", US100: "USTEC", US30: "US30" };
+function ordMerge(state, now) {
+  const O = state.orders = state.orders || {};
+  for (const key of Object.keys(ORDN)) { const n = ORDN[key], o = O[key];
+    if (o && o.st === "done") continue;
+    if (o) n.k = o.k;                                   // a limit order stays a limit order after it fills
+    n.at = o ? o.at : now; n.u = o && o.st === n.st && o.sl === n.sl && o.tp === n.tp ? o.u : now; O[key] = n; }
+  for (const key of Object.keys(O)) { const o = O[key];
+    if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now; }   // the school's trade ended
+    if (now - o.at > 3 * 864e5 || (o.st === "done" && now - o.u > 6 * 3600e3)) delete O[key]; }
+}
 // Follows each indicator trade of the last 12 h and sends one push when it changes: pending order filled,
 // target hit, stop hit, closed at session end, or pending order cancelled.
 function hmFollow(state, out, now, firstRun, id, name, list, dg) {
@@ -1360,6 +1378,7 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
   for (const g of list) {
     if (now - g.t > 12 * 3600e3) continue;
     const key = id + "|" + g.t, prev = S[key]; S[key] = g.st;
+    if (HM_SYM[id]) ordAdd("h|" + key, "h", HM_SYM[id], g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "active" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl, g.tp, g.t + 5 * 60e3);
     if (firstRun || !prev || prev === g.st) continue;
     const side = g.d > 0 ? "الشراء" : "البيع", f = v => (+v).toFixed(dg);
     const pts = g.st === "won" ? Math.abs((g.timeout ? g.ex : g.tp) - g.en) : g.st === "lost" ? Math.abs((g.timeout ? g.ex : g.sl) - g.en) : 0;
@@ -1438,6 +1457,7 @@ async function m9Tick(env, state, out, now, firstRun) {
     if (now - g.t > 24 * 3600e3) continue;
     const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء" : "بيع", nm = "M9 · الذهب";
     S[key] = g.st;
+    ordAdd("m|" + key, "m", "XAUUSD", g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "open" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl != null ? g.sl : g.sl0, g.tp, g.t + 5 * 60e3);
     if (firstRun) continue;
     if (!prev) {
       if (now - (g.t + 5 * 60e3) > 10 * 60e3) continue; // only fresh setups
@@ -1460,7 +1480,7 @@ async function m9Tick(env, state, out, now, firstRun) {
   }
   // a pending order that ran out of time without filling drops out of the list: tell once that it is cancelled
   for (const k of Object.keys(S)) if (S[k] === "pending" && !all.some(g => g.t + "|" + g.kind + "|" + g.d === k)) {
-    S[k] = "cancel"; if (firstRun) continue;
+    S[k] = "cancel"; if (state.orders && state.orders["m|" + k]) { ORDN["m|" + k] = Object.assign({}, state.orders["m|" + k], { st: "done" }); } if (firstRun) continue;
     out.push({ id: "m9|" + k + "|cancel", url: "/#m9", title: "⏹ أُلغي الأمر المعلّق · M9", body: "السعر لم يرجع لسعر الدخول خلال ساعتين · احذف الأمر إن وضعته" }); }
 }
 
@@ -1535,7 +1555,7 @@ async function run(env) {
   const skipped = [];
   const { state, before } = await loadState(env);
   const hist = state.history;
-  const now = Date.now(), firstRun = !state.init, out = []; let pushInfo = null;
+  const now = Date.now(), firstRun = !state.init, out = []; let pushInfo = null; ORDN = {};
   const histDue = now - (state.histAt || 0) >= 6 * 3600e3;
 
   // Scan every 5 minutes, and every minute in the first 3 minutes after a candle closes (the data source can be a
@@ -1609,6 +1629,9 @@ async function run(env) {
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await m9Tick(env, state, out, now, firstRun); } catch (e) { skipped.push("m9: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
+  for (const id of Object.keys(state.open)) { const tr = state.open[id], inst = INSTR.find(x => x.id === tr.inst); if (!inst) continue;
+    ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, "open", "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0)); }
+  try { ordMerge(state, now); } catch (e) { skipped.push("orders: " + e.message); }
   state.init = true;
   if (histDue) state.histAt = now;
   while (hist.length > 200) hist.shift();
@@ -1736,6 +1759,7 @@ export default {
       const sym = url.pathname === "/hist5" ? (url.searchParams.get("sym") || "XAUUSD") : "XAUUSD";
       const r = await subsDO(env).fetch("https://subs/m9list", { method: "POST", body: JSON.stringify({ sym, from: +(url.searchParams.get("from") || 0) }) });
       return new Response(r.body, { headers: Object.assign({ "content-type": "application/json", "cache-control": "public, max-age=300" }, CORS) }); }
+    if (url.pathname === "/signals") { const st = (await loadState(env)).state; return json({ at: Date.now(), orders: Object.values(st.orders || {}) }); }
     if (url.pathname === "/latest") { const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }

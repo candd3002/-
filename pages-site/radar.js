@@ -2856,6 +2856,23 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) retur
   if(st&&st.connected) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
   const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h; }; })(VIEWS.link);
 AFTER.link = (function(prev){ return function(){ prev(); const c=$('mtCopy'); if(c) c.onclick=()=>{ const t=$('mtTok').textContent; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>island('تم نسخ الرمز','الصقه في خانة Token في MT5','buy')).catch(()=>{ const r=document.createRange(); r.selectNodeContents($('mtTok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }; if(isMT()) mtStatus(); }; })(AFTER.link);
+// Auto-trading of every app trade on a linked MT5 demo account (expert advisor v2)
+VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
+  if(!isMT() || !br || br.via==='cloud' || br.via==='oanda' || br.via==='host' || !st || st.cloud) return h;
+  const au=st.autoEa||{on:false,risk:1}, v2=st.hb&&st.hb.v>=2, demo=st.demo;
+  const warn=!st.connected?'الروبوت غير متصل الآن':!v2?'حمّل نسخة الروبوت الجديدة (2.00) وضعها مكان القديمة ثم أعد تشغيله':!demo?'الحساب المربوط ليس ديمو · التنفيذ الآلي يعمل على حساب ديمو فقط':st.autoNote==='daily_lock'?'توقف الدخول اليوم: الخسارة وصلت 3% من رصيد بداية اليوم':'';
+  const card=`<div class="rb-card mtc" id="eaAuCard"><div class="rb-row"><b style="font-size:16px">تنفيذ كل صفقات التطبيق تلقائياً</b><span class="rb-badge ${au.on&&!warn?'up':''}">${au.on?(warn?'متوقف':'يعمل'):'مطفأ'}</span></div>
+   <p class="rb-mu" style="font-size:12.5px;margin:8px 0">كل صفقة يرسلها التطبيق (المدارس، مؤشر باقر، M9) تُفتح على حساب الديمو مع الوقف والهدف، والأوامر المعلّقة تُوضع وتُلغى، والوقف يتحرك مع التطبيق.</p>
+   <div class="rb-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><span class="rb-mu" style="font-size:13px">المخاطرة لكل صفقة:</span>${[0.5,1,2].map(r=>`<button class="rb-ch ${au.risk==r?'on':''}" data-aur="${r}">${r}%</button>`).join('')}</div>
+   <button class="btn ${au.on?'ghost':'rb-go'}" id="eaAuTog" style="margin-top:10px;width:100%">${au.on?'إيقاف التنفيذ التلقائي':'تشغيل التنفيذ التلقائي'}</button>
+   ${au.on&&warn?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${warn}</p>`:''}
+   <p class="rb-note">${rbI('shield',16)} للتجربة على حساب ديمو فقط. يتوقف الدخول الجديد إذا خسر الحساب 3% في يوم واحد. لا يوجد ربح مضمون.</p></div>`;
+  const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h+card; }; })(VIEWS.link);
+AFTER.link = (function(prev){ return function(){ prev(); const c=$('eaAuCard'); if(!c) return;
+  const save=async au=>{ try{ const r=await fetch('/api/trade/ea',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({autoEa:au})}); const j=await r.json(); if(r.ok&&MT.st){ MT.st.autoEa=j.autoEa; render(); island(au.on?'التنفيذ التلقائي يعمل':'التنفيذ التلقائي متوقف', au.on?'كل صفقة جديدة من التطبيق تُفتح على حساب الديمو':'', au.on?'buy':'sell'); } }catch(e){ toast('تعذّر الحفظ','حاول مرة ثانية'); } };
+  const au=()=>Object.assign({on:false,risk:1},MT.st&&MT.st.autoEa);
+  $('eaAuTog').onclick=()=>{ const a=au(); save({on:!a.on,risk:a.risk}); };
+  c.querySelectorAll('[data-aur]').forEach(b=>b.onclick=()=>{ const a=au(); save({on:a.on,risk:+b.dataset.aur}); }); }; })(AFTER.link);
 // MetaTrader 4: the expert advisor is for MT5
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">(?:(?!<p class="rb-note">)[\s\S])*?لا نطلب كلمة مرور التداول أبداً[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} اكتب رقم الحساب والسيرفر وكلمة مرور التداول كما في إيميل الوسيط، فيتصل التطبيق بحسابك مباشرة بدون كمبيوتر. كلمة المرور تُرسل مرة واحدة مشفّرة إلى خدمة الربط بـ MetaTrader ولا تُحفظ في خوادمنا. (بدون كلمة مرور: تحصل على رمز وروبوت EA تشغّله في MT5 عندك.)</p></div>`).replace('حفظ الحساب الحقيقي','ربط الحساب'); return h; }; })(VIEWS.link);
 
@@ -4423,7 +4440,7 @@ function hsHtml(){ const L=HS.sig.slice(-6).reverse(), done=HS.sig.filter(g=>g.s
    <span style="font-size:12px">آخر 3 أيام: ${done.length} صفقة مكتملة · رابحة ${w}${done.length?' ('+Math.round(w/done.length*100)+'%)':''}</span>
    <span style="font-size:11px;opacity:.75">لا توجد صفقة بلا انعكاس: معظم الصفقات تتحرك ضدك قبل أن تنتهي. تعليمي وليس ضماناً.</span></div></div>`; }
 VIEWS.home = (function(prev){ return function(){ const h=prev.apply(this, arguments), A='<div class="rb-sec"><h2>أنماط التداول</h2>'; return h.includes(A) ? h.replace(A, hsHtml()+A) : h+hsHtml(); }; })(VIEWS.home);
-setTimeout(hsRefresh, 3000); setInterval(()=>{ if(!document.hidden) hsRefresh(); }, 60000);
+setTimeout(()=>hsRefresh(), 3000); setInterval(()=>{ if(!document.hidden) hsRefresh(); }, 30000);
 window.__rx && (window.__rx.HS=HS);
 
 // Account picker: choose the account before the robot starts
@@ -4597,6 +4614,21 @@ hsHtml = function(){ const g=HS.sig[HS.sig.length-1];
   return `<a id="hsBox" class="g3now${g.st==='pending'||g.st==='active'?' live':''}" href="#signals"><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء معلّق':'بيع معلّق'} · <span class="ltr">${g.d>0?'Buy':'Sell'} Limit</span></span><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div>
    <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${g.sl.toFixed(2)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${g.en.toFixed(2)}</b></div><div><small>الهدف</small><b class="num up2">${g.tp.toFixed(2)}</b></div></div>
    <div class="g3bar"><i class="c"></i><i class="m" style="left:${(k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; };
+// "Trade now" on home = every open or waiting trade the phones were notified about (schools, Baqer indicator, M9),
+// read from the alert server's live list, so a notified trade always shows here.
+const HSK={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC',US30:'US30',US500:'US500',USTEC:'US100'}, HSRC={s:['المدارس','#signals'],h:['مؤشر باقر','#hamoody'],m:['M9','#m9']};
+hsRefresh = async function(){ try{ const r=await fetch('https://alert.llemurmf.workers.dev/signals',{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json(); HS.sig=((j&&j.orders)||[]).filter(o=>o&&(o.st==='pending'||o.st==='open')&&HSK[o.sym]).sort((x,y)=>(y.t||0)-(x.t||0)); HS.at=Date.now(); HS.err='';
+    const box=$('hsBox'); if(box) box.outerHTML=hsHtml(); }catch(e){ HS.err=e.message; HS.at=HS.at||Date.now(); } };
+hsHtml = function(){ const L=HS.sig.slice(0,3);
+  if(!L.length) return `<div id="hsBox" class="g3now g3empty"><span class="gs-ic">${gic('target',22)}</span><span>${HS.at?'لا توجد صفقة الآن · يصلك إشعار عند أول إشارة':'جارٍ تحميل الصفقات…'}</span></div>`;
+  return `<div id="hsBox" style="display:grid;gap:12px">${L.map(g=>{ const a=HSK[g.sym], dp=(ASSETS[a]&&ASSETS[a].dec)||2, f=v=>(+v).toFixed(dp), px=last(a)||g.en, pend=g.st==='pending';
+    const k=Math.max(0,Math.min(1,(px-g.sl)/((g.tp-g.sl)||1))), mv=(px-g.en)*g.d, src=HSRC[g.src]||['','#home'];
+    const txt=pend?`السعر الآن ${f(px)} · يبعد ${f(Math.abs(px-g.en))} عن الدخول`:`الصفقة مفتوحة · الآن ${f(px)} (${mv>=0?'+':''}${f(mv)})`;
+    return `<a class="g3now live" href="${src[1]}"><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}${pend?' معلّق':''} · ${(ASSETS[a]&&ASSETS[a].name)||g.sym}</span><span class="gsn-st ${pend?'wait':'open'}">${src[0]} · ${pend?'بانتظار السعر':'مفتوحة'}</span></div>
+     <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
+     <div class="g3bar"><i class="c"></i><i class="m" style="left:${(k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; }).join('')}</div>`; };
+setInterval(()=>{ if(!document.hidden && S.route==='home' && HS.sig.length){ const b=$('hsBox'); if(b) b.outerHTML=hsHtml(); } }, 5000);
 // Gold price card at the top of home (live).
 function gHero(){ const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return '';
   let ch=0, r={lo:px,hi:px}; try{ ch=change24(a); r=range24(a); }catch(e){}
