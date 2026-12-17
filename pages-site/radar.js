@@ -4622,12 +4622,15 @@ hsRefresh = async function(){ try{ const r=await fetch('https://alert.llemurmf.w
     const box=$('hsBox'); if(box) box.outerHTML=hsHtml(); }catch(e){ HS.err=e.message; HS.at=HS.at||Date.now(); } };
 hsHtml = function(){ const L=HS.sig.slice(0,3);
   if(!L.length) return `<div id="hsBox" class="g3now g3empty"><span class="gs-ic">${gic('target',22)}</span><span>${HS.at?'لا توجد صفقة الآن · يصلك إشعار عند أول إشارة':'جارٍ تحميل الصفقات…'}</span></div>`;
-  return `<div id="hsBox" style="display:grid;gap:12px">${L.map(g=>{ const a=HSK[g.sym], dp=(ASSETS[a]&&ASSETS[a].dec)||2, f=v=>(+v).toFixed(dp), px=last(a)||g.en, pend=g.st==='pending';
+  return `<div id="hsBox" style="display:grid;gap:12px">${L.map(g=>{ const a=HSK[g.sym], dp=(ASSETS[a]&&ASSETS[a].dec)||2, f=v=>(+v).toFixed(dp), lp=last(a), px=lp||g.en, pend=g.st==='pending' && !(lp && (g.d>0? lp<=g.en : lp>=g.en));   // the live price already reached the limit: filled
     const k=Math.max(0,Math.min(1,(px-g.sl)/((g.tp-g.sl)||1))), mv=(px-g.en)*g.d, src=HSRC[g.src]||['','#home'];
     const txt=pend?`السعر الآن ${f(px)} · يبعد ${f(Math.abs(px-g.en))} عن الدخول`:`الصفقة مفتوحة · الآن ${f(px)} (${mv>=0?'+':''}${f(mv)})`;
-    return `<a class="g3now live" href="${src[1]}"><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}${pend?' معلّق':''} · ${(ASSETS[a]&&ASSETS[a].name)||g.sym}</span><span class="gsn-st ${pend?'wait':'open'}">${src[0]} · ${pend?'بانتظار السعر':'مفتوحة'}</span></div>
+    return `<a class="g3now live" href="${src[1]}"${g.src==='h'?` data-h2go="${a}"`:''}><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}${pend?' معلّق':''} · ${(ASSETS[a]&&ASSETS[a].name)||g.sym}</span><span class="gsn-st ${pend?'wait':'open'}">${src[0]} · ${pend?'بانتظار السعر':'مفتوحة'}</span></div>
      <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
      <div class="g3bar"><i class="c"></i><i class="m" style="left:${(k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; }).join('')}</div>`; };
+// tapping a Baqer indicator trade opens the indicator page on that market (gold, US30 ...)
+document.addEventListener('click', e=>{ const t=e.target.closest&&e.target.closest('[data-h2go]'); if(!t) return; const k=t.dataset.h2go;
+  if(H2.a!==k){ H2.a=k; store.set('h2a',k); H2.B=[]; H2.sig=[]; H2.off=0; } }, true);
 setInterval(()=>{ if(!document.hidden && S.route==='home' && HS.sig.length){ const b=$('hsBox'); if(b) b.outerHTML=hsHtml(); } }, 5000);
 // Gold price card at the top of home (live).
 function gHero(){ const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return '';
