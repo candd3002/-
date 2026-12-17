@@ -30,15 +30,16 @@ const M9ICON=(n)=>`<svg width="${n}" height="${n}" viewBox="0 0 48 48" aria-hidd
   <path d="M24 5v6M24 37v6M5 24h6M37 24h6" stroke="url(#m9g)" stroke-width="2" stroke-linecap="round"/>
   <text x="24" y="28.2" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="11" fill="url(#m9g)" letter-spacing=".3">M9</text></svg>`;
 const ST9={pending:['بانتظار السعر','wait'],open:['مفتوحة الآن','live'],win:['ربح','won'],loss:['خسارة','lost'],be:['على الدخول','off']};
+const livePx=()=>{ const p=S.price&&+S.price.XAU; return p>0?p:(M9.B.length?M9.B[M9.B.length-1].c:null); };
 function liveCard(s){
-  const buy=s.d>0, st=ST9[s.st]||['',''], last=M9.B.length?M9.B[M9.B.length-1].c:s.en;
+  const buy=s.d>0, st=ST9[s.st]||['',''], last=livePx()||s.en;
   const now=s.st==='open'?Math.round((last-s.en)*s.d*10):null;
   const pct=Math.max(0,Math.min(1,(last-s.sl0)/(s.tp-s.sl0))), pe=Math.max(0,Math.min(1,(s.en-s.sl0)/(s.tp-s.sl0)));
   return `<div class="h3-card ${buy?'buy':'sell'} m9-in">
    <div class="h3-sh"><span class="h3-dir">${buy?'▲':'▼'}</span><div><b>${buy?'شراء':'بيع'} الذهب</b><small>M9 · ${when(s.t)}</small></div><span class="h3-st ${st[1]}">${st[1]==='live'||st[1]==='wait'?'<i></i>':''}${st[0]}</span></div>
    <div class="h3-lv"><div><small>الوقف</small><b class="num dn2">${f2(s.sl)}</b></div><div class="en"><small>${s.st==='pending'?'أمر معلّق':'الدخول'}</small><b class="num">${f2(s.en)}</b></div><div><small>الهدف</small><b class="num up2">${f2(s.tp)}</b></div></div>
-   ${s.st==='open'?`<div class="h3-prog"><div class="h3-track"><div class="h3-fill" style="width:${(pct*100).toFixed(1)}%"></div><em style="left:${(pe*100).toFixed(1)}%"></em><span class="h3-dot" style="left:${(pct*100).toFixed(1)}%"></span></div>
-     <div class="h3-pl"><small>الوقف</small><b class="num ${now>=0?'up2':'dn2'}">${now>0?'+':''}${now} بيب</b><small>الهدف</small></div></div>`:''}
+   ${s.st==='open'?`<div class="h3-prog" data-m9live="${s.d}|${s.en}|${s.sl0}|${s.tp}"><div class="h3-track"><div class="h3-fill" style="width:${(pct*100).toFixed(1)}%"></div><em style="left:${(pe*100).toFixed(1)}%"></em><span class="h3-dot" style="left:${(pct*100).toFixed(1)}%"></span></div>
+     <div class="h3-pl"><small>الوقف</small><b class="num m9-pips ${now>=0?'up2':'dn2'}">${now>0?'+':''}${now} بيب</b><small>الهدف</small></div></div>`:''}
   </div>`;
 }
 function histRow(s,i){
@@ -50,10 +51,10 @@ function histRow(s,i){
 }
 VIEWS.m9=function(){
   const live=M9.sig.filter(s=>s.st==='open'||s.st==='pending'), hist=M9.sig.filter(s=>s.exit!=null).slice(0,20);
-  const px=M9.B.length?M9.B[M9.B.length-1].c:null;
+  const px=livePx();
   return `<section class="m9">
     <div class="m9-hero"><span class="m9-emb">${M9ICON(56)}</span><div><b>M9</b><small><span class="hm-live"></span> مباشر · الذهب XAU/USD</small></div>
-      <div class="m9-px"><b class="num">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b><small>السعر الآن</small></div></div>
+      <div class="m9-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b><small>السعر الآن</small></div></div>
     ${M9.err?`<p class="m9-note">${M9.err}</p>`:''}${!M9.at&&!M9.err?'<p class="m9-note">جاري التحميل…</p>':''}
     <h3 class="m9-h">الصفقة الآن</h3>
     ${live.length?live.map(liveCard).join(''):`<div class="h3-card"><div class="h3-empty"><span class="h3-radar"><i></i><i></i><i></i></span><b>ننتظر الفرصة القادمة</b><p>يصلك إشعار فور ظهور صفقة</p></div></div>`}
@@ -75,6 +76,12 @@ VIEWS.m9=function(){
 };
 AFTER.m9=function(){ if(!M9.at||Date.now()-M9.at>60000) m9Load(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='m9') m9Load(); },60000);
+// every 1.5 s: open trade's pips and progress follow the live price (no full re-render)
+setInterval(()=>{ if(document.hidden||S.route!=='m9') return; const px=livePx(); if(!px) return;
+  document.querySelectorAll('[data-m9live]').forEach(el=>{ const [d,en,sl,tp]=el.dataset.m9live.split('|').map(Number);
+    const pips=Math.round((px-en)*d*10), pct=Math.max(0,Math.min(1,(px-sl)/(tp-sl)))*100;
+    const b=el.querySelector('.m9-pips'); if(b){ b.textContent=(pips>0?'+':'')+pips+' بيب'; b.className='num m9-pips '+(pips>=0?'up2':'dn2'); }
+    const f=el.querySelector('.h3-fill'), dot=el.querySelector('.h3-dot'); if(f) f.style.width=pct.toFixed(1)+'%'; if(dot) dot.style.left=pct.toFixed(1)+'%'; }); },1500);
 ROUTES.push({id:'m9',name:'M9',icon:'',hidden:true});
 const m9Tile=`<a class="hm-tile" href="#m9"><span class="hm-ic" style="display:grid;place-items:center;background:none">${M9ICON(48)}</span><span class="hm-tx"><b>M9</b><small>إشارات الذهب · 5 دقائق</small></span><span class="hm-live"></span></a>`;
 VIEWS.home=(function(prev){ return function(){ const h=prev(); return h.includes('class="hm-tile"')? h.replace('<a class="hm-tile"', m9Tile+'<a class="hm-tile"') : h.replace('<div class="screen">','<div class="screen">'+m9Tile); }; })(VIEWS.home);
