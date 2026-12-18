@@ -1,4 +1,114 @@
 [
- {"date":"2026-12-18","strategy":"M9 BR + M5","cause":"buys against the big trend (1h EMA200 falling)","fix":"skip M9 trades against the 1h EMA200","before":{"BR_old":8576,"BR_last180d":4246,"M5_old":5146,"M5_last180d":10578},"after":{"BR_old":4429,"BR_last180d":1056,"M5_old":3995,"M5_last180d":3400},"unit":"pips after cost","verdict":"keep: the filter cuts profit on both parts"},
- {"date":"2026-12-18","strategy":"M9 BR","cause":"gave back 1.8-2.2R then hit the stop","fix":"move the stop to entry after +1R / +1.5R / +2R","before":{"old":8576,"last180d":4246},"after":{"1R":{"old":5069,"last180d":2034},"1.5R":{"old":5016,"last180d":3163},"2R":{"old":4507,"last180d":3787}},"unit":"pips after cost","verdict":"keep: breakeven turns more winners into scratches than it saves"}
+ {
+  "date": "2026-12-18",
+  "strategy": "M9 BR + M5",
+  "cause": "buys against the big trend (1h EMA200 falling)",
+  "fix": "skip M9 trades against the 1h EMA200",
+  "before": {
+   "BR_old": 8576,
+   "BR_last180d": 4246,
+   "M5_old": 5146,
+   "M5_last180d": 10578
+  },
+  "after": {
+   "BR_old": 4429,
+   "BR_last180d": 1056,
+   "M5_old": 3995,
+   "M5_last180d": 3400
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: the filter cuts profit on both parts"
+ },
+ {
+  "date": "2026-12-18",
+  "strategy": "M9 BR",
+  "cause": "gave back 1.8-2.2R then hit the stop",
+  "fix": "move the stop to entry after +1R / +1.5R / +2R",
+  "before": {
+   "old": 8576,
+   "last180d": 4246
+  },
+  "after": {
+   "1R": {
+    "old": 5069,
+    "last180d": 2034
+   },
+   "1.5R": {
+    "old": 5016,
+    "last180d": 3163
+   },
+   "2R": {
+    "old": 4507,
+    "last180d": 3787
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: breakeven turns more winners into scratches than it saves"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "M9 M5",
+  "cause": "stop swept just past a round number (liquidity at digital levels)",
+  "fix": "if the stop is within 3$ of a 100$ level on its far side, put it 0.6$ beyond that level (rStep 100, rNear 3, rBuf 0.6)",
+  "before": {
+   "old": {
+    "n": 875,
+    "pips": 5146,
+    "dd": 2397
+   },
+   "last180d": {
+    "n": 523,
+    "pips": 10842,
+    "dd": 861
+   },
+   "Q": [
+    3966,
+    -948,
+    5617,
+    7353
+   ]
+  },
+  "after": {
+   "old": {
+    "n": 869,
+    "pips": 5296,
+    "dd": 2255
+   },
+   "last180d": {
+    "n": 522,
+    "pips": 11572,
+    "dd": 843
+   },
+   "Q": [
+    3978,
+    -858,
+    6354,
+    7395
+   ]
+  },
+  "unit": "pips after cost",
+  "verdict": "applied (better on both parts, lower drawdown, 4/4 quarters better)",
+  "revert": "remove rStep/rNear/rBuf from pages-site/m9-params.json m5"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "M9 BR",
+  "cause": "round-level stops",
+  "fix": "same rule, steps 10/25/50/100",
+  "verdict": "keep: no setting better on both parts"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "M9 M5 + BR",
+  "cause": "entry without a liquidity sweep first",
+  "fix": "trade only when the extreme swept an older swing or a round level and closed back (swReq)",
+  "verdict": "keep: cuts profit by about half on both parts (e.g. M5 last180d 10842 -> 7282 at best)"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "M9 M5 + BR",
+  "cause": "stopped by a sweep, then price went the trade way",
+  "fix": "re-enter after the close back past the stop, stop beyond the sweep wick",
+  "verdict": "keep: M5 loses money; BR +1847 old / +627 last180d but worse in 2 of 4 quarters, so not stable yet; retest as data grows"
+ }
 ]
