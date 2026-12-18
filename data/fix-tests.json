@@ -1,0 +1,4 @@
+[
+ {"date":"2026-12-18","strategy":"M9 BR + M5","cause":"buys against the big trend (1h EMA200 falling)","fix":"skip M9 trades against the 1h EMA200","before":{"BR_old":8576,"BR_last180d":4246,"M5_old":5146,"M5_last180d":10578},"after":{"BR_old":4429,"BR_last180d":1056,"M5_old":3995,"M5_last180d":3400},"unit":"pips after cost","verdict":"keep: the filter cuts profit on both parts"},
+ {"date":"2026-12-18","strategy":"M9 BR","cause":"gave back 1.8-2.2R then hit the stop","fix":"move the stop to entry after +1R / +1.5R / +2R","before":{"old":8576,"last180d":4246},"after":{"1R":{"old":5069,"last180d":2034},"1.5R":{"old":5016,"last180d":3163},"2R":{"old":4507,"last180d":3787}},"unit":"pips after cost","verdict":"keep: breakeven turns more winners into scratches than it saves"}
+]
