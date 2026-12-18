@@ -110,5 +110,34 @@
   "cause": "stopped by a sweep, then price went the trade way",
   "fix": "re-enter after the close back past the stop, stop beyond the sweep wick",
   "verdict": "keep: M5 loses money; BR +1847 old / +627 last180d but worse in 2 of 4 quarters, so not stable yet; retest as data grows"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "Schools (gold, sniper, 1h and 15m)",
+  "cause": "stop near a round number",
+  "fix": "same round-level stop rule (steps 10/25/50/100)",
+  "before": {
+   "1h": {
+    "old": 4057,
+    "last180d": 942,
+    "n": 51
+   },
+   "15m": {
+    "old": 8199,
+    "last180d": 6651,
+    "n": 276
+   }
+  },
+  "after": {
+   "1h best": {
+    "old": 4119,
+    "last180d": 1233
+   },
+   "15m best": {
+    "old": 8241,
+    "last180d": 6668
+   }
+  },
+  "verdict": "keep: the gain comes from 1-2 trades only (noise); the schools already count a liquidity sweep as a confirmation (weight 2). Retest as data grows"
  }
 ]
