@@ -22,7 +22,9 @@
     minConfirm: 3,       // minimum confirmations ticked
     rsiOB: 70, rsiOS: 30,
     slMinATR: 0.5, slMaxATR: 4,
-    slBufferATR: 0.2
+    slBufferATR: 0.2,
+    roundK: 0,           // round-level liquidity sweep (0 = off)
+    needSweep: 0         // 1 = trade only after a liquidity sweep in the trade direction
   };
 
   // Risk profiles. "sniper" = tight structural stop, far targets (lower hit rate, larger reward per win).
@@ -346,6 +348,17 @@
       });
     }
 
+    // Liquidity at round ("digital") levels: a wick through a round number that closes back counts as a sweep too.
+    // Step = 10^(digits before the point - roundK), e.g. gold 3650 with roundK 1 -> 100. roundK 0 = off.
+    if (!sweep && CFG.roundK > 0) {
+      var rstep = Math.pow(10, Math.floor(Math.log10(price)) - CFG.roundK);
+      for (var rs = Math.max(0, n - 4); rs < n; rs++) {
+        var up0 = Math.ceil(c[rs].l / rstep) * rstep, dn0 = Math.floor(c[rs].h / rstep) * rstep;
+        if (c[rs].h > dn0 && c[rs].c < dn0 && c[rs].o < dn0 + rstep) sweep = { dir: "bear", i: rs, level: dn0, wick: c[rs].h, round: true };
+        if (c[rs].l < up0 && c[rs].c > up0 && c[rs].o > up0 - rstep) sweep = { dir: "bull", i: rs, level: up0, wick: c[rs].l, round: true };
+      }
+    }
+
     // Fair value gap: most recent unfilled one from the last 40 bars.
     var fvg = null, all = fvgs(c, n - 40);
     for (var f = all.length - 1; f >= 0 && !fvg; f--) {
@@ -427,8 +440,9 @@
     // ICT rule: no trade without a confirmed structure break in the trade direction (not a false break).
     var brkLong = !!(ev && ev.dir === "bull" && bq !== "false");
     var brkShort = !!(ev && ev.dir === "bear" && bq !== "false");
-    var qualLong = lt.score >= thr && lt.count >= CFG.minConfirm && !blockLong && brkLong && (!(learn && learn.requireEma) || emaOkL);
-    var qualShort = st.score >= thr && st.count >= CFG.minConfirm && !blockShort && brkShort && (!(learn && learn.requireEma) || emaOkS);
+    var swL = !CFG.needSweep || !!(sweep && sweep.dir === "bull"), swS = !CFG.needSweep || !!(sweep && sweep.dir === "bear");
+    var qualLong = lt.score >= thr && lt.count >= CFG.minConfirm && !blockLong && brkLong && swL && (!(learn && learn.requireEma) || emaOkL);
+    var qualShort = st.score >= thr && st.count >= CFG.minConfirm && !blockShort && brkShort && swS && (!(learn && learn.requireEma) || emaOkS);
 
     var status = "Wait: no trade with all conditions met";
     var reasons = [];
