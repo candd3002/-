@@ -24,7 +24,9 @@ const module = { exports: {} };
     minConfirm: 3,       // minimum confirmations ticked
     rsiOB: 70, rsiOS: 30,
     slMinATR: 0.5, slMaxATR: 4,
-    slBufferATR: 0.2
+    slBufferATR: 0.2,
+    roundK: 0,           // round-level liquidity sweep (0 = off)
+    needSweep: 0         // 1 = trade only after a liquidity sweep in the trade direction
   };
 
   // Risk profiles. "sniper" = tight structural stop, far targets (lower hit rate, larger reward per win).
@@ -33,6 +35,11 @@ const module = { exports: {} };
     sniper:   { slMaxATR: 1.2, slBufferATR: 0.1, tp: [3, 5, 8] },
     scalp:    { slMaxATR: 0.9, slBufferATR: 0.1, tp: [1.2, 2, 3] }
   };
+
+  // Where the round-level sweep is on (backtest 2026-12-19: better on gold 15m/1h and BTC 15m, worse on BTC 1h,
+  // FX not tested). roundK 2 = gold every 10$, BTC every 100$.
+  var ROUND_ON = { XAU: { "15m": 2, "1h": 2 }, BTC: { "15m": 2 } };
+  function roundFor(asset, tf) { var a = ROUND_ON[asset]; return a ? (a[String(tf).toLowerCase()] || 0) : 0; }
 
   // ---------- indicators ----------
   function ema(vals, len) {
@@ -308,7 +315,7 @@ const module = { exports: {} };
       profitFactor: grossL > 0 ? grossW / grossL : (grossW > 0 ? Infinity : 0)
     };
   }
-  function analyze(c, profileName, learn) {
+  function analyze(c, profileName, learn, opt) {
     var P = PROFILES[profileName] || PROFILES.balanced;
     var n = c.length;
     if (n < 60) return { ready: false, reason: "Needs at least 60 candles" };
@@ -346,6 +353,18 @@ const module = { exports: {} };
       L.slice(-3).forEach(function (p) {
         if (s > p.i && c[s].l < p.p && c[s].c > p.p) sweep = { dir: "bull", i: s, level: p.p, wick: c[s].l };
       });
+    }
+
+    // Liquidity at round ("digital") levels: a wick through a round number that closes back counts as a sweep too.
+    // Step = 10^(digits before the point - roundK), e.g. gold 3650 with roundK 1 -> 100. roundK 0 = off.
+    var roundK = opt && opt.roundK != null ? opt.roundK : CFG.roundK;
+    if (!sweep && roundK > 0) {
+      var rstep = Math.pow(10, Math.floor(Math.log10(price)) - roundK);
+      for (var rs = Math.max(0, n - 4); rs < n; rs++) {
+        var up0 = Math.ceil(c[rs].l / rstep) * rstep, dn0 = Math.floor(c[rs].h / rstep) * rstep;
+        if (c[rs].h > dn0 && c[rs].c < dn0 && c[rs].o < dn0 + rstep) sweep = { dir: "bear", i: rs, level: dn0, wick: c[rs].h, round: true };
+        if (c[rs].l < up0 && c[rs].c > up0 && c[rs].o > up0 - rstep) sweep = { dir: "bull", i: rs, level: up0, wick: c[rs].l, round: true };
+      }
     }
 
     // Fair value gap: most recent unfilled one from the last 40 bars.
@@ -429,8 +448,9 @@ const module = { exports: {} };
     // ICT rule: no trade without a confirmed structure break in the trade direction (not a false break).
     var brkLong = !!(ev && ev.dir === "bull" && bq !== "false");
     var brkShort = !!(ev && ev.dir === "bear" && bq !== "false");
-    var qualLong = lt.score >= thr && lt.count >= CFG.minConfirm && !blockLong && brkLong && (!(learn && learn.requireEma) || emaOkL);
-    var qualShort = st.score >= thr && st.count >= CFG.minConfirm && !blockShort && brkShort && (!(learn && learn.requireEma) || emaOkS);
+    var swL = !CFG.needSweep || !!(sweep && sweep.dir === "bull"), swS = !CFG.needSweep || !!(sweep && sweep.dir === "bear");
+    var qualLong = lt.score >= thr && lt.count >= CFG.minConfirm && !blockLong && brkLong && swL && (!(learn && learn.requireEma) || emaOkL);
+    var qualShort = st.score >= thr && st.count >= CFG.minConfirm && !blockShort && brkShort && swS && (!(learn && learn.requireEma) || emaOkS);
 
     var status = "Wait: no trade with all conditions met";
     var reasons = [];
@@ -677,7 +697,7 @@ const module = { exports: {} };
   return {
     ALERT: ALERT, closedBars: closedBars, setupId: setupId, isRepeat: isRepeat, resolveExit: resolveExit,
     CFG: CFG, PROFILES: PROFILES, scalpSetup: scalpSetup, backtestMTF: backtestMTF, backtest15: backtest15, ema: ema, sma: sma, bollinger: bollinger, macd: macd, rsi: rsi, atr: atr, swings: swings, fvgs: fvgs,
-    analyze: analyze, backtest: backtest, sampleCandles: sampleCandles, story: story, TXT: TXT,
+    analyze: analyze, roundFor: roundFor, backtest: backtest, sampleCandles: sampleCandles, story: story, TXT: TXT,
     breakQuality: breakQuality, obQuality: obQuality
   };
 });
@@ -1598,7 +1618,7 @@ async function run(env) {
       const last = bars[bars.length - 1];
       const fresh = now - (last.t + TF_MS[tf]) <= 2 * TF_MS[tf];
       for (const profile of [(inst.id === "XAU" ? GOLD_PROFILE[tf] : PROFILE_FOR[tf]) || "balanced"]) {
-        const r = A.analyze(bars, profile, null);
+        const r = A.analyze(bars, profile, null, { roundK: A.roundFor(inst.id, tf) });
         if (!(r.ready && r.signal)) continue;
         const sig = r.signal;
         if (inst.id === "XAU" && Math.abs(sig.entry - sig.sl) > GOLD_MAXSTOP[tf]) continue;

@@ -49,7 +49,7 @@ const ar = l => { for (const [re, t] of CHK) if (re.test(l)) return t; return l;
 function schoolWhy(o, B) {
   const upTo = B.filter(b => b.t <= o.t); if (upTo.length < 60) return { lines: ["ما توفرت شموع كافية لإعادة التحليل"] };
   const profile = o.sym === "XAUUSD" ? "sniper" : o.tf === "15m" ? "scalp" : "balanced";
-  const r = A.analyze(upTo, profile, null), list = (o.d > 0 ? r.longChecks : r.shortChecks) || [];
+  const r = A.analyze(upTo, profile, null, { roundK: A.roundFor(o.sym === "XAUUSD" ? "XAU" : o.sym === "BTCUSD" ? "BTC" : o.sym, o.tf) }), list = (o.d > 0 ? r.longChecks : r.shortChecks) || [];
   const ok = list.filter(x => x.ok).map(x => ar(x.label)), score = o.d > 0 ? r.longScore : r.shortScore;
   const lines = [`فريم ${({ "15m": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" })[o.tf] || o.tf} · الإشارة تطلع إذا تجمعت 6 نقاط تأكيد أو أكثر، ولازم يكون أكو كسر هيكل`,
     `النقاط اللي تحققت (${score}): ` + (ok.join(" · ") || "—")];

@@ -708,7 +708,7 @@ async function run(env) {
       const last = bars[bars.length - 1];
       const fresh = now - (last.t + TF_MS[tf]) <= 2 * TF_MS[tf];
       for (const profile of [(inst.id === "XAU" ? GOLD_PROFILE[tf] : PROFILE_FOR[tf]) || "balanced"]) {
-        const r = A.analyze(bars, profile, null);
+        const r = A.analyze(bars, profile, null, { roundK: A.roundFor(inst.id, tf) });
         if (!(r.ready && r.signal)) continue;
         const sig = r.signal;
         if (inst.id === "XAU" && Math.abs(sig.entry - sig.sl) > GOLD_MAXSTOP[tf]) continue;

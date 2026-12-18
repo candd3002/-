@@ -139,5 +139,34 @@
    }
   },
   "verdict": "keep: the gain comes from 1-2 trades only (noise); the schools already count a liquidity sweep as a confirmation (weight 2). Retest as data grows"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "Schools (gold sniper 15m/1h with real max stops 30/25$, BTC scalp 15m, BTC balanced 1h)",
+  "cause": "liquidity sweeps / round levels",
+  "tests": {
+   "round sweep k2 (gold 10$, BTC 100$)": {
+    "gold 15m": "old 24533->35386, last180d 10328->13761, dd 440->547",
+    "gold 1h": "old 9506->14375, last180d 4585->9054, dd 603->681",
+    "BTC 15m": "old 26740->44136, last180d 14668->24484, dd 365->424",
+    "BTC 1h": "old 58720->53983 (worse)"
+   },
+   "round sweep k1 (gold 100$, BTC 1000$)": {
+    "gold 1h": "old 9506->9600, last180d 4585->5802, dd same (passes strict rule, small)",
+    "gold 15m": "mixed",
+    "BTC": "higher dd"
+   },
+   "trade only after a sweep": {
+    "all": "profit down 25-50% everywhere"
+   }
+  },
+  "verdict": "waiting for the owner: k2 adds a lot of profit on gold 15m/1h and BTC 15m but the drawdown is a bit higher (more trades), so it fails the strict rule; code added with the option off (roundK 0, needSweep 0)"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "Schools",
+  "change": "round-level liquidity sweep ON for gold 15m + 1h (every 10$) and BTC 15m (every 100$); BTC 1h, gold 4h and FX stay off",
+  "approved": "owner, 2026-12-19",
+  "revert": "set ROUND_ON in pages-site/analysis.js to {} (or remove entries)"
  }
 ]
