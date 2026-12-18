@@ -9,6 +9,22 @@ const DEF={
 const utcH=t=>{ const d=new Date(t); return d.getUTCHours()+d.getUTCMinutes()/60; };
 const wday=t=>(new Date(t).getUTCDay()+6)%7;   // Monday = 0
 const dayKey=t=>Math.floor(t/864e5);
+// Liquidity at round ("digital") levels: stops that sit just beyond a round number get swept. If the stop is within
+// rNear of a round level (a multiple of rStep) on its far side, the stop goes rBuf beyond that level. rStep 0 = off.
+function rnd(sl,d,q){ if(!q||!(q.rStep>0)) return sl; const st=q.rStep;
+  if(d===1){ const L=Math.floor(sl/st)*st; if(sl-L<=q.rNear) return L-q.rBuf; }
+  else { const L=Math.ceil(sl/st)*st; if(L-sl<=q.rNear) return L+q.rBuf; }
+  return sl; }
+// Liquidity sweep at the extreme T: its wick went past an older swing (within swLb candles) or a round level
+// (multiple of swStep) and the candle closed back inside. swReq 1 = trade only after such a sweep.
+function swept(H,L,C,T,d,q){ if(!q||!q.swReq) return true;
+  for(let k=Math.max(1,T-q.swLb);k<=T-2;k++){
+    if(d===-1&&H[k]>=H[k-1]&&H[k]>=H[k+1]&&H[T]>H[k]&&C[T]<H[k]) return true;
+    if(d===1&&L[k]<=L[k-1]&&L[k]<=L[k+1]&&L[T]<L[k]&&C[T]>L[k]) return true; }
+  if(q.swStep>0){ const st=q.swStep;
+    if(d===-1){ const R=Math.floor(H[T]/st)*st; if(H[T]>R&&C[T]<R) return true; }
+    else { const R=Math.ceil(L[T]/st)*st; if(L[T]<R&&C[T]>R) return true; } }
+  return false; }
 function merge(P){ P=P||{}; return {m5:Object.assign({},DEF.m5,P.m5||{}), br:Object.assign({},DEF.br,P.br||{})}; }
 
 function m5Signals(B,P){
@@ -23,6 +39,7 @@ function m5Signals(B,P){
       if(R(i)!==(d===-1)) continue;
       let T=i-LB; for(let k=i-LB;k<=i;k++){ if(d===-1? H[k]>H[T] : L[k]<L[T]) T=k; }
       if(i-T>MD||i-T<1) continue;
+      if(!swept(H,L,C,T,d,p)) continue;
       const cands=[];
       for(let k=T-1;k>T-12&&k>0;k--){ if(d===-1? (R(k)&&G(k-1)) : (G(k)&&R(k-1))){ cands.push([k,C[k]]); break; } }
       if((d===-1? G(T):R(T)) && T+1<i && (d===-1? R(T+1):G(T+1))) cands.push([T+1,C[T+1]]);
@@ -31,7 +48,7 @@ function m5Signals(B,P){
       for(const [k,lv] of cands){
         if(!(d===-1? C[i]<lv : C[i]>lv)) continue;
         let ok=true; for(let j=k+1;j<i;j++){ if(d===-1? C[j]<lv : C[j]>lv){ ok=false; break; } } if(!ok) continue;
-        const sl=d===-1? H[T]+p.slPad : L[T]-p.slPad, r=Math.abs(C[i]-sl); if(r<1||r>p.smax) continue;
+        const sl=rnd(d===-1? H[T]+p.slPad : L[T]-p.slPad, d, p), r=Math.abs(C[i]-sl); if(r<1||r>p.smax) continue;
         if(p.dayFilter && (C[i]-DO[i])*d<=0) break;
         const s={kind:'M5', t, d, en:C[i], sl, sl0:sl, tp:C[i]+d*p.tpR*r, r, st:'open'};
         let csl=sl, best=C[i];
@@ -74,6 +91,7 @@ function brSignals(B,H1,P){
     for(const d of [-1,1]){
       let T=b-LB; for(let k=b-LB;k<=b;k++){ if(d===-1? H[k]>H[T] : L[k]<L[T]) T=k; }
       if(b-T<1) continue;
+      if(!swept(H,L,C,T,d,p)) continue;
       let Pv=null; for(let q=T-K;q>=Math.max(T-M,K);q--){ if(d===-1? PL[q]:PH[q]){ Pv=q; break; } }
       if(Pv==null) continue;
       const ic=d===-1? L[Pv] : H[Pv];
@@ -83,7 +101,7 @@ function brSignals(B,H1,P){
       if(doji(b-2)||doji(b-1)||doji(b)) continue;
       opens=opens.filter(x=>x>b); if(opens.length>=p.maxOpen) continue;
       if(!near(t,top)) continue;
-      const sl=top-d*p.slPad; let en=ic+p.retrace*(top-ic); if((en-C[b])*d>0) en=C[b];
+      const sl=rnd(top-d*p.slPad, d, p); let en=ic+p.retrace*(top-ic); if((en-C[b])*d>0) en=C[b];
       const r=Math.abs(en-sl); if(r<1||r>p.smax) continue;
       let tg=null; for(let q=b-2;q>b-120&&q>=2;q--){
         if(d===1&&PH[q]&&H[q]>en+p.tpMin*r&&(tg==null||H[q]<tg)) tg=H[q];
@@ -105,6 +123,6 @@ function brSignals(B,H1,P){
   return out;
 }
 function signals(B,H1,P){ return m5Signals(B,P).concat(brSignals(B,H1,P)).sort((x,y)=>x.t-y.t); }
-const api={DEF,merge,m5Signals,brSignals,signals,toH1};
+const api={DEF,merge,rnd,m5Signals,brSignals,signals,toH1};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.M9E=api;
 })(typeof self!=='undefined'?self:this);
