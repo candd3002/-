@@ -261,7 +261,7 @@ function votesFor(s){ return frameVotes(s.a, s.tf); }
 function analyze(a, tf){
   const c=closedC(a,tf);
   const tfs=Object.keys(TFS), mtf=tfs.map(t=>({tf:t, votes:frameVotes(a,t)})), votes=frameVotes(a,tf);
-  const r = c.length>=60 ? capStop(a, tf, ENG.analyze(c, profOf(a,tf), null)) : {ready:false};
+  const r = c.length>=60 ? capStop(a, tf, ENG.analyze(c, profOf(a,tf), null, {roundK:ENG.roundFor(a,tf)})) : {ready:false};
   // A setup is reported on the candle it forms on; after that the trade stays open until its stop or
   // first target. An open trade is therefore still the current plan, even when the newest candle has
   // no fresh setup (this is what the phone notification announced).
@@ -351,7 +351,7 @@ function backfillJournal(done){
     const job=jobs.shift(); if(!job){ S.journal=S.journal.slice(-400); store.set('journal',S.journal); rebuildJournal(); if(done) done(); return; }
     const [a,tf]=job, c=closedC(a,tf), ms=TF_MS(tf);
     for(let i=Math.max(60,c.length-1-BACKFILL_BARS); i<c.length-1; i++){
-      const r=capStop(a, tf, ENG.analyze(c.slice(0,i+1), profOf(a,tf), null)); if(!(r.ready&&r.signal)) continue;
+      const r=capStop(a, tf, ENG.analyze(c.slice(0,i+1), profOf(a,tf), null, {roundK:ENG.roundFor(a,tf)})); if(!(r.ready&&r.signal)) continue;
       const g=r.signal, t=c[i].t; if(ENG.isRepeat(S.journal,a,tf,g.dir,t,ms)) continue;
       const e={id:ENG.setupId(a,tf,g.dir,t), inst:a, tf, dir:g.dir, entry:g.entry, sl:g.sl, tp1:g.tp1, tp2:g.tp2, tp3:g.tp3, t, status:'open', grade:g.grade, backfill:true};
       const ex=ENG.resolveExit(e,c); if(ex){ e.status=ex.status; e.closeT=ex.closeT; }

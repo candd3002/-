@@ -34,6 +34,11 @@
     scalp:    { slMaxATR: 0.9, slBufferATR: 0.1, tp: [1.2, 2, 3] }
   };
 
+  // Where the round-level sweep is on (backtest 2026-12-19: better on gold 15m/1h and BTC 15m, worse on BTC 1h,
+  // FX not tested). roundK 2 = gold every 10$, BTC every 100$.
+  var ROUND_ON = { XAU: { "15m": 2, "1h": 2 }, BTC: { "15m": 2 } };
+  function roundFor(asset, tf) { var a = ROUND_ON[asset]; return a ? (a[String(tf).toLowerCase()] || 0) : 0; }
+
   // ---------- indicators ----------
   function ema(vals, len) {
     var out = new Array(vals.length).fill(null);
@@ -308,7 +313,7 @@
       profitFactor: grossL > 0 ? grossW / grossL : (grossW > 0 ? Infinity : 0)
     };
   }
-  function analyze(c, profileName, learn) {
+  function analyze(c, profileName, learn, opt) {
     var P = PROFILES[profileName] || PROFILES.balanced;
     var n = c.length;
     if (n < 60) return { ready: false, reason: "Needs at least 60 candles" };
@@ -350,8 +355,9 @@
 
     // Liquidity at round ("digital") levels: a wick through a round number that closes back counts as a sweep too.
     // Step = 10^(digits before the point - roundK), e.g. gold 3650 with roundK 1 -> 100. roundK 0 = off.
-    if (!sweep && CFG.roundK > 0) {
-      var rstep = Math.pow(10, Math.floor(Math.log10(price)) - CFG.roundK);
+    var roundK = opt && opt.roundK != null ? opt.roundK : CFG.roundK;
+    if (!sweep && roundK > 0) {
+      var rstep = Math.pow(10, Math.floor(Math.log10(price)) - roundK);
       for (var rs = Math.max(0, n - 4); rs < n; rs++) {
         var up0 = Math.ceil(c[rs].l / rstep) * rstep, dn0 = Math.floor(c[rs].h / rstep) * rstep;
         if (c[rs].h > dn0 && c[rs].c < dn0 && c[rs].o < dn0 + rstep) sweep = { dir: "bear", i: rs, level: dn0, wick: c[rs].h, round: true };
@@ -689,7 +695,7 @@
   return {
     ALERT: ALERT, closedBars: closedBars, setupId: setupId, isRepeat: isRepeat, resolveExit: resolveExit,
     CFG: CFG, PROFILES: PROFILES, scalpSetup: scalpSetup, backtestMTF: backtestMTF, backtest15: backtest15, ema: ema, sma: sma, bollinger: bollinger, macd: macd, rsi: rsi, atr: atr, swings: swings, fvgs: fvgs,
-    analyze: analyze, backtest: backtest, sampleCandles: sampleCandles, story: story, TXT: TXT,
+    analyze: analyze, roundFor: roundFor, backtest: backtest, sampleCandles: sampleCandles, story: story, TXT: TXT,
     breakQuality: breakQuality, obQuality: obQuality
   };
 });

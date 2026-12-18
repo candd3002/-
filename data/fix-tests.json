@@ -161,5 +161,12 @@
    }
   },
   "verdict": "waiting for the owner: k2 adds a lot of profit on gold 15m/1h and BTC 15m but the drawdown is a bit higher (more trades), so it fails the strict rule; code added with the option off (roundK 0, needSweep 0)"
+ },
+ {
+  "date": "2026-12-19",
+  "strategy": "Schools",
+  "change": "round-level liquidity sweep ON for gold 15m + 1h (every 10$) and BTC 15m (every 100$); BTC 1h, gold 4h and FX stay off",
+  "approved": "owner, 2026-12-19",
+  "revert": "set ROUND_ON in pages-site/analysis.js to {} (or remove entries)"
  }
 ]
