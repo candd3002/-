@@ -907,7 +907,7 @@ module.exports = {};
 })(typeof self !== "undefined" ? self : this);
 
 const NEWSX = module.exports;
-const M9P = {"version":1,"updated":"2026-12-19","m5":{"lb":24,"md":12,"smax":15,"slPad":0.3,"beR":1,"trailFrom":3,"trailDist":1,"tpR":10,"hEnd":20,"dayFilter":1,"rStep":100,"rNear":3,"rBuf":0.6},"br":{"lb":10,"m":10,"doji":0.3,"near":6,"slPad":0.3,"retrace":0.5,"fill":24,"tpMin":2.5,"tpMax":10,"maxOpen":2,"smax":15}};
+const M9P = {"version":3,"updated":"2026-12-19","m5":{"lb":22,"md":12,"smax":15,"slPad":0.3,"beR":1,"trailFrom":3,"trailDist":1,"tpR":10,"hEnd":20,"dayFilter":1,"rStep":100,"rNear":3,"rBuf":0.6},"br":{"lb":10,"m":10,"doji":0.3,"near":6,"slPad":0.3,"retrace":0.5,"fill":30,"tpMin":2.5,"tpMax":10,"maxOpen":2,"smax":15}};
 // Phone-notification monitor (Cloudflare Worker "alert"). Deployed by Workers Builds from this folder.
 // ---- Free server monitor on Cloudflare Workers (cron) ----
 // Sends Web Push notifications to the app (no Telegram).
