@@ -72,6 +72,13 @@ S.alerts=S.alerts.filter(x=>x.type!=='news');
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Live trades and notifications need a 1 h key from the app server (signed-in, active plan only); the phone's
+// service worker reads the same key from the cache when it has to fetch a notification's text.
+let FTK=null;
+async function ftk(force){ if(!force&&FTK&&FTK.x-Date.now()>120e3) return FTK.tk;
+  try{ const r=await fetch('/api/app/feedtoken',{cache:'no-store',credentials:'same-origin'}); if(r.ok){ FTK=await r.json(); try{ const c=await caches.open('baqer-shown'); await c.put('/ftk',new Response(JSON.stringify(FTK))); }catch(e){} } }catch(e){}
+  return FTK?FTK.tk:''; }
+async function feedUrl(p,force){ const t=await ftk(force); return (window.PUSH_WORKER||'https://alert.llemurmf.workers.dev')+p+(p.includes('?')?'&':'?')+'tk='+encodeURIComponent(t); }
 const fmt = (v,d) => v==null||isNaN(v) ? '—' : Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fp = (a,v) => fmt(v, ASSETS[a].dec);
 const pct = v => (v>=0?'+':'')+v.toFixed(2)+'%';
@@ -312,7 +319,7 @@ function serverOpenFor(a, tf){
 async function loadServerOpen(){
   if(!window.PUSH_WORKER) return;
   try{
-    const r=await fetch(PUSH_WORKER+'/open',{cache:'no-store'}); if(!r.ok) return;
+    const r=await fetch(await feedUrl('/open'),{cache:'no-store'}); if(!r.ok) return;
     const j=await r.json(), list=(j.open||[]).map(o=>({a:SRV_INST[o.inst], tf:SRV_TF[o.tf], dir:o.dir, entry:+o.entry, sl:+o.sl, tp1:+o.tp1, tp2:+o.tp2, tp3:+o.tp3, t:+o.t, tpHits:o.tpHits||0, grade:null, server:true}))
       .filter(o=>ASSETS[o.a] && TFS[o.tf] && isFinite(o.entry) && isFinite(o.sl));
     const changed = JSON.stringify(list)!==JSON.stringify(S.serverOpen);
@@ -2169,7 +2176,7 @@ async function enablePush(){
     const reg=await navigator.serviceWorker.register('sw.js');
     let sub=await reg.pushManager.getSubscription();
     if(!sub){ const j=await (await fetch(PUSH_WORKER+'/vapid-public',{cache:'no-store'})).json(); sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(j.key)}); }
-    const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
+    const r=await fetch(await feedUrl('/subscribe'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
     return r.ok;
   }catch(e){ return false; }
 }
@@ -4618,7 +4625,7 @@ hsHtml = function(){ const g=HS.sig[HS.sig.length-1];
 // "Trade now" on home = every open or waiting trade the phones were notified about (schools, Baqer indicator, M9),
 // read from the alert server's live list, so a notified trade always shows here.
 const HSK={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC',US30:'US30',US500:'US500',USTEC:'US100'}, HSRC={s:['المدارس','#signals'],h:['مؤشر باقر','#hamoody'],m:['M9','#m9']};
-hsRefresh = async function(){ try{ const r=await fetch('https://alert.llemurmf.workers.dev/signals',{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+hsRefresh = async function(){ try{ let r=await fetch(await feedUrl('/signals'),{cache:'no-store'}); if(r.status===401) r=await fetch(await feedUrl('/signals',1),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
     const j=await r.json(); HS.sig=((j&&j.orders)||[]).filter(o=>o&&(o.st==='pending'||o.st==='open')&&HSK[o.sym]&&!(o.st==='pending'&&Date.now()-(o.t||0)>6*3600e3)).sort((x,y)=>(y.t||0)-(x.t||0)); HS.at=Date.now(); HS.err='';
     const box=$('hsBox'); if(box) box.outerHTML=hsHtml(); }catch(e){ HS.err=e.message; HS.at=HS.at||Date.now(); } };
 hsHtml = function(){ const L=HS.sig.filter(g=>{ const lp=g.st==='pending'&&last(HSK[g.sym]); return !(lp&&(g.d>0?lp>=g.tp:lp<=g.tp)); }).slice(0,3);   // a limit order whose target price already passed was missed: not shown
@@ -4793,7 +4800,7 @@ AFTER['set-notif'] = function(){ const v=$('view');
     const say=(t,b,k)=>{ island(t,b,k); const p=document.querySelector('.gs-disc'); if(p) p.textContent=t+' · '+b; };
     say('جارٍ الفحص…','نسجّل هاتفك في الخادم ثم نرسل','buy');
     const send=async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return {e:'no-sub'};
-      const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); return await r.json(); };
+      const r=await fetch(await feedUrl('/test-me'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); return await r.json(); };
     try{
       const reg0=await enablePush(), err0=gPushErr;
       let j=await send();
@@ -4980,7 +4987,7 @@ enablePush = async function(){ gPushErr=''; let step='بدء';
     try{ const ok=sub&&sub.options&&sub.options.applicationServerKey; if(sub&&(gPushRenew||(ok&&b64uFromBuf(ok)!==key.replace(/=+$/,'')))){ gPushRenew=false; await sub.unsubscribe().catch(()=>{}); sub=null; } }catch(e){}
     step='اشتراك Apple'; if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ await new Promise(r=>setTimeout(r,1500)); const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
     step='تسجيل بالخادم';
-    const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
+    const r=await fetch(await feedUrl('/subscribe'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
     if(!r.ok){ store.set('pushPending',1); gPushErr= r.status===503?'خادم الإشعارات ممتلئ اليوم · سيُسجَّل هاتفك تلقائياً بعد منتصف الليل UTC':'الخادم رفض الاشتراك ('+r.status+')'; return false; }
     store.set('pushPending',0); store.set('pushRegAt',Date.now());
     S.prefs.push=true; store.set('prefs',S.prefs); return true;
@@ -5386,7 +5393,7 @@ try{ Object.assign(ASSETS.BTC,{sym:'BTC/USD', src:'bq', id:'BTCUSD'}); }catch(e)
 const gNotifyLocal = notifyUser;
 notifyUser = function(title, body, kind, tag){ if(/^(إشارة جديدة|صفقة رابحة|صفقة خاسرة)/.test(String(title||'')) || /^x\|/.test(String(tag||''))) return; return gNotifyLocal.apply(this, arguments); };
 function gFeedPoll(){ if(!window.PUSH_WORKER) return;
-  fetch(PUSH_WORKER+'/latest',{cache:'no-store'}).then(r=>r.json()).then(j=>{ const items=(j&&j.items)||[]; const seen=store.get('feedSeen',null);
+  feedUrl('/latest').then(u=>fetch(u,{cache:'no-store'})).then(r=>r.json()).then(j=>{ const items=(j&&j.items)||[]; const seen=store.get('feedSeen',null);
     if(seen==null){ store.set('feedSeen', items.length? items[items.length-1].at : Date.now()); return; }
     const fresh=items.filter(it=>it.at>seen && !/^test\||^tm\d/.test(it.id||'')); if(!fresh.length) return;
     store.set('feedSeen', fresh[fresh.length-1].at);

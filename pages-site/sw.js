@@ -27,7 +27,8 @@ self.addEventListener("push", function (e) {
     var sinceR = await cache.match("/since"), since = sinceR ? +(await sinceR.text()) || 0 : 0;
     var items = [];
     try {
-      var r = await fetch(self.PUSH_WORKER + "/latest", { cache: "no-store" });
+      var tr = await cache.match("/ftk"), tk = tr ? ((await tr.json()).tk || "") : "";
+      var r = await fetch(self.PUSH_WORKER + "/latest?tk=" + encodeURIComponent(tk), { cache: "no-store" });
       items = (await r.json()).items || [];
     } catch (err) {}
     var now = Date.now(), shown = 0;
