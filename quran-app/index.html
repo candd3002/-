@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعليم القرآن الكريم</title>
+<meta name="claude:search" content="تطبيق لتعليم القرآن الكريم وكلماته للكبار بالسن، بالعربية والأويغورية. يضغط المتعلم على كل كلمة في السورة فيرى معناها بالعربية والأويغورية ويسمع نطقها، ويتعلم الحروف والحركات ويختبر نفسه. خط كبير وأزرار واسعة على صفحة تشبه المصحف بإطار مزخرف. Quran word-by-word learning app for elderly learners, Arabic and Uyghur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4efe2,#0e1716);
+--paper:light-dark(#fffdf6,#15211f);
+--ink:light-dark(#1b1a17,#f1ece0);
+--soft:light-dark(#5b564c,#b9b2a3);
+--teal:light-dark(#0b4f4a,#0b4f4a);
+--teal2:light-dark(#e3efec,#1d3330);
+--gold:light-dark(#a87412,#e0b34f);
+--ug:light-dark(#8a2f1f,#ffb09c);
+--line:light-dark(#d9cfb6,#2d3e3b);
+--ok:light-dark(#1d6b3a,#7fd89c);
+--bad:light-dark(#a3261c,#ff8f86);
+--scale:1;
+--q:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;
+--ui:"Noto Naskh Arabic","Amiri",Tahoma,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:calc(20px * var(--scale));height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.75 var(--ui);overflow-x:clip;min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--teal);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;max-width:1240px;margin:auto}
+.brand{flex:1 1 260px;display:flex;align-items:center;gap:14px}
+.brand svg{flex:none;width:54px;height:54px}
+h1{font:700 clamp(1.5rem,4vw,2.2rem)/1.15 var(--ui);margin:0}
+.sub{margin:2px 0 0;opacity:.85;font-size:.85rem}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{min-height:48px;min-width:48px;padding:4px 14px;border-radius:12px;border:2px solid #ffffff55;background:#ffffff14;color:#fff;font-weight:600}
+.tools button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1a17}
+nav{display:flex;gap:6px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+nav a{flex:1 0 auto;text-align:center;color:#fff;text-decoration:none;padding:12px 16px;border-radius:14px 14px 0 0;font-weight:700;font-size:1.05rem;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--teal);opacity:1}
+:root[data-theme=dark] nav a[aria-current=page]{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav a[aria-current=page]{color:var(--gold)}}
+@media(max-width:620px){nav{flex-wrap:wrap;padding-bottom:10px}nav a{flex:1 1 28%;border-radius:12px;padding:8px 6px;min-height:52px;font-size:1rem}}
+main{max-width:1240px;margin:auto;padding:22px max(4vw,16px) 140px}
+section[hidden]{display:none}
+h2{font:700 clamp(1.4rem,3.5vw,1.9rem)/1.2 var(--ui);margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 18px;max-width:46em}
+.ugt{color:var(--ug)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{min-height:56px;padding:6px 18px;border-radius:999px;border:2px solid var(--line);background:var(--paper);font-weight:600;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.chip .done{color:var(--ok)}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip[aria-pressed=true] .done{color:#bff0cf}
+/* mushaf page */
+.page{background:var(--paper);border:3px double var(--gold);border-radius:18px;padding:clamp(14px,3vw,34px);position:relative;box-shadow:0 10px 30px #0000001a}
+.page::before{content:"";position:absolute;inset:8px;border:1px solid var(--line);border-radius:12px;pointer-events:none}
+.sname{text-align:center;margin:0 auto 14px;max-width:520px;background:var(--teal);color:#fff;border-radius:14px;padding:8px 16px;font:700 1.35rem/1.4 var(--ui);position:relative}
+.sname small{display:block;font-weight:400;font-size:.85rem;opacity:.9}
+.basm{text-align:center;font:2rem/2 var(--q);color:var(--teal);margin:4px 0 10px}
+:root[data-theme=dark] .basm{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .basm{color:var(--gold)}}
+.ayah{border-top:1px dashed var(--line);padding:14px 4px 16px;position:relative}
+.ayah:first-of-type{border-top:0}
+.qline{font:2.1rem/2.3 var(--q);text-align:center;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .35em;margin:0}
+.w{background:none;border:0;border-radius:10px;padding:0 .12em;font:inherit;line-height:inherit;color:var(--ink)}
+.w:hover{background:var(--teal2)}
+.w.on{background:var(--gold);color:#1b1a17}
+.w.seen{text-decoration:underline dotted var(--gold);text-underline-offset:.35em;text-decoration-thickness:2px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;border:2px solid var(--gold);border-radius:50%;font:700 1.05rem/1 var(--ui);color:var(--gold);align-self:center;margin-inline:.2em}
+.tr{margin:6px auto 0;max-width:46em;text-align:center}
+.tr p{margin:4px 0}
+.tr .ar{color:var(--soft)}
+.arow{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{min-height:52px;padding:6px 18px;border-radius:14px;border:2px solid var(--teal);background:var(--paper);color:var(--teal);font-weight:700;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.solid{background:var(--teal);color:#fff}
+:root[data-theme=dark] .btn:not(.solid){color:var(--gold);border-color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn:not(.solid){color:var(--gold);border-color:var(--gold)}}
+.btn svg{width:22px;height:22px;flex:none}
+.hint{background:var(--teal2);border-radius:14px;padding:12px 16px;margin:0 0 16px;display:flex;gap:10px;align-items:flex-start}
+.bar{height:14px;background:var(--teal2);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+.prog{max-width:520px;margin:0 0 18px;font-weight:600}
+/* sheet */
+#sheet{position:fixed;inset:auto 0 0 0;background:var(--paper);border-top:4px solid var(--gold);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #00000033;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:auto;transform:translateY(105%);transition:transform .25s;z-index:20}
+#sheet.open{transform:none}
+.sh{max-width:900px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 22px;align-items:center}
+.big{font:3.4rem/1.6 var(--q);color:var(--teal);text-align:center;grid-row:span 3;padding:0 10px;border-inline-end:2px solid var(--line)}
+:root[data-theme=dark] .big{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:var(--gold)}}
+.mrow{display:flex;gap:10px;align-items:baseline;font-size:1.15rem}
+.mrow b{flex:none;font-size:.8rem;padding:2px 10px;border-radius:99px;background:var(--teal2);color:var(--soft)}
+.mrow.u span{color:var(--ug);font-weight:600}
+.shbtns{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+@media(max-width:560px){.sh{grid-template-columns:minmax(0,1fr)}.big{grid-row:auto;border:0;border-bottom:2px solid var(--line)}}
+/* letters */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.card:hover{border-color:var(--gold)}
+.card .L{font:3rem/1.4 var(--q);color:var(--teal)}
+:root[data-theme=dark] .card .L{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card .L{color:var(--gold)}}
+.card .n{font-weight:700}
+.tag{font-size:.75rem;background:var(--ug);color:var(--paper);border-radius:99px;padding:0 10px}
+.forms{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;grid-column:1/-1}
+.forms div{background:var(--teal2);border-radius:12px;padding:4px 14px;text-align:center}
+.forms span{display:block;font:2.4rem/1.5 var(--q)}
+.forms small{color:var(--soft)}
+/* harakat */
+.hk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.hk article{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.hk .L{font:3.6rem/1.5 var(--q);color:var(--teal);grid-row:span 3;min-width:1.6em;text-align:center;background:var(--teal2);border-radius:14px}
+:root[data-theme=dark] .hk .L{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hk .L{color:var(--gold)}}
+.hk h3{margin:0;font-size:1.2rem}
+.hk p{margin:0}
+.hk .ex{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.hk .ex button{font:1.9rem/1.6 var(--q);min-width:64px;min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+/* words */
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.wc{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:12px 16px;text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;min-height:96px}
+.wc .L{font:2.2rem/1.6 var(--q);color:var(--teal);grid-row:span 2}
+:root[data-theme=dark] .wc .L{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .wc .L{color:var(--gold)}}
+.wc.ok{border-color:var(--ok)}
+.wc .u{color:var(--ug);font-weight:600}
+.wc .a{color:var(--soft);font-size:.9rem}
+/* quiz */
+.quiz{background:var(--paper);border:3px double var(--gold);border-radius:18px;padding:clamp(16px,3vw,32px);max-width:760px;margin:auto;text-align:center}
+.qword{font:4rem/1.7 var(--q);color:var(--teal)}
+:root[data-theme=dark] .qword{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .qword{color:var(--gold)}}
+.opts{display:grid;gap:10px;margin:14px 0}
+.opts button{min-height:64px;border-radius:16px;border:2px solid var(--line);background:var(--bg);font-size:1.2rem;font-weight:600;padding:8px 14px}
+.opts button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.score{font-size:1.15rem;font-weight:700}
+.stars{font-size:2.6rem;color:var(--gold);letter-spacing:.1em}
+.fb{min-height:1.8em;font-weight:700;font-size:1.15rem}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--soft);font-size:.8rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7 9 11-2-2 11 9 7-9 7 2 11-11-2-7 9-7-9-11 2 2-11-9-7 9-7-2-11 11 2z" fill="none" stroke="#e0b34f" stroke-width="2.5"/><path d="M20 24c6-2 10 0 12 3 2-3 6-5 12-3v18c-6-2-10 0-12 3-2-3-6-5-12-3z" fill="#fffdf6"/><path d="M32 27v18" stroke="#0b4f4a" stroke-width="2"/></svg>
+      <div><h1 id="t-title">تعليم القرآن الكريم</h1><p class="sub" id="t-sub">معاني الكلمات بالعربية والأويغورية</p></div>
+    </div>
+    <div class="tools">
+      <button id="lang-ar" aria-pressed="true">عربي</button>
+      <button id="lang-ug" aria-pressed="false">ئۇيغۇرچە</button>
+      <button id="fs-minus" aria-label="تصغير الخط">أ−</button>
+      <button id="fs-plus" aria-label="تكبير الخط">أ+</button>
+    </div>
+  </div>
+  <nav id="nav">
+    <a href="#surahs" data-v="surahs" data-k="nSurahs">السور</a>
+    <a href="#letters" data-v="letters" data-k="nLetters">الحروف</a>
+    <a href="#harakat" data-v="harakat" data-k="nHarakat">الحركات</a>
+    <a href="#words" data-v="words" data-k="nWords">الكلمات</a>
+    <a href="#quiz" data-v="quiz" data-k="nQuiz">الاختبار</a>
+  </nav>
+</header>
+
+<main>
+  <section id="v-surahs">
+    <div class="chips" id="schips"></div>
+    <p class="hint" id="t-hint">اضغط على أي كلمة لترى معناها وتسمع نطقها.</p>
+    <div class="prog"><span id="prog-t"></span><div class="bar"><i id="prog-b"></i></div></div>
+    <div class="page" id="page"></div>
+  </section>
+
+  <section id="v-letters" hidden>
+    <h2 id="t-lh">الحروف العربية</h2>
+    <p class="lead" id="t-ll">٢٨ حرفًا. اضغط على الحرف لترى أشكاله ومثالًا من القرآن.</p>
+    <div class="grid" id="lgrid"></div>
+  </section>
+
+  <section id="v-harakat" hidden>
+    <h2 id="t-hh">الحركات والعلامات</h2>
+    <p class="lead" id="t-hl">الحركات تبيّن كيف ننطق الحرف. اضغط على كل مثال لتسمعه.</p>
+    <div class="hk" id="hgrid"></div>
+  </section>
+
+  <section id="v-words" hidden>
+    <h2 id="t-wh">كلمات قرآنية شائعة</h2>
+    <p class="lead" id="t-wl">كلمات تتكرر كثيرًا في القرآن. إذا عرفتها فهمت كثيرًا من الآيات.</p>
+    <div class="wl" id="wgrid"></div>
+  </section>
+
+  <section id="v-quiz" hidden>
+    <div class="quiz" id="quiz"></div>
+  </section>
+</main>
+
+<footer>
+  <p id="t-foot">النطق في التطبيق صوت آلي تقريبي للمساعدة فقط؛ للتلاوة الصحيحة استمع إلى قارئ متقن من زر «استمع لقارئ». الترجمة الأويغورية ترجمة معاني تقريبية للتعلّم.</p>
+</footer>
+
+<div id="sheet" role="dialog" aria-modal="false" aria-labelledby="sh-w"><div class="sh" id="shc"></div></div>
+
+<script>
+{
+/* ---------- texts ---------- */
+const T={
+ar:{title:"تعليم القرآن الكريم",sub:"معاني الكلمات بالعربية والأويغورية",nSurahs:"السور",nLetters:"الحروف",nHarakat:"الحركات",nWords:"الكلمات",nQuiz:"الاختبار",
+hint:"اضغط على أي كلمة لترى معناها وتسمع نطقها.",listen:"استمع",listenAyah:"استمع للآية",qari:"استمع لقارئ",close:"إغلاق",next:"التالي",prev:"السابق",
+arM:"عربي",ugM:"ئۇيغۇرچە",mastered:"أتقنت هذه السورة",masteredOn:"أتقنتها ✓",progress:(a,b)=>`عرفت ${a} من ${b} كلمة في هذه السورة`,ayahs:n=>`${n} آيات`,
+lh:"الحروف العربية",ll:"٢٨ حرفًا. اضغط على الحرف لترى أشكاله ومثالًا من القرآن.",notUg:"ليس في الأويغورية",forms:["منفرد","أول الكلمة","وسط الكلمة","آخر الكلمة"],example:"مثال",
+hh:"الحركات والعلامات",hl:"الحركات تبيّن كيف ننطق الحرف. اضغط على كل مثال لتسمعه.",
+wh:"كلمات قرآنية شائعة",wl:"كلمات تتكرر كثيرًا في القرآن. إذا عرفتها فهمت كثيرًا من الآيات.",
+qTitle:"اختبر نفسك",qAsk:"ما معنى هذه الكلمة؟",qRight:"أحسنت! إجابة صحيحة",qWrong:"الإجابة الصحيحة هي:",qScore:(a,b)=>`النتيجة: ${a} من ${b}`,qStart:"ابدأ الاختبار",qAgain:"اختبار جديد",qOf:(a,b)=>`السؤال ${a} من ${b}`,qIntro:"عشرة أسئلة سهلة من كلمات السور والكلمات الشائعة. خذ وقتك، لا يوجد وقت محدد.",qDone:"بارك الله فيك!",
+noVoice:"لا يوجد صوت عربي في هذا الجهاز. استعمل زر «استمع لقارئ».",
+foot:"النطق في التطبيق صوت آلي تقريبي للمساعدة فقط؛ للتلاوة الصحيحة استمع إلى قارئ متقن من زر «استمع لقارئ». الترجمة الأويغورية ترجمة معاني تقريبية للتعلّم.",
+fsm:"تصغير الخط",fsp:"تكبير الخط"},
+ug:{title:"قۇرئان كەرىم ئۆگىنىش",sub:"سۆزلەرنىڭ مەنىسى ئەرەبچە ۋە ئۇيغۇرچە",nSurahs:"سۈرىلەر",nLetters:"ھەرپلەر",nHarakat:"ھەرىكەتلەر",nWords:"سۆزلەر",nQuiz:"سىناق",
+hint:"ھەر قانداق سۆزنى بېسىڭ، مەنىسىنى كۆرىسىز ۋە ئوقۇلۇشىنى ئاڭلايسىز.",listen:"ئاڭلاش",listenAyah:"ئايەتنى ئاڭلاش",qari:"قارىيدىن ئاڭلاش",close:"تاقاش",next:"كېيىنكى",prev:"ئالدىنقى",
+arM:"عربي",ugM:"ئۇيغۇرچە",mastered:"بۇ سۈرىنى ئۆگىنىۋالدىم",masteredOn:"ئۆگىنىۋالدىم ✓",progress:(a,b)=>`بۇ سۈرىدىكى ${b} سۆزدىن ${a} نى بىلدىڭىز`,ayahs:n=>`${n} ئايەت`,
+lh:"ئەرەب ھەرپلىرى",ll:"28 ھەرپ. ھەرپنى بېسىڭ، شەكىللىرىنى ۋە قۇرئاندىن مىسالنى كۆرىسىز.",notUg:"ئۇيغۇرچىدا يوق",forms:["يالغۇز","سۆز بېشىدا","سۆز ئوتتۇرىسىدا","سۆز ئاخىرىدا"],example:"مىسال",
+hh:"ھەرىكەتلەر ۋە بەلگىلەر",hl:"ھەرىكەتلەر ھەرپنىڭ قانداق ئوقۇلۇشىنى كۆرسىتىدۇ. ھەر بىر مىسالنى بېسىپ ئاڭلاڭ.",
+wh:"قۇرئاندا كۆپ ئۇچرايدىغان سۆزلەر",wl:"بۇ سۆزلەر قۇرئاندا كۆپ تەكرارلىنىدۇ. ئۇلارنى بىلسىڭىز نۇرغۇن ئايەتلەرنى چۈشىنىسىز.",
+qTitle:"ئۆزىڭىزنى سىناڭ",qAsk:"بۇ سۆزنىڭ مەنىسى نېمە؟",qRight:"بارىكاللا! توغرا جاۋاب",qWrong:"توغرا جاۋاب:",qScore:(a,b)=>`نەتىجە: ${b} دىن ${a}`,qStart:"سىناقنى باشلاش",qAgain:"يېڭى سىناق",qOf:(a,b)=>`${b} سوئالنىڭ ${a}-سى`,qIntro:"سۈرىلەر ۋە كۆپ ئۇچرايدىغان سۆزلەردىن ئون ئاسان سوئال. ئالدىرىماڭ، ۋاقىت چەكلىمىسى يوق.",qDone:"ئاللاھ سىزگە بەرىكەت بەرسۇن!",
+noVoice:"بۇ ئۈسكۈنىدە ئەرەبچە ئاۋاز يوق. «قارىيدىن ئاڭلاش» كۇنۇپكىسىنى ئىشلىتىڭ.",
+foot:"ئىلتىمىستىكى ئاۋاز پەقەت ياردەم ئۈچۈن تەخمىنىي ماشىنا ئاۋازى؛ توغرا تىلاۋەت ئۈچۈن «قارىيدىن ئاڭلاش» كۇنۇپكىسى ئارقىلىق ماھىر قارىينى ئاڭلاڭ. ئۇيغۇرچە تەرجىمە ئۆگىنىش ئۈچۈن تەخمىنىي مەنا تەرجىمىسى.",
+fsm:"خەتنى كىچىكلىتىش",fsp:"خەتنى چوڭايتىش"}};
+
+/* ---------- surahs: [word, Arabic meaning, Uyghur meaning] ---------- */
+const S=[
+{id:1,ar:"الفاتحة",ug:"فاتىھە سۈرىسى",basm:false,ayat:[
+ {w:[["بِسْمِ","باسم، أبدأ مستعينًا باسم","نامى بىلەن"],["اللَّهِ","اسم الربّ الخالق سبحانه","ئاللاھ"],["الرَّحْمَٰنِ","واسع الرحمة لجميع الخلق","ناھايىتى شەپقەتلىك"],["الرَّحِيمِ","دائم الرحمة بالمؤمنين","مېھرىبان"]],
+  ar:"أبدأ قراءتي باسم الله، الرحمن الرحيم.",ug:"ناھايىتى شەپقەتلىك، مېھرىبان ئاللاھنىڭ ئىسمى بىلەن باشلايمەن."},
+ {w:[["الْحَمْدُ","الثناء والشكر","ھەمدۇسانا"],["لِلَّهِ","لله وحده","ئاللاھقا خاستۇر"],["رَبِّ","المالك المربّي","پەرۋەردىگارى"],["الْعَالَمِينَ","جميع الخلق","ئالەملەرنىڭ"]],
+  ar:"كل الثناء والشكر لله، ربّ جميع المخلوقات.",ug:"ھەمدۇسانا ئالەملەرنىڭ پەرۋەردىگارى ئاللاھقا خاستۇر."},
+ {w:[["الرَّحْمَٰنِ","واسع الرحمة","ناھايىتى شەپقەتلىك"],["الرَّحِيمِ","دائم الرحمة","مېھرىبان"]],
+  ar:"هو الرحمن الرحيم.",ug:"ئاللاھ ناھايىتى شەپقەتلىك ۋە مېھرىباندۇر."},
+ {w:[["مَالِكِ","صاحب الملك والتصرّف","ئىگىسى"],["يَوْمِ","يوم","كۈنى"],["الدِّينِ","الحساب والجزاء (يوم القيامة)","ھېساب-جازا (قىيامەت)"]],
+  ar:"هو وحده المالك ليوم القيامة، يوم الحساب.",ug:"قىيامەت (ھېساب) كۈنىنىڭ ئىگىسىدۇر."},
+ {w:[["إِيَّاكَ","إيّاك وحدك","پەقەت سېنىڭلا"],["نَعْبُدُ","نعبد ونطيع","ئىبادەت قىلىمىز"],["وَإِيَّاكَ","وإيّاك وحدك","ۋە پەقەت سەندىنلا"],["نَسْتَعِينُ","نطلب العون","ياردەم تىلەيمىز"]],
+  ar:"لا نعبد إلا أنت، ولا نطلب العون إلا منك.",ug:"(ئى ئاللاھ!) ساڭىلا ئىبادەت قىلىمىز ۋە سەندىنلا ياردەم تىلەيمىز."},
+ {w:[["اهْدِنَا","دُلّنا ووفّقنا","بىزنى باشلىغىن"],["الصِّرَاطَ","الطريق","يولغا"],["الْمُسْتَقِيمَ","المستقيم الذي لا عِوَج فيه","توغرا"]],
+  ar:"دُلّنا على الطريق المستقيم وثبّتنا عليه.",ug:"بىزنى توغرا يولغا باشلىغىن."},
+ {w:[["صِرَاطَ","طريق","يولىغا"],["الَّذِينَ","الذين","ئۇلارنىڭ (كىشىلەرنىڭ)"],["أَنْعَمْتَ","أعطيتَ النعمة","نېمەت بەردىڭ"],["عَلَيْهِمْ","عليهم","ئۇلارغا"],["غَيْرِ","ليس، لا","ئەمەس"],["الْمَغْضُوبِ","الذين غضب الله عليهم","غەزەپكە ئۇچرىغانلار"],["عَلَيْهِمْ","عليهم","ئۇلارغا"],["وَلَا","ولا","ۋە ... ئەمەس"],["الضَّالِّينَ","الذين ضلّوا عن الحق","ئازغانلار"]],
+  ar:"طريق الذين أنعمتَ عليهم، لا طريق المغضوب عليهم ولا الضالّين.",ug:"سەن نېمەت ئاتا قىلغانلارنىڭ يولىغا باشلىغىن؛ غەزىپىڭگە ئۇچرىغانلارنىڭ ۋە ئازغانلارنىڭ يولىغا ئەمەس."}]},
+{id:112,ar:"الإخلاص",ug:"ئىخلاس سۈرىسى",basm:true,ayat:[
+ {w:[["قُلْ","قُل يا محمد","ئېيتقىن"],["هُوَ","هو","ئۇ"],["اللَّهُ","الله","ئاللاھ"],["أَحَدٌ","واحد لا شريك له","بىردۇر"]],ar:"قل: هو الله الواحد الذي لا شريك له.",ug:"ئېيتقىنكى، ئۇ ئاللاھ بىردۇر."},
+ {w:[["اللَّهُ","الله","ئاللاھ"],["الصَّمَدُ","الذي يحتاج إليه الخلق كلهم ولا يحتاج إلى أحد","ھەممە ئۇنىڭغا موھتاج، ئۇ ھېچكىمگە موھتاج ئەمەس"]],ar:"الله الذي يقصده الخلق في حاجاتهم.",ug:"ئاللاھ ھەممە ئۇنىڭغا موھتاج بولغان زاتتۇر."},
+ {w:[["لَمْ","حرف نفي","... مىدى (ئىنكار)"],["يَلِدْ","يلد ولدًا","تۇغمىدى"],["وَلَمْ","ولم","ۋە ... مىدى"],["يُولَدْ","يولد من أحد","تۇغۇلمىدى"]],ar:"ليس له ولد، ولم يولد من أحد.",ug:"ئۇ تۇغمىدى ۋە تۇغۇلمىدى."},
+ {w:[["وَلَمْ","ولم","ۋە ... مىدى"],["يَكُن","يكون","بولمىدى"],["لَّهُ","له","ئۇنىڭغا"],["كُفُوًا","مثيلًا ونظيرًا","تەڭ، باراۋەر"],["أَحَدٌ","أحد","ھېچكىم"]],ar:"وليس له مثيل ولا نظير أبدًا.",ug:"ھېچ كىم ئۇنىڭغا تەڭ ئەمەس."}]},
+{id:113,ar:"الفلق",ug:"فەلەق سۈرىسى",basm:true,ayat:[
+ {w:[["قُلْ","قُل","ئېيتقىن"],["أَعُوذُ","ألتجئ وأحتمي","پاناھ تىلەيمەن"],["بِرَبِّ","بربّ","پەرۋەردىگارىغا"],["الْفَلَقِ","الصبح","تاڭنىڭ"]],ar:"قل: أحتمي بربّ الصبح.",ug:"ئېيتقىنكى، تاڭنىڭ پەرۋەردىگارىغا سېغىنىپ پاناھ تىلەيمەن."},
+ {w:[["مِن","من","... دىن"],["شَرِّ","أذى وضرر","يامانلىقى"],["مَا","الذي","نەرسىلەرنىڭ"],["خَلَقَ","خلق","ياراتقان"]],ar:"من شرّ جميع المخلوقات.",ug:"ئۇ ياراتقان نەرسىلەرنىڭ يامانلىقىدىن،"},
+ {w:[["وَمِن","ومن","ۋە ... دىن"],["شَرِّ","شرّ","يامانلىقى"],["غَاسِقٍ","الليل المظلم","قاراڭغۇ كېچە"],["إِذَا","إذا، حين","چاغدا"],["وَقَبَ","دخل ظلامه","قاپلىغان"]],ar:"ومن شرّ الليل إذا أظلم.",ug:"قاراڭغۇلۇقى قاپلىغان كېچىنىڭ يامانلىقىدىن،"},
+ {w:[["وَمِن","ومن","ۋە ... دىن"],["شَرِّ","شرّ","يامانلىقى"],["النَّفَّاثَاتِ","الساحرات اللاتي ينفخن","دەم سالغۇچىلار (سېھىرگەرلەر)"],["فِي","في","... غا"],["الْعُقَدِ","العُقَد (الحبال المعقودة)","تۈگۈنلەر"]],ar:"ومن شرّ الساحرات اللاتي ينفخن في العقد.",ug:"تۈگۈنلەرگە دەم سالغۇچى سېھىرگەرلەرنىڭ يامانلىقىدىن،"},
+ {w:[["وَمِن","ومن","ۋە ... دىن"],["شَرِّ","شرّ","يامانلىقى"],["حَاسِدٍ","الحسود","ھەسەتخور"],["إِذَا","إذا","چاغدا"],["حَسَدَ","حسد","ھەسەت قىلغان"]],ar:"ومن شرّ الحاسد إذا حسد.",ug:"ھەسەت قىلغان چاغدىكى ھەسەتخورنىڭ يامانلىقىدىن."}]},
+{id:114,ar:"الناس",ug:"ناس سۈرىسى",basm:true,ayat:[
+ {w:[["قُلْ","قُل","ئېيتقىن"],["أَعُوذُ","ألتجئ وأحتمي","پاناھ تىلەيمەن"],["بِرَبِّ","بربّ","پەرۋەردىگارىغا"],["النَّاسِ","الناس","ئىنسانلارنىڭ"]],ar:"قل: أحتمي بربّ الناس.",ug:"ئېيتقىنكى، ئىنسانلارنىڭ پەرۋەردىگارىغا سېغىنىپ پاناھ تىلەيمەن."},
+ {w:[["مَلِكِ","الملك","پادىشاھى"],["النَّاسِ","الناس","ئىنسانلارنىڭ"]],ar:"ملك الناس.",ug:"ئىنسانلارنىڭ پادىشاھىغا،"},
+ {w:[["إِلَٰهِ","المعبود بحق","ئىلاھى (مەبۇدى)"],["النَّاسِ","الناس","ئىنسانلارنىڭ"]],ar:"معبود الناس بحق.",ug:"ئىنسانلارنىڭ ئىلاھىغا،"},
+ {w:[["مِن","من","... دىن"],["شَرِّ","شرّ","يامانلىقى"],["الْوَسْوَاسِ","الشيطان الذي يوسوس","ۋەسۋەسە قىلغۇچى"],["الْخَنَّاسِ","الذي يختفي عند ذكر الله","(زىكىردە) يوشۇرۇنۇۋالغۇچى"]],ar:"من شرّ الشيطان الذي يوسوس ويختفي عند ذكر الله.",ug:"ئاللاھ زىكرى قىلىنغاندا يوشۇرۇنۇۋالىدىغان ۋەسۋەسە قىلغۇچىنىڭ يامانلىقىدىن،"},
+ {w:[["الَّذِي","الذي","ئۇكى"],["يُوَسْوِسُ","يُلقي الأفكار السيئة","ۋەسۋەسە سالىدۇ"],["فِي","في","... غا"],["صُدُورِ","الصدور والقلوب","دىللىرى (كۆكسى)"],["النَّاسِ","الناس","ئىنسانلارنىڭ"]],ar:"الذي يُلقي الوساوس في قلوب الناس.",ug:"ئۇ ئىنسانلارنىڭ دىللىرىغا ۋەسۋەسە سالىدۇ،"},
+ {w:[["مِنَ","من","... دىن"],["الْجِنَّةِ","الجنّ","جىنلار"],["وَالنَّاسِ","والناس","ۋە ئىنسانلار"]],ar:"من شياطين الجنّ والإنس.",ug:"(ئۇ) جىنلاردىن ۋە ئىنسانلاردىن بولىدۇ."}]},
+{id:108,ar:"الكوثر",ug:"كەۋسەر سۈرىسى",basm:true,ayat:[
+ {w:[["إِنَّا","إنّا نحن","شۈبھىسىزكى بىز"],["أَعْطَيْنَاكَ","أعطيناك","ساڭا ئاتا قىلدۇق"],["الْكَوْثَرَ","الخير الكثير، ونهر في الجنة","كەۋسەر (كۆپ ياخشىلىق، جەننەتتىكى دەريا)"]],ar:"إنا أعطيناك يا محمد الخير الكثير، ومنه نهر الكوثر في الجنة.",ug:"بىز ساڭا ھەقىقەتەن كەۋسەرنى ئاتا قىلدۇق."},
+ {w:[["فَصَلِّ","فصلِّ","ناماز ئوقۇغىن"],["لِرَبِّكَ","لربّك وحده","پەرۋەردىگارىڭ ئۈچۈن"],["وَانْحَرْ","واذبح الأضحية","ۋە قۇربانلىق قىلغىن"]],ar:"فصلِّ لربّك وحده، واذبح له.",ug:"پەرۋەردىگارىڭ ئۈچۈن ناماز ئوقۇغىن ۋە قۇربانلىق قىلغىن."},
+ {w:[["إِنَّ","إنّ (للتأكيد)","شۈبھىسىزكى"],["شَانِئَكَ","مُبغِضك","سېنى ئۆچ كۆرگۈچى"],["هُوَ","هو","ئۇ"],["الْأَبْتَرُ","المقطوع من كل خير","نەسلى ئۈزۈلگۈچى"]],ar:"إن مُبغضك هو المقطوع من كل خير.",ug:"سېنى ئۆچ كۆرگۈچى ھەقىقەتەن نەسلى ئۈزۈلگۈچىدۇر."}]},
+{id:103,ar:"العصر",ug:"ئەسر سۈرىسى",basm:true,ayat:[
+ {w:[["وَالْعَصْرِ","أُقسم بالزمن","زامان بىلەن قەسەمكى"]],ar:"يُقسم الله بالزمن.",ug:"زامان بىلەن قەسەمكى،"},
+ {w:[["إِنَّ","إنّ (للتأكيد)","شۈبھىسىزكى"],["الْإِنسَانَ","الإنسان","ئىنسان"],["لَفِي","لفي، داخلٌ في","ھەقىقەتەن ئىچىدە"],["خُسْرٍ","خسارة","زىيان"]],ar:"إن الإنسان لفي خسارة.",ug:"ئىنسان ھەقىقەتەن زىيان ئىچىدىدۇر."},
+ {w:[["إِلَّا","إلا، سوى","پەقەت ... مۇستەسنا"],["الَّذِينَ","الذين","ئۇلار (كىشىلەر)"],["آمَنُوا","آمنوا بالله","ئىمان ئېيتتى"],["وَعَمِلُوا","وعملوا","ۋە قىلدى"],["الصَّالِحَاتِ","الأعمال الصالحة","ياخشى ئەمەللەر"],["وَتَوَاصَوْا","وأوصى بعضهم بعضًا","ۋە ئۆزئارا تەۋسىيە قىلىشتى"],["بِالْحَقِّ","بالحق","ھەقنى"],["وَتَوَاصَوْا","وأوصى بعضهم بعضًا","ۋە ئۆزئارا تەۋسىيە قىلىشتى"],["بِالصَّبْرِ","بالصبر","سەۋرنى"]],ar:"إلا الذين آمنوا وعملوا الصالحات، وأوصى بعضهم بعضًا بالحق والصبر.",ug:"پەقەت ئىمان ئېيتقان، ياخشى ئەمەللەرنى قىلغان، ئۆزئارا ھەقنى ۋە سەۋرنى تەۋسىيە قىلىشقان كىشىلەر بۇنىڭدىن مۇستەسنا."}]}
+];
+
+/* ---------- letters: [letter, Arabic name, Uyghur note, missing in Uyghur?, example, ex. Arabic meaning, ex. Uyghur meaning] ---------- */
+const same=c=>`ئۇيغۇرچە «${c}» غا ئوخشاش ئوقۇلىدۇ.`;
+const L=[
+["ا","ألف",same("ا"),0,"أَحَدٌ","واحد","بىر"],
+["ب","باء",same("ب"),0,"بِسْمِ","باسم","نامى بىلەن"],
+["ت","تاء",same("ت"),0,"تَوَّابٌ","كثير قبول التوبة","تەۋبىنى قوبۇل قىلغۇچى"],
+["ث","ثاء","تىل ئۇچىنى ئۈستى-ئاستى چىشلار ئارىسىغا قويۇپ، يۇمشاق «س» دەك ئوقۇلىدۇ.",1,"ثَوَابٌ","أجر وجزاء","ساۋاب"],
+["ج","جيم",same("ج"),0,"جَنَّةٌ","جنة","جەننەت"],
+["ح","حاء","بوغۇزنىڭ ئوتتۇرىسىدىن چىقىدۇ، «ھ» دىن قاتتىقراق ۋە ئېنىقراق.",1,"حَمْدٌ","ثناء","ھەمدۇسانا"],
+["خ","خاء",same("خ"),0,"خَلَقَ","أوجد","ياراتتى"],
+["د","دال",same("د"),0,"دِينٌ","دين","دىن"],
+["ذ","ذال","تىل ئۇچى چىشلار ئارىسىدا، يۇمشاق «ز» دەك ئوقۇلىدۇ.",1,"ذِكْرٌ","تذكّر الله","زىكىر"],
+["ر","راء",same("ر"),0,"رَبٌّ","المالك المربّي","پەرۋەردىگار"],
+["ز","زاي",same("ز"),0,"زَكَاةٌ","زكاة","زاكات"],
+["س","سين",same("س"),0,"سَلَامٌ","أمان وتحية","سالام، تىنچلىق"],
+["ش","شين",same("ش"),0,"شَرٌّ","ضرر وأذى","يامانلىق"],
+["ص","صاد","قېلىن (ئېغىزنى تولدۇرۇپ) «س».",1,"صَبْرٌ","صبر","سەۋر"],
+["ض","ضاد","قېلىن «د»؛ تىلنىڭ يېنى ئازۇ چىشلارغا تېگىدۇ.",1,"ضَالِّينَ","الضالّون","ئازغانلار"],
+["ط","طاء","قېلىن «ت».",1,"طَيِّبٌ","طيّب","پاك، ياخشى"],
+["ظ","ظاء","قېلىن «ذ»؛ تىل ئۇچى چىشلار ئارىسىدا.",1,"ظُلْمٌ","ظلم","زۇلۇم"],
+["ع","عين","بوغۇزنىڭ ئوتتۇرىسىدىن چىقىدىغان ئاۋاز.",1,"عِلْمٌ","علم","ئىلىم"],
+["غ","غين",same("غ"),0,"غَفُورٌ","كثير المغفرة","ناھايىتى مەغپىرەت قىلغۇچى"],
+["ف","فاء",same("ف"),0,"فَلَقٌ","صبح","تاڭ"],
+["ق","قاف",same("ق"),0,"قُلْ","قُل","ئېيتقىن"],
+["ك","كاف",same("ك"),0,"كِتَابٌ","كتاب","كىتاب"],
+["ل","لام",same("ل"),0,"لَيْلٌ","ليل","كېچە"],
+["م","ميم",same("م"),0,"مَلِكٌ","ملك","پادىشاھ"],
+["ن","نون",same("ن"),0,"نُورٌ","نور","نۇر"],
+["ه","هاء","ئۇيغۇرچە «ھ» غا ئوخشاش ئوقۇلىدۇ.",0,"هُدًى","هداية","ھىدايەت"],
+["و","واو","ئۇيغۇرچە «ۋ» غا ئوخشاش؛ ئۆتۈردىن كېيىن «ۇ» دەك سوزۇلىدۇ.",0,"وَعْدٌ","وعد","ۋەدە"],
+["ي","ياء","ئۇيغۇرچە «ي» غا ئوخشاش؛ ئاستىندىن كېيىن «ى» دەك سوزۇلىدۇ.",0,"يَوْمٌ","يوم","كۈن"]];
+const NC="ادذرزو";
+
+/* ---------- harakat ---------- */
+const H=[
+{m:"بَ",ar:"الفتحة",ug:"ئۈستۈن",da:"خط صغير فوق الحرف، تُنطق «ـَ» مثل «با» القصيرة.",du:"ھەرپ ئۈستىدىكى كىچىك سىزىق، قىسقا «ا» (ئە) ئاۋازى.",ex:["بَ","تَ","سَ","قَ","رَ"]},
+{m:"بِ",ar:"الكسرة",ug:"ئاستىن",da:"خط صغير تحت الحرف، تُنطق «ـِ» مثل «بي» القصيرة.",du:"ھەرپ ئاستىدىكى كىچىك سىزىق، قىسقا «ى» ئاۋازى.",ex:["بِ","تِ","سِ","قِ","رِ"]},
+{m:"بُ",ar:"الضمة",ug:"ئۆتۈر",da:"واو صغيرة فوق الحرف، تُنطق «ـُ» مثل «بو» القصيرة.",du:"ھەرپ ئۈستىدىكى كىچىك ۋاۋ، قىسقا «ۇ» ئاۋازى.",ex:["بُ","تُ","سُ","قُ","رُ"]},
+{m:"بْ",ar:"السكون",ug:"جەزم",da:"دائرة صغيرة فوق الحرف، الحرف ساكن بلا حركة.",du:"ھەرپ ئۈستىدىكى كىچىك چەمبەر، ھەرپ ھەرىكەتسىز ئوقۇلىدۇ.",ex:["أَبْ","قُلْ","مِنْ","لَمْ"]},
+{m:"بّ",ar:"الشدّة",ug:"تەشدىد",da:"علامة فوق الحرف تعني أن الحرف مكرر مرتين: الأول ساكن والثاني متحرك.",du:"ھەرپنى ئىككى قېتىم ئوقۇش بەلگىسى: بىرىنچىسى جەزملىك، ئىككىنچىسى ھەرىكەتلىك.",ex:["رَبِّ","إِنَّ","ثُمَّ","الْحَقِّ"]},
+{m:"بً",ar:"التنوين",ug:"تەنۋىن",da:"حركتان معًا في آخر الكلمة، تُنطق نونًا ساكنة: ـًا (اَن) ـٍ (اِن) ـٌ (اُن).",du:"سۆز ئاخىرىدىكى قوش ھەرىكەت، ئاخىرىغا «ن» قوشۇپ ئوقۇلىدۇ: ـًا (ئەن)، ـٍ (ئىن)، ـٌ (ئۇن).",ex:["بًا","بٍ","بٌ","أَحَدٌ"]},
+{m:"بَا",ar:"المدّ",ug:"مەد (سوزۇش)",da:"الألف والواو والياء بعد حركاتها تُمدّ الصوت قدر حركتين.",du:"ئەلىف، ۋاۋ ۋە يا ئۆز ھەرىكىتىدىن كېيىن كەلسە ئاۋاز ئىككى ھەرىكەت ئۇزۇنلۇقىدا سوزۇلىدۇ.",ex:["بَا","بُو","بِي","نُورٌ"]}];
+
+/* ---------- common words ---------- */
+const W=[["اللَّهُ","الله سبحانه","ئاللاھ"],["رَبٌّ","المالك المربّي","پەرۋەردىگار"],["قُلْ","قُل","ئېيتقىن"],["يَوْمٌ","يوم","كۈن"],["النَّاسُ","الناس","ئىنسانلار، كىشىلەر"],["الْأَرْضُ","الأرض","يەر، زېمىن"],["السَّمَاءُ","السماء","ئاسمان"],["كِتَابٌ","كتاب","كىتاب"],["قَلْبٌ","قلب","قەلب، دىل"],["نُورٌ","نور","نۇر"],["رَحْمَةٌ","رحمة","رەھمەت"],["الصَّلَاةُ","الصلاة","ناماز"],["الْجَنَّةُ","الجنة","جەننەت"],["النَّارُ","النار، جهنم","دوزاخ، ئوت"],["عِلْمٌ","علم","ئىلىم"],["الْحَقُّ","الحق","ھەق، ھەقىقەت"],["صَبْرٌ","صبر","سەۋر"],["آمَنُوا","آمنوا","ئىمان ئېيتتى"],["خَلَقَ","أوجد من العدم","ياراتتى"],["عَمَلٌ","عمل","ئەمەل، ئىش"],["هُدًى","هداية","ھىدايەت، توغرا يول"],["سَلَامٌ","أمان وتحية","سالام، تىنچلىق"],["رَسُولٌ","رسول","پەيغەمبەر، ئەلچى"],["الْآخِرَةُ","الحياة بعد الموت","ئاخىرەت"],["الدُّنْيَا","الحياة الدنيا","دۇنيا"],["إِنْسَانٌ","إنسان","ئىنسان"],["تَوْبَةٌ","الرجوع إلى الله","تەۋبە"],["ذِكْرٌ","ذكر الله","زىكىر"],["مَاءٌ","ماء","سۇ"],["شَيْءٌ","شيء","نەرسە"]];
+
+/* ---------- state ---------- */
+const store={get(k,d){try{const v=localStorage.getItem("qa-"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("qa-"+k,JSON.stringify(v))}catch(e){}}};
+const st={lang:store.get("lang","ar"),scale:store.get("scale",1),surah:store.get("surah",1),seen:store.get("seen",{}),known:store.get("known",{}),mast:store.get("mast",{}),quiz:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const t=k=>T[st.lang][k];
+const AD="٠١٢٣٤٥٦٧٨٩",ad=n=>String(n).replace(/\d/g,d=>AD[d]);
+const plain=s=>s.replace(/[\u064B-\u065F\u0670\u06E1]/g,"");
+const ICON={spk:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>'};
+
+/* ---------- speech ---------- */
+let voice=null;
+const pickVoice=()=>{try{voice=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang))||null}catch(e){}};
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(text,rate){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang="ar-SA";u.rate=rate||.7;if(voice)u.voice=voice;
+    speechSynthesis.speak(u);
+    if(!voice&&!speechSynthesis.getVoices().some(v=>/^ar/i.test(v.lang)))toast(t("noVoice"));
+  }catch(e){toast(t("noVoice"))}
+}
+let tt;function toast(m){const h=$("t-hint");if(!h)return;h.textContent=m;clearTimeout(tt);tt=setTimeout(()=>h.textContent=t("hint"),5000)}
+
+/* ---------- sheet ---------- */
+function openSheet(word,ar,ug,extra){
+  $("shc").innerHTML=`<div class="big" id="sh-w">${esc(word)}</div>
+  <div class="mrow"><b>${t("arM")}</b><span>${esc(ar)}</span></div>
+  <div class="mrow u"><b>${t("ugM")}</b><span>${esc(ug)}</span></div>
+  ${extra||"<div></div>"}
+  <div class="shbtns"><button class="btn solid" id="sh-say">${ICON.spk}${t("listen")}</button><button class="btn" id="sh-x">${t("close")}</button></div>`;
+  $("sheet").classList.add("open");
+  $("sh-say").onclick=()=>say(word,.6);
+  $("sh-x").onclick=closeSheet;
+  $("sh-say").focus({preventScroll:true});
+}
+function closeSheet(){$("sheet").classList.remove("open");document.querySelectorAll(".w.on").forEach(e=>e.classList.remove("on"))}
+addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+
+/* ---------- surahs ---------- */
+const key=(s,a,i)=>`${s}:${a}:${i}`;
+function renderChips(){
+  $("schips").innerHTML=S.map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${s.id===st.surah}">${esc(st.lang==="ug"?s.ug:"سورة "+s.ar)}${st.mast[s.id]?'<span class="done">✓</span>':""}</button>`).join("");
+}
+function renderSurah(){
+  const s=S.find(x=>x.id===st.surah)||S[0];
+  const total=s.ayat.reduce((n,a)=>n+a.w.length,0);
+  const seen=s.ayat.reduce((n,a,ai)=>n+a.w.filter((w,wi)=>st.seen[key(s.id,ai,wi)]).length,0);
+  $("prog-t").textContent=t("progress")(st.lang==="ug"?seen:ad(seen),st.lang==="ug"?total:ad(total));
+  $("prog-b").style.width=(100*seen/total)+"%";
+  $("page").innerHTML=`<div class="sname">سُورَةُ ${esc(s.ar)}<small>${esc(s.ug)} · ${t("ayahs")(st.lang==="ug"?s.ayat.length:ad(s.ayat.length))}</small></div>
+  ${s.basm?'<div class="basm">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>':""}
+  ${s.ayat.map((a,ai)=>`<div class="ayah">
+    <p class="qline">${a.w.map((w,wi)=>`<button class="w${st.seen[key(s.id,ai,wi)]?" seen":""}" data-a="${ai}" data-i="${wi}">${esc(w[0])}</button>`).join("")}<span class="num">${ad(ai+1)}</span></p>
+    <div class="tr"><p class="ar">${esc(a.ar)}</p><p class="ugt">${esc(a.ug)}</p></div>
+    <div class="arow"><button class="btn" data-say="${ai}">${ICON.spk}${t("listenAyah")}</button>
+    <a class="btn" href="https://quran.com/${s.id}/${ai+1}" target="_blank" rel="noopener">${ICON.ext}${t("qari")}</a></div>
+  </div>`).join("")}
+  <div class="arow" style="margin-top:14px"><button class="btn${st.mast[s.id]?" solid":""}" id="mast">${st.mast[s.id]?t("masteredOn"):t("mastered")}</button></div>`;
+}
+$("schips").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;st.surah=+b.dataset.s;store.set("surah",st.surah);closeSheet();renderChips();renderSurah();});
+$("page").addEventListener("click",e=>{
+  const s=S.find(x=>x.id===st.surah)||S[0];
+  const w=e.target.closest(".w");
+  if(w){const a=+w.dataset.a,i=+w.dataset.i,d=s.ayat[a].w[i];
+    document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on"));w.classList.add("on");
+    const k=key(s.id,a,i);if(!st.seen[k]){st.seen[k]=1;store.set("seen",st.seen);w.classList.add("seen");renderProg(s)}
+    openSheet(d[0],d[1],d[2]);say(d[0],.6);return}
+  const sy=e.target.closest("[data-say]");
+  if(sy){say(s.ayat[+sy.dataset.say].w.map(x=>x[0]).join(" "),.65);return}
+  if(e.target.closest("#mast")){st.mast[s.id]=!st.mast[s.id];store.set("mast",st.mast);renderChips();renderSurah()}
+});
+function renderProg(s){
+  const total=s.ayat.reduce((n,a)=>n+a.w.length,0),seen=s.ayat.reduce((n,a,ai)=>n+a.w.filter((w,wi)=>st.seen[key(s.id,ai,wi)]).length,0);
+  $("prog-t").textContent=t("progress")(st.lang==="ug"?seen:ad(seen),st.lang==="ug"?total:ad(total));$("prog-b").style.width=(100*seen/total)+"%";
+}
+
+/* ---------- letters ---------- */
+function forms(c){const nc=NC.includes(c);return[c,nc?c:c+"ـ",nc?"ـ"+c:"ـ"+c+"ـ","ـ"+c]}
+function renderLetters(){
+  $("lgrid").innerHTML=L.map((l,i)=>`<button class="card" data-l="${i}"><span class="L">${l[0]}</span><span class="n">${esc(l[1])}</span>${l[3]?`<span class="tag">${t("notUg")}</span>`:""}</button>`).join("");
+}
+$("lgrid").addEventListener("click",e=>{
+  const b=e.target.closest("[data-l]");if(!b)return;const l=L[+b.dataset.l],f=forms(l[0]);
+  const extra=`<div class="forms">${f.map((x,i)=>`<div><span>${x}</span><small>${t("forms")[i]}</small></div>`).join("")}</div>
+  <div class="mrow" style="grid-column:1/-1;justify-content:center"><b>${t("example")}</b><span style="font:2rem/1.6 var(--q)">${esc(l[4])}</span><span>${esc(l[5])} · <span class="ugt">${esc(l[6])}</span></span></div>`;
+  openSheet(l[0],"حرف "+l[1],l[2],extra);say(l[1],.6);
+});
+
+/* ---------- harakat ---------- */
+function renderHarakat(){
+  $("hgrid").innerHTML=H.map((h,i)=>`<article><div class="L">${h.m}</div><h3>${esc(h.ar)} · <span class="ugt">${esc(h.ug)}</span></h3>
+  <p>${esc(h.da)}</p><p class="ugt">${esc(h.du)}</p>
+  <div class="ex">${h.ex.map(x=>`<button data-x="${esc(x)}" aria-label="${esc(x)}">${esc(x)}</button>`).join("")}</div></article>`).join("");
+}
+$("hgrid").addEventListener("click",e=>{const b=e.target.closest("[data-x]");if(b)say(b.dataset.x,.55)});
+
+/* ---------- words ---------- */
+function renderWords(){
+  $("wgrid").innerHTML=W.map((w,i)=>`<button class="wc${st.known["w"+i]?" ok":""}" data-w="${i}"><span class="L">${esc(w[0])}</span><span class="u">${esc(w[2])}</span><span class="a">${esc(w[1])}</span></button>`).join("");
+}
+$("wgrid").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;const w=W[+b.dataset.w];openSheet(w[0],w[1],w[2]);say(w[0],.6)});
+
+/* ---------- quiz ---------- */
+function pool(){
+  const p=[],seenW=new Set();
+  W.forEach((w,i)=>{p.push({w:w[0],ar:w[1],ug:w[2],k:"w"+i});seenW.add(plain(w[0]))});
+  S.forEach(s=>s.ayat.forEach((a,ai)=>a.w.forEach((w,wi)=>{const pk=plain(w[0]);if(seenW.has(pk)||w[2].includes("..."))return;seenW.add(pk);p.push({w:w[0],ar:w[1],ug:w[2],k:key(s.id,ai,wi)})})));
+  return p;
+}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function newQuiz(){
+  const p=shuffle(pool()),qs=p.slice(0,10).map(q=>{const others=shuffle(p.filter(o=>o.ug!==q.ug&&o.ar!==q.ar)).slice(0,2);return{q,opts:shuffle([q,...others])}});
+  st.quiz={qs,i:0,score:0,ans:null};snap();renderQuiz();
+}
+function renderQuiz(){
+  const z=st.quiz,ug=st.lang==="ug",n=v=>ug?v:ad(v);
+  if(!z){$("quiz").innerHTML=`<h2>${t("qTitle")}</h2><p>${t("qIntro")}</p><button class="btn solid" id="q-go">${t("qStart")}</button>`;return}
+  if(z.i>=z.qs.length){const r=Math.round(5*z.score/z.qs.length);
+    $("quiz").innerHTML=`<h2>${t("qDone")}</h2><div class="stars" aria-label="${r}/5">${"★".repeat(r)}${"☆".repeat(5-r)}</div><p class="score">${t("qScore")(n(z.score),n(z.qs.length))}</p><button class="btn solid" id="q-go">${t("qAgain")}</button>`;return}
+  const c=z.qs[z.i],m=o=>ug?o.ug:o.ar;
+  $("quiz").innerHTML=`<p class="score">${t("qOf")(n(z.i+1),n(z.qs.length))}</p><div class="bar"><i style="width:${100*z.i/z.qs.length}%"></i></div>
+  <p>${t("qAsk")}</p><div class="qword">${esc(c.q.w)}</div>
+  <button class="btn" id="q-say">${ICON.spk}${t("listen")}</button>
+  <div class="opts">${c.opts.map((o,i)=>`<button data-o="${i}" class="${z.ans==null?"":o===c.q?"right":(z.ans===i?"wrong":"")}" ${z.ans!=null?"disabled":""}>${esc(m(o))}</button>`).join("")}</div>
+  <p class="fb ${z.ans==null?"":c.opts[z.ans]===c.q?"ok":"no"}">${z.ans==null?"":c.opts[z.ans]===c.q?t("qRight"):t("qWrong")+" "+esc(m(c.q))}</p>
+  ${z.ans!=null?`<button class="btn solid" id="q-next">${t("next")}</button>`:""}`;
+}
+$("quiz").addEventListener("click",e=>{
+  const z=st.quiz;
+  if(e.target.closest("#q-go"))return newQuiz();
+  if(!z)return;
+  if(e.target.closest("#q-say"))return say(z.qs[z.i].q.w,.6);
+  if(e.target.closest("#q-next")){z.i++;z.ans=null;snap();renderQuiz();$("quiz").scrollIntoView({block:"start",behavior:"smooth"});return}
+  const o=e.target.closest("[data-o]");
+  if(o&&z.ans==null){z.ans=+o.dataset.o;const c=z.qs[z.i];if(c.opts[z.ans]===c.q){z.score++;st.known[c.q.k]=1;store.set("known",st.known)}snap();renderQuiz();$("q-next")?.focus({preventScroll:true});document.querySelector(".fb")?.scrollIntoView({block:"center",behavior:"smooth"})}
+});
+
+/* ---------- language, size, nav ---------- */
+function applyLang(){
+  document.documentElement.lang=st.lang==="ug"?"ug":"ar";
+  $("lang-ar").setAttribute("aria-pressed",st.lang==="ar");$("lang-ug").setAttribute("aria-pressed",st.lang==="ug");
+  const map={"t-title":"title","t-sub":"sub","t-hint":"hint","t-lh":"lh","t-ll":"ll","t-hh":"hh","t-hl":"hl","t-wh":"wh","t-wl":"wl","t-foot":"foot"};
+  for(const id in map)$(id).textContent=t(map[id]);
+  document.querySelectorAll("nav a").forEach(a=>a.textContent=t(a.dataset.k));
+  $("fs-minus").setAttribute("aria-label",t("fsm"));$("fs-plus").setAttribute("aria-label",t("fsp"));
+  document.title=t("title");
+  renderChips();renderSurah();renderLetters();renderHarakat();renderWords();renderQuiz();closeSheet();
+}
+$("lang-ar").onclick=()=>{st.lang="ar";store.set("lang","ar");applyLang()};
+$("lang-ug").onclick=()=>{st.lang="ug";store.set("lang","ug");applyLang()};
+const setScale=v=>{st.scale=Math.min(1.6,Math.max(.8,Math.round(v*10)/10));document.documentElement.style.setProperty("--scale",st.scale);store.set("scale",st.scale)};
+$("fs-minus").onclick=()=>setScale(st.scale-.1);
+$("fs-plus").onclick=()=>setScale(st.scale+.1);
+const VIEWS=["surahs","letters","harakat","words","quiz"];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"surahs";
+  VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);
+  document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  closeSheet();
+}
+addEventListener("hashchange",route);
+
+/* ---------- keep quiz across reloads ---------- */
+function snap(){window.claude?.hot?.snapshot?.(()=>({quiz:st.quiz?{i:st.quiz.i,score:st.quiz.score,ans:st.quiz.ans,qs:st.quiz.qs.map(c=>({q:c.q,opts:c.opts,qi:c.opts.indexOf(c.q)}))}:null}))}
+function start(d){
+  if(d&&d.quiz){const qs=d.quiz.qs.map(c=>({opts:c.opts,q:c.opts[c.qi]}));st.quiz={qs,i:d.quiz.i,score:d.quiz.score,ans:d.quiz.ans}}
+  setScale(st.scale);route();applyLang();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
