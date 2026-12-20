@@ -873,6 +873,34 @@ async function backtestRoute(url, env) {
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
+
+// ---- Live trades are for signed-in paying users only: the app gets a 1 h token from /api/app/feedtoken,
+// signed with a key kept in the shared Durable Object ("app" store, "feed:key"). Without a token, /signals
+// shows only trades that ended more than an hour ago (for the daily review); nothing live.
+let FKEY = null, FKEY_AT = 0;
+async function feedKey(env) {
+  if (FKEY && Date.now() - FKEY_AT < 600e3) return FKEY;
+  if (!env.SUBS || Date.now() - FKEY_AT < (FKEY ? 30e3 : 5e3)) return FKEY;   // a wrong token re-reads the key at most every 30 s (5 s before it exists)
+  FKEY_AT = Date.now();
+  try { const r = await env.SUBS.get(env.SUBS.idFromName("app")).fetch("https://subs/aget", { method: "POST", body: JSON.stringify({ k: "feed:key" }) }); const j = await r.json(); if (j && j.v) FKEY = j.v; } catch (e) {}
+  return FKEY;
+}
+async function feedOk(url, env) {
+  const tk = String(url.searchParams.get("tk") || ""), i = tk.indexOf(".");
+  if (i < 1 || tk.length > 600) return false;
+  const body = tk.slice(0, i), mac = tk.slice(i + 1);
+  for (let k = 0; k < 2; k++) {
+    const key = await feedKey(env); if (!key) return false;
+    const want = b64u(new Uint8Array(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), new TextEncoder().encode(body))));
+    let same = want.length === mac.length; for (let j = 0; j < want.length; j++) same = same && want[j] === mac[j];
+    if (same) { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((body.length + 3) % 4)), c => c.charCodeAt(0)))); return !!(o && o.k === "f" && o.x > Date.now()); } catch (e) { return false; } }
+    if (k === 0 && Date.now() - FKEY_AT >= 30e3) { FKEY_AT = 0; continue; }   // the key may have just been created: read it again once
+    return false;
+  }
+  return false;
+}
+const NO_FEED = () => json({ error: "sign_in" }, 401);
+
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(runSafe(env)); },
   async fetch(req, env) {
@@ -880,10 +908,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === "/vapid-public") { const v = await getVapid(env); return json({ key: v.pub }); }
-    if (url.pathname === "/history") { const h = (await loadState(env)).state.history || []; return new Response(historyHtml(h), { headers: { "content-type": "text/html; charset=utf-8" } }); }
-    if (url.pathname === "/backtest") return backtestRoute(url, env);
-    if (url.pathname === "/export.csv") return exportCsv(url);
-    if (url.pathname === "/status") { const r = await kvGet(env, "lastrun"), lp = await kvGet(env, "lastpush"); return json(Object.assign(r ? JSON.parse(r) : { note: "no run yet" }, { lastPush: lp ? JSON.parse(lp) : null })); }
+    if (url.pathname === "/status") { const r = await kvGet(env, "lastrun"), lp = await kvGet(env, "lastpush"); return json(Object.assign(r ? JSON.parse(r) : { note: "no run yet" }, { lastPush: lp && (await feedOk(url, env)) ? JSON.parse(lp) : null })); }
     // Calendar (this week) and latest headlines, with their sources, for the app's news page.
     if (url.pathname === "/news") {
       let calendar = [], headlines = [], err = null;
@@ -894,14 +919,16 @@ export default {
         { headers: Object.assign({ "content-type": "application/json", "cache-control": "public, max-age=120" }, CORS) });
     }
     // Open trades (the ones the phone was told about), so the app shows the same trade.
-    if (url.pathname === "/open") { const st = (await loadState(env)).state; return json({ at: Date.now(), open: Object.keys(st.open || {}).map(id => Object.assign({ id: id }, st.open[id])) }); }
+    if (url.pathname === "/open") { if (!(await feedOk(url, env))) return NO_FEED(); const st = (await loadState(env)).state; return json({ at: Date.now(), open: Object.keys(st.open || {}).map(id => Object.assign({ id: id }, st.open[id])) }); }
     if (url.pathname === "/broadcast" && req.method === "POST") return broadcastRoute(req, env);
     if (url.pathname === "/m9-history" || url.pathname === "/hist5") { if (!subsDO(env)) return json({ rows: [] });
       const sym = url.pathname === "/hist5" ? (url.searchParams.get("sym") || "XAUUSD") : "XAUUSD";
       const r = await subsDO(env).fetch("https://subs/m9list", { method: "POST", body: JSON.stringify({ sym, from: +(url.searchParams.get("from") || 0) }) });
       return new Response(r.body, { headers: Object.assign({ "content-type": "application/json", "cache-control": "public, max-age=300" }, CORS) }); }
-    if (url.pathname === "/signals") { const st = (await loadState(env)).state; return json({ at: Date.now(), orders: Object.values(st.orders || {}) }); }
-    if (url.pathname === "/latest") { const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
+    if (url.pathname === "/signals") { const st = (await loadState(env)).state, all = Object.values(st.orders || {});
+      if (await feedOk(url, env)) return json({ at: Date.now(), orders: all });
+      return json({ at: Date.now(), orders: all.filter(o => o.st === "done" && Date.now() - (o.u || o.et || o.t || 0) > 3600e3) }); }
+    if (url.pathname === "/latest") { if (!(await feedOk(url, env))) return NO_FEED(); const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
       if (!sub || typeof sub.endpoint !== "string") return json({ error: "bad subscription" }, 400);
@@ -909,6 +936,7 @@ export default {
       return json({ ok: true });
     }
     if (url.pathname === "/subscribe" && req.method === "POST") {
+      if (!(await feedOk(url, env))) return NO_FEED();
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
       if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://")) return json({ error: "bad subscription" }, 400);
       try { await addSub(env, sub); } catch (e) { return json({ error: "kv_full" }, 503); }
@@ -916,6 +944,7 @@ export default {
     }
     // One sample of every alert kind, pushed to the caller's own (already subscribed) phone only. Marked as a test.
     if (url.pathname === "/test-me" && req.method === "POST") {
+      if (!(await feedOk(url, env))) return NO_FEED();
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
       // The caller's own subscription is used even when it is not saved yet (KV can refuse writes on the free plan).
       const saved = (await getSubs(env)).find(s => sub && s.endpoint === sub.endpoint);
@@ -936,13 +965,6 @@ export default {
         } catch (e) { codes.push("x"); }
       }
       return json({ ok: true, sent: sent, codes: codes, registered: !!saved });
-    }
-    if (url.pathname === "/test") {
-      const { state } = await loadState(env);
-      state.feed = (state.feed || []).concat([{ id: "test|" + Date.now(), at: Date.now(), title: "اختبار الإشعارات", body: "الإشعارات تعمل من التطبيق. هذه ليست إشارة تداول." }]).slice(-40);
-      await kvPut(env, "state", JSON.stringify(state));
-      const r = await pushMany(env, [state.feed[state.feed.length - 1]]);
-      return json(Object.assign({ ok: true }, r));
     }
     return new Response("baqer monitor ok", { headers: { "content-type": "text/plain" } });
   }

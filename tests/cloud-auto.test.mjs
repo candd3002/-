@@ -24,7 +24,9 @@ globalThis.fetch = async (u, o) => { u = String(u);
   if (u.includes("/current-price")) return J(u.includes("DJ30") ? { bid: 44100, ask: 44102 } : { bid: 2650, ask: 2650.2 });
   if (u.endsWith("/trade")) { TRADES.push(JSON.parse(o.body)); return J({ numericCode: 10009, stringCode: "TRADE_RETCODE_DONE" }); }
   throw new Error("net " + u); };
-const R = async () => (await (await run.onRequest({ env })).json());
+const R = async () => { kv.delete("autorun:at"); return (await (await run.onRequest({ env })).json()); };
+// called again within 50 s, by anyone: skipped
+{ kv.delete("autorun:at"); await run.onRequest({ env }); const j = await (await run.onRequest({ env })).json(); assert.strictEqual(j.skipped, true, "auto-run runs at most once per 50 s"); }
 const now = Date.now();
 
 assert.strictEqual((await R()).accounts, 0, "nobody switched on");

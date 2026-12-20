@@ -43,7 +43,7 @@ export async function onRequest({ request, env }) {
   const ver = +p.get("v") || 1, au = acct && acct.autoEa;
   if (au && au.on && ver >= 2 && isDemo(hb)) {
     try {
-      const orders = await fetchSignals();
+      const orders = await fetchSignals(null, env);
       st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1 });
       const r = autoStep(st.auto, hb, orders, Date.now());
       if (r.cmds.length) st.q = (st.q || []).concat(r.cmds).slice(-30);
