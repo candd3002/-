@@ -2863,24 +2863,6 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) retur
   if(st&&st.connected) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
   const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h; }; })(VIEWS.link);
 AFTER.link = (function(prev){ return function(){ prev(); const c=$('mtCopy'); if(c) c.onclick=()=>{ const t=$('mtTok').textContent; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>island('تم نسخ الرمز','الصقه في خانة Token في MT5','buy')).catch(()=>{ const r=document.createRange(); r.selectNodeContents($('mtTok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }; if(isMT()) mtStatus(); }; })(AFTER.link);
-// Auto-trading of every app trade on a linked MT5 demo account (expert advisor v2)
-VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
-  const cl=!!(br&&br.via==='cloud');
-  if(!isMT() || !br || br.via==='oanda' || br.via==='host' || !st || (st.cloud&&!cl)) return h;
-  const au=st.autoEa||{on:false,risk:1}, v2=cl||(st.hb&&st.hb.v>=2), demo=st.demo;
-  const warn=!st.connected?(cl?'الحساب غير متصل الآن':'الروبوت غير متصل الآن'):!v2?'حمّل نسخة الروبوت الجديدة (2.00) وضعها مكان القديمة ثم أعد تشغيله':!demo?'الحساب المربوط ليس ديمو · التنفيذ الآلي يعمل على حساب ديمو فقط':st.autoNote==='daily_lock'?'توقف الدخول اليوم: الخسارة وصلت 3% من رصيد بداية اليوم':'';
-  const card=`<div class="rb-card mtc" id="eaAuCard"><div class="rb-row"><b style="font-size:16px">تنفيذ كل صفقات التطبيق تلقائياً</b><span class="rb-badge ${au.on&&!warn?'up':''}">${au.on?(warn?'متوقف':'يعمل'):'مطفأ'}</span></div>
-   <p class="rb-mu" style="font-size:12.5px;margin:8px 0">كل صفقة يرسلها التطبيق (المدارس، مؤشر باقر، M9) تُفتح على حساب الديمو مع الوقف والهدف، والأوامر المعلّقة تُوضع وتُلغى، والوقف يتحرك مع التطبيق.</p>
-   <div class="rb-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><span class="rb-mu" style="font-size:13px">المخاطرة لكل صفقة:</span>${[0.5,1,2].map(r=>`<button class="rb-ch ${au.risk==r?'on':''}" data-aur="${r}">${r}%</button>`).join('')}</div>
-   <button class="btn ${au.on?'ghost':'rb-go'}" id="eaAuTog" style="margin-top:10px;width:100%">${au.on?'إيقاف التنفيذ التلقائي':'تشغيل التنفيذ التلقائي'}</button>
-   ${au.on&&warn?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${warn}</p>`:''}
-   <p class="rb-note">${rbI('shield',16)} للتجربة على حساب ديمو فقط. يتوقف الدخول الجديد إذا خسر الحساب 3% في يوم واحد. لا يوجد ربح مضمون.</p></div>`;
-  const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h+card; }; })(VIEWS.link);
-AFTER.link = (function(prev){ return function(){ prev(); const c=$('eaAuCard'); if(!c) return;
-  const save=async au=>{ try{ const r=await fetch('/api/trade/ea',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({autoEa:au})}); const j=await r.json(); if(r.ok&&MT.st){ MT.st.autoEa=j.autoEa; render(); island(au.on?'التنفيذ التلقائي يعمل':'التنفيذ التلقائي متوقف', au.on?'كل صفقة جديدة من التطبيق تُفتح على حساب الديمو':'', au.on?'buy':'sell'); } }catch(e){ toast('تعذّر الحفظ','حاول مرة ثانية'); } };
-  const au=()=>Object.assign({on:false,risk:1},MT.st&&MT.st.autoEa);
-  $('eaAuTog').onclick=()=>{ const a=au(); save({on:!a.on,risk:a.risk}); };
-  c.querySelectorAll('[data-aur]').forEach(b=>b.onclick=()=>{ const a=au(); save({on:a.on,risk:+b.dataset.aur}); }); }; })(AFTER.link);
 // MetaTrader 4: the expert advisor is for MT5
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">(?:(?!<p class="rb-note">)[\s\S])*?لا نطلب كلمة مرور التداول أبداً[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} اكتب رقم الحساب والسيرفر وكلمة مرور التداول كما في إيميل الوسيط، فيتصل التطبيق بحسابك مباشرة بدون كمبيوتر. كلمة المرور تُرسل مرة واحدة مشفّرة إلى خدمة الربط بـ MetaTrader ولا تُحفظ في خوادمنا. (بدون كلمة مرور: تحصل على رمز وروبوت EA تشغّله في MT5 عندك.)</p></div>`).replace('حفظ الحساب الحقيقي','ربط الحساب'); return h; }; })(VIEWS.link);
 
