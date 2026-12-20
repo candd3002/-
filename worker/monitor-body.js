@@ -496,6 +496,7 @@ function ordMerge(state, now) {
     n.at = o ? o.at : now; n.u = o && o.st === n.st && o.sl === n.sl && o.tp === n.tp ? o.u : now; O[key] = n; }
   for (const key of Object.keys(O)) { const o = O[key];
     if (o.st === "pending" && now - (o.t || o.at || now) > 6 * 3600e3) { o.st = "done"; o.res = o.res || "cancel"; o.u = now; continue; }   // no limit order waits this long: it was missed
+    if (o.src === "h" && o.st === "open" && now - (o.t || o.at || now) > 16 * 3600e3) { o.st = "done"; o.res = o.res || "closed"; o.u = now; continue; }   // an indicator trade lasts 14 h at most: it was closed by its time limit
     if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now;   // the school's trade ended
       const h = (state.history || []).slice().reverse().find(e => (e.kind === "win" || e.kind === "loss" || e.kind === "expired") && e.dir === (o.d > 0 ? "LONG" : "SHORT") && Math.abs(e.entry - o.en) < 1e-6);
       if (h) { o.res = h.kind === "expired" ? "expired" : h.kind; o.pts = h.pts; o.et = h.t; o.tf = h.tf; } }
