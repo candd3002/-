@@ -4619,9 +4619,9 @@ hsHtml = function(){ const g=HS.sig[HS.sig.length-1];
 // read from the alert server's live list, so a notified trade always shows here.
 const HSK={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC',US30:'US30',US500:'US500',USTEC:'US100'}, HSRC={s:['المدارس','#signals'],h:['مؤشر باقر','#hamoody'],m:['M9','#m9']};
 hsRefresh = async function(){ try{ const r=await fetch('https://alert.llemurmf.workers.dev/signals',{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
-    const j=await r.json(); HS.sig=((j&&j.orders)||[]).filter(o=>o&&(o.st==='pending'||o.st==='open')&&HSK[o.sym]).sort((x,y)=>(y.t||0)-(x.t||0)); HS.at=Date.now(); HS.err='';
+    const j=await r.json(); HS.sig=((j&&j.orders)||[]).filter(o=>o&&(o.st==='pending'||o.st==='open')&&HSK[o.sym]&&!(o.st==='pending'&&Date.now()-(o.t||0)>6*3600e3)).sort((x,y)=>(y.t||0)-(x.t||0)); HS.at=Date.now(); HS.err='';
     const box=$('hsBox'); if(box) box.outerHTML=hsHtml(); }catch(e){ HS.err=e.message; HS.at=HS.at||Date.now(); } };
-hsHtml = function(){ const L=HS.sig.slice(0,3);
+hsHtml = function(){ const L=HS.sig.filter(g=>{ const lp=g.st==='pending'&&last(HSK[g.sym]); return !(lp&&(g.d>0?lp>=g.tp:lp<=g.tp)); }).slice(0,3);   // a limit order whose target price already passed was missed: not shown
   if(!L.length) return `<div id="hsBox" class="g3now g3empty"><span class="gs-ic">${gic('target',22)}</span><span>${HS.at?'لا توجد صفقة الآن · يصلك إشعار عند أول إشارة':'جارٍ تحميل الصفقات…'}</span></div>`;
   return `<div id="hsBox" style="display:grid;gap:12px">${L.map(g=>{ const a=HSK[g.sym], dp=(ASSETS[a]&&ASSETS[a].dec)||2, f=v=>(+v).toFixed(dp), lp=last(a), px=lp||g.en, pend=g.st==='pending' && !(lp && (g.d>0? lp<=g.en : lp>=g.en));   // the live price already reached the limit: filled
     const k=Math.max(0,Math.min(1,(px-g.sl)/((g.tp-g.sl)||1))), mv=(px-g.en)*g.d, src=HSRC[g.src]||['','#home'];

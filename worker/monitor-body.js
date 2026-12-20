@@ -495,6 +495,7 @@ function ordMerge(state, now) {
     if (o) n.k = o.k;                                   // a limit order stays a limit order after it fills
     n.at = o ? o.at : now; n.u = o && o.st === n.st && o.sl === n.sl && o.tp === n.tp ? o.u : now; O[key] = n; }
   for (const key of Object.keys(O)) { const o = O[key];
+    if (o.st === "pending" && now - (o.t || o.at || now) > 6 * 3600e3) { o.st = "done"; o.res = o.res || "cancel"; o.u = now; continue; }   // no limit order waits this long: it was missed
     if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now;   // the school's trade ended
       const h = (state.history || []).slice().reverse().find(e => (e.kind === "win" || e.kind === "loss" || e.kind === "expired") && e.dir === (o.d > 0 ? "LONG" : "SHORT") && Math.abs(e.entry - o.en) < 1e-6);
       if (h) { o.res = h.kind === "expired" ? "expired" : h.kind; o.pts = h.pts; o.et = h.t; o.tf = h.tf; } }
@@ -521,6 +522,11 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
     else continue;
     out.push({ id: "hm|" + key + "|" + g.st, url: "/#hamoody", title: title, body: "🎯 مؤشر باقر · " + body });
   }
+  // an index limit order that ran out of time is dropped from the list instead of being marked expired: cancel it here
+  for (const k of Object.keys(S)) if (k.startsWith(id + "|") && S[k] === "pending" && !list.some(g => id + "|" + g.t === k)) {
+    S[k] = "expired"; const o = state.orders && state.orders["h|" + k]; if (o) ORDN["h|" + k] = Object.assign({}, o, { st: "done", res: "cancel" });
+    if (firstRun) continue;
+    out.push({ id: "hm|" + k + "|expired", url: "/#hamoody", title: "⏹ أُلغي الأمر المعلّق · " + name, body: "🎯 مؤشر باقر · السعر لم يصل " + (o ? (+o.en).toFixed(dg) : "سعر الدخول") + " في الوقت المحدد\nلا توجد صفقة · احذف الأمر إن وضعته" }); }
 }
 async function indexTick(state, out, now, firstRun) {
   const SIG = {};
