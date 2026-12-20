@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تعليم القرآن الكريم</title>
-<meta name="claude:search" content="تطبيق لتعليم القرآن الكريم وكلماته للكبار بالسن، بالعربية والأويغورية. يضغط المتعلم على كل كلمة في السورة فيرى معناها بالعربية والأويغورية ويسمع نطقها، ويتعلم الحروف والحركات ويختبر نفسه. خط كبير وأزرار واسعة على صفحة تشبه المصحف بإطار مزخرف. Quran word-by-word learning app for elderly learners, Arabic and Uyghur.">
+<meta name="claude:search" content="تطبيق لتعليم القرآن الكريم وكلماته للكبار بالسن، بالعربية والأويغورية، فيه حكايات قصيرة مرسومة ومتحركة تشرح كل كلمة مثل الفيديو. يضغط المتعلم على كل كلمة في السورة فيرى معناها بالعربية والأويغورية ويسمع نطقها، ويتعلم الحروف والحركات ويختبر نفسه. خط كبير وأزرار واسعة على صفحة تشبه المصحف بإطار مزخرف. Quran word-by-word learning app for elderly learners, Arabic and Uyghur.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -141,6 +141,48 @@ h2{font:700 clamp(1.4rem,3.5vw,1.9rem)/1.2 var(--ui);margin:0 0 6px}
 .stars{font-size:2.6rem;color:var(--gold);letter-spacing:.1em}
 .fb{min-height:1.8em;font-weight:700;font-size:1.15rem}
 .fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+/* stories */
+.stories{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media(max-width:900px){.stories{grid-template-columns:minmax(0,1fr)}}
+#stage{background:var(--paper);border:3px double var(--gold);border-radius:18px;overflow:hidden}
+#svg{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#7cc4ef}
+.tbar{height:8px;background:var(--teal2)}.tbar i{display:block;height:100%;width:0;background:var(--gold)}
+#cap{padding:14px clamp(14px,3vw,28px) 6px;min-height:150px}
+#cap p{margin:0 0 6px}.c1{font-size:1.35rem;font-weight:700;line-height:1.7}.c2{font-size:1.05rem;color:var(--soft)}
+#cap .c2.ugt{color:var(--ug)}
+.rv{text-align:center}.rw{font:3.2rem/1.6 var(--q);color:var(--teal);background:var(--teal2);border-radius:16px;display:inline-block;padding:0 26px;margin-bottom:8px;animation:pop .6s}
+:root[data-theme=dark] .rw{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rw{color:var(--gold)}}
+.rv .mrow{justify-content:center;margin:4px 0}.ra .q{font:1.6rem/1.8 var(--q)}.nt{color:var(--soft);font-size:.85rem}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;padding:6px 12px 16px}
+#dots{display:flex;gap:8px;justify-content:center;padding:8px}#dots button{width:22px;height:22px;border-radius:50%;border:2px solid var(--gold);background:none;padding:0}
+#dots button.past{background:var(--gold);opacity:.5}#dots button.on{background:var(--gold)}
+.rd{display:flex;align-items:center;gap:8px;min-height:48px;font-size:.9rem;color:var(--soft)}.rd input{width:24px;height:24px}
+#stl{display:grid;gap:10px}
+@media(max-width:900px){#stl{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}}
+.sc{display:grid;grid-template-columns:110px minmax(0,1fr);gap:2px 12px;align-items:center;text-align:start;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px}
+.sc svg{grid-row:span 2;width:110px;height:auto;border-radius:8px}
+.sc.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.sw{font:1.4rem/1.5 var(--q);color:var(--teal)}.st{font-size:.85rem;font-weight:600}.st .done{color:var(--ok)}
+:root[data-theme=dark] .sw{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sw{color:var(--gold)}}
+#svg *{transform-box:fill-box}
+.grow{animation:grow 3s ease-out both;transform-origin:bottom center}
+.melt{animation:melt 6s ease-in both;transform-origin:bottom center}
+.rise{animation:rise 5s ease-out both}.rise2{animation:fade 5s ease-out both}
+.pulse{animation:pulse 2s ease-in-out infinite;transform-origin:center}
+.drop{animation:drop 1.2s ease-in infinite}.rain{animation:rain 1s linear infinite}
+.tw{animation:tw 2s ease-in-out infinite}.glow{animation:tw 2.4s ease-in-out infinite}
+.drift{animation:drift 8s ease-in-out infinite alternate}.sway{animation:sway 3s ease-in-out infinite alternate;transform-origin:bottom center}
+.shake{animation:shake .5s ease-in-out infinite}.float{animation:flo 2s ease-in-out infinite alternate}
+.sneak{animation:sneak 6s ease-out both}.flee{animation:flee 2.5s ease-in both}
+@keyframes grow{from{transform:scale(.1)}to{transform:none}}@keyframes melt{to{transform:scaleY(.15);opacity:.6}}
+@keyframes rise{from{transform:translateY(160px)}to{transform:none}}@keyframes fade{from{opacity:0}}
+@keyframes pulse{50%{transform:scale(1.08)}}@keyframes drop{from{transform:translateY(-10px);opacity:1}to{transform:translateY(40px);opacity:0}}
+@keyframes rain{from{transform:translateY(0)}to{transform:translateY(80px);opacity:0}}@keyframes tw{50%{opacity:.4}}
+@keyframes drift{to{transform:translateX(60px)}}@keyframes sway{to{transform:rotate(4deg)}}@keyframes shake{50%{transform:rotate(-3deg)}}
+@keyframes flo{to{transform:translateY(-14px)}}@keyframes sneak{from{transform:translateX(-300px)}}@keyframes flee{to{transform:translateX(-500px);opacity:.2}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--soft);font-size:.8rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -160,6 +202,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--s
     </div>
   </div>
   <nav id="nav">
+    <a href="#stories" data-v="stories" data-k="nStories">حكايات</a>
     <a href="#surahs" data-v="surahs" data-k="nSurahs">السور</a>
     <a href="#letters" data-v="letters" data-k="nLetters">الحروف</a>
     <a href="#harakat" data-v="harakat" data-k="nHarakat">الحركات</a>
@@ -169,7 +212,28 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--s
 </header>
 
 <main>
-  <section id="v-surahs">
+  <section id="v-stories">
+    <h2 id="t-sh">حكاية لكل كلمة</h2>
+    <p class="lead" id="t-sl">اختر حكاية واتركها تعمل مثل الفيديو.</p>
+    <div class="stories">
+      <div id="stage">
+        <svg id="svg" viewBox="0 0 1600 900" role="img" aria-label="مشهد الحكاية"></svg>
+        <div class="tbar"><i id="tbar"></i></div>
+        <div id="cap"></div>
+        <div id="dots"></div>
+        <div class="ctl">
+          <button class="btn" id="st-prev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 6l6 6-6 6z"/></svg></button>
+          <button class="btn solid" id="pp"></button>
+          <button class="btn" id="st-next" aria-label="التالي"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 6l-6 6 6 6z"/></svg></button>
+          <button class="btn" id="st-again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+          <label class="rd"><input type="checkbox" id="rd"><span id="rd-lab">اقرأ النص العربي بصوت</span></label>
+        </div>
+      </div>
+      <div id="stl"></div>
+    </div>
+  </section>
+
+  <section id="v-surahs" hidden>
     <div class="chips" id="schips"></div>
     <p class="hint" id="t-hint">اضغط على أي كلمة لترى معناها وتسمع نطقها.</p>
     <div class="prog"><span id="prog-t"></span><div class="bar"><i id="prog-b"></i></div></div>
@@ -330,6 +394,7 @@ const t=k=>T[st.lang][k];
 const AD="٠١٢٣٤٥٦٧٨٩",ad=n=>String(n).replace(/\d/g,d=>AD[d]);
 const plain=s=>s.replace(/[\u064B-\u065F\u0670\u06E1]/g,"");
 const ICON={spk:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 5v14L6 12z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
 ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>'};
 
 /* ---------- speech ---------- */
@@ -352,7 +417,7 @@ function openSheet(word,ar,ug,extra){
   <div class="mrow"><b>${t("arM")}</b><span>${esc(ar)}</span></div>
   <div class="mrow u"><b>${t("ugM")}</b><span>${esc(ug)}</span></div>
   ${extra||"<div></div>"}
-  <div class="shbtns"><button class="btn solid" id="sh-say">${ICON.spk}${t("listen")}</button><button class="btn" id="sh-x">${t("close")}</button></div>`;
+  <div class="shbtns"><button class="btn solid" id="sh-say">${ICON.spk}${t("listen")}</button>${storyFor(word)>=0?`<button class="btn" data-gost="${storyFor(word)}">${ICON.play}${t("story")}</button>`:""}<button class="btn" id="sh-x">${t("close")}</button></div>`;
   $("sheet").classList.add("open");
   $("sh-say").onclick=()=>say(word,.6);
   $("sh-x").onclick=closeSheet;
@@ -469,21 +534,184 @@ function applyLang(){
   document.querySelectorAll("nav a").forEach(a=>a.textContent=t(a.dataset.k));
   $("fs-minus").setAttribute("aria-label",t("fsm"));$("fs-plus").setAttribute("aria-label",t("fsp"));
   document.title=t("title");
-  renderChips();renderSurah();renderLetters();renderHarakat();renderWords();renderQuiz();closeSheet();
+  renderChips();renderSurah();renderLetters();renderHarakat();renderWords();renderQuiz();renderStories();closeSheet();
 }
 $("lang-ar").onclick=()=>{st.lang="ar";store.set("lang","ar");applyLang()};
 $("lang-ug").onclick=()=>{st.lang="ug";store.set("lang","ug");applyLang()};
 const setScale=v=>{st.scale=Math.min(1.6,Math.max(.8,Math.round(v*10)/10));document.documentElement.style.setProperty("--scale",st.scale);store.set("scale",st.scale)};
 $("fs-minus").onclick=()=>setScale(st.scale-.1);
 $("fs-plus").onclick=()=>setScale(st.scale+.1);
-const VIEWS=["surahs","letters","harakat","words","quiz"];
+const VIEWS=["stories","surahs","letters","harakat","words","quiz"];
 function route(){
-  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"surahs";
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"stories";
   VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);
   document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   closeSheet();
 }
 addEventListener("hashchange",route);
+
+/* ---------- stories: each word inside a short story ---------- */
+Object.assign(T.ar,{nStories:"حكايات",sh:"حكاية لكل كلمة",sl:"اختر حكاية واتركها تعمل مثل الفيديو. في آخر كل حكاية تظهر الكلمة القرآنية ومعناها.",play:"تشغيل",pause:"إيقاف",again:"من البداية",story:"شاهد الحكاية",readAr:"اقرأ النص العربي بصوت",note:"لله المثل الأعلى: المثال يقرّب المعنى فقط، والله لا يشبهه شيء.",inQuran:"في القرآن",watched:"شاهدتها ✓"});
+Object.assign(T.ug,{nStories:"ھېكايىلەر",sh:"ھەر بىر سۆز ئۈچۈن بىر ھېكايە",sl:"بىر ھېكايىنى تاللاڭ، ئۇ سىنغا ئوخشاش ئۆزى قويۇلىدۇ. ھەر ھېكايىنىڭ ئاخىرىدا قۇرئان سۆزى ۋە مەنىسى چىقىدۇ.",play:"قويۇش",pause:"توختىتىش",again:"بېشىدىن",story:"ھېكايىنى كۆرۈش",readAr:"ئەرەبچە تېكىستنى ئاۋازلىق ئوقۇش",note:"ئاللاھقا ھېچ نەرسە ئوخشىمايدۇ؛ مىسال پەقەت مەنىنى چۈشىنىشكە ياردەم بېرىدۇ.",inQuran:"قۇرئاندا",watched:"كۆردۈم ✓"});
+
+/* drawing kit — viewBox 0 0 1600 900, ground line ~ y 700 */
+const SKY={day:["#7cc4ef","#d9f0fb"],hot:["#f6b24a","#fde7b0"],night:["#0b1533","#25335e"],dawn:["#1a2350","#f3a25b"],eve:["#3c4f8a","#f2c48d"]};
+let gid=0;
+const sky=m=>{const[a,b]=SKY[m],id="g"+(gid++);return`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#${id})"/>`};
+const ground=(c="#8bbf6a",c2="#6fa552")=>`<path d="M0 640 Q400 600 800 640 T1600 630 V900 H0z" fill="${c2}"/><path d="M0 700 Q500 660 900 700 T1600 690 V900 H0z" fill="${c}"/>`;
+const sand=()=>ground("#e8c98a","#d9b06a");
+const sun=(x,y,r=70,cls="")=>`<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r*1.6}" fill="#fff6c8" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffd34d"/></g>`;
+const moon=(x,y)=>`<circle cx="${x}" cy="${y}" r="55" fill="#f4f1d0"/><circle cx="${x+24}" cy="${y-14}" r="50" fill="#0f1a3d"/>`;
+const stars=()=>[[120,90],[300,160],[520,70],[760,130],[980,60],[1180,150],[1420,90],[1500,220],[660,220],[220,260]].map(([x,y],i)=>`<circle class="tw" style="animation-delay:${i*.3}s" cx="${x}" cy="${y}" r="${3+i%3}" fill="#fff"/>`).join("");
+const hills=c=>`<path d="M0 560 Q200 430 420 540 Q620 420 860 540 Q1100 440 1300 530 Q1450 470 1600 520 V700 H0z" fill="${c}" opacity=".55"/>`;
+const cap=(c)=>`<path d="M-36 -300 Q-38 -338 0 -340 Q38 -338 36 -300z" fill="${c}"/><path d="M-22 -312 q8 -14 16 0 M6 -312 q8 -14 16 0" stroke="#fff" stroke-width="4" fill="none"/>`;
+function person(x,y,s,o={}){
+  const kid=o.kid,skin="#e7b48a",robe=o.robe||(kid?"#c0392b":"#2f5d8a"),pose=o.pose||"down";
+  const arms={down:`<path d="M-48 -205 L-62 -95 M48 -205 L62 -95" />`,
+    up:`<path d="M-48 -205 L-80 -150 L-62 -250 M48 -205 L80 -150 L62 -250" />`,
+    carry:`<path d="M-48 -205 L-40 -130 L40 -140 M48 -205 L44 -135" />`,
+    point:`<path d="M-48 -205 L-62 -95 M48 -205 L130 -250" />`,
+    hold:`<path d="M-48 -205 L-20 -140 M48 -205 L20 -140" />`};
+  return`<g transform="translate(${x} ${y}) scale(${s}${o.flip?" ":""}${o.flip?"":""})"><g transform="scale(${o.flip?-1:1} 1)">
+  <ellipse cx="0" cy="4" rx="70" ry="12" fill="#0003"/>
+  <rect x="-34" y="-30" width="26" height="30" rx="6" fill="#3a2a20"/><rect x="8" y="-30" width="26" height="30" rx="6" fill="#3a2a20"/>
+  <path d="M-52 -215 Q0 -232 52 -215 L72 -24 Q0 -10 -72 -24z" fill="${robe}"/>
+  ${kid?"":`<path d="M-30 -210 L-40 -24 M30 -210 L40 -24" stroke="#ffffff55" stroke-width="5"/>`}
+  <rect x="-58" y="-120" width="116" height="12" rx="5" fill="#e0b34f"/>
+  <g stroke="${robe}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none">${arms[pose]}</g>
+  <circle cx="0" cy="-268" r="40" fill="${skin}"/>
+  ${kid?"":`<path d="M-36 -262 Q-38 -200 0 -192 Q38 -200 36 -262 Q20 -244 0 -246 Q-20 -244 -36 -262z" fill="#f4f4f4"/>`}
+  <circle cx="-14" cy="-274" r="4.5" fill="#222"/><circle cx="14" cy="-274" r="4.5" fill="#222"/>
+  <path d="M-10 ${kid?-252:-256} Q0 ${kid?-244:-250} 10 ${kid?-252:-256}" stroke="#7a3b2a" stroke-width="3.5" fill="none"/>
+  ${cap(kid?"#1d6b3a":"#16352f")}
+  </g></g>`;
+}
+const tree=(x,y,k=1,fruit=0,cls="")=>`<g class="${cls}" style="transform-origin:${x}px ${y}px"><rect x="${x-16*k}" y="${y-220*k}" width="${32*k}" height="${220*k}" rx="8" fill="#7a5233"/>
+<circle cx="${x}" cy="${y-270*k}" r="${120*k}" fill="#3f8f4a"/><circle cx="${x-90*k}" cy="${y-220*k}" r="${80*k}" fill="#4fa457"/><circle cx="${x+90*k}" cy="${y-225*k}" r="${85*k}" fill="#4fa457"/>
+${fruit?[[-60,-260],[40,-300],[80,-210],[-100,-200],[0,-220],[110,-280]].map(([a,b])=>`<circle cx="${x+a*k}" cy="${y+b*k}" r="${14*k}" fill="#e74c3c"/>`).join(""):""}</g>`;
+const sprout=(x,y)=>`<g class="grow" style="transform-origin:${x}px ${y}px"><path d="M${x} ${y} V${y-70}" stroke="#3f8f4a" stroke-width="8"/><path d="M${x} ${y-50} q-40 -30 -60 -5 q30 20 60 5z M${x} ${y-62} q40 -34 62 -8 q-30 22 -62 8z" fill="#4fa457"/></g>`;
+const seed=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="16" ry="11" fill="#8a5a2b"/><path d="M${x-90} ${y+8} q90 -40 180 0" fill="#6b4a2e"/>`;
+const can=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-40" y="-40" width="80" height="60" rx="10" fill="#9aa7b0"/><path d="M40 -30 L100 -70" stroke="#9aa7b0" stroke-width="12"/>${[0,1,2].map(i=>`<circle class="drop" style="animation-delay:${i*.4}s" cx="${105+i*8}" cy="${-50+i*18}" r="7" fill="#5ab4ff"/>`).join("")}</g>`;
+const rain=()=>Array.from({length:22},(_,i)=>`<path class="rain" style="animation-delay:${(i%7)*.25}s" d="M${60+i*70} ${40+(i%5)*30} l-10 34" stroke="#cfe9ff" stroke-width="5" stroke-linecap="round"/>`).join("");
+const cloud=(x,y,k=1,c="#fff")=>`<g class="drift" fill="${c}"><circle cx="${x}" cy="${y}" r="${50*k}"/><circle cx="${x+55*k}" cy="${y-20*k}" r="${60*k}"/><circle cx="${x+115*k}" cy="${y}" r="${48*k}"/><rect x="${x}" y="${y}" width="${115*k}" height="${45*k}"/></g>`;
+const house=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-150" y="-200" width="300" height="200" fill="#e9d3a8"/><rect x="-165" y="-218" width="330" height="26" fill="#c99d63"/><rect x="-40" y="-120" width="80" height="120" rx="40" fill="#5b3a22"/><rect x="-120" y="-160" width="50" height="50" fill="#7cc4ef" stroke="#5b3a22" stroke-width="6"/><rect x="70" y="-160" width="50" height="50" fill="#7cc4ef" stroke="#5b3a22" stroke-width="6"/></g>`;
+const lithouse=(x,y)=>house(x,y).replace(/#7cc4ef/g,"#ffd76a");
+const mosque=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-140" y="-170" width="280" height="170" fill="#f1e7d0"/><path d="M-100 -170 Q-100 -300 0 -320 Q100 -300 100 -170z" fill="#2a8c82"/><path d="M0 -320 v-40" stroke="#e0b34f" stroke-width="6"/><rect x="170" y="-360" width="40" height="360" fill="#f1e7d0"/><path d="M165 -360 L190 -420 L215 -360z" fill="#2a8c82"/><rect x="-35" y="-110" width="70" height="110" rx="35" fill="#16352f"/></g>`;
+const spring=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="170" ry="40" fill="#5ab4ff"/><ellipse cx="-30" cy="-6" rx="90" ry="14" fill="#bfe6ff"/>${[-150,-60,40,140].map(a=>`<ellipse cx="${a}" cy="-24" rx="40" ry="24" fill="#9a8f80"/>`).join("")}<path class="sway" d="M-180 -10 q-20 -80 10 -120 M170 -10 q30 -70 0 -120" stroke="#3f8f4a" stroke-width="10" fill="none"/></g>`;
+const cup=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-30 -60 h60 l-8 60 h-44z" fill="#c99d63"/><ellipse cx="0" cy="-60" rx="30" ry="8" fill="#5ab4ff"/></g>`;
+const sack=(x,y,cls="")=>`<g class="${cls}" transform="translate(${x} ${y})"><path d="M-70 0 Q-90 -120 -40 -150 L40 -150 Q90 -120 70 0z" fill="#e8d6b0" stroke="#b89a68" stroke-width="5"/><path d="M-40 -150 Q0 -175 40 -150" stroke="#8a6a3a" stroke-width="8" fill="none"/><text x="0" y="-60" font-size="44" text-anchor="middle" fill="#b89a68" font-family="sans-serif">ئۇن</text></g>`;
+const sweat=(x,y)=>`<path class="drop" d="M${x} ${y} q-10 18 0 26 q10 -8 0 -26z" fill="#5ab4ff"/>`;
+const lamp=(x,y,on)=>`<g transform="translate(${x} ${y})">${on?`<circle class="glow" r="220" fill="#ffc94d" opacity=".28"/>`:""}<rect x="-26" y="-50" width="52" height="70" rx="10" fill="${on?"#ffd34d":"#6b5d3a"}" stroke="#3a2a20" stroke-width="6"/><path d="M-20 -50 q20 -30 40 0" stroke="#3a2a20" stroke-width="6" fill="none"/></g>`;
+const fox=(x,y,cls="",flip=0)=>`<g class="${cls}" transform="translate(${x} ${y}) scale(${flip?-1:1} 1)"><path d="M-110 -40 Q-200 -90 -170 -10 Q-140 0 -100 -20z" fill="#d9702a"/><path d="M-170 -10 q10 -14 22 -6" fill="#fff"/><ellipse cx="-20" cy="-40" rx="100" ry="45" fill="#e07b30"/><path d="M60 -60 L120 -70 L80 -20z" fill="#e07b30"/><path d="M70 -60 L80 -110 L100 -64 M95 -64 L115 -105 L118 -66" fill="#c9611f"/><circle cx="95" cy="-58" r="6" fill="#222"/><circle cx="122" cy="-58" r="5" fill="#222"/>${[-80,-40,20,50].map(a=>`<rect x="${a}" y="-10" width="16" height="40" fill="#8a4316"/>`).join("")}</g>`;
+const coop=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-120" y="-160" width="240" height="160" fill="#a5743e"/><path d="M-140 -160 L0 -240 L140 -160z" fill="#7a5233"/><rect x="-40" y="-90" width="80" height="90" fill="#3a2a20"/>${[[-70,-30],[70,-30]].map(([a,b])=>`<g transform="translate(${a} ${b})"><ellipse rx="26" ry="20" fill="#fff"/><circle cx="18" cy="-18" r="12" fill="#fff"/><path d="M28 -18 l10 4 -10 4z" fill="#f39c12"/><path d="M14 -30 q4 -10 8 0" fill="#e74c3c"/></g>`).join("")}</g>`;
+const thorns=(x,y)=>`<g fill="#3d4a2a">${[0,40,80,120].map(a=>`<path d="M${x+a} ${y} l14 -50 l14 50z"/>`).join("")}</g>`;
+const roads=(straight)=>`<path d="M800 900 C600 800 300 820 260 700 C220 620 420 640 380 560" stroke="#5a4a3a" stroke-width="${straight?40:60}" fill="none" opacity="${straight?.35:1}"/><path d="M800 900 C1000 820 1300 860 1350 760 C1400 660 1150 680 1250 580" stroke="#5a4a3a" stroke-width="${straight?40:60}" fill="none" opacity="${straight?.35:1}"/><path d="M800 900 L800 560" stroke="${straight?"#f6e3a8":"#5a4a3a"}" stroke-width="${straight?110:60}" opacity="${straight?1:.6}"/>`;
+const stall=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-200" y="-120" width="400" height="120" fill="#a5743e"/><path d="M-230 -300 h460 l-30 70 h-400z" fill="#c0392b"/><path d="M-200 -300 v-0 M-170 -230 v110 M170 -230 v110" stroke="#7a5233" stroke-width="12"/></g>`;
+const ice=(x,y,cls="")=>`<g class="${cls}" style="transform-origin:${x}px ${y}px">${[-110,-20,70].map(a=>`<rect x="${x+a}" y="${y-80}" width="80" height="80" rx="8" fill="#dff3ff" stroke="#9fd2f0" stroke-width="5"/>`).join("")}</g>`;
+const puddle=(x,y)=>`<ellipse class="grow" style="transform-origin:${x}px ${y}px" cx="${x}" cy="${y}" rx="190" ry="22" fill="#9fd2f0" opacity=".8"/>`;
+const well=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="-120" rx="120" ry="30" fill="#3a5a7a"/><path d="M-120 -120 V0 Q0 30 120 0 V-120 Q0 -90 -120 -120z" fill="#a39b8b"/><path d="M-100 -120 V-300 M100 -120 V-300 M-120 -300 H120" stroke="#7a5233" stroke-width="16"/><path d="M0 -300 V-200" stroke="#555" stroke-width="5"/><path d="M-26 -200 h52 l-8 50 h-36z" fill="#6b7d8c"/></g>`;
+const bucket=(x,y)=>`<path d="M${x-24} ${y-48} h48 l-7 48 h-34z" fill="#6b7d8c"/><path d="M${x-24} ${y-48} q24 -30 48 0" stroke="#555" stroke-width="4" fill="none"/>`;
+const crack=()=>`<path d="M300 780 l40 30 -20 30 M900 760 l-30 40 40 20 M1300 800 l30 -20 10 40" stroke="#a88246" stroke-width="6" fill="none"/>`;
+const dawnlight=()=>`<g class="rise2"><ellipse cx="800" cy="640" rx="900" ry="150" fill="#ffcf7a" opacity=".55"/><ellipse cx="800" cy="640" rx="420" ry="70" fill="#fff0c2" opacity=".8"/></g>`;
+const whisper=(x,y)=>`<g fill="none" stroke="#c9b6ff" stroke-width="5" opacity=".9">${[0,1,2].map(i=>`<path class="tw" style="animation-delay:${i*.3}s" d="M${x+i*30} ${y-i*14} q14 -14 0 -28"/>`).join("")}</g>`;
+const heart=(x,y)=>`<path class="glow" d="M${x} ${y} c-40 -40 -80 0 -40 40 l40 40 40 -40 c40 -40 0 -80 -40 -40z" fill="#ff6f7d"/>`;
+
+const STORIES=[
+{id:"rabb",word:"رَبِّ الْعَالَمِينَ",keys:["رب","لربك","برب"],ttl:{ar:"البذرة والشجرة",ug:"ئۇرۇق ۋە دەرەخ"},
+ ar:"المالك الذي يربّي جميع الخلق ويرعاهم ويرزقهم",ug:"پۈتۈن مەخلۇقاتنى پەرۋەرىش قىلغۇچى، رىزىق بەرگۈچى ۋە ئىگىسى",ayah:"الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",ref:"الفاتحة ٢",
+ sc:[{d:()=>sky("day")+sun(1350,160)+hills("#6fa552")+ground()+house(1250,700)+seed(700,720)+person(480,720,1,{pose:"point"}),ug:"بوۋاي باغچىدا بىر كىچىك ئۇرۇق تېرىدى.",ar:"زرع الجدّ بذرةً صغيرة في البستان."},
+ {d:()=>sky("day")+cloud(200,140,1.2)+rain()+sun(1350,160)+ground()+sprout(760,710)+can(560,520)+person(480,720,1,{pose:"carry"}),ug:"ئۇ ھەر كۈنى سۇ قۇيدى، قۇياش نۇر بەردى، يامغۇر ياغدى.",ar:"سقاها كل يوم، وأشرقت عليها الشمس، ونزل المطر."},
+ {d:()=>sky("day")+sun(1350,160)+hills("#6fa552")+ground()+tree(800,710,1.25,1,"grow")+person(480,720,1)+person(1100,720,.7,{kid:1,pose:"up"}),ug:"ئۇرۇق ئاستا-ئاستا چوڭ دەرەخ بولدى، مېۋە بەردى.",ar:"كبرت البذرة شيئًا فشيئًا حتى صارت شجرة مثمرة."},
+ {d:()=>sky("eve")+hills("#4f7a5a")+ground("#6fa552","#55894a")+tree(1150,710,1.1,1)+person(560,720,1,{pose:"up"})+person(820,720,.7,{kid:1}),ug:"بوۋاي دېدى: «ئۇرۇقنى مەن تېرىدىم، لېكىن ئۇنى ئۆستۈرگەن، ھەممىمىزنى پەرۋەرىش قىلىپ رىزىق بەرگەن — ئاللاھ. ئۇ رەبب، يەنى پەرۋەردىگار.»",ar:"قال الجدّ: «أنا زرعت البذرة، لكنّ الذي ربّاها وربّانا جميعًا ورزقنا هو الله؛ هو الربّ.»"}]},
+{id:"hamd",word:"الْحَمْدُ لِلَّهِ",keys:["الحمد"],ttl:{ar:"العطشان وعين الماء",ug:"ئۇسسىغان كىشى ۋە بۇلاق"},
+ ar:"الثناء على الله وشكره بالقلب واللسان",ug:"ئاللاھنى قەلب ۋە تىل بىلەن ماختاش ۋە ئۇنىڭغا شۈكۈر قىلىش",ayah:"الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",ref:"الفاتحة ٢",
+ sc:[{d:()=>sky("hot")+sun(1250,180,110,"pulse")+sand()+person(700,730,1)+sweat(735,470)+sweat(660,480),ug:"ئىسسىق بىر كۈنى بوۋاي ئۇزۇن يول يۈردى، قاتتىق ئۇسساپ كەتتى.",ar:"في يوم حارّ مشى الجدّ طريقًا طويلًا، وعطش عطشًا شديدًا."},
+ {d:()=>sky("hot")+sun(1250,180,110)+sand()+spring(1050,760)+person(520,730,1,{pose:"point"}),ug:"تۇيۇقسىز ئۇ بىر سۈزۈك بۇلاق كۆردى.",ar:"وفجأةً رأى عينَ ماءٍ صافية."},
+ {d:()=>sky("day")+sun(1300,170)+sand()+spring(1050,760)+person(760,730,1,{pose:"hold"})+cup(760,560),ug:"سوغۇق سۇ ئىچىپ، كۆڭلى ئارام تاپتى.",ar:"شرب الماء البارد فارتاح قلبه."},
+ {d:()=>sky("eve")+sand()+spring(1150,770)+person(700,730,1,{pose:"up"})+heart(700,330),ug:"ئۇ قوللىرىنى كۆتۈرۈپ، قەلبىدىن دېدى: «ئەلھەمدۇلىللاھ!» يەنى: ھەممە ماختاش ۋە شۈكۈر ئاللاھقا خاس.",ar:"رفع يديه وقال من قلبه: «الحمد لله!» أي: كلّ الثناء والشكر لله وحده."}]},
+{id:"nastain",word:"وَإِيَّاكَ نَسْتَعِينُ",keys:["نستعين"],ttl:{ar:"الكيس الثقيل",ug:"ئېغىر تاغار"},
+ ar:"منك وحدك نطلب العون في كل أمورنا",ug:"ھەممە ئىشىمىزدا پەقەت سەندىنلا ياردەم تىلەيمىز",ayah:"إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",ref:"الفاتحة ٥",
+ sc:[{d:()=>sky("day")+sun(250,160)+ground()+house(1250,700)+sack(820,720,"shake")+person(600,720,1,{pose:"carry"})+sweat(640,470),ug:"بوۋاي ئېغىر بىر تاغار ئۇننى كۆتۈرەلمىدى.",ar:"لم يستطع الجدّ أن يحمل كيس الطحين الثقيل."},
+ {d:()=>sky("day")+sun(250,160)+ground()+house(1250,700)+sack(820,720)+person(600,720,1,{pose:"point",flip:1})+person(1000,720,.7,{kid:1}),ug:"ئۇ نەۋرىسىنى چاقىردى: «بالام، ماڭا ياردەم قىل!»",ar:"فنادى حفيده: «يا بُنيّ، أعِنّي!»"},
+ {d:()=>sky("day")+sun(250,160)+ground()+house(1250,700)+person(620,720,1,{pose:"carry"})+sack(780,560,"float")+person(920,720,.75,{kid:1,pose:"carry",flip:1}),ug:"ئىككىسى بىرلىكتە كۆتۈرۈپ، تاغارنى ئۆيگە ئەكىردى.",ar:"فحملاه معًا وأدخلاه البيت."},
+ {d:()=>sky("night")+moon(1300,160)+stars()+ground("#2d4a3a","#22392d")+mosque(1150,700)+person(600,720,1,{pose:"up"}),ug:"كەچتە بوۋاي نامازدا دېدى: «ئى ئاللاھ، ھەممە ئىشتا پەقەت سەندىنلا ياردەم تىلەيمىز.» بۇ — نەستەئىين.",ar:"وفي المساء قال الجدّ في صلاته: «يا الله، منك وحدك نطلب العون في كل أمر.» هذه هي «نستعين»."}]},
+{id:"sirat",word:"الصِّرَاطَ الْمُسْتَقِيمَ",keys:["الصراط","صراط","المستقيم"],ttl:{ar:"الطريق إلى البيت",ug:"ئۆيگە بارىدىغان يول"},
+ ar:"الطريق المستقيم: دين الإسلام الموصل إلى رضا الله والجنة",ug:"توغرا يول: ئاللاھنىڭ رازىلىقىغا ۋە جەننەتكە ئېلىپ بارىدىغان ئىسلام يولى",ayah:"اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",ref:"الفاتحة ٦",
+ sc:[{d:()=>sky("night")+moon(1350,150)+stars()+ground("#3d5a4a","#2d4a3a")+roads(0)+person(800,860,.9),ug:"كەچتە بوۋاي سەپەردىن قايتتى. ئالدىدا نۇرغۇن ئەگرى-بۈگرى يوللار بار ئىدى.",ar:"رجع الجدّ من سفره ليلًا، وأمامه طرق كثيرة ملتوية."},
+ {d:()=>sky("night")+stars()+ground("#3d5a4a","#2d4a3a")+roads(0)+thorns(250,700)+thorns(1260,690)+fox(330,600,"",0)+person(800,860,.9,{pose:"hold"}),ug:"ئەگرى يوللار قاراڭغۇ، تىكەنلىك ۋە خەتەرلىك ئىدى.",ar:"كانت الطرق الملتوية مظلمة، فيها شوك وخطر."},
+ {d:()=>sky("night")+moon(1350,150)+stars()+ground("#3d5a4a","#2d4a3a")+roads(1)+lithouse(800,570)+person(800,860,.9,{pose:"point"}),ug:"بىر توغرا، يورۇق يول ئۇنى بىۋاسىتە ئۆيىگە ئېلىپ باردى.",ar:"وطريق واحد مستقيم مضيء أوصله إلى بيته مباشرة."},
+ {d:()=>sky("dawn")+ground()+roads(1)+mosque(800,560)+person(560,860,.85,{pose:"up"}),ug:"بىز ھەر نامازدا شۇنى سورايمىز: «ئى ئاللاھ، بىزنى توغرا يولغا باشلىغىن.»",ar:"وفي كل صلاة ندعو: «اهدنا الصراط المستقيم.»"}]},
+{id:"falaq",word:"الْفَلَقِ",keys:["الفلق"],ttl:{ar:"الليل المظلم والصبح",ug:"قاراڭغۇ كېچە ۋە تاڭ"},
+ ar:"الصبح؛ لأن نوره يَفلِق (يشقّ) ظلام الليل",ug:"تاڭ — چۈنكى ئۇنىڭ نۇرى كېچە قاراڭغۇلۇقىنى يېرىپ چىقىدۇ",ayah:"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",ref:"الفلق ١",
+ sc:[{d:()=>sky("night")+stars()+hills("#18233f")+ground("#1d2b3a","#152030")+house(1200,700).replace(/#7cc4ef/g,"#223")+person(600,720,1),ug:"كېچە ناھايىتى قاراڭغۇ ئىدى. بوۋاي ئۇخلىيالماي ئەنسىرەپ ياتتى.",ar:"كان الليل شديد الظلام، ولم ينم الجدّ من القلق."},
+ {d:()=>sky("night")+stars()+moon(300,150)+ground("#1d2b3a","#152030")+person(800,720,1,{pose:"up"}),ug:"ئۇ ئاللاھقا سېغىنىپ دۇئا قىلدى.",ar:"فالتجأ إلى الله ودعا."},
+ {d:()=>sky("dawn")+dawnlight()+sun(800,520,90,"rise")+hills("#3b4a6a")+ground("#4f6b4a","#3f5a3d")+person(450,740,1,{pose:"point"}),ug:"ئاندىن شەرقتە نۇر قاراڭغۇلۇقنى يېرىپ چىقتى — تاڭ ئاتتى!",ar:"ثمّ شقّ النورُ الظلامَ في المشرق — وطلع الصبح!"},
+ {d:()=>sky("day")+sun(1300,170)+hills("#6fa552")+ground()+mosque(1150,700)+person(560,720,1,{pose:"up"}),ug:"قاراڭغۇلۇقنى يېرىپ تاڭنى چىقارغان زات ئاللاھتۇر. شۇڭا دەيمىز: «تاڭنىڭ پەرۋەردىگارىغا سېغىنىپ پاناھ تىلەيمەن.»",ar:"الذي يشقّ الظلام ويُخرج الصبح هو الله، لذلك نقول: «أعوذ بربّ الفلق.»"}]},
+{id:"asr",word:"وَالْعَصْرِ",keys:["والعصر"],ttl:{ar:"بائع الثلج",ug:"مۇز ساتقۇچى"},
+ ar:"الزمن والوقت؛ أقسم الله به لعِظَم قيمته",ug:"زامان ۋە ۋاقىت؛ قىممىتى چوڭ بولغاچقا ئاللاھ ئۇنىڭ بىلەن قەسەم قىلدى",ayah:"وَالْعَصْرِ ۝ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",ref:"العصر ١–٢",
+ sc:[{d:()=>sky("day")+sun(1350,150,60)+ground("#d8c49a","#c9b07a")+stall(800,700)+ice(800,580)+person(1150,720,1),ug:"بازاردا بىر كىشى مۇز ساتاتتى.",ar:"كان رجل يبيع الثلج في السوق."},
+ {d:()=>sky("hot")+sun(1250,150,100,"pulse")+ground("#d8c49a","#c9b07a")+stall(800,700)+ice(800,580,"melt")+puddle(800,720)+person(1150,720,1,{pose:"hold"})+sweat(1180,470),ug:"قۇياش قىزىدى. سېتىلمىغان مۇز ئاستا-ئاستا ئېرىپ كەتتى.",ar:"اشتدّت الشمس، فأخذ الثلج الذي لم يُبَع يذوب شيئًا فشيئًا."},
+ {d:()=>sky("hot")+sun(1250,150,100)+ground("#d8c49a","#c9b07a")+stall(800,700)+puddle(800,720)+person(1150,720,1,{pose:"up"}),ug:"ئۇ ۋارقىرىدى: «ئى خەلق، رەھىم قىلىڭلار! سەرمايەم ئېرىپ كېتىۋاتىدۇ!»",ar:"فصاح: «ارحموا من يذوب رأسُ ماله!»"},
+ {d:()=>sky("eve")+hills("#4f7a5a")+ground()+mosque(1200,700)+person(600,720,1)+person(820,720,.7,{kid:1}),ug:"بوۋاي نەۋرىسىگە دېدى: «ئۆمرىمىزمۇ مۇزدەك ئېرىپ كېتىۋاتىدۇ. ئىمان ۋە ياخشى ئەمەل بىلەن ئۆتكەن ۋاقىتلا زىيان ئەمەس.»",ar:"قال الجدّ لحفيده: «عمرنا أيضًا يذوب كالثلج؛ ولا يربح إلا من ملأه بالإيمان والعمل الصالح.»"}]},
+{id:"khannas",word:"الْوَسْوَاسِ الْخَنَّاسِ",keys:["الخناس","الوسواس","يوسوس"],ttl:{ar:"الثعلب والسراج",ug:"تۈلكە ۋە چىراغ"},
+ ar:"الشيطان الذي يوسوس، فإذا ذُكر الله خنَس: تأخّر واختبأ",ug:"ۋەسۋەسە سالىدىغان، ئاللاھ ئەسلەنسە قېچىپ يوشۇرۇنىدىغان شەيتان",ayah:"مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ",ref:"الناس ٤",
+ sc:[{d:()=>sky("night")+moon(1350,150)+stars()+ground("#2d4a3a","#22392d")+coop(1050,700)+fox(500,700,"sneak"),ug:"كېچىدە بىر تۈلكە ئاستا-ئاستا توخۇ كاتىكىغا يېقىنلاشتى.",ar:"في الليل اقترب ثعلب خِفيةً من قُنّ الدجاج."},
+ {d:()=>sky("night")+stars()+ground("#2d4a3a","#22392d")+coop(1050,700)+fox(760,700)+whisper(880,620),ug:"ئۇ پەس ئاۋازدا پىچىرلاپ، توخۇلارنى ئالدىماقچى بولدى.",ar:"وأخذ يهمس بصوت خافت ليخدع الدجاج."},
+ {d:()=>sky("night")+stars()+ground("#2d4a3a","#22392d")+coop(1050,700)+lamp(1300,470,1)+person(1300,720,1,{pose:"point",flip:1})+fox(250,700,"flee",1),ug:"بوۋاي چىراغنى يېقىپ ئاۋاز چىقارغاندا، تۈلكە قېچىپ يوشۇرۇنۇۋالدى.",ar:"فلمّا أضاء الجدّ السراج ونادى، هرب الثعلب واختبأ."},
+ {d:()=>sky("night")+moon(1350,150)+stars()+ground("#2d4a3a","#22392d")+mosque(1150,700)+lamp(560,380,1)+person(560,720,1,{pose:"up"}),ug:"شەيتانمۇ شۇنداق: قەلبكە ۋەسۋەسە سالىدۇ، ئاللاھ زىكرى قىلىنسا قېچىپ يوشۇرۇنىدۇ. شۇڭا ئۇ «خەننەس» دەپ ئاتالغان.",ar:"وكذلك الشيطان: يوسوس في القلب، فإذا ذُكر الله خنَس واختبأ؛ لذلك سُمّي «الخنّاس»."}]},
+{id:"samad",word:"اللَّهُ الصَّمَدُ",keys:["الصمد"],ttl:{ar:"بئر القرية",ug:"يېزىنىڭ قۇدۇقى"},
+ ar:"الذي يحتاج إليه كلّ الخلق، وهو لا يحتاج إلى أحد",ug:"ھەممە مەخلۇقات ئۇنىڭغا موھتاج، ئۇ ھېچكىمگە موھتاج ئەمەس",ayah:"قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ",ref:"الإخلاص ١–٢",note:1,
+ sc:[{d:()=>sky("hot")+sun(1300,160,100)+ground("#d9c08a","#c9a870")+crack()+tree(300,700,.8,0)+house(1150,700),ug:"ياز كۈنى يېزىدا ھەممە يەر قۇرۇپ كەتتى.",ar:"في الصيف جفّ كلّ شيء في القرية."},
+ {d:()=>sky("day")+sun(1300,160)+ground("#d9c08a","#c9a870")+well(800,720)+person(420,720,.9,{pose:"hold"})+bucket(420,600)+person(1180,720,.7,{kid:1,pose:"hold",flip:1})+bucket(1180,640),ug:"ھەممە ئادەم چېلەكلىرىنى ئېلىپ قۇدۇققا باردى.",ar:"فذهب الناس جميعًا بدلائهم إلى البئر."},
+ {d:()=>sky("day")+cloud(500,140,1.2,"#dfe8ee")+rain()+ground()+well(800,720)+person(1150,720,1,{pose:"point",flip:1}),ug:"بوۋاي دېدى: «قۇدۇقمۇ يامغۇرغا موھتاج، يامغۇرمۇ ئاللاھنىڭ ئەمرىگە موھتاج.»",ar:"قال الجدّ: «حتى البئر يحتاج إلى المطر، والمطر لا ينزل إلا بأمر الله.»"},
+ {d:()=>sky("eve")+hills("#4f7a5a")+ground()+mosque(1150,700)+person(560,720,1,{pose:"up"})+person(800,720,.7,{kid:1,pose:"up"}),ug:"«ئەمما ئاللاھ ھېچ نەرسىگە موھتاج ئەمەس، ھەممە نەرسە ئۇنىڭغا موھتاج. ئۇ — سەمەد.»",ar:"«أمّا الله فلا يحتاج إلى شيء، وكلّ شيء يحتاج إليه. هو الصمد.»"}]}
+];
+
+/* player */
+const sp={i:null,s:0,playing:false,timer:null,readAr:store.get("readAr",st.lang==="ar"),watched:store.get("watched",{})};
+const durOf=sc=>Math.max(7000,Math.min(16000,(sc.ug.length+sc.ar.length)*55));
+function renderStories(){
+  $("stl").innerHTML=STORIES.map((s,i)=>`<button class="sc${sp.i===i?" on":""}" data-st="${i}"><svg viewBox="0 0 1600 900" aria-hidden="true">${s.sc[0].d()}</svg><span class="sw">${esc(s.word)}</span><span class="st">${esc(s.ttl[st.lang])}${sp.watched[s.id]?` <b class="done">✓</b>`:""}</span></button>`).join("");
+  $("t-sh").textContent=t("sh");$("t-sl").textContent=t("sl");
+  $("rd-lab").textContent=t("readAr");$("rd").checked=!!sp.readAr;
+  if(sp.i==null)sp.i=0;drawScene(false);
+}
+function drawScene(speak){
+  const s=STORIES[sp.i],n=s.sc.length,last=sp.s>=n;
+  $("stage").classList.toggle("reveal",last);
+  if(!last){
+    const c=s.sc[sp.s];
+    $("svg").innerHTML=c.d();
+    const first=st.lang==="ug"?["ugt",c.ug]:["",c.ar],second=st.lang==="ug"?["",c.ar]:["ugt",c.ug];
+    $("cap").innerHTML=`<p class="c1 ${first[0]}">${esc(first[1])}</p><p class="c2 ${second[0]}">${esc(second[1])}</p>`;
+    if(speak&&sp.readAr)say(c.ar,.8);
+  }else{
+    $("svg").innerHTML=s.sc[n-1].d();
+    $("cap").innerHTML=`<div class="rv"><div class="rw">${esc(s.word)}</div>
+    <div class="mrow u"><b>${t("ugM")}</b><span>${esc(s.ug)}</span></div>
+    <div class="mrow"><b>${t("arM")}</b><span>${esc(s.ar)}</span></div>
+    <p class="ra"><b>${t("inQuran")}:</b> <span class="q">${esc(s.ayah)}</span> <small>(${esc(s.ref)})</small></p>
+    ${s.note?`<p class="nt">${t("note")}</p>`:""}</div>`;
+    if(speak)say(s.word,.55);
+    if(!sp.watched[s.id]){sp.watched[s.id]=1;store.set("watched",sp.watched);}
+  }
+  $("dots").innerHTML=Array.from({length:n+1},(_,k)=>`<button data-k="${k}" aria-label="${k+1}" class="${k===sp.s?"on":k<sp.s?"past":""}"></button>`).join("");
+  $("pp").innerHTML=(sp.playing?ICON.pause:ICON.play)+(sp.playing?t("pause"):t("play"));
+  const bar=$("tbar");bar.style.transition="none";bar.style.width="0";
+  clearTimeout(sp.timer);
+  if(sp.playing&&!last){const d=durOf(s.sc[sp.s]);requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition=`width ${d}ms linear`;bar.style.width="100%"}));sp.timer=setTimeout(()=>{sp.s++;drawScene(true)},d)}
+  if(last){sp.playing=false;$("pp").innerHTML=ICON.play+t("play");}
+}
+function openStory(i,autoplay){sp.i=i;sp.s=0;sp.playing=!!autoplay;document.querySelectorAll(".sc").forEach((b,k)=>b.classList.toggle("on",k===i));drawScene(true);$("stage").scrollIntoView({block:"start",behavior:"smooth"})}
+$("stl").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)openStory(+b.dataset.st,true)});
+$("dots").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){sp.s=+b.dataset.k;drawScene(true)}});
+$("pp").onclick=()=>{const s=STORIES[sp.i];if(sp.s>=s.sc.length)sp.s=0;sp.playing=!sp.playing;drawScene(sp.playing)};
+$("st-prev").onclick=()=>{sp.s=Math.max(0,sp.s-1);drawScene(true)};
+$("st-next").onclick=()=>{sp.s=Math.min(STORIES[sp.i].sc.length,sp.s+1);drawScene(true)};
+$("st-again").onclick=()=>{sp.s=0;sp.playing=true;drawScene(true)};
+$("rd").onchange=e=>{sp.readAr=e.target.checked;store.set("readAr",sp.readAr)};
+function storyFor(word){const p=plain(word);return STORIES.findIndex(s=>s.keys.some(k=>p===k||p==="و"+k))}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-gost]");if(!b)return;closeSheet();location.hash="stories";setTimeout(()=>openStory(+b.dataset.gost,true),50)});
 
 /* ---------- keep quiz across reloads ---------- */
 function snap(){window.claude?.hot?.snapshot?.(()=>({quiz:st.quiz?{i:st.quiz.i,score:st.quiz.score,ans:st.quiz.ans,qs:st.quiz.qs.map(c=>({q:c.q,opts:c.opts,qi:c.opts.indexOf(c.q)}))}:null}))}
