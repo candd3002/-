@@ -1411,14 +1411,14 @@ function ordMerge(state, now) {
       if (h) { o.res = h.kind === "expired" ? "expired" : h.kind; o.pts = h.pts; o.et = h.t; o.tf = h.tf; } }
     if (now - o.at > 3 * 864e5 || (o.st === "done" && now - o.u > 48 * 3600e3)) delete O[key]; }
 }
-// Follows each indicator trade of the last 12 h and sends one push when it changes: pending order filled,
+// Follows each indicator trade (results for 3 days, pushes for the last 24 h) and sends one push when it changes: pending order filled,
 // target hit, stop hit, closed at session end, or pending order cancelled.
 function hmFollow(state, out, now, firstRun, id, name, list, dg) {
   const S = state.hmSt = state.hmSt || {};
   for (const k of Object.keys(S)) if (now - (+k.split("|")[1] || 0) > 864e5) delete S[k];
   for (const g of list) {
-    if (now - g.t > 12 * 3600e3) continue;
-    const key = id + "|" + g.t, prev = S[key]; S[key] = g.st;
+    if (now - g.t > 3 * 864e5) continue;            // a gold trade can run 14 h (2 h wait + 12 h): keep following it so its result reaches the feed
+    const key = id + "|" + g.t, prev = now - g.t > 864e5 ? undefined : S[key]; if (now - g.t <= 864e5) S[key] = g.st;   // pushes only for the last 24 h
     if (HM_SYM[id]) ordAdd("h|" + key, "h", HM_SYM[id], g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "active" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl, g.tp, g.t + 5 * 60e3,
       g.st === "won" || g.st === "lost" ? { res: g.st === "won" ? "win" : "loss", ex: r5(g.timeout ? g.ex : g.st === "won" ? g.tp : g.sl), et: g.et || g.xt || null, ft: g.ft || null } : g.st === "expired" ? { res: "cancel" } : null);
     if (firstRun || !prev || prev === g.st) continue;
