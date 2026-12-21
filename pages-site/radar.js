@@ -961,7 +961,7 @@ VIEWS.trades = function(){
   if(tab==='orders'){
     const O=pendingOrders(a);
     body=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="label">الأصل:</span>${Object.keys(ASSETS).map(k=>`<button class="chip" data-oa="${k}" aria-pressed="${k===a}">${ASSETS[k].name}</button>`).join('')}</div>
-    <p class="label" style="margin:0">مناطق فجوات سعرية غير مُغلقة على <span class="ltr">15m</span>، مرتبة حسب القوة. السعر الآن <b class="num ltr gold" data-live="${a}">${fp(a,last(a))}</b></p>
+    <p class="label" style="margin:0">مناطق دخول جاهزة على <span class="ltr">15m</span>، مرتّبة حسب القوة. السعر الآن <b class="num ltr gold" data-live="${a}">${fp(a,last(a))}</b></p>
     <div class="grid g-2">${O.map(o=>{ const sz=sizeFor(a,o.entry,o.sl); return `
       <article class="card lux ${o.sell?'sell':'buy'} order">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -1271,7 +1271,8 @@ function countUp(){
 const ICONS = {
   GBP:['£','#c9b6ff','#5b3fc4'],
   XAU:['Au','#d8ff6a','#a77b2c'], XAG:['Ag','#e9ecf2','#7d8594'], DXY:['$','#9fd3a8','#2f7a4a'], EUR:['€','#9cc2ff','#2c5fb3'],
-  BTC:['₿','#ffc46b','#d9771c'], ETH:['Ξ','#c6b5ff','#6a4fd6'], SOL:['S','#8ff5d2','#7b3fe4'], XRP:['X','#d6dbe3','#3b4250']
+  BTC:['₿','#ffc46b','#d9771c'], ETH:['Ξ','#c6b5ff','#6a4fd6'], SOL:['S','#8ff5d2','#7b3fe4'], XRP:['X','#d6dbe3','#3b4250'],
+  US30:['30','#9fd3ff','#1f4f8f'], US500:['500','#ffb3b3','#a3262f'], US100:['100','#b9f0c8','#1f7a4a']
 };
 function aicon(a,size){ const [t,c1,c2]=ICONS[a]||['?','#ccc','#666']; size=size||44; return `<span class="aicon" style="width:${size}px;height:${size}px;background:radial-gradient(circle at 30% 25%,${c1},${c2});font-size:${Math.round(size*.38)}px" aria-hidden="true">${t}</span>`; }
 const TABS = [
@@ -2577,7 +2578,7 @@ function ltOpen(a){ const R=LT.res[a]; if(!R||R.wait) return;
 /* ---------- daily (five schools) with the long-term tab ---------- */
 S.dTab = S.dTab || 'day'; S.dTf = S.dTf || '1H';
 VIEWS.daily = function(){
-  const tab=S.dTab, m=MODES3[1];
+  const tab=S.dTab, m=MODES3.find(x=>x.id==='daily')||{bg:'#6a45f5',fg:'#fff',ic:''};
   const head=`${backTo('التداول اليومي')}<div class="rb-hero">${mTile(m,56)}<div><b>التداول اليومي</b><span>إجماع المدارس الخمس على كل الأصول · وفي الداخل صفقات المدى البعيد المبنية على الاقتصاد والتحليل الفني.</span></div></div>
    <div class="rb-seg dtabs"><${tab==='day'?'b':'button data-dtab="day"'}>اليومي · المدارس الخمس</${tab==='day'?'b':'button'}><${tab==='long'?'b':'button data-dtab="long"'}>المدى البعيد</${tab==='long'?'b':'button'}></div>`;
   if(tab==='day'){
@@ -4484,7 +4485,7 @@ const G = { lang: store.get('gLang','ar'), acc: store.get('gAcc','gold'), still:
 const GT = {
  ar:{settings:'الإعدادات', home:'الرئيسية', markets:'الأسواق', analysis:'التحليل', robot:'الروبوت', back:'رجوع',
   member:'عضو', owner:'المالك', guest:'زائر', profile:'حسابي والاشتراك',
-  sAcc:'الحساب', mt5:'ربط حساب MT5', mt5s:'اختياري · تدخل الصفقات تلقائياً', mt5on:'متصل', mt5off:'غير مربوط', mt5wait:'مربوط · بانتظار الاتصال',
+  sAcc:'الحساب', mt5:'ربط حساب MT5', mt5s:'اختياري · أرسل الصفقة لحسابك بضغطة', mt5on:'متصل', mt5off:'غير مربوط', mt5wait:'مربوط · بانتظار الاتصال',
   risk:'إدارة المخاطرة', tools:'كل الأدوات', toolsS:'الماسح، الاستراتيجيات، السجل',
   sPref:'التفضيلات', notif:'الإشعارات', lang:'اللغة', theme:'المظهر', sound:'صوت التنبيه', clock:'نظام الوقت',
   sAna:'التحليل', schools:'المدارس في التحليل', tf:'إطار الدخول الافتراضي', minConf:'أقل ثقة لتنبيه الإشارة',
@@ -4505,7 +4506,7 @@ const GT = {
   saved:'تم الحفظ', savedS:'الإعدادات محدّثة', cleared:'تم المسح', clearedS:'حُذفت كل الرسومات', resetT:'تمت الإعادة', resetS:'الإعدادات الافتراضية', outQ:'تسجيل الخروج من التطبيق؟'},
  en:{settings:'Settings', home:'Home', markets:'Markets', analysis:'Analysis', robot:'Robot', back:'Back',
   member:'Member', owner:'Owner', guest:'Guest', profile:'My account & plan',
-  sAcc:'Account', mt5:'Link MT5 account', mt5s:'Optional · trades are placed automatically', mt5on:'Connected', mt5off:'Not linked', mt5wait:'Linked · waiting',
+  sAcc:'Account', mt5:'Link MT5 account', mt5s:'Optional · send a trade to your account in one tap', mt5on:'Connected', mt5off:'Not linked', mt5wait:'Linked · waiting',
   risk:'Risk management', tools:'All tools', toolsS:'Scanner, strategies, journal',
   sPref:'Preferences', notif:'Notifications', lang:'Language', theme:'Appearance', sound:'Alert sound', clock:'Time format',
   sAna:'Analysis', schools:'Schools in the analysis', tf:'Default entry timeframe', minConf:'Minimum confidence for alerts',
@@ -4564,7 +4565,7 @@ splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcom
   const ar=G.lang==='ar', w=document.createElement('div'); w.className='gintro'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Baqer Sniper');
   const dust=[...Array(22)].map((_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*.6}s;animation-duration:${6+(i%5)}s;width:${2+(i%3)}px;height:${2+(i%3)}px"></i>`).join('');
   const candles=[...Array(18)].map((_,i)=>{ const h=18+((i*29)%46), y=70-((i*17)%30)-i*1.6, up=(i*7)%3!==0; return `<rect x="${6+i*21.5}" y="${y}" width="9" height="${h}" rx="2" fill="${up?'var(--a2)':'#6b5a30'}" opacity="${up?.55:.4}" style="animation-delay:${(i*.06).toFixed(2)}s"/>`; }).join('');
-  const F=ar?[['zap','إشارة لحظية','على هاتفك'],['temple','5 مدارس','في قرار واحد'],['mt5','دخول تلقائي','مع MT5']]:[['zap','Instant signal','on your phone'],['temple','5 schools','one decision'],['mt5','Auto entry','with MT5']];
+  const F=ar?[['zap','إشارة لحظية','على هاتفك'],['temple','5 مدارس','في قرار واحد'],['mt5','تنفيذ بضغطة','مع MT5']]:[['zap','Instant signal','on your phone'],['temple','5 schools','one decision'],['mt5','One-tap entry','with MT5']];
   w.innerHTML=`<div class="gintro-bg" aria-hidden="true"><div class="gintro-grid"></div><div class="gintro-glow"></div><div class="gintro-dust">${dust}</div><svg class="gintro-candles" viewBox="0 0 400 130" preserveAspectRatio="none">${candles}<path d="M0 96 C60 80 90 104 140 84 S220 40 270 54 S350 30 400 22" fill="none" stroke="var(--at)" stroke-width="2" stroke-dasharray="600" class="gintro-line"/></svg></div>
    <div class="gintro-in">
    <div class="gintro-emb" aria-hidden="true"><span class="gintro-pulse"></span><span class="gintro-pulse p2"></span>
@@ -4639,7 +4640,7 @@ function gSchoolsRow(){ const A=S.analysis['XAU|'+S.tf]||S.analysis['XAU|1H']; c
   let pct=0, sub='جارٍ التحليل…'; if(A){ pct=Math.round(A.conf||0); const ag=A.agree!=null?A.agree:0; sub=(A.wait?'لا توجد صفقة مؤكدة الآن':((A.sell?'بيع':'شراء')+' مؤكد'))+' · '+ag+' من '+n+' مدارس'; }
   const off=(169.6*(1-pct/100)).toFixed(1);
   return `<a class="g3row" href="#schools"><svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true" class="gsn-ring"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="6"/><circle cx="32" cy="32" r="27" fill="none" stroke="#d4af37" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="${off}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#f6e3a1" font-size="15" font-weight="700" font-family="Inter">${pct}%</text></svg><span class="gs-t"><b>اتفاق المدارس على الذهب</b><small>${sub}</small></span>${gChev()}</a>`; }
-function gMtRow(){ const st=gMtState(); const t=st==='on'?'حساب MT5 متصل':st==='wait'?'حساب MT5 مربوط':'اربط حساب MT5', d=st==='on'?'الصفقات تدخل تلقائياً عند كل إشارة':st==='wait'?'بانتظار اتصال الحساب':'اختياري · لتدخل الصفقات تلقائياً';
+function gMtRow(){ const st=gMtState(); const t=st==='on'?'حساب MT5 متصل':st==='wait'?'حساب MT5 مربوط':'اربط حساب MT5', d=st==='on'?'أرسل أي صفقة لحسابك بضغطة':st==='wait'?'بانتظار اتصال الحساب':'اختياري · لإرسال الصفقات لحسابك';
   return `<a class="g3row" href="#link"><span class="gs-ic g3big">${gic('mt5',24)}</span><span class="gs-t"><b>${t}</b><small>${d}</small></span><i class="gs-dot ${st}"></i></a>`; }
 VIEWS.home = function(){ const me=S.session||{}, nm=(me.name||'باقر').replace(/[<>&"]/g,''), hr=new Date().getHours(), un=gUnread();
   const qt=(href,ic,lab,i)=>`<a class="g3q" href="${href}" style="animation-delay:${(.3+i*.08).toFixed(2)}s"><span class="g3qi">${gic(ic,28,1.7)}</span><span>${lab}</span></a>`;

@@ -85,6 +85,6 @@ setInterval(()=>{ if(document.hidden||S.route!=='m9') return; const px=livePx();
 ROUTES.push({id:'m9',name:'M9',icon:'',hidden:true});
 const m9Tile=`<a class="hm-tile" href="#m9"><span class="hm-ic" style="display:grid;place-items:center;background:none">${M9ICON(48)}</span><span class="hm-tx"><b>M9</b><small>إشارات الذهب · 5 دقائق</small></span><span class="hm-live"></span></a>`;
 VIEWS.home=(function(prev){ return function(){ const h=prev(); return h.includes('class="hm-tile"')? h.replace('<a class="hm-tile"', m9Tile+'<a class="hm-tile"') : h.replace('<div class="screen">','<div class="screen">'+m9Tile); }; })(VIEWS.home);
-VIEWS.more=(function(prev){ return function(){ const h=prev(); return h.replace('<div class="tilegrid">','<div class="tilegrid"><a class="mtile" href="#m9" style="--tc:#d4af37"><span class="mti">${M9ICON(26)}</span><b>M9</b><span class="label">إشارات الذهب</span></a>'); }; })(VIEWS.more);
+VIEWS.more=(function(prev){ return function(){ const h=prev(); return h.replace('<div class="tilegrid">','<div class="tilegrid"><a class="mtile" href="#m9" style="--tc:#d4af37"><span class="mti">'+M9ICON(26)+'</span><b>M9</b><span class="label">إشارات الذهب</span></a>'); }; })(VIEWS.more);
 window.M9=M9;
 });
