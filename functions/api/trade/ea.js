@@ -37,15 +37,15 @@ export async function onRequest({ request, env }) {
       let m = null; try { m = await maFind(env, a.broker.login, a.broker.server); } catch (e) {}
       if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; a.broker.status = "connecting"; delete a.broker.error; await saveAccount(env, a); }
     }
-    if (a.broker.status === "failed") return json({ ok: true, cloud: true, connected: false, error: a.broker.error || "metaapi_error", reports: (st.rep || []).slice(0, 10), token: null });
+    if (a.broker.status === "failed") return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, error: a.broker.error || "metaapi_error", reports: (st.rep || []).slice(0, 10), token: null });
     if (!a.broker.maId) {
       // the background setup may have been cut short: pick the account up from MetaApi by login + server
       let m = null; try { m = await maFind(env, a.broker.login, a.broker.server); } catch (e) {}
       if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; await saveAccount(env, a); }
       else {
         const since = Date.now() - (parseInt(a.broker.linkId, 36) || a.broker.linkedAt || Date.now());
-        if (since > 10 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
-        return json({ ok: true, cloud: true, connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
+        if (since > 10 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
+        return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
       }
     }
     try {
@@ -58,9 +58,9 @@ export async function onRequest({ request, env }) {
       if (m.state === "UNDEPLOYED") await maDeploy(env, a.broker.maId);
       if (/E_AUTH|E_SRV_NOT_FOUND/.test(JSON.stringify(m.error || m.lastError || "")) || m.connectionStatus === "DISCONNECTED_FROM_BROKER" && Date.now() - (a.broker.linkedAt || 0) > 5 * 60000) {
         a.broker.status = "failed"; a.broker.error = /SRV/.test(JSON.stringify(m)) ? "bad_server" : "bad_credentials"; await saveAccount(env, a);
-        return json({ ok: true, cloud: true, connected: false, error: a.broker.error, state, reports: (st.rep || []).slice(0, 10), token: null });
+        return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, error: a.broker.error, state, reports: (st.rep || []).slice(0, 10), token: null });
       }
-      return json({ ok: true, cloud: true, connected: false, state, reports: (st.rep || []).slice(0, 10), token: null });
+      return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, state, reports: (st.rep || []).slice(0, 10), token: null });
     }
   }
   // accounts linked before the free link existed have no token yet
