@@ -1,0 +1,9 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{font-family:Noto;src:url(fonts/NotoSansArabic-arabic.woff2);font-weight:100 900}
+body{margin:0;background:#070b18;display:flex;gap:28px;padding:36px;font-family:Noto;color:#f4ecda}
+.s{width:300px;text-align:center}.s svg{display:block;border-radius:22px;box-shadow:0 0 0 1.5px #dcb468,0 20px 40px -10px #000}
+.s b{display:block;font-size:30px;margin-top:14px;color:#f6e3ab}.s small{font-size:16px;color:#9aa1b5}
+</style></head><body><script src="atlas2.js"></script><script>
+const L=[["khan","1","خان ئەتلەس — كلاسيكي ملوّن"],["gold","2","ئالتۇن ئەتلەس — كحلي وذهبي"],["tumar","3","تۇمار — مثلثات التميمة"],["qizil","4","قىزىل ئەتلەس — أحمر ووردي"]];
+document.body.innerHTML+=L.map(([k,n,t])=>`<div class="s"><svg width="300" height="420">${atlas2(k,k)}<rect width="300" height="420" fill="url(#${k})" filter="url(#${k}F)"/></svg><b>${n}</b><small>${t}</small></div>`).join("");
+</script></body></html>
