@@ -53,3 +53,8 @@ console.log("lots tests passed");
   assert.strictEqual(await ensureStops({ METAAPI_TOKEN: "x" }, { maId: "m" }, "BS_x1", 2645, 2700), 0);
   assert.deepStrictEqual(T, ["POSITION_MODIFY"], "stop set again -> kept");
   console.log("stops guard ok"); }
+{ const { lossPerLot, lotsForLoss } = await import("../lib/metaapi.js");
+  const g = { tickSize: 0.01, contractSize: 100, profitCurrency: "USD", volumeStep: 0.01, minVolume: 0.01 };
+  const per = lossPerLot(g, { lossTickValue: 0.055 }, 3619.19, 3625.26);
+  if (lotsForLoss(g, per, 23 * 0.95) !== 0.03) throw new Error("bad broker tick value must not raise the gold lot: " + lotsForLoss(g, per, 21.85));
+  console.log("gold lot safe with bad tick value"); }
