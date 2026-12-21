@@ -4668,6 +4668,7 @@ function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^aut
   if(/symbol not offered/.test(m)) return {t:nm, d:'الرمز غير متوفر عند الوسيط', au};
   if(/already past stop\/target/.test(m)) return {t:nm, d:'لم تُفتح: السعر تجاوز الوقف أو الهدف', au};
   if(/market closed/.test(m)) return {t:nm, d:'لم تُفتح: السوق مغلق', au};
+  if((r=m.match(/min lot risk (\d+)\$ > ([\d.]+)\$/))) return {t:nm, d:'لم تُفتح: أصغر لوت مخاطرته '+r[1]+'$ أكبر من '+r[2]+'$', au};
   return {t:m, d:'', au}; }
 const LKA={day:null, per:null};
 VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
@@ -4685,12 +4686,12 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&
      :`<div class="st off" style="margin-bottom:4px">يتم تشغيل حسابك لأول مرة، يأخذ حتى دقيقتين. لا تحتاج تسوي شي.</div>${steps}`}</div>`;
   const au=Object.assign({on:false,dayUsd:70,riskUsd:23},(st&&st.autoEa)||{}), day=LKA.day??au.dayUsd, per=LKA.per??au.riskUsd, dirty=au.on&&(+day!==+au.dayUsd||+per!==+au.riskUsd);
   const note=st&&st.autoNote==='daily_lock'?['bad','متوقف لليوم: الحساب نزل بمقدار حد اليوم. يرجع غداً.']:st&&st.autoNote==='day_budget'?['off','استُخدم مبلغ مخاطرة اليوم. يكمل غداً وحده.']:null;
-  const ast=!au.on?['off','مطفأ: الصفقات تظهر بالتطبيق بس، وما تُفتح على حسابك.']:note?note:ok?['ok','يعمل: كل صفقة جديدة من التطبيق تُفتح على حسابك وحدها مع الوقف والهدف.']:['off','مفعّل، ويبدأ وحده أول ما يتصل الحساب.'];
+  const ast=!au.on?['off','مطفأ: الصفقات تظهر بالتطبيق بس، وما تُفتح على حسابك.']:note?[note[0],note[1]+' صفقات مؤشر باقر تُفتح حتى بعد الحد.']:ok?['ok','يعمل: كل صفقة جديدة من التطبيق تُفتح على حسابك وحدها مع الوقف والهدف.']:['off','مفعّل، ويبدأ وحده أول ما يتصل الحساب.'];
   const auto=`<div class="card" id="eaAuCard"><div class="hd">${rbTile('bolt',46,24)}<div style="flex:1"><b>التنفيذ التلقائي</b><small>حتى وأنت نائم أو خارج البيت</small></div><span style="font-size:12.5px;font-weight:700;color:${au.on?'#d4af37':'var(--muted)'}">${au.on?'مفعّل':'مطفأ'}</span><button class="sw ${au.on?'on':''}" id="eaAuTog" role="switch" aria-checked="${au.on}" aria-label="التنفيذ التلقائي"></button></div>
     <div class="st ${ast[0]}">${ast[1]}</div>
     <div class="amt"><label><span>${rbI('shield',14)}حد اليوم $</span><input id="auDay" type="number" inputmode="decimal" min="5" value="${e3(day)}"></label><label><span>${rbI('target',14)}لكل صفقة $</span><input id="auPer" type="number" inputmode="decimal" min="1" value="${e3(per)}"></label></div>
     ${dirty?'<button class="sv" id="eaAuSave">حفظ المبالغ</button>':''}
-    <p class="nt">${rbI('lock',14)}<span>ما يدخل صفقات جديدة إذا خلص حد اليوم أو نزل الحساب بمقداره. ${st&&st.demo?'حساب ديمو.':'حساب حقيقي بمال حقيقي.'} ما في ربح مضمون.</span></p></div>`;
+    <p class="nt">${rbI('lock',14)}<span>اللوت يُحسب لكل صفقة من مسافة الوقف حتى تكون الخسارة إذا ضرب الوقف = مبلغ الصفقة. إذا خلص حد اليوم أو نزل الحساب بمقداره ما يدخل صفقات جديدة، إلا صفقات مؤشر باقر. ${st&&st.demo?'حساب ديمو.':'حساب حقيقي بمال حقيقي.'} ما في ربح مضمون.</span></p></div>`;
   const reps=((st&&st.reports)||[]).filter(x=>(x.t||0)>=(br.linkedAt||0)).slice(0,6);
   const list=`<div class="card"><div class="hd">${rbTile('chart',46,24)}<div style="flex:1"><b>آخر الصفقات على حسابك</b><small>ما فتحه أو أغلقه التطبيق</small></div></div>
     ${reps.length?reps.map(x=>{ const r=repAr(x.msg); return `<div class="tr"><span class="ic ${x.ok?'ok':'bad'}">${rbI(x.ok?'check':'dn',18)}</span><p>${r.au?'⚡ ':''}${e3(r.t)}${r.d?`<small>${e3(r.d)}</small>`:''}</p><small class="rb-mu num">${hhmm(x.t)}</small></div>`; }).join('')
