@@ -256,11 +256,11 @@ function hQuiz(){const fam=LET.filter(l=>l.group==="same"&&l.ch!=="ه");const T=
 
 /* ---------- page renders ---------- */
 const STAGES=[
- {k:"herpler",t:"ھەرپلەر",i:"pen",c:"#c8102e",d:"28 ھەرپ، ئۇيغۇرچە بىلەن سېلىشتۇرۇپ",prog:()=>[LET.filter(l=>P.letters[l.ch]).length,LET.length]},
- {k:"herikat",t:"ھەرىكەتلەر",i:"marks",c:"#1d4fa3",d:"كىچىك بەلگىلەر — سوزۇق تاۋۇشلار",prog:()=>[HAR.filter(h=>P.har[h.k]).length,HAR.length]},
- {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#0b6e78",d:"5 دەرس، 50 سۆز، ۋىدىيو",prog:()=>[learned().length,W.length]},
- {k:"ibare",t:"كۈندىلىك سۆزلەر",i:"chat",c:"#b07400",d:"سالام، شۈكۈر، دۇئا جۈملىلىرى",prog:()=>[PHR.filter((p,i)=>P.phr["d"+i]).length,PHR.length]},
- {k:"namaz",t:"فاتىھە ۋە ناماز",i:"mosque",c:"#0d6b47",d:"سۆزمۇ سۆز چۈشىنىش",prog:()=>[FAT.filter(f=>P.fat[f.n]).length+SAL.filter((p,i)=>P.phr["s"+i]).length,FAT.length+SAL.length]}];
+ {k:"herpler",t:"ھەرپلەر",i:"pen",c:"#9e2f2b",d:"28 ھەرپ، ئۇيغۇرچە بىلەن سېلىشتۇرۇپ",prog:()=>[LET.filter(l=>P.letters[l.ch]).length,LET.length]},
+ {k:"herikat",t:"ھەرىكەتلەر",i:"marks",c:"#24507e",d:"كىچىك بەلگىلەر — سوزۇق تاۋۇشلار",prog:()=>[HAR.filter(h=>P.har[h.k]).length,HAR.length]},
+ {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#16616a",d:"5 دەرس، 50 سۆز، ۋىدىيو",prog:()=>[learned().length,W.length]},
+ {k:"ibare",t:"كۈندىلىك سۆزلەر",i:"chat",c:"#9a7631",d:"سالام، شۈكۈر، دۇئا جۈملىلىرى",prog:()=>[PHR.filter((p,i)=>P.phr["d"+i]).length,PHR.length]},
+ {k:"namaz",t:"فاتىھە ۋە ناماز",i:"mosque",c:"#2f6b4f",d:"سۆزمۇ سۆز چۈشىنىش",prog:()=>[FAT.filter(f=>P.fat[f.n]).length+SAL.filter((p,i)=>P.phr["s"+i]).length,FAT.length+SAL.length]}];
 function nextLesson(){return G.find(g=>!(P.lessons[g]&&P.lessons[g].done))||1}
 function contTarget(){const s=STAGES.findIndex(x=>{const[a,b]=x.prog();return a<b});
   if(s===0){const i=LET.findIndex(l=>!P.letters[l.ch]);return{s,go:()=>open(()=>letterSheet(i)),pic:`<span class="glyph ar">${esc(LET[i].ch)}</span>`,t:`ھەرپ: ${LET[i].name}`}}
@@ -274,7 +274,7 @@ function render(){
   const c=contTarget(),S=STAGES[c.s];
   $("cont").innerHTML=`<span class="pic">${c.pic}<span class="tag">${c.s+1}-باسقۇچ · ${esc(S.t)}</span></span><span class="txt"><b>${esc(c.t)}</b><small>بۇ يەردىن داۋاملاشتۇرۇڭ</small><span class="btn wide" style="margin-top:12px">${ic("play")} داۋاملاشتۇرۇش</span></span>`;
   $("cont").onclick=c.go;
-  $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="arch"><span class="n">${i+1}</span>${ic(s.i)}</span><span class="t">${esc(s.t)}</span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span><span class="s"><span dir="ltr">${a} / ${b}</span></span></a>`}).join("");
+  $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="med8">${ic(s.i)}</span><span><span class="t">${i+1}. ${esc(s.t)}<small>${esc(s.d)}</small></span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span></span><span class="s"><span dir="ltr">${a} / ${b}</span><small>${a>=b?"تامام":a?"داۋام قىلىۋاتىدۇ":"باشلانمىدى"}</small></span></a>`}).join("");
   renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList()}
 const ck=on=>`<span class="ck ${on?"on":""}">${on?ic("check"):""}</span>`;
 function renderStages(){const L=g=>LET.filter(l=>l.group===g),done=g=>L(g).every(l=>P.letters[l.ch]);
@@ -340,7 +340,7 @@ const NAVOF={herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar
 const GKEY={home:"home",darslar:"path",herpler:"letters",herikat:"harakat",sozler:"words",ibare:"phrases",namaz:"fatiha",takrar:"review",tizimlik:"list",tengshek:"settings"};
 let userActed=false;addEventListener("pointerdown",()=>userActed=true,{once:true,capture:true});
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";if(ov.classList.contains("on"))close();
-  VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);const nv=NAVOF[v]||v;
+  VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);const ve=$("v-"+v);ve.classList.remove("enter");void ve.offsetWidth;ve.classList.add("enter");clearTimeout(route._t);route._t=setTimeout(()=>ve.classList.remove("enter"),1600);const nv=NAVOF[v]||v;
   document.querySelectorAll("[data-v]").forEach(a=>a.dataset.v===nv?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   scrollTo(0,0);const g=GKEY[v];if(P.set.gd&&userActed&&!heard[g]){heard[g]=1;guide(g)}}
 addEventListener("hashchange",route);
