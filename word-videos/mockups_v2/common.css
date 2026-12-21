@@ -1,0 +1,20 @@
+@import url(../app_ug/fonts.css);
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#d9d4c8;font-family:'Noto Sans Arabic',sans-serif;display:flex;gap:40px;justify-content:center;padding:30px;direction:rtl}
+.ph{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;box-shadow:0 30px 60px #0005,0 0 0 10px #111;flex:none}
+.scr{position:absolute;inset:0;overflow:hidden}
+.ar{font-family:Amiri,serif}
+svg.i{width:26px;height:26px;fill:currentColor}
+.nav{position:absolute;bottom:0;left:0;right:0;height:84px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:10px;z-index:9}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;font-weight:700;text-decoration:none;width:72px}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font:600 15px system-ui;direction:ltr;position:relative;z-index:5}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-12px,6px)}}
+@keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes ring{from{stroke-dashoffset:276}}
+@keyframes bar{from{width:0}}
+@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.a{animation:up .8s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}.d5{animation-delay:.75s}.d6{animation-delay:.9s}.d7{animation-delay:1.05s}

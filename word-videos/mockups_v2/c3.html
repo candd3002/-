@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="ug" dir="rtl"><head><meta charset="utf-8"><title>٣ كېچە</title><link rel="stylesheet" href="common.css">
+<style>
+:root{--bg:#0b1630;--card:#14244a;--gold:#d8b468;--g2:#f1d99a;--tx:#eef0f6}
+.scr{background:radial-gradient(120% 60% at 50% 0,#1a2f5e,var(--bg) 70%);color:var(--tx)}
+.hero{position:absolute;top:0;left:0;right:0;height:380px;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:50% 60%;animation:kb 16s infinite alternate}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(#0b1630cc,#0b163000 35%,#0b163033 60%,var(--bg) 97%)}
+.st{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 2.4s infinite;z-index:2}
+.top{position:absolute;top:46px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.logo{font:700 30px Amiri,serif;color:var(--g2)}
+.mn{width:44px;height:44px;border-radius:50%;border:1px solid #d8b46866;display:grid;place-items:center;color:var(--g2);background:#0b163066;backdrop-filter:blur(6px)}
+.cal{position:absolute;top:248px;left:0;right:0;text-align:center;z-index:3}
+.cal .ar{font-size:34px;color:var(--g2);text-shadow:0 2px 18px #000;background:linear-gradient(90deg,#c9a554,#fff3c8,#c9a554);background-size:200% 100%;-webkit-background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.cal small{display:block;color:#c9cfe0;font-size:14px;margin-top:-2px}
+.cont{position:absolute;top:350px;left:18px;right:18px;z-index:4;border-radius:22px;padding:14px 16px;background:linear-gradient(135deg,#ffffff1c,#ffffff08);border:1px solid #d8b46855;backdrop-filter:blur(14px);display:flex;align-items:center;gap:14px}
+.cont .pl{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--g2),#b18a3a);display:grid;place-items:center;color:#1a1204;flex:none}
+.cont b{color:var(--gold);font-size:12.5px}.cont h3{font-size:17.5px;margin:1px 0 7px}
+.pr{height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}.pr i{display:block;height:100%;width:40%;background:var(--gold);animation:bar 1.6s .8s both}
+.sec{position:absolute;top:458px;right:22px;left:22px;display:flex;justify-content:space-between;z-index:3}.sec h3{font-size:18px}.sec span{color:var(--gold);font-size:13px}
+.car{position:absolute;top:496px;right:0;left:0;display:flex;gap:12px;padding:0 18px;overflow:hidden}
+.car .c{flex:none;width:150px;height:200px;border-radius:22px;overflow:hidden;position:relative;border:1px solid #d8b46844}
+.car img{width:100%;height:100%;object-fit:cover}
+.car .c:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,#0b1630f2)}
+.car .c b{position:absolute;bottom:30px;right:12px;left:8px;z-index:2;font-size:16.5px;line-height:1.3}
+.car .c small{position:absolute;bottom:10px;right:12px;z-index:2;color:var(--gold);font-size:12px;font-weight:700}
+.car .track{display:flex;gap:12px;animation:cs 12s ease-in-out infinite alternate}
+@keyframes cs{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(330px)}}
+.day{position:absolute;top:712px;left:18px;right:18px;display:none}
+.nav{background:#0b1630ee;border-top:1px solid #d8b46833;backdrop-filter:blur(10px)}.nav a{color:#7f8aa8}.nav a.on{color:var(--g2)}
+/* list */
+.lt{padding:8px 22px 4px;display:flex;align-items:center;gap:12px}.lt h2{font-size:26px;color:var(--g2)}
+.lt .bk{width:42px;height:42px;border-radius:50%;border:1px solid #d8b46866;display:grid;place-items:center;transform:scaleX(-1);color:var(--g2)}
+.ban{margin:10px 18px;height:120px;border-radius:22px;overflow:hidden;position:relative}
+.ban img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;animation:kb 14s infinite alternate}
+.ban:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b163000,#0b1630dd)}
+.ban p{position:absolute;right:16px;top:28px;z-index:2;font-size:15px;line-height:1.6}.ban p b{font-size:20px;color:var(--g2);display:block}
+.ls{margin:0 18px;display:flex;flex-direction:column}
+.it{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid #ffffff14}
+.it .n{width:38px;height:38px;flex:none;display:grid;place-items:center;font:800 14px sans-serif;color:#1a1204;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d8b468' d='M12 1.5 14.7 5h4.4l.4 4.4L23 12l-3.5 2.6-.4 4.4h-4.4L12 22.5 9.3 19H4.9l-.4-4.4L1 12l3.5-2.6.4-4.4h4.4z'/%3E%3C/svg%3E") center/100%}
+.it div{flex:1}.it b{font-size:17px;display:block}.it small{color:#9aa3bd;font-size:13px}
+.it .ar{font-size:22px;color:var(--g2)}
+.it svg.c{width:18px;color:#6f7a98}
+</style></head><body>
+<div class="ph"><div class="scr">
+ <div class="hero"><img src="ed/mosque_night.jpg"></div>
+ <span class="st" style="top:70px;left:120px"></span><span class="st" style="top:110px;left:300px;animation-delay:.6s"></span><span class="st" style="top:150px;left:60px;animation-delay:1.2s"></span><span class="st" style="top:90px;left:220px;animation-delay:1.8s"></span>
+ <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="top a"><span class="logo">مۆمىن</span><span class="mn" data-i="moon"></span></div>
+ <div class="cal a d1"><span class="ar">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span><small>ئەسسالامۇ ئەلەيكۇم، خۇش كەلدىڭىز</small></div>
+ <div class="cont a d2"><span class="pl" data-i="play"></span><div style="flex:1"><b>داۋاملاشتۇرۇش</b><h3>٣-دەرس · ب ت ث ھەرپلىرى</h3><div class="pr"><i></i></div></div></div>
+ <div class="sec a d3"><h3>بۆلۈملەر</h3><span>← سىيرىڭ</span></div>
+ <div class="car a d4"><div class="track">
+  <div class="c"><img src="ed/weaver_pro.jpg"><b>ئەرەبچە ئۆگىنىش</b><small>12 دەرس</small></div>
+  <div class="c"><img src="ed/quran_pro.jpg"><b>قىسقا سۈرىلەر</b><small>11 سۈرە</small></div>
+  <div class="c"><img src="ed/andalus_pro.jpg"><b>ھەدىس ۋە دۇئا</b><small>61</small></div>
+  <div class="c"><img src="ed/sunset_pro.jpg"><b>پەيغەمبەرلەر قىسسىسى</b><small>25 قىسسە</small></div>
+  <div class="c"><img src="ed/caravan_pro.jpg"><b>ئاللاھنىڭ 99 ئىسمى</b><small>99</small></div>
+ </div></div>
+ <nav class="nav" data-on="0"></nav>
+</div></div>
+
+<div class="ph"><div class="scr">
+ <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="lt a"><span class="bk" data-i="chev"></span><h2>قۇرئان</h2></div>
+ <div class="ban a d1"><img src="ed/mushaf_pro.jpg"><p><b>قىسقا سۈرىلەر</b>ئاڭلاڭ، ئوقۇڭ، چۈشىنىڭ</p></div>
+ <div class="ls">
+  <div class="it a d1"><span class="n">1</span><div><b>فاتىھە</b><small>7 ئايەت</small></div><span class="ar">الفاتحة</span></div>
+  <div class="it a d2"><span class="n">2</span><div><b>ئايەتۇلكۇرسى</b><small>1 ئايەت · 9 بۆلەك</small></div><span class="ar">آية الكرسي</span></div>
+  <div class="it a d3"><span class="n">3</span><div><b>فىل</b><small>5 ئايەت</small></div><span class="ar">الفيل</span></div>
+  <div class="it a d4"><span class="n">4</span><div><b>قۇرەيش</b><small>4 ئايەت</small></div><span class="ar">قريش</span></div>
+  <div class="it a d5"><span class="n">5</span><div><b>ماغۇن</b><small>7 ئايەت</small></div><span class="ar">الماعون</span></div>
+  <div class="it a d6"><span class="n">6</span><div><b>كەۋسەر</b><small>3 ئايەت</small></div><span class="ar">الكوثر</span></div>
+  <div class="it a d7"><span class="n">7</span><div><b>كافىرۇن</b><small>6 ئايەت</small></div><span class="ar">الكافرون</span></div>
+ </div>
+ <nav class="nav" data-on="2"></nav>
+</div></div>
+<script src="icons.js"></script></body></html>
