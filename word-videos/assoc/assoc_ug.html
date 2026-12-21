@@ -33,7 +33,7 @@ function wordClip(t){
   if(k==="title"){
     const a=ease((t-0.2)/0.5);
     const b=ease((t-(TL.ar[0]?TL.ar[0][0]:1)+0.3)/0.5);
-    o+=`<g opacity="${a}"><text x="640" y="150" text-anchor="middle" font-size="64" font-weight="900" fill="#ffd166">${esc(W.meaning)}</text><text x="640" y="215" text-anchor="middle" font-size="36" font-weight="800" fill="#9fbad6">ئەرەبچىدە:</text></g><g opacity="${b}">${ring(640,400,150,t)}${AR(640,450,210,"#fff",W.word)}<text x="640" y="585" text-anchor="middle" font-size="52" font-weight="800" fill="#cfe3f5">${esc(W.read)}</text></g>`;
+    o+=`<g opacity="${a}"><text x="640" y="105" text-anchor="middle" font-size="60" font-weight="900" fill="#ffd166">${esc(W.meaning)}</text><text x="640" y="160" text-anchor="middle" font-size="34" font-weight="800" fill="#9fbad6">ئەرەبچىدە:</text></g><g opacity="${b}">${ring(640,440,140,t)}${AR(640,500,200,"#fff",W.word)}<text x="640" y="630" text-anchor="middle" font-size="50" font-weight="800" fill="#cfe3f5">${esc(W.read)}</text></g>`;
     return o;
   }
   // right panel: Arabic word, reading, link and (later) meaning

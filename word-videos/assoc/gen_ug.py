@@ -31,12 +31,12 @@ for n,text in enumerate(texts):
   pieces=[p for p in re.split(r"(?<=\.)\s+",text) if p.strip()];out=[]
   for p in pieces:
     want=lat(p);best=None
-    for seed in range(5):
+    for seed in range(int(os.environ.get("SEED0",0)),int(os.environ.get("SEED0",0))+5):
       torch.manual_seed(seed)
       a=m.generate(text=p,cfg_value=2.0,inference_timesteps=10,normalize=True,max_len=900,min_len=2)
       h=heard(a);e=1-difflib.SequenceMatcher(None,h,want).ratio()
       if best is None or e<best[0]:best=(e,a,h,seed)
-      if e<=0.04:break
+      if e<=0.04 or (seed>=1 and e<=0.07) or (seed>=2 and e<=0.10):break
     print(f"{n+1}/{len(texts)} cer={best[0]:.3f} seed={best[3]} | {want} | {best[2]}",file=log,flush=True)
     out+=[trim(best[1]),np.zeros(int(SR*.3))]
   a=np.concatenate(out[:-1]);a=librosa.resample(a.astype(np.float32),orig_sr=SR,target_sr=OUT)

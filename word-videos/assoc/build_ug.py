@@ -61,7 +61,7 @@ def build_word(id):
     k.step("title"); k.say(f"{w['meaning']} ئەرەبچىدە مۇنداق دېيىلىدۇ:", ); k.pause(0.5); k.word(id); k.pause(0.9)
     k.step("link"); k.say(f"بۇ سۆز ئۇيغۇرچىدىكى «{w['link']}» سۆزىگە ئوخشايدۇ."); k.pause(0.5); k.word(id); k.pause(0.8)
     k.step("scene"); k.say(f"كۆز ئالدىڭىزغا كەلتۈرۈڭ: {w['sentence']}"); k.pause(1.6)
-    k.step("meaning"); k.say(f"دېمەك، {rd} — {w['meaning']} دېگەن مەنىدە."); k.pause(0.5); k.word(id); k.pause(0.9)
+    k.step("meaning"); k.say(f"دېمەك، {rd} — ئۇيغۇرچىدىمۇ ئوخشاش مەنىدە." if rd == w['meaning'] else f"دېمەك، {rd} — {w['meaning']} دېگەن مەنىدە."); k.pause(0.5); k.word(id); k.pause(0.9)
     k.step("repeat"); k.say("ئەمدى مەن بىلەن بىرگە تەكرارلاڭ."); k.pause(0.6)
     for i in range(2): k.word(id); k.pause(2.4)
     k.save(f"ug_w_{id}", {"type": "word", "w": {x: w[x] for x in ("id", "word", "read", "link", "meaning")}})
