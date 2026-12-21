@@ -119,6 +119,26 @@ h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transpare
 .ring3{width:88px;height:88px;position:relative;flex:none}.ring3 svg{position:absolute;inset:0}.ring3 span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-bottom:8px}
 .t3t{flex:1}.t3t b{display:block;font-size:21px;margin:1px 0}.t3t small{color:var(--mut);font-size:12.5px}
 .pill{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:10px;color:var(--g1);background:rgba(220,180,104,.14);border:1px solid rgba(220,180,104,.35)}
+.atsv{display:block}
+.ribbon{position:absolute;top:388px;left:0;right:0;height:12px;z-index:3;border-top:1px solid #dcb468;border-bottom:1px solid #dcb468;overflow:hidden;opacity:.95}
+.sc{inset:412px 0 0 0!important}
+.a1{--cb:#0f1a3a;border-radius:26px;overflow:hidden;position:relative;padding-bottom:12px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+.a1band{height:52px;position:relative;overflow:hidden;border-bottom:1.5px solid #dcb468}
+.a1sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,40,.05),rgba(10,16,40,.45))}
+.a1med{position:absolute;top:14px;right:16px;width:78px;height:78px}.a1med svg{position:absolute;inset:0;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))}.a1med span{position:absolute;inset:0;display:grid;place-items:center;font:700 38px Amiri;padding-bottom:8px}
+.a1t{padding:8px 108px 0 16px;min-height:52px}.a1t b{display:block;font-size:20px}.a1t small{color:var(--mut);font-size:12px}
+.a1f{display:flex;align-items:center;justify-content:space-between;margin:12px 16px 0}
+.cta2{height:40px;padding:0 18px;border-radius:13px;background:var(--foil);color:#17122a;font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px}.cta2 svg{fill:#17122a}
+.a2{--cb:#0f1a3a;border-radius:26px;overflow:hidden;display:flex;height:168px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+.a2p{width:118px;flex:none;position:relative;border-left:1.5px solid #dcb468}
+.a2win{position:absolute;top:36px;left:22px;width:74px;height:96px}.a2win svg{position:absolute;inset:0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7))}.a2win span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-top:16px}
+.a2t{flex:1;padding:18px 16px}.a2t b{display:block;font-size:21px;margin:2px 0}.a2t small{color:var(--mut);font-size:12.5px}.a2t .bar{margin-top:10px;width:100%}
+.cta3{margin-top:12px;height:38px;border-radius:12px;background:var(--foil);color:#17122a;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px}.cta3 svg{fill:#17122a}
+.a3{position:relative;height:128px;border-radius:26px;overflow:hidden;box-shadow:0 20px 40px -18px rgba(0,0,0,.9),0 0 0 1.5px #dcb468}
+.a3in{position:absolute;inset:11px;border-radius:18px;background:rgba(11,19,46,.93);backdrop-filter:blur(6px);display:flex;align-items:center;gap:12px;padding:0 14px;box-shadow:0 0 0 1px rgba(220,180,104,.6)}
+.a3l{width:72px;height:72px;position:relative;flex:none}.a3l svg{position:absolute;inset:0}.a3l span{position:absolute;inset:0;display:grid;place-items:center;font:700 34px Amiri;padding-bottom:6px}
+.a3t{flex:1}.a3t b{display:block;font-size:20px}.a3t small{color:var(--mut);font-size:12px}
+.a1 .steps i{width:13px}.a1f .cta2{flex:none}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <linearGradient id="foilS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b7"/><stop offset=".3" stop-color="#c99a48"/><stop offset=".5" stop-color="#fff3cf"/><stop offset=".75" stop-color="#b8893c"/><stop offset="1" stop-color="#f2d792"/></linearGradient>
@@ -127,6 +147,7 @@ h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transpare
 <linearGradient id="archF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5a"/><stop offset="1" stop-color="#0c1430"/></linearGradient>
 <radialGradient id="mihF" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#2a3f86"/><stop offset=".5" stop-color="#16245a"/><stop offset="1" stop-color="#0b1432"/></radialGradient>
 </defs></svg>
+<script src="atlas.js"></script>
 <script>
 const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
 book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/><path d="M9 7h6"/>',
@@ -184,7 +205,15 @@ const TODAY=[
 `<div class="t2"><div class="t2p">${pat("p9")}</div><div class="t2in"><div><span class="lbl2">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>38% تاماملاندى · 3 مىنۇت</small><div class="bar2"><i></i></div></div><div class="t2l ar">ب</div></div><div class="t2btn">${s("play",'width="16" height="16"')} باشلاش</div></div>`,
 `<div class="t3 fbs"><div class="ring3"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/><circle cx="50" cy="50" r="45" fill="none" stroke="url(#foilS)" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="${282.7*.62}" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="37" fill="#0b1534" stroke="#dcb468" stroke-opacity=".25"/></svg><span class="ar gold">ب</span></div>
 <div class="t3t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>ھەرپلەر · 2 / 28</small><span class="pill">38%</span></div><div class="play">${s("play",'width="22" height="22"')}</div></div>`];
-const home=`<div class="ph"><div class="hero">${pat("p1")}<div class="stars">${stars}</div><div class="moon"></div>${lantern(112,22,.85)}${lantern(168,0,.62)}${mosque}<div class="haze"></div></div>${sb}
+const AT=(id,w,h,extra="")=>`<svg class="atsv" width="${w}" height="${h}" ${extra}>${atlasDefs(id)}<rect width="100%" height="100%" fill="url(#${id})" filter="url(#${id}F)"/></svg>`;
+const trim=`<div class="trim"></div>`;
+TODAY.push(
+`<div class="a1 fb"><div class="a1band">${AT("q1",360,78)}<div class="a1sh"></div></div><div class="a1med"><svg viewBox="0 0 84 84"><g transform="translate(42 42)"><rect x="-30" y="-30" width="60" height="60" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.6"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.6"/><circle r="25" fill="none" stroke="#dcb468" stroke-opacity=".35"/></g></svg><span class="ar gold">ب</span></div>
+<div class="a1t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>ئۇيغۇرچە «ب» غا ئوخشاش · 3 مىنۇت</small></div><div class="a1f"><div class="steps">${[...Array(7)].map((_,i)=>`<i class="${i<2?"d":i==2?"c":""}"></i>`).join("")}</div><div class="cta2">${s("play",'width="16" height="16"')} داۋاملاشتۇرۇش</div></div></div>`,
+`<div class="a2 fb"><div class="a2p">${AT("q2",118,168)}<div class="a2win"><svg viewBox="0 0 74 96"><path d="${archPath(74,96)}" fill="#0c1534" stroke="url(#foilS)" stroke-width="1.6"/><path d="${archPath(64,86)}" transform="translate(5 5)" fill="none" stroke="#dcb468" stroke-opacity=".35"/></svg><span class="ar gold">ب</span></div></div>
+<div class="a2t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><div class="bar"><i></i></div><div class="cta3">${s("play",'width="15" height="15"')} باشلاش</div></div></div>`,
+`<div class="a3">${AT("q3",354,150,'style="position:absolute;inset:0"')}<div class="a3in"><div class="a3l"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle cx="50" cy="50" r="45" fill="none" stroke="url(#foilS)" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="${282.7*.62}" transform="rotate(-90 50 50)"/></svg><span class="ar gold">ب</span></div><div class="a3t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>38% تاماملاندى · 3 مىنۇت</small></div><div class="play">${s("play",'width="22" height="22"')}</div></div></div>`);
+const home=`<div class="ph"><div class="hero">${pat("p1")}<div class="stars">${stars}</div><div class="moon"></div>${lantern(112,22,.85)}${lantern(168,0,.62)}${mosque}<div class="haze"></div></div><div class="ribbon">${AT("rb",390,12)}</div>${sb}
 <div class="hd"><div><small>ئەسسالامۇ ئەلەيكۇم</small><h1 class="gold">مۆمىن</h1>${ornament}</div><div class="av fbs">${s("user",'width="21" height="21" style="stroke:url(#foilS);fill:none;stroke-width:1.5"')}</div></div>
 <div class="bism ar gold">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
 <div class="sc">%%T%%
@@ -217,5 +246,5 @@ const quran=`<div class="ph">${sb}<div class="top"><span class="ib fbs">${s("bac
 ${W.map((w,i)=>`<div class="ay ${i==0?"on fb":"fbs"}"><div class="ayt">${w.map(([a,b])=>`<span class="w"><span class="ar">${a}</span><small>${b}</small></span>`).join("")}</div><div class="mn">${star8(i+1)}<span>${M[i]}</span></div></div>`).join("")}
 <div class="mini fbs"><div class="play">${s("play",'width="19" height="19"')}</div><div class="bb"><b>مىشارى ئەلئەفاسى</b><small>ئايەت 1 · ئەرەبچە + ئۇيغۇرچە</small></div><div class="wave">${[8,16,22,12,26,18,10,20,14,24,9,16].map(h=>`<i style="height:${h}px"></i>`).join("")}</div></div>
 ${tb("quran")}</div>`;
-document.body.insertAdjacentHTML("beforeend",new URLSearchParams(location.search).has("v")?[0,1,2].map(v=>home.replace("%%T%%",TODAY[v])).join(""):home.replace("%%T%%",TODAY[0])+lesson+quran);
+document.body.insertAdjacentHTML("beforeend",new URLSearchParams(location.search).has("v")?(new URLSearchParams(location.search).get("v")=="a"?[3,4,5]:[0,1,2]).map(v=>home.replace("%%T%%",TODAY[v])).join(""):home.replace("%%T%%",TODAY[0])+lesson+quran);
 </script></body></html>
