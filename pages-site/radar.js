@@ -2708,7 +2708,7 @@ const LINK = {mode:'demo', prov:'mt5'};
 VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt5:'MetaTrader 5',mt4:'MetaTrader 4',binance:'Binance',oanda:'OANDA'};
   const cur=!br?'لا يوجد حساب مربوط':br.mode==='demo'?'حساب تجريبي · رصيد افتراضي $10,000':'حساب حقيقي · '+(P[br.provider]||br.provider)+' · '+String(br.login||'').replace(/[<>&"]/g,'')+(br.server?' · '+String(br.server).replace(/[<>&"]/g,''):'');
   return `<section class="rb-home">${backTo('ربط الحساب')}
-  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>اختر حساب MT5 الذي يتداول عليه الروبوت (EA).</span></div></div>
+  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>اختر حساب MT5 الذي تُرسل إليه الصفقات بضغطة.</span></div></div>
   <div class="rb-card rb-mrow">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>الحساب الحالي</b><span class="rb-mu" style="display:block;font-size:12px">${cur}</span></span>${br?`<span class="rb-badge ${br.status==='active'?'up':''}">${br.status==='active'?'نشط':'قيد التفعيل'}</span>`:''}</div>
   <div class="rb-sec"><h2>تغيير الحساب</h2></div>
   <button class="rb-card rb-mrow lopt ${LINK.mode==='demo'?'on':''}" data-lm="demo">${rbTile('wallet',44,22)}<span style="flex:1;text-align:right"><b>حساب تجريبي</b><span class="rb-mu" style="display:block;font-size:12px">رصيد افتراضي $10,000 · يعمل فوراً بدون مخاطرة</span></span></button>
@@ -4619,7 +4619,28 @@ hsHtml = function(){ const L=HS.sig.filter(g=>{ const lp=g.st==='pending'&&last(
     const txt=pend?`السعر الآن ${f(px)} · يبعد ${f(Math.abs(px-g.en))} عن الدخول`:hitS?`السعر ${f(px)} وصل الوقف · الصفقة تُغلق`:hitT?`السعر ${f(px)} وصل الهدف · الصفقة تُغلق`:`الصفقة مفتوحة · الآن ${f(px)} (${mv>=0?'+':''}${f(mv)})`;
     return `<a class="g3now live" href="${src[1]}"${g.src==='h'?` data-h2go="${a}"`:''}><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}${pend?' معلّق':''} · ${(ASSETS[a]&&ASSETS[a].name)||g.sym}</span><span class="gsn-st ${pend?'wait':hitS?'loss':hitT?'win':'open'}">${src[0]} · ${pend?'بانتظار السعر':hitS?'ضربت الوقف':hitT?'وصلت الهدف':'مفتوحة'}</span></div>
      <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
-     <div class="g3bar" style="--e:${(100-Math.max(0,Math.min(1,(g.en-g.sl)/((g.tp-g.sl)||1)))*100).toFixed(1)}%"><i class="c"></i><i class="m" style="left:${(100-k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; }).join('')}</div>`; };
+     <div class="g3bar" style="--e:${(100-Math.max(0,Math.min(1,(g.en-g.sl)/((g.tp-g.sl)||1)))*100).toFixed(1)}%"><i class="c"></i><i class="m" style="left:${(100-k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span>${hitS||hitT?'':mtBtn(g)}</a>`; }).join('')}</div>`; };
+// "Send to MT5" on each home trade: the customer taps, the order goes to the linked MT5 account with the trade's own
+// entry, stop and target (a waiting order goes as a Buy/Sell Limit). The size comes from a dollar risk; a daily dollar
+// budget (default 70$) is shared by the trades sent that day. Nothing is sent without a tap.
+const MTS={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC'};
+const mtDay=()=>{ const k=new Date().toDateString(), d=store.get('mtDay',null); return d&&d.k===k?d:{k,used:0,ids:[]}; };
+function mtBtn(g){ if(!MTS[g.sym]||!g.id) return ''; const sent=mtDay().ids.includes(g.id);
+  return `<button type="button" class="g3send${sent?' done':''}" data-mtsend="${esc(String(g.id))}"${sent?' disabled':''}>${sent?'✓ أُرسلت إلى MT5':'أرسل إلى MT5'}</button>`; }
+const MT_ERR={signed_out:'سجّل الدخول من جديد', no_mt_account:'اربط حساب MT5 أولاً', levels_passed:'السعر تجاوز الوقف أو الهدف · الصفقة فاتت', trade_rejected:'الوسيط رفض الأمر', no_symbol:'هذا السوق غير متوفر في حسابك', metaapi_error:'تعذّر الاتصال بحسابك الآن', bad_levels:'أسعار غير صحيحة'};
+document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-mtsend]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+  const g=(HS.sig||[]).find(x=>String(x.id)===b.dataset.mtsend); if(!g||b.disabled) return;
+  if(!isMT()){ toast('اربط حساب MT5 أولاً','الإعدادات ← ربط حساب MT5'); location.hash='#link'; return; }
+  const a=MTS[g.sym], dp=(ASSETS[a]&&ASSETS[a].dec)||2, f=v=>(+v).toFixed(dp), lp=last(a), pend=g.st==='pending'&&!(lp&&(g.d>0?lp<=g.en:lp>=g.en));
+  const day=Math.max(1,+store.get('mtDayUsd',70)||70), d=mtDay(), left=Math.max(0,Math.round(day-d.used));
+  if(left<1){ toast('وصلت حد المخاطرة اليوم','استخدمت '+day+'$ · يتجدد غداً'); return; }
+  const v=prompt(`${g.d>0?'شراء BUY':'بيع SELL'} ${g.sym} ${pend?'· أمر معلّق Limit عند '+f(g.en):'· الآن'}\nالوقف ${f(g.sl)} · الهدف ${f(g.tp)}${lp?'\nالسعر الآن '+f(lp):''}\n\nكم دولار تخاطر بهذه الصفقة؟\n(باقي اليوم ${left}$ من ${day}$)`, String(Math.min(left,Math.round(day/3))));
+  if(v==null) return; const usd=Math.min(left, parseFloat(String(v).replace(/[^\d.]/g,''))||0); if(!(usd>=1)){ toast('اكتب مبلغاً صحيحاً'); return; }
+  b.disabled=true; b.textContent='جارٍ الإرسال…';
+  try{ const j=await mtSignal({asset:a, side:pend?(g.d>0?'BUYL':'SELLL'):(g.d>0?'BUY':'SELL'), px:g.en, sl:g.sl, tp:g.tp, riskUsd:usd, exp:g.src==='m'?7200:6*3600});
+    const n=mtDay(); n.used+=usd; n.ids.push(g.id); store.set('mtDay',n); b.classList.add('done'); b.textContent='✓ أُرسلت إلى MT5';
+    toast(j.queued?'أُرسلت · تُنفّذ عند اتصال الحساب':(j.limit?'✅ وُضع الأمر المعلّق':'✅ فُتحت الصفقة'), (j.volume?'اللوت '+j.volume+' · ':'')+'المخاطرة '+(j.riskUsd||usd)+'$'); }
+  catch(j){ b.disabled=false; b.textContent='أرسل إلى MT5'; toast('لم تُرسل إلى MT5', (j&&MT_ERR[j.error])||realErr(j)); } }, true);
 // tapping a Baqer indicator trade opens the indicator page on that market (gold, US30 ...)
 document.addEventListener('click', e=>{ const t=e.target.closest&&e.target.closest('[data-h2go]'); if(!t) return; const k=t.dataset.h2go;
   if(H2.a!==k){ H2.a=k; store.set('h2a',k); H2.B=[]; H2.sig=[]; H2.off=0; } }, true);

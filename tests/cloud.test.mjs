@@ -28,6 +28,15 @@ let j = await r.json(); assert.ok(j.ok, JSON.stringify(j));
 const tr = sent.find(x => x[0].endsWith("/trade"))[1];
 assert.deepStrictEqual([tr.actionType, tr.symbol, tr.volume, tr.stopLoss, tr.takeProfit], ["ORDER_TYPE_BUY", "XAUUSD.raw", 0.02, 1980, 2040]);
 r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "SELL", sl: 1990, tp: 1950 }); assert.strictEqual(r.status, 400, "stop on the wrong side is refused");
+// fixed dollar risk: 23$ with a 5$ stop on 100 oz -> 0.04 lot
+sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUY", sl: 1995, tp: 2040, riskUsd: 23 }); j = await r.json();
+assert.strictEqual(sent.find(x => x[0].endsWith("/trade"))[1].volume, 0.04); assert.ok(j.riskUsd <= 23 && j.riskUsd > 19, JSON.stringify(j));
+// a Buy Limit below the price is placed as a pending order with an expiry
+sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUYL", px: 1990, sl: 1985, tp: 2020, riskUsd: 10, exp: 7200 }); j = await r.json();
+let lt = sent.find(x => x[0].endsWith("/trade"))[1]; assert.deepStrictEqual([lt.actionType, lt.openPrice, lt.volume, j.limit], ["ORDER_TYPE_BUY_LIMIT", 1990, 0.02, true]); assert.ok(lt.expiration && lt.expiration.time);
+// a Buy Limit the price already reached goes at market
+sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUYL", px: 2001, sl: 1990, tp: 2030, riskUsd: 10 }); j = await r.json();
+assert.strictEqual(sent.find(x => x[0].endsWith("/trade"))[1].actionType, "ORDER_TYPE_BUY"); assert.strictEqual(j.limit, false);
 sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "CLOSE", ref: "abc123" }); j = await r.json();
 assert.strictEqual(j.closed, 1); assert.deepStrictEqual(sent.find(x => x[0].endsWith("/trade"))[1], { actionType: "POSITION_CLOSE_ID", positionId: "p1" });
 
