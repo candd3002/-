@@ -12,7 +12,7 @@ def ug_allah(t):
   for a,b in [("اﷲ قا","ئاللاھقا"),("اﷲ غا","ئاللاھقا"),("اﷲ نىڭ","ئاللاھنىڭ"),("اﷲ تىن","ئاللاھتىن"),("اﷲ دىن","ئاللاھتىن"),("اﷲ نى","ئاللاھنى"),("اﷲ تا","ئاللاھتا"),("اﷲ","ئاللاھ")]:
     t=t.replace(a,b)
   return t.strip()
-def toks(t):return [w for w in re.sub("[ۚۖۗۛۙۘ]"," ",t).split() if w]
+def toks(t):return [w for w in re.sub("[ۚۖۗۛۙۘ۞]"," ",t).split() if w]
 
 # ---------- QURAN ----------
 SUR={105:("فىل","پىل",["ئەسھابۇل فىل — كەئبىنى بۇزماقچى بولغان فىللىق قوشۇن. ئاللاھ ئۇلارغا توپ-توپ قۇشلارنى ئەۋەتىپ، ئۆيىنى قوغدىدى."]),
@@ -98,13 +98,26 @@ KM=["ئاللاھتىن باشقا ھېچ ئىلاھ يوق. ئۇ ھەمىشە �
 "ئاسمانلاردىكى ۋە زېمىندىكى ھەممە نەرسە ئۇنىڭغا خاستۇر.","ئۇنىڭ رۇخسىتىسىز كىم ئۇنىڭ ئالدىدا شاپائەت قىلالايدۇ؟",
 "ئۇ ئىنسانلارنىڭ ئالدىدىكى ۋە كەينىدىكى ئىشلارنى بىلىدۇ.","ئۇلار ئۇنىڭ ئىلمىدىن پەقەت ئۇ خالىغان نەرسىنىلا بىلەلەيدۇ.",
 "ئۇنىڭ كۇرسىيى ئاسمانلارنى ۋە زېمىننى سىغدۇرىدۇ.","ئاسمان ۋە زېمىننى ساقلاش ئۇنى ھارغۇزمايدۇ.","ئۇ ئەڭ ئۈستۈن، ئەڭ ئۇلۇغدۇر."]
+# Juz Amma 78-104: juz/g{n}.txt  ("@ name | meaning | about", "i| g | g", "Mi: own meaning")
+JD=os.path.join(os.path.dirname(__file__),"juz")
+for fn in sorted(os.listdir(JD)):
+  m=re.match(r"g(\d+)\.txt$",fn)
+  if not m:continue
+  n=int(m.group(1));G[n]=[]
+  for ln in open(os.path.join(JD,fn),encoding="utf-8"):
+    ln=ln.strip()
+    if ln.startswith("@"):a=[x.strip() for x in ln[1:].split("|")];SUR[n]=(a[0],a[1],[a[2]])
+    elif re.match(r"M\d+:",ln):k,v=ln[1:].split(":",1);UM[(n,int(k))]=v.strip()
+    elif re.match(r"\d+\|",ln):
+      k,v=ln.split("|",1);assert int(k)==len(G[n])+1,(n,k)
+      G[n].append([x.strip() for x in v.split("|") if x.strip()!="۞"])
 def surah(n):
   d=json.load(open(f"{SRC}/s{n}.json"))["data"];A=d[0]["ayahs"];U=d[1]["ayahs"]
   ays=[]
   for i,(a,u) in enumerate(zip(A,U)):
     t=a["text"]
     tk=toks(t)
-    if i==0 and n!=1 and tk[0].startswith("بِسْمِ"):tk=tk[4:]
+    if i==0 and n!=1 and re.sub("[\u064b-\u0652\u0670]","",tk[0])=="بسم":tk=tk[4:]
     gl=G[n][i]
     if len(tk)!=len(gl):print("MISMATCH",n,i+1,tk,gl)
     ays.append({"n":i+1,"ar":" ".join(tk),"w":[[x,y] for x,y in zip(tk,gl)],"mn":ug_allah(u["text"]),"rec":f"rec/{n:03d}{i+1:03d}"})
