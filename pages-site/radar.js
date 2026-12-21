@@ -2708,8 +2708,8 @@ const LINK = {mode:'demo', prov:'mt5'};
 VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt5:'MetaTrader 5',mt4:'MetaTrader 4',binance:'Binance',oanda:'OANDA'};
   const cur=!br?'لا يوجد حساب مربوط':br.mode==='demo'?'حساب تجريبي · رصيد افتراضي $10,000':'حساب حقيقي · '+(P[br.provider]||br.provider)+' · '+String(br.login||'').replace(/[<>&"]/g,'')+(br.server?' · '+String(br.server).replace(/[<>&"]/g,''):'');
   return `<section class="rb-home">${backTo('ربط الحساب')}
-  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>اختر حساب MT5 الذي تُرسل إليه الصفقات بضغطة.</span></div></div>
-  <div class="rb-card rb-mrow">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>الحساب الحالي</b><span class="rb-mu" style="display:block;font-size:12px">${cur}</span></span>${br?`<span class="rb-badge ${br.status==='active'?'up':''}">${br.status==='active'?'نشط':'قيد التفعيل'}</span>`:''}</div>
+  <div class="rb-hero">${rbTile('globe',56,30)}<div><b>ربط حساب التداول</b><span>${br&&br.via==='cloud'?'حسابك مربوط مباشرة بالتطبيق، بدون كمبيوتر.':'اربط حساب MT5 مرة واحدة، والتطبيق يرسل الصفقات إليه.'}</span></div></div>
+  ${br&&br.via==='cloud'?'':`<div class="rb-card rb-mrow">${rbTile(br&&br.mode==='real'?'globe':'wallet',44,22)}<span style="flex:1"><b>الحساب الحالي</b><span class="rb-mu" style="display:block;font-size:12px">${cur}</span></span>${br?`<span class="rb-badge ${br.status==='active'?'up':''}">${br.status==='active'?'نشط':'قيد التفعيل'}</span>`:''}</div>`}
   <div class="rb-sec"><h2>تغيير الحساب</h2></div>
   <button class="rb-card rb-mrow lopt ${LINK.mode==='demo'?'on':''}" data-lm="demo">${rbTile('wallet',44,22)}<span style="flex:1;text-align:right"><b>حساب تجريبي</b><span class="rb-mu" style="display:block;font-size:12px">رصيد افتراضي $10,000 · يعمل فوراً بدون مخاطرة</span></span></button>
   <button class="rb-card rb-mrow lopt ${LINK.mode==='real'?'on':''}" data-lm="real">${rbTile('globe',44,22)}<span style="flex:1;text-align:right"><b>حساب حقيقي</b><span class="rb-mu" style="display:block;font-size:12px">MetaTrader 5 / 4 · Binance · OANDA</span></span></button>
@@ -2717,8 +2717,8 @@ VIEWS.link = function(){ const ac=RB.acct||{}, br=ac.broker, P=ac.providers||{mt
    <label class="rb-lab">رقم الحساب (Login)</label><input class="rb-in" id="lkLogin" dir="ltr" autocomplete="off" maxlength="40" value="${br&&br.mode==='real'?String(br.login||'').replace(/[<>&"]/g,''):''}">
    ${LINK.prov==='mt4'||LINK.prov==='mt5'?`<label class="rb-lab">السيرفر (Server)</label><input class="rb-in" id="lkServer" dir="ltr" autocomplete="off" maxlength="60" placeholder="مثال: Tickmill-Live">
    <label class="rb-lab">كلمة مرور التداول (Password)</label><input class="rb-in" id="lkPass" type="password" dir="ltr" autocomplete="new-password" maxlength="64" placeholder="كلمة مرور حساب MT5">`:''}
-   <p class="rb-note">${rbI('shield',16)} لا نطلب كلمة مرور التداول أبداً. يُحفظ رقم الحساب والسيرفر فقط، ويبقى الحساب "قيد التفعيل" حتى يُشغَّل الربط الآمن مع الوسيط؛ حتى ذلك الحين يتداول الروبوت على التجريبي.</p></div>`:''}
-  <button class="btn rb-startbtn" id="lkSave">${LINK.mode==='demo'?'ربط الحساب التجريبي':'حفظ الحساب الحقيقي'}</button>
+   <p class="rb-note">${rbI('shield',16)} اكتب رقم الحساب والسيرفر وكلمة مرور التداول كما في إيميل الوسيط. كلمة المرور تُرسل مرة واحدة مشفّرة لخدمة الربط ولا تُحفظ عندنا.</p></div>`:''}
+  <button class="btn rb-startbtn" id="lkSave">${LINK.mode==='demo'?'ربط الحساب التجريبي':'ربط الحساب'}</button>
   <p class="rb-mu" id="lkMsg" style="text-align:center;font-size:13.5px;min-height:18px;margin:0;${QC.err?'color:#ff5a5f':''}">${QC.msg.replace(/[<>&]/g,'')}</p></section>`;
 };
 AFTER.link = function(){ const v=$('view');
@@ -2845,10 +2845,13 @@ const MT_ASSETS={ includes:a=>(isOanda()?OANDA_ALL:MT_ALL).includes(a) };
 // Link page: MetaTrader -> token + steps + live status
 VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) return h; const br=RB.acct.broker, st=MT.st; if(!st) mtStatus();
   if(br.via==='cloud' || br.via==='oanda' || br.via==='host' || (st&&st.cloud)){ const ok=st&&st.connected;
-    const cc=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">${br.provider==='oanda'?'OANDA':br.via==='host'?'MetaTrader · سيرفر Baqer':'MetaTrader'} · ربط مباشر</b><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال…'}</span></div>${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد إدخال البيانات من «تغيير الحساب».</p>`:''}
-     ${ok&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos??0}</b><span>صفقات التطبيق</span></div></div>`:(st&&st.error?'':`<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">الحساب مربوط ويُشغَّل الآن (أول مرة فقط حتى دقيقتين). أي صفقة تُرسل الآن تنتظر وتُنفَّذ تلقائياً فور الاتصال.${st&&st.state?'<br>الحالة: '+(({linking:'تسجيل الحساب لدى خدمة الربط',DEPLOYING:'تشغيل MT5 في السحابة',DEPLOYED:'الاتصال بالوسيط',starting:'السيرفر يجهّز MT5 لحسابك',installing:'تثبيت MT5 لحسابك',launched:'MT5 يعمل، بانتظار الدخول للحساب'})[String(st.state).split('/')[0]]||String(st.state).replace(/[<>&"]/g,'')):''}</p>`)}
-     <p class="rb-note">${rbI('shield',16)} لا حاجة لكمبيوتر أو روبوت EA. الصفقات تُنفَّذ مباشرة في حسابك مع وقف وهدف. لفتح الصفقات وحدها شغّل «تنفيذ كل الصفقات تلقائياً» بالأسفل.</p>
-     ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
+    const P2={mt5:'MetaTrader 5',mt4:'MetaTrader 4',oanda:'OANDA'}, e3=v=>String(v||'').replace(/[<>&"]/g,'');
+    const stp=String((st&&st.state)||'linking').split('/')[0], step=({linking:1,DEPLOYING:2,starting:2,installing:2,DEPLOYED:3,launched:3})[stp]||1;
+    const steps=['تسجيل الحساب','تشغيل MT5 في السحابة','الدخول لحسابك'].map((t,i)=>`<div class="rb-hrow" style="padding:6px 0"><span class="rb-badge ${i+1<step?'up':''}" style="min-width:22px;text-align:center">${i+1<step?'✓':i+1}</span><span style="flex:1;font-size:13px;${i+1===step?'color:#f3e6c0;font-weight:700':'color:var(--muted)'}">${t}${i+1===step?' …':''}</span></div>`).join('');
+    const cc=`<div class="rb-card mtc"><div class="rb-row"><span style="flex:1"><b style="font-size:16px">${br.mode==='real'?'حسابك الحقيقي':'حسابك'}</b><span class="rb-mu ltr" style="display:block;font-size:12.5px;margin-top:2px">${P2[br.provider]||e3(br.provider)} · ${e3(br.login)}${br.server?' · '+e3(br.server):''}</span></span><span class="rb-badge ${ok?'up':st&&st.error?'dn':''}">${ok?'متصل':st&&st.error?'فشل الربط':'جارٍ الاتصال'}</span></div>
+     ${st&&st.error?`<p style="color:#ff5a5f;font-size:13px;margin:10px 0 0">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[st.error]||'تعذّر الاتصال بالحساب.'} أعد الربط من «تغيير الحساب» بالأسفل.</p>`
+      :ok&&st.hb?`<div class="rb-stats" style="margin-top:12px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${e3(st.hb.cur)}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>القيمة الآن</span></div><div><b class="num">${st.hb.pos??0}</b><span>صفقات مفتوحة</span></div></div>`
+      :`<p class="rb-mu" style="font-size:12.5px;margin:10px 0 4px">يتم تشغيل حسابك لأول مرة، يأخذ حتى دقيقتين. لا تحتاج تسوي شي.</p>${steps}`}</div>`;
     if(ok) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
     const j=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return j>-1? h.slice(0,j)+cc+h.slice(j) : h; }
   return h; }; })(VIEWS.link);
@@ -4643,7 +4646,7 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&
    <button class="btn ${au.on?'ghost':'rb-go'}" id="eaAuTog" style="margin-top:10px;width:100%">${au.on?'إيقاف التنفيذ التلقائي':'تشغيل التنفيذ التلقائي'}</button>
    ${au.on?`<button class="btn ghost" id="eaAuSave" style="margin-top:8px;width:100%">حفظ المبالغ</button>`:''}
    ${au.on&&warn?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${warn}</p>`:''}
-   <p class="rb-note">${rbI('shield',16)} يتوقف الدخول الجديد إذا وصلت مخاطرة اليوم للحد، أو إذا نزل الحساب بمقدار حد اليوم. ${st.demo?'حساب ديمو.':'<b>حساب حقيقي: الصفقات بمال حقيقي.</b>'} لا يوجد ربح مضمون.</p></div>`;
+   <p class="rb-note">${rbI('shield',16)}<span>يتوقف الدخول الجديد إذا وصلت مخاطرة اليوم للحد، أو إذا نزل الحساب بمقدار حد اليوم. ${st.demo?'حساب ديمو.':'<b>حساب حقيقي: الصفقات بمال حقيقي.</b>'} لا يوجد ربح مضمون.</span></p></div>`;
   const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h+card; }; })(VIEWS.link);
 AFTER.link = (function(prev){ return function(){ prev(); const c=$('eaAuCard'); if(!c) return;
   const vals=()=>{ const d=Math.max(5,+$('auDay').value||70), p=Math.max(1,Math.min(d,+$('auPer').value||Math.round(d/3))); return {dayUsd:Math.round(d), riskUsd:Math.round(p)}; };
@@ -4652,6 +4655,24 @@ AFTER.link = (function(prev){ return function(){ prev(); const c=$('eaAuCard'); 
   const cur=()=>Object.assign({on:false},MT.st&&MT.st.autoEa);
   $('eaAuTog').onclick=()=>{ const a=cur(), v=vals(); if(!a.on && !(MT.st&&MT.st.demo) && !confirm('حساب حقيقي: كل صفقة من التطبيق ستُفتح وحدها بمال حقيقي.\nالمخاطرة '+v.riskUsd+'$ لكل صفقة وحتى '+v.dayUsd+'$ باليوم.\nمتأكد؟')) return; save(Object.assign({on:!a.on},v)); };
   const sv=$('eaAuSave'); if(sv) sv.onclick=()=>save(Object.assign({on:true},vals())); }; })(AFTER.link);
+// direct MetaTrader link: recent trades in Arabic under the auto card, account change and unlink folded at the bottom
+function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^auto /,''); let r;
+  const SIDE={BUY:'شراء',SELL:'بيع','BUY LIMIT':'شراء معلّق','SELL LIMIT':'بيع معلّق',BUYL:'شراء معلّق',SELLL:'بيع معلّق'};
+  if((r=m.match(/^(BUY LIMIT|SELL LIMIT|BUYL|SELLL|BUY|SELL) (\S+) ([\d.]+) @([\d.]+)/))) m=SIDE[r[1]]+' '+r[2]+' · لوت '+r[3]+' · عند '+r[4];
+  else if((r=m.match(/^(?:CLOSE|close) (\S+)/))) m='إغلاق '+r[1];
+  else if((r=m.match(/^stop ([\d.]+) (\S+)/))) m='تحريك الوقف '+r[2]+' إلى '+r[1];
+  else if(/symbol not offered/.test(m)) m=m.split(':')[0]+' · الرمز غير متوفر عند الوسيط';
+  else if(/already past stop\/target/.test(m)) m=m.split(':')[0].replace(/^(\S+)/,x=>SIDE[x]||x)+' · السعر تجاوز الوقف أو الهدف، لم تُفتح';
+  else if(/market closed/.test(m)) m=m.split(':')[0]+' · السوق مغلق';
+  return (au?'⚡ ':'')+m; }
+VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
+  if(!isMT() || !br || br.via!=='cloud') return h; const e3=v=>String(v||'').replace(/[<>&"]/g,'');
+  const reps=((st&&st.reports)||[]).filter(x=>(x.t||0)>=(br.linkedAt||0)).slice(0,6);
+  const list=`<div class="rb-card"><b style="font-size:15px">آخر الصفقات على حسابك</b>${reps.length?reps.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'تمّت':'لم تتم'}</span><span style="flex:1;font-size:12.5px">${e3(repAr(x.msg))}</span><small class="rb-mu num">${hhmm(x.t)}</small></div>`).join(''):'<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">لا توجد صفقات بعد. أول صفقة يرسلها التطبيق تظهر هنا.</p>'}</div>`;
+  const un='<button class="rb-ch" id="lkUnlink" style="width:100%;min-height:44px;margin-top:4px;color:#ff5a5f;border-color:#3a1f22">إلغاء ربط الحساب الحقيقي</button>';
+  h=h.replace(un,''); const mk='<div class="rb-sec"><h2>تغيير الحساب</h2></div>', i=h.indexOf(mk), j=h.lastIndexOf('</section>');
+  if(i<0||j<i) return h;
+  return h.slice(0,i)+list+`<details class="rb-card" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:700;font-size:14px">تغيير الحساب أو إلغاء الربط</summary><div style="margin-top:10px">`+h.slice(i+mk.length,j)+un+'</div></details>'+h.slice(j); }; })(VIEWS.link);
 // the home cards need to know if auto-execution is on (to show it instead of the send button)
 setInterval(()=>{ try{ if(isMT() && !document.hidden && (!MT.st || Date.now()-MT.at>60000)) mtStatus(true); }catch(e){} }, 20000);
 // tapping a Baqer indicator trade opens the indicator page on that market (gold, US30 ...)
