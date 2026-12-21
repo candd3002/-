@@ -112,7 +112,7 @@
     ],
     [
      "gpa",
-     "Arapçada babaya {w} denir.",
+     "Arapçada babaya şöyle denir: {w}.",
      {
       "do": {
        "boy": {
@@ -123,12 +123,12 @@
     ],
     [
      "boy",
-     "{w}... Babam, yani {w}!",
+     "{w}... Babam geldi! {w}!",
      {}
     ],
     [
      "dad",
-     "Evet oğlum. Ben senin babanım. Yani {w}.",
+     "Evet oğlum. Ben senin babanım. {w}.",
      {
       "do": {
        "dad": {
@@ -221,12 +221,12 @@
     ],
     [
      "gpa",
-     "Meryem, Arapçada anneye {w} denir.",
+     "Meryem, Arapçada anneye şöyle denir: {w}.",
      {}
     ],
     [
      "girl",
-     "{w}! Annem, yani {w}.",
+     "{w}! Benim annem. {w}.",
      {}
     ],
     [
@@ -243,7 +243,7 @@
     ],
     [
      "girl",
-     "Seni seviyorum {w}!",
+     "Seni seviyorum anneciğim! {w}!",
      {
       "do": {
        "girl": {
@@ -312,7 +312,7 @@
     ],
     [
      "gpa",
-     "Gelin çocuklar. Arapçada dedeye {w} denir.",
+     "Gelin çocuklar. Arapçada dedeye şöyle denir: {w}.",
      {
       "do": {
        "boy": {
@@ -326,7 +326,7 @@
     ],
     [
      "girl",
-     "{w}... Sen bizim {w} mısın?",
+     "{w}... Sen bizim dedemizsin. {w}!",
      {
       "do": {
        "gpa": {
@@ -337,7 +337,7 @@
     ],
     [
      "gpa",
-     "Evet. Ben sizin dedenizim. Yani {w}.",
+     "Evet. Ben sizin dedenizim. {w}.",
      {
       "do": {
        "gpa": {
@@ -416,7 +416,7 @@
     ],
     [
      "gpa",
-     "Ali küçük bir oğlan. Arapçada oğlana {w} denir.",
+     "Ali küçük bir oğlan. Arapçada oğlana şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -427,12 +427,12 @@
     ],
     [
      "girl",
-     "{w} mı? Ali bir {w}!",
+     "{w}... Ali bir oğlan. {w}!",
      {}
     ],
     [
      "boy",
-     "Evet! Ben bir {w}. Meryem de bir kız.",
+     "Evet, ben bir oğlanım. {w}! Meryem de bir kız.",
      {
       "do": {
        "boy": {
@@ -444,7 +444,7 @@
     ],
     [
      "gpa",
-     "Doğru. Ali bir {w}.",
+     "Doğru. Ali bir oğlan. {w}.",
      {}
     ]
    ],
@@ -520,17 +520,17 @@
     ],
     [
      "gpa",
-     "Arapçada kıza {w} denir.",
+     "Arapçada kıza şöyle denir: {w}.",
      {}
     ],
     [
      "boy",
-     "{w}... Meryem bir {w}!",
+     "{w}... Meryem bir kız. {w}!",
      {}
     ],
     [
      "girl",
-     "Evet, ben bir {w}!",
+     "Evet, ben bir kızım. {w}!",
      {
       "do": {
        "girl": {
@@ -609,12 +609,12 @@
     ],
     [
      "gpa",
-     "Arapçada erkek kardeşe {w} denir.",
+     "Arapçada erkek kardeşe şöyle denir: {w}.",
      {}
     ],
     [
      "girl",
-     "{w}... Ali benim {w}.",
+     "{w}... Ali benim kardeşim. {w}.",
      {}
     ],
     [
@@ -689,7 +689,7 @@
     ],
     [
      "gpa",
-     "Arapçada eve {w} denir.",
+     "Arapçada eve şöyle denir: {w}.",
      {
       "do": {
        "gpa": {
@@ -701,7 +701,7 @@
     ],
     [
      "girl",
-     "{w}! Bu bizim {w}.",
+     "{w}! Bu bizim evimiz. {w}.",
      {
       "do": {
        "girl": {
@@ -713,7 +713,7 @@
     ],
     [
      "gpa",
-     "Evet kızım. Bu bizim {w}. Hadi içeri girelim.",
+     "Evet kızım. Bu bizim evimiz. {w}. Hadi içeri girelim.",
      {
       "do": {
        "gpa": {
@@ -800,7 +800,7 @@
     ],
     [
      "clerk",
-     "Şu {w}. On iki numara.",
+     "Odanız şurada, on iki numara. {w}.",
      {
       "do": {
        "clerk": {
@@ -812,7 +812,7 @@
     ],
     [
      "girl",
-     "{w} mı? Ne demek?",
+     "{w}... Bu ne demek, dede?",
      {
       "do": {
        "clerk": {
@@ -823,7 +823,7 @@
     ],
     [
      "gpa",
-     "Arapçada kapıya {w} denir. Hadi açalım.",
+     "Arapçada kapıya şöyle denir: {w}. Hadi açalım.",
      {
       "do": {
        "gpa": {
@@ -925,7 +925,7 @@
     ],
     [
      "gpa",
-     "Sağ ol kızım. Arapçada yatağa {w} denir.",
+     "Sağ ol kızım. Arapçada yatağa şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -937,7 +937,7 @@
     ],
     [
      "girl",
-     "{w}... Yumuşak bir {w}.",
+     "{w}... Çok yumuşak bir yatak. {w}.",
      {
       "do": {
        "girl": {
@@ -1036,17 +1036,17 @@
     ],
     [
      "gpa",
-     "Kızım, bana {w} getirir misin?",
+     "Kızım, bana bir şey getirir misin? {w}!",
      {}
     ],
     [
      "girl",
-     "{w} mı? Bu ne demek, dede?",
+     "{w}... Bu ne demek, dede?",
      {}
     ],
     [
      "gpa",
-     "Arapçada suya {w} denir.",
+     "Arapçada suya şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -1058,7 +1058,7 @@
     ],
     [
      "girl",
-     "Buyur dede. Soğuk {w}.",
+     "Buyur dede. Soğuk su. {w}.",
      {
       "pre": 1.6,
       "do": {
@@ -1170,7 +1170,7 @@
     ],
     [
      "gpa",
-     "Arapçada ekmeğe {w} denir.",
+     "Arapçada ekmeğe şöyle denir: {w}.",
      {
       "do": {
        "nine": {
@@ -1186,7 +1186,7 @@
     ],
     [
      "girl",
-     "{w}! Sıcak {w}!",
+     "{w}! Sıcacık ekmek! {w}!",
      {}
     ],
     [
@@ -1196,7 +1196,7 @@
     ],
     [
      "girl",
-     "Bismillah. Çok lezzetli bir {w}.",
+     "Bismillah. Çok lezzetli bir ekmek. {w}.",
      {
       "do": {
        "girl": {
@@ -1268,12 +1268,12 @@
     ],
     [
      "mom",
-     "Pilav yaptım. Arapçada yemeğe {w} denir.",
+     "Pilav yaptım. Arapçada yemeğe şöyle denir: {w}.",
      {}
     ],
     [
      "boy",
-     "{w}... Ben {w} çok severim!",
+     "{w}... Ben yemeği çok severim! {w}!",
      {
       "do": {
        "boy": {
@@ -1350,7 +1350,7 @@
     ],
     [
      "gpa",
-     "Bak, güneş. Arapçada güneşe {w} denir.",
+     "Bak, güneş. Arapçada güneşe şöyle denir: {w}.",
      {
       "do": {
        "gpa": {
@@ -1364,7 +1364,7 @@
     ],
     [
      "girl",
-     "{w}! Büyük, sarı bir {w}.",
+     "{w}! Büyük, sarı bir güneş. {w}.",
      {
       "do": {
        "girl": {
@@ -1376,7 +1376,7 @@
     ],
     [
      "gpa",
-     "Evet. {w} bize ışık verir.",
+     "Evet. {w}. Güneş bize ışık verir.",
      {
       "do": {
        "gpa": {
@@ -1431,7 +1431,7 @@
     ],
     [
      "gpa",
-     "O ay. Arapçada aya {w} denir.",
+     "O ay. Arapçada aya şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -1442,14 +1442,14 @@
     ],
     [
      "girl",
-     "{w}... Gümüş gibi bir {w}.",
+     "{w}... Gümüş gibi parlıyor. {w}.",
      {
       "shot": "sky"
      }
     ],
     [
      "gpa",
-     "Evet kızım. {w} geceyi aydınlatır.",
+     "Evet kızım. {w}. Ay geceyi aydınlatır.",
      {
       "do": {
        "gpa": {
@@ -1509,7 +1509,7 @@
     ],
     [
      "gpa",
-     "Yağmur yağıyor. Arapçada yağmura {w} denir.",
+     "Yağmur yağıyor. Arapçada yağmura şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -1520,7 +1520,7 @@
     ],
     [
      "girl",
-     "{w}! Çok güzel bir {w}.",
+     "{w}! Çok güzel bir yağmur. {w}.",
      {
       "do": {
        "girl": {
@@ -1531,7 +1531,7 @@
     ],
     [
      "gpa",
-     "{w} rahmettir. Elhamdülillah.",
+     "{w}. Yağmur rahmettir. Elhamdülillah.",
      {
       "do": {
        "gpa": {
@@ -1589,7 +1589,7 @@
     ],
     [
      "gpa",
-     "Evet. Arapçada ağaca {w} denir.",
+     "Evet. Arapçada ağaca şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -1601,7 +1601,7 @@
     ],
     [
      "girl",
-     "{w}... Elma {w}.",
+     "{w}... Bir elma ağacı. {w}.",
      {
       "do": {
        "girl": {
@@ -1614,7 +1614,7 @@
     ],
     [
      "gpa",
-     "Bu {w} meyve verir. Al, bir elma ye.",
+     "{w}. Bu ağaç meyve verir. Al, bir elma ye.",
      {
       "do": {
        "gpa": {
@@ -1697,7 +1697,7 @@
     ],
     [
      "gpa",
-     "Bu bir nehir. Arapçada nehre {w} denir.",
+     "Bu bir nehir. Arapçada nehre şöyle denir: {w}.",
      {
       "do": {
        "boy": {
@@ -1709,14 +1709,14 @@
     ],
     [
      "boy",
-     "{w}! Uzun bir {w}.",
+     "{w}! Uzun bir nehir. {w}.",
      {
       "shot": "wide"
      }
     ],
     [
      "gpa",
-     "Evet. Balıklar {w} içinde yaşar.",
+     "Evet. {w}. Balıklar nehirde yaşar.",
      {
       "do": {
        "gpa": {
@@ -1773,7 +1773,7 @@
     ],
     [
      "gpa",
-     "O bir dağ. Arapçada dağa {w} denir.",
+     "O bir dağ. Arapçada dağa şöyle denir: {w}.",
      {
       "do": {
        "girl": {
@@ -1785,14 +1785,14 @@
     ],
     [
      "girl",
-     "{w}... Çok yüksek bir {w}.",
+     "{w}... Çok yüksek bir dağ. {w}.",
      {
       "shot": "wide"
      }
     ],
     [
      "gpa",
-     "Tepesinde kar var. Ne güzel bir {w}.",
+     "Tepesinde kar var. Ne güzel bir dağ. {w}.",
      {
       "do": {
        "gpa": {
@@ -1849,12 +1849,12 @@
     ],
     [
      "gpa",
-     "Arapçada ele {w} denir.",
+     "Arapçada ele şöyle denir: {w}.",
      {}
     ],
     [
      "boy",
-     "{w}! Bu benim {w}.",
+     "{w}! Bu benim elim. {w}.",
      {
       "do": {
        "boy": {
@@ -1866,7 +1866,7 @@
     ],
     [
      "gpa",
-     "Aferin. Temiz bir {w}. Şimdi yemeğe gel.",
+     "Aferin. Elin tertemiz. {w}. Şimdi yemeğe gel.",
      {
       "do": {
        "gpa": {
@@ -1952,7 +1952,7 @@
     ],
     [
      "gpa",
-     "Arapçada göze {w} denir.",
+     "Arapçada göze şöyle denir: {w}.",
      {
       "do": {
        "gpa": {
@@ -1963,7 +1963,7 @@
     ],
     [
      "girl",
-     "{w}... Bu benim {w}.",
+     "{w}... Bu benim gözüm. {w}.",
      {
       "do": {
        "girl": {
@@ -2059,7 +2059,7 @@
     ],
     [
      "gpa",
-     "Başım. Arapçada başa {w} denir.",
+     "Başım. Arapçada başa şöyle denir: {w}.",
      {
       "do": {
        "gpa": {
@@ -2071,7 +2071,7 @@
     ],
     [
      "girl",
-     "{w}... Dedemin {w} ağrıyor.",
+     "{w}... Dedemin başı ağrıyor. {w}.",
      {
       "do": {
        "girl": {
@@ -2082,7 +2082,7 @@
     ],
     [
      "nine",
-     "Biraz dinlen. {w} ağrısı geçer.",
+     "Biraz dinlen. Başının ağrısı geçer.",
      {
       "do": {
        "girl": {
@@ -2140,12 +2140,12 @@
     ],
     [
      "gpa",
-     "Arapçada kalbe {w} denir.",
+     "Arapçada kalbe şöyle denir: {w}.",
      {}
     ],
     [
      "girl",
-     "{w}... Benim {w} de seni seviyor!",
+     "{w}... Benim kalbim de seni seviyor! {w}!",
      {
       "do": {
        "girl": {
@@ -2156,7 +2156,7 @@
     ],
     [
      "gpa",
-     "Temiz bir {w} en güzel hazinedir.",
+     "Temiz bir kalp en güzel hazinedir. {w}.",
      {
       "shot": "two"
      }
@@ -2243,12 +2243,12 @@
     ],
     [
      "gpa",
-     "Selam verdik. Arapçada selama {w} denir. Yani barış.",
+     "Selam verdik. Arapçada selama şöyle denir: {w}. Yani barış.",
      {}
     ],
     [
      "girl",
-     "{w}! Size {w} olsun.",
+     "{w}! Size selam olsun! {w}!",
      {
       "do": {
        "girl": {
@@ -2342,7 +2342,7 @@
     ],
     [
      "gpa",
-     "Arapçada teşekkür ederim, {w} demektir.",
+     "Arapçada teşekkür ederken şöyle deriz: {w}.",
      {}
     ],
     [
@@ -2443,12 +2443,12 @@
     ],
     [
      "gpa",
-     "Ali elmayı yedi. Arapçada 'yedi' {w} demektir.",
+     "Ali elmayı yedi. Arapçada 'yedi' şöyle denir: {w}.",
      {}
     ],
     [
      "girl",
-     "{w}... Ali elmayı {w}!",
+     "{w}... Ali elmayı yedi! {w}!",
      {
       "do": {
        "girl": {
@@ -2460,7 +2460,7 @@
     ],
     [
      "gpa",
-     "Evet. Ali {w}. Elhamdülillah.",
+     "Evet. Ali elmayı yedi. {w}. Elhamdülillah.",
      {
       "do": {
        "girl": {
@@ -2536,7 +2536,7 @@
     ],
     [
      "gpa",
-     "Arapçada 'içti' {w} demektir.",
+     "Arapçada 'içti' şöyle denir: {w}.",
      {
       "do": {
        "boy": {
@@ -2547,7 +2547,7 @@
     ],
     [
      "boy",
-     "{w}... Dede çayı {w}.",
+     "{w}... Dede çayı içti. {w}.",
      {}
     ],
     [
@@ -2618,12 +2618,12 @@
     ],
     [
      "gpa",
-     "Ali uyudu. Arapçada 'uyudu' {w} demektir.",
+     "Ali uyudu. Arapçada 'uyudu' şöyle denir: {w}.",
      {}
     ],
     [
      "girl",
-     "{w}... Ali {w}.",
+     "{w}... Ali uyudu. {w}.",
      {
       "do": {
        "girl": {
@@ -2636,7 +2636,7 @@
     ],
     [
      "gpa",
-     "Şşş... Ali {w}. İyi geceler.",
+     "Şşş... Ali uyudu. {w}. İyi geceler.",
      {
       "do": {
        "girl": {
@@ -2725,12 +2725,12 @@
     ],
     [
      "gpa",
-     "Baban işe gitti. Arapçada 'gitti' {w} demektir.",
+     "Baban işe gitti. Arapçada 'gitti' şöyle denir: {w}.",
      {}
     ],
     [
      "girl",
-     "{w}... Babam işe {w}.",
+     "{w}... Babam işe gitti. {w}.",
      {
       "do": {
        "girl": {

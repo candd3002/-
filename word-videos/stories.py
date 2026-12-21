@@ -339,3 +339,69 @@ for di, day in enumerate(PLAN):
 json.dump({"names": NAMES, "plan": PLAN, "stories": [S[i] for i in order]},
           open("stories.json", "w"), ensure_ascii=False, indent=1)
 print(len(S), "stories")
+
+# ---- clearer speech: Turkish parts are whole sentences, the Arabic word stands on its own ----
+import re
+FIX = {
+ "{w}... Babam, yani {w}!": "{w}... Babam geldi! {w}!",
+ "Evet oğlum. Ben senin babanım. Yani {w}.": "Evet oğlum. Ben senin babanım. {w}.",
+ "{w}! Annem, yani {w}.": "{w}! Benim annem. {w}.",
+ "Seni seviyorum {w}!": "Seni seviyorum anneciğim! {w}!",
+ "{w}... Sen bizim {w} mısın?": "{w}... Sen bizim dedemizsin. {w}!",
+ "Evet. Ben sizin dedenizim. Yani {w}.": "Evet. Ben sizin dedenizim. {w}.",
+ "{w} mı? Ali bir {w}!": "{w}... Ali bir oğlan. {w}!",
+ "Evet! Ben bir {w}. Meryem de bir kız.": "Evet, ben bir oğlanım. {w}! Meryem de bir kız.",
+ "Doğru. Ali bir {w}.": "Doğru. Ali bir oğlan. {w}.",
+ "{w}... Meryem bir {w}!": "{w}... Meryem bir kız. {w}!",
+ "Evet, ben bir {w}!": "Evet, ben bir kızım. {w}!",
+ "{w}... Ali benim {w}.": "{w}... Ali benim kardeşim. {w}.",
+ "{w}! Bu bizim {w}.": "{w}! Bu bizim evimiz. {w}.",
+ "Evet kızım. Bu bizim {w}. Hadi içeri girelim.": "Evet kızım. Bu bizim evimiz. {w}. Hadi içeri girelim.",
+ "Şu {w}. On iki numara.": "Odanız şurada, on iki numara. {w}.",
+ "{w} mı? Ne demek?": "{w}... Bu ne demek, dede?",
+ "{w}... Yumuşak bir {w}.": "{w}... Çok yumuşak bir yatak. {w}.",
+ "Kızım, bana {w} getirir misin?": "Kızım, bana bir şey getirir misin? {w}!",
+ "{w} mı? Bu ne demek, dede?": "{w}... Bu ne demek, dede?",
+ "Buyur dede. Soğuk {w}.": "Buyur dede. Soğuk su. {w}.",
+ "{w}! Sıcak {w}!": "{w}! Sıcacık ekmek! {w}!",
+ "Bismillah. Çok lezzetli bir {w}.": "Bismillah. Çok lezzetli bir ekmek. {w}.",
+ "{w}... Ben {w} çok severim!": "{w}... Ben yemeği çok severim! {w}!",
+ "{w}! Büyük, sarı bir {w}.": "{w}! Büyük, sarı bir güneş. {w}.",
+ "Evet. {w} bize ışık verir.": "Evet. {w}. Güneş bize ışık verir.",
+ "{w}... Gümüş gibi bir {w}.": "{w}... Gümüş gibi parlıyor. {w}.",
+ "Evet kızım. {w} geceyi aydınlatır.": "Evet kızım. {w}. Ay geceyi aydınlatır.",
+ "{w}! Çok güzel bir {w}.": "{w}! Çok güzel bir yağmur. {w}.",
+ "{w} rahmettir. Elhamdülillah.": "{w}. Yağmur rahmettir. Elhamdülillah.",
+ "{w}... Elma {w}.": "{w}... Bir elma ağacı. {w}.",
+ "Bu {w} meyve verir. Al, bir elma ye.": "{w}. Bu ağaç meyve verir. Al, bir elma ye.",
+ "{w}! Uzun bir {w}.": "{w}! Uzun bir nehir. {w}.",
+ "Evet. Balıklar {w} içinde yaşar.": "Evet. {w}. Balıklar nehirde yaşar.",
+ "{w}... Çok yüksek bir {w}.": "{w}... Çok yüksek bir dağ. {w}.",
+ "Tepesinde kar var. Ne güzel bir {w}.": "Tepesinde kar var. Ne güzel bir dağ. {w}.",
+ "{w}! Bu benim {w}.": "{w}! Bu benim elim. {w}.",
+ "Aferin. Temiz bir {w}. Şimdi yemeğe gel.": "Aferin. Elin tertemiz. {w}. Şimdi yemeğe gel.",
+ "{w}... Bu benim {w}.": "{w}... Bu benim gözüm. {w}.",
+ "{w}... Dedemin {w} ağrıyor.": "{w}... Dedemin başı ağrıyor. {w}.",
+ "Biraz dinlen. {w} ağrısı geçer.": "Biraz dinlen. Başının ağrısı geçer.",
+ "{w}... Benim {w} de seni seviyor!": "{w}... Benim kalbim de seni seviyor! {w}!",
+ "Temiz bir {w} en güzel hazinedir.": "Temiz bir kalp en güzel hazinedir. {w}.",
+ "Selam verdik. Arapçada selama {w} denir. Yani barış.": "Selam verdik. Arapçada selama şöyle denir: {w}. Yani barış.",
+ "{w}! Size {w} olsun.": "{w}! Size selam olsun! {w}!",
+ "Arapçada teşekkür ederim, {w} demektir.": "Arapçada teşekkür ederken şöyle deriz: {w}.",
+ "{w}... Ali elmayı {w}!": "{w}... Ali elmayı yedi! {w}!",
+ "Evet. Ali {w}. Elhamdülillah.": "Evet. Ali elmayı yedi. {w}. Elhamdülillah.",
+ "{w}... Dede çayı {w}.": "{w}... Dede çayı içti. {w}.",
+ "{w}... Ali {w}.": "{w}... Ali uyudu. {w}.",
+ "Şşş... Ali {w}. İyi geceler.": "Şşş... Ali uyudu. {w}. İyi geceler.",
+ "{w}... Babam işe {w}.": "{w}... Babam işe gitti. {w}.",
+}
+def clear(sub):
+    sub = FIX.get(sub, sub)
+    sub = re.sub(r"Arapçada ([^.]*?) \{w\} denir\.", r"Arapçada \1 şöyle denir: {w}.", sub)
+    sub = re.sub(r"Arapçada '(\w+)' \{w\} demektir\.", r"Arapçada '\1' şöyle denir: {w}.", sub)
+    return sub
+d = json.load(open("stories.json"))
+for s in d["stories"]:
+    for l in s["lines"]: l[1] = clear(l[1])
+    # the grandpa no longer says the word mid-sentence, so the girl asks right after it
+json.dump(d, open("stories.json", "w"), ensure_ascii=False, indent=1)

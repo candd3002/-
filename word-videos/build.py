@@ -6,15 +6,15 @@ B = "build/" + S["id"]; os.makedirs(B, exist_ok=True)
 SR = 44100; P = os.environ["HTTPS_PROXY"]
 VER = json.load(open("arlib/verified.json"))
 def sh(*a): subprocess.run(a, check=True, capture_output=True, stdin=subprocess.DEVNULL)
-TRV = {"nar": ("tr-TR-AhmetNeural", "-8%", "+0Hz"), "gpa": ("tr-TR-AhmetNeural", "-18%", "-14Hz"),
-       "dad": ("tr-TR-AhmetNeural", "-8%", "-4Hz"), "clerk": ("tr-TR-AhmetNeural", "-4%", "+4Hz"),
-       "nb": ("tr-TR-AhmetNeural", "-6%", "+2Hz"),
-       "girl": ("tr-TR-EmelNeural", "-6%", "+22Hz"), "boy": ("tr-TR-EmelNeural", "-4%", "+12Hz"),
-       "mom": ("tr-TR-EmelNeural", "-6%", "+0Hz"), "nine": ("tr-TR-EmelNeural", "-14%", "-10Hz")}
+# Natural voices only: no pitch shifting, only a little slower than normal (clearer for older listeners)
+TRV = {"nar": ("tr-TR-AhmetNeural", "-5%"), "gpa": ("tr-TR-AhmetNeural", "-10%"),
+       "dad": ("tr-TR-AhmetNeural", "-5%"), "clerk": ("tr-TR-AhmetNeural", "-5%"), "nb": ("tr-TR-AhmetNeural", "-5%"),
+       "girl": ("tr-TR-EmelNeural", "-5%"), "boy": ("tr-TR-EmelNeural", "-5%"),
+       "mom": ("tr-TR-EmelNeural", "-5%"), "nine": ("tr-TR-EmelNeural", "-10%")}
 MALE = {"gpa", "dad", "clerk", "nb"}
 def tr(text, f, who):
-    v, r, p = TRV[who]
-    sh("edge-tts", "--proxy", P, "--voice", v, "--rate=" + r, "--pitch=" + p, "--text", text, "--write-media", f + ".mp3")
+    v, r = TRV[who]
+    sh("edge-tts", "--proxy", P, "--voice", v, "--rate=" + r, "--text", text, "--write-media", f + ".mp3")
 def ar(f, who):
     k = f"{S['id']}_{'m' if who in MALE else 'f'}"
     if not VER.get(k, {}).get("ok"):  # fall back to the other verified voice
@@ -42,9 +42,14 @@ for li, L in enumerate(lines):
         f = f"{B}/l{li}s{si}"
         if seg == "{w}": ar(f, L["who"]); kind = "ar"
         else: tr(seg.strip(), f, L["who"]); kind = "tr"
-        sh("ffmpeg", "-y", "-i", f + ".mp3", "-af", f"aresample={SR},silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.25,loudnorm=I=-18:TP=-2,aresample={SR}", "-ac", "1", f + ".wav")
-        x = load(f + ".wav")
-        if parts: parts.append(np.zeros(int(SR * 0.12), np.float32))
+        sh("ffmpeg", "-y", "-i", f + ".mp3", "-af", f"aresample={SR}", "-ac", "1", f + ".wav")
+        x = load(f + ".wav") / 32768
+        on = np.where(np.abs(x) > 0.004)[0]
+        x = x[max(0, on[0] - int(SR * .06)):on[-1] + int(SR * .08)]
+        rms = np.sqrt(np.mean(x[np.abs(x) > 0.01] ** 2)); x = x * (0.13 if kind == "ar" else 0.11) / rms
+        x = np.clip(x, -0.98, 0.98)
+        # a clear pause around the Arabic word so the ear can switch language
+        if parts: parts.append(np.zeros(int(SR * (0.45 if kind == "ar" or marks[-1][0] == "ar" else 0.15)), np.float32))
         st = sum(len(p) for p in parts) / SR
         parts.append(x); marks.append([kind, round(st, 3), round(len(x) / SR, 3)])
     y = np.concatenate(parts); d = len(y) / SR
@@ -61,6 +66,7 @@ mix = np.zeros(int(SR * T) + SR, np.float32)
 for st, y in tracks:
     a = int(st * SR); mix[a:a + len(y)] += y
 wav.write(f"{B}/voice.wav", SR, (np.clip(mix, -1, 1) * 32767).astype(np.int16))
+for i, (st, y) in enumerate(tracks): pass
 ui = {"intro": "Arapça kelimeler · Hikâyelerle öğrenelim", "listen": "Dinleyin", "yourTurn": "Şimdi siz söyleyin",
       "question": S["q"], "bravo": "Aferin!", "outro": "Bugün öğrendiğimiz kelime", **D["names"]}
 out = {k: S[k] for k in ("id", "word", "meaning", "scene", "cast", "props", "icon", "distract", "day")}
