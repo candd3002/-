@@ -40,7 +40,14 @@ const F={
  marks:'<rect x="3" y="17" width="18" height="3" rx="1.5"/><rect x="5.5" y="8" width="7.5" height="2.8" rx="1.4" transform="rotate(-25 9 9.4)"/><circle cx="17" cy="9" r="3"/><circle cx="8" cy="14" r="1.4"/><circle cx="12.5" cy="14" r="1.4"/>',
  pic:'<path fill-rule="evenodd" d="M5.5 3.5h13a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3zM5 17.5h14l-4.5-5.5-3 3.5-2.2-2.2zM8.5 7.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
  chat:'<path d="M3 4h18v12.5H10.5L5 21v-4.5H3z"/>',
- mosque:'<path d="M4 20.5v-6.5a8 8 0 0 1 16 0v6.5z"/><rect x="11" y="1.8" width="2" height="5" rx="1"/><rect x="2" y="19.5" width="20" height="2.5" rx="1"/>'};
+ mosque:'<path d="M4 20.5v-6.5a8 8 0 0 1 16 0v6.5z"/><rect x="11" y="1.8" width="2" height="5" rx="1"/><rect x="2" y="19.5" width="20" height="2.5" rx="1"/>',
+ quran:'<path d="M2 4.6c3.6-1.4 7-1 9.2 1.6v10.6C9 14.4 5.6 14 2 15.4zM22 4.6c-3.6-1.4-7-1-9.2 1.6v10.6c2.2-2.4 5.6-2.8 9.2-1.4z"/><path d="M3 22l9-4.6 9 4.6-1.4 1L12 19.3 4.4 23z"/>',
+ kitab:'<rect x="2.5" y="3" width="4.6" height="18" rx="1.2"/><rect x="8.4" y="5" width="4.6" height="16" rx="1.2"/><rect x="14.3" y="3.6" width="4.4" height="17.6" rx="1.2" transform="rotate(-12 16.5 12.4)"/>',
+ scroll:'<path d="M6 3h12a2.5 2.5 0 0 1 0 5h-1v11a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><rect x="8.5" y="10" width="6" height="1.6" rx=".8" fill="#0003"/><rect x="8.5" y="13.4" width="6" height="1.6" rx=".8" fill="#0003"/>',
+ moon:'<path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.6A8 8 0 0 1 14.5 2.5z"/><path d="m19 4 .8 1.7 1.8.3-1.3 1.3.3 1.8L19 8.2l-1.6.9.3-1.8-1.3-1.3 1.8-.3z"/>',
+ star8:'<path d="M12 1.5 14.7 5h4.4l.4 4.4L23 12l-3.5 2.6-.4 4.4h-4.4L12 22.5 9.3 19H4.9l-.4-4.4L1 12l3.5-2.6.4-4.4h4.4z"/>',
+ lamp:'<rect x="9" y="1.5" width="6" height="2.5" rx="1"/><path d="M7 5.5h10l-1.2 11.5H8.2z"/><rect x="5.5" y="18" width="13" height="3.5" rx="1.2"/>',
+ camel:'<path d="M3 21v-5.5c0-2 1-3.5 3-4.2l1.5-3c.5-1.3 2-1.6 3-.7l1 1c.7.6 1.6.6 2.3 0l1-1c1-.9 2.5-.6 3 .7l.6 1.4 2-1.5V6.5c0-1.1.9-2 2-2v3.3l-2.4 4.5V21h-2.3v-5l-1.6-1h-5.6l-1.5 1v5H8.2v-5L6 16.5V21z"/>'};
 const icf=n=>`<svg class="ico icf" viewBox="0 0 24 24" aria-hidden="true">${F[n]}</svg>`;
 document.querySelectorAll("[data-i]").forEach(a=>a.insertAdjacentHTML("afterbegin",`<span class="tile">${icf(a.dataset.i)}</span>`));
 document.querySelectorAll("[data-guide]").forEach(b=>b.innerHTML=ic("speaker"));
@@ -49,10 +56,10 @@ document.querySelectorAll("[data-guide]").forEach(b=>b.innerHTML=ic("speaker"));
 const IV=[1,3,7,14,30],KEY="resimlik-arabche-ug";
 const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),today=()=>ymd(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
-const fresh=()=>({v:2,words:{},lessons:{},letters:{},har:{},hq:0,phr:{},fat:{},set:{z:1,sp:1,gd:1}});
+const fresh=()=>({v:2,words:{},lessons:{},letters:{},har:{},hq:0,phr:{},fat:{},lib:{q:{},h:{},d:{},n:{},p:{}},set:{z:1,sp:1,gd:1}});
 let P=fresh(),docRef=null;
 try{const s=localStorage.getItem(KEY);if(s)P=Object.assign(fresh(),JSON.parse(s))}catch(e){}
-P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});
+P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});P.lib=Object.assign({q:{},h:{},d:{},n:{},p:{}},P.lib||{});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(docRef)docRef.set(JSON.parse(JSON.stringify(P))).catch(()=>{})}
 const st=id=>P.words[id],learned=()=>W.filter(w=>st(w.id)),due=()=>W.filter(w=>st(w.id)&&st(w.id).due<=today());
 function seen(id){if(!P.words[id]){P.words[id]={lv:0,due:addDays(1)};save();render()}}
@@ -287,7 +294,7 @@ function render(){
   $("cont").innerHTML=`<span class="pic">${c.pic}<span class="tag">${c.s+1}-باسقۇچ · ${esc(S.t)}</span></span><span class="txt"><b>${esc(c.t)}</b><small>بۇ يەردىن داۋاملاشتۇرۇڭ</small><span class="btn wide" style="margin-top:12px">${ic("play")} داۋاملاشتۇرۇش</span></span>`;
   $("cont").onclick=c.go;
   $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="med8">${icf(s.i)}</span><span><span class="t">${i+1}. ${esc(s.t)}<small>${esc(s.d)}</small></span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span></span><span class="s"><span dir="ltr">${a} / ${b}</span><small>${a>=b?"تامام":a?"داۋام قىلىۋاتىدۇ":"باشلانمىدى"}</small></span></a>`}).join("");
-  renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList()}
+  renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList();renderLib()}
 const ck=on=>`<span class="ck ${on?"on":""}">${on?ic("check"):""}</span>`;
 function renderStages(){const L=g=>LET.filter(l=>l.group===g),done=g=>L(g).every(l=>P.letters[l.ch]);
   const rows=[
@@ -346,12 +353,59 @@ for(const[id,k]of[["sz","z"],["sp","sp"],["gd","gd"]])$(id).onclick=e=>{const b=
 let resetArm=false;$("reset").onclick=()=>{if(!resetArm){resetArm=true;$("reset").textContent="راستىنلا ئۆچۈرەمسىز؟ يەنە بىر قېتىم بېسىڭ";return}
   const s=P.set;P=fresh();P.set=s;save();resetArm=false;$("reset").textContent="ئۆچۈرۈلدى";render()};
 
+
+/* ---------- Quran + library ---------- */
+const QS=L.quran,byS=Object.fromEntries(QS.map(s=>[s.id,s]));
+const mark=(k,id)=>{if(!P.lib[k][id]){P.lib[k][id]=1;save();setTimeout(render,60)}};
+const LIBS=[
+ {k:"quran",t:"قۇرئان",d:"قىسقا سۈرىلەر، سۆزمۇ سۆز",i:"quran",c:"#0f2f40",n:()=>[Object.keys(P.lib.q).length,QS.length]},
+ {k:"hadis",t:"قىسقا ھەدىسلەر",d:"كۈندىلىك ھايات ئۈچۈن",i:"scroll",c:"#9e2f2b",n:()=>[Object.keys(P.lib.h).length,L.hadith.length]},
+ {k:"dua",t:"دۇئا ۋە زىكىرلەر",d:"قايسى ۋاقىتتا نېمە دەيمىز",i:"moon",c:"#16616a",n:()=>[Object.keys(P.lib.d).length,L.dua.length]},
+ {k:"isim",t:"ئاللاھنىڭ گۈزەل ئىسىملىرى",d:"99 ئىسىم ۋە مەنىسى",i:"star8",c:"#a8833a",n:()=>[Object.keys(P.lib.n).length,99]},
+ {k:"peyghember",t:"پەيغەمبەرلەر قىسسىسى",d:"25 پەيغەمبەر",i:"camel",c:"#24507e",n:()=>[Object.keys(P.lib.p).length,L.prophets.length]}];
+const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><span class="med8">${icf(x.i)}</span><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
+let HF="";
+function renderLib(){
+  $("libHome").innerHTML=LIBS.map(ltile).join("");$("libHub").innerHTML=LIBS.filter(x=>x.k!=="quran").map(ltile).join("");
+  document.querySelectorAll(".libt.two .med8").forEach((m,i)=>m.innerHTML=icf(i?"repeat":"list"));
+  $("suras").innerHTML=`<a class="sc ${FAT.every(f=>P.fat[f.n])?"done":""}" href="#namaz"><span class="med8 num"><b>1</b></span><span class="ar">الفاتحة</span><small><b>فاتىھە</b> · 7 ئايەت · ئېچىش</small></a>`+
+    QS.map(s=>`<a class="sc ${P.lib.q[s.id]?"done":""}" href="#sura-${s.id}">${P.lib.q[s.id]?`<span class="ok">${ic("check")}</span>`:""}<span class="med8 num"><b>${s.n}</b></span><span class="ar">${esc(s.ar)}</span><small><b>${esc(s.ug)}</b> · ${esc(s.mug)}${s.id==="kursi"?"":` · ${s.ayahs.length} ئايەت`}</small></a>`).join("");
+  const tps=[...new Set(L.hadith.map(h=>h.tp))];
+  if($("hf"))$("hf").innerHTML=[`<button class="chip" data-hf="" aria-pressed="${!HF}">ھەممىسى</button>`,...tps.map(t=>`<button class="chip" data-hf="${esc(t)}" aria-pressed="${HF===t}">${esc(t)}</button>`)].join("");
+  $("hadis").innerHTML=L.hadith.filter(h=>!HF||h.tp===HF).map(h=>`<div class="hdc ${P.lib.h[h.id]?"done":""}"><div class="tp"><span>${esc(h.tp)}</span><i>${esc(h.src)}</i></div>
+    <div class="top"><span class="ar">${esc(h.ar)}</span><button class="round" data-la="${h.id}" data-lk="h" aria-label="ئاڭلاش">${ic("speaker")}</button></div>
+    <div class="rd">${esc(h.rd)}</div><div class="mn">${esc(h.mn)}</div><div class="gl">${h.kw.map(([a,u])=>`<span><span class="ar">${esc(a)}</span><small>${esc(u)}</small></span>`).join("")}</div></div>`).join("");
+  $("dua").innerHTML=Object.entries(L.dg).map(([g,t])=>`<h3 class="sec">${esc(t)}</h3><div class="cards">${L.dua.filter(d=>d.g===g).map(d=>`<div class="hdc ${P.lib.d[d.id]?"done":""}"><div class="when">${esc(d.when)}</div>
+    <div class="top"><span class="ar">${esc(d.ar)}</span><button class="round" data-la="${d.id}" data-lk="d" aria-label="ئاڭلاش">${ic("speaker")}</button></div>
+    <div class="rd">${esc(d.rd)}</div><div class="mn">${esc(d.mn)}</div><div class="tp"><i>${esc(d.src)}</i></div></div>`).join("")}</div>`).join("");
+  $("isim").innerHTML=L.names.map(n=>`<button class="nm ${P.lib.n[n.n]?"done":""}" data-nm="${n.n}"><i>${n.n}</i><span class="ar">${esc(n.ar)}</span><span class="rd">${esc(n.rd)}</span><small>${esc(n.mn)}</small></button>`).join("");
+  const op=[...document.querySelectorAll("#peyghember details[open]")].map(d=>d.dataset.p);
+  $("peyghember").innerHTML=L.prophets.map(p=>`<details class="pr ${P.lib.p[p.n]?"done":""}" data-p="${p.n}" ${op.includes(String(p.n))?"open":""}><summary><span class="med8"><b>${p.n}</b></span><span class="t">${esc(p.ug)} ${p.n===25?"":"ئەلەيھىسسالام"}<small>${esc(p.ref)}</small></span><span class="ar">${esc(p.ar)}</span></summary>
+    <div class="body">${p.st.map(s=>`<p>${esc(s)}</p>`).join("")}<div class="ib"><b>ئىبرەت:</b> ${esc(p.ib)}</div><div class="rf">قۇرئاندا: ${esc(p.ref)}</div>
+    <div style="margin-top:10px"><button class="btn soft" data-la="p${p.n}" data-lk="">${ic("speaker")} ئىسمىنى ئەرەبچە ئاڭلاش</button></div></div></details>`).join("")}
+function renderSura(id){const s=byS[id];if(!s){location.hash="quran";return}
+  const rng=[];let st=0;s.ayahs.forEach((a,i)=>{if(a.mn){rng[i]=st===i?"":`${s.ayahs[st].n}–${a.n}-ئايەتلەرنىڭ مەنىسى`;st=i+1}});
+  $("sura").innerHTML=`<div class="shead"><span class="ar">${esc(s.ar)}</span><h3>${esc(s.ug)} سۈرىسى · ${esc(s.mug)}</h3><p>${esc(s.about)}</p>
+    <div class="acts"><button class="btn gold" id="sPlay">${ic("play")} ${s.one?"ئايەتنى ئاڭلاش":"پۈتۈن سۈرىنى ئاڭلاش"}</button><button class="btn soft" id="sStop">توختىتىش</button></div></div>
+    ${s.ayahs.map((a,i)=>`<div class="ayah" id="ay${i}"><div class="words"><span class="med">${a.n}</span>${a.w.map(([x,u])=>`<span class="aw"><span class="ar">${esc(x)}</span><small>${esc(u)}</small></span>`).join("")}</div>
+     ${a.mn?`<p class="mn">${rng[i]?`<span class="rng">${rng[i]}</span>`:""}${esc(a.mn)}</p>`:""}${a.rec?`<div class="acts"><button class="btn" data-ay="${i}">${ic("play")} قىرائەت</button></div>`:""}</div>`).join("")}
+    ${s.one?`<div class="box kmn"><b>تولۇق مەنىسى:</b><p class="lead" style="margin:.4rem 0 0">${esc(s.one.mn)}</p></div>`:""}`;
+  const hl=i=>document.querySelectorAll("#sura .ayah").forEach((e,k)=>e.classList.toggle("now",k===i));
+  const pa=i=>{if(i>=s.ayahs.length){hl(-1);mark("q",s.id);return}hl(i);$("ay"+i).scrollIntoView({behavior:"smooth",block:"center"});playSeq([s.ayahs[i].rec],()=>pa(i+1))};
+  $("sPlay").onclick=()=>{if(s.one){playSeq([s.one.rec],()=>mark("q",s.id))}else pa(0)};$("sStop").onclick=()=>{stopAudio();hl(-1)};
+  $("sura").onclick=e=>{const b=e.target.closest("[data-ay]");if(!b)return;const i=+b.dataset.ay;hl(i);playSeq([s.ayahs[i].rec],()=>{hl(-1);if(i===s.ayahs.length-1)mark("q",s.id)})}}
+$("main").addEventListener("click",e=>{const t=e.target.closest("[data-la],[data-nm],[data-hf]");if(!t)return;const d=t.dataset;
+  if(d.hf!==undefined){HF=d.hf;renderLib();return}
+  if(d.nm){document.querySelectorAll(".nm.now").forEach(x=>x.classList.remove("now"));t.classList.add("now");playSeq(["la/n"+d.nm],()=>t.classList.remove("now"));mark("n",d.nm);return}
+  playSeq(["la/"+d.la]);if(d.lk)mark(d.lk,d.la)});
+$("peyghember").addEventListener("toggle",e=>{const d=e.target;if(d.open)mark("p",d.dataset.p)},true);
+
 /* ---------- routing ---------- */
-const VIEWS=["home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek"];
-const NAVOF={herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar"};
+const VIEWS=["home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek","quran","sura","kitab","hadis","dua","isim","peyghember"];
+const NAVOF={herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar",takrar:"darslar",tizimlik:"darslar",sura:"quran",hadis:"kitab",dua:"kitab",isim:"kitab",peyghember:"kitab"};
 const GKEY={home:"home",darslar:"path",herpler:"letters",herikat:"harakat",sozler:"words",ibare:"phrases",namaz:"fatiha",takrar:"review",tizimlik:"list",tengshek:"settings"};
 let userActed=false;addEventListener("pointerdown",()=>userActed=true,{once:true,capture:true});
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";if(ov.classList.contains("on"))close();
+function route(){let h=location.hash.slice(1);if(h.startsWith("sura-")){stopAudio();renderSura(h.slice(5));h="sura"}const v=VIEWS.includes(h)?h:"home";if(ov.classList.contains("on"))close();
   VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);const ve=$("v-"+v);ve.classList.remove("enter");void ve.offsetWidth;ve.classList.add("enter");clearTimeout(route._t);route._t=setTimeout(()=>ve.classList.remove("enter"),1600);const nv=NAVOF[v]||v;
   document.querySelectorAll("[data-v]").forEach(a=>a.dataset.v===nv?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   scrollTo(0,0);const g=GKEY[v];if(P.set.gd&&userActed&&!heard[g]){heard[g]=1;guide(g)}}

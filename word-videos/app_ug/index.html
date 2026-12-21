@@ -457,6 +457,78 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 
 @media(max-width:860px){.hd{position:relative}.hd .in{min-height:58px}.brand img{width:38px;height:38px;border-radius:10px}.bn b{font-size:1.25rem}.bn small{display:none}}
 
+/* library + quran */
+.libt{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:12px}
+.libt.two{grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));margin-bottom:18px}
+.lt2{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;box-shadow:var(--sh);position:relative;overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s,border-color .35s}
+.lt2::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--c)}
+.lt2:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:var(--gold)}
+.lt2 b{font-size:1.12rem;line-height:1.35;flex:1}
+.lt2 b small{display:block;font-weight:500;color:var(--soft);font-size:.86rem}
+.lt2 .cnt{font-size:.85rem;font-weight:800;color:var(--goldt);white-space:nowrap}
+.lt2:hover .med8::before{animation:spin8 1.2s var(--ease)}
+.backl{display:inline-flex;gap:8px;align-items:center;font-weight:800;color:var(--goldt);text-decoration:none;margin-bottom:12px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+.backl:hover{border-color:var(--gold)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr));gap:12px}
+.sc{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;box-shadow:var(--sh);transition:transform .35s var(--ease),box-shadow .35s,border-color .35s;position:relative}
+.sc:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:var(--gold)}
+.sc .num{--c:var(--lapis);grid-row:span 2}
+.sc .num b{position:relative;z-index:1;color:#f1e6c8;font-size:1rem}
+.sc .ar{font-size:1.9rem;line-height:1.4;color:light-dark(var(--lapis),#f1e6c8)}
+.sc small{color:var(--soft);font-size:.9rem;line-height:1.5}
+.sc small b{color:var(--ink)}
+.sc.done{border-color:var(--green)}
+.sc .ok{position:absolute;top:10px;inset-inline-end:12px;color:var(--green)}
+.shead{background:var(--lapis);color:#f1e6c8;border-radius:24px;padding:22px 20px;text-align:center;position:relative;overflow:hidden;margin-bottom:18px;box-shadow:var(--sh2)}
+.shead::before{content:"";position:absolute;inset:0;background:url(girih.svg) center/220px;opacity:.12}
+.shead>*{position:relative}
+.shead .ar{font-size:clamp(2.6rem,7vw,3.6rem);line-height:1.5;color:var(--gold);display:block}
+.shead h3{font-size:1.4rem;margin:0}
+.shead p{color:#d9cfb7;margin:.4rem auto 1rem;max-width:40rem}
+.shead .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.shead .btn.soft{background:transparent;color:#f1e6c8;border-color:#c9a55488}
+.ayah.now{border-color:var(--gold);box-shadow:0 0 0 3px #c9a55455,var(--sh2)}
+.ayah .rng{font-size:.82rem;color:var(--soft);font-weight:700;display:block;margin-bottom:2px}
+.ayah .mn:empty{display:none}
+.kmn{margin-top:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr));gap:12px}
+.hdc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--sh);transition:border-color .3s,box-shadow .3s}
+.hdc:hover{box-shadow:var(--sh2)}
+.hdc.done{border-color:var(--green);box-shadow:inset 4px 0 0 var(--green),var(--sh)}
+.hdc .tp{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:800}
+.hdc .tp span{background:light-dark(#f3ead4,#1d3a44);color:var(--goldt);border-radius:99px;padding:1px 12px}
+.hdc .tp i{font-style:normal;color:var(--soft);font-weight:600;margin-inline-start:auto}
+.hdc .top{display:flex;gap:10px;align-items:flex-start}
+.hdc .top .ar{font-size:1.75rem;line-height:1.85;flex:1;color:light-dark(var(--lapis),#f1e6c8)}
+.hdc .rd{color:var(--teal2);font-weight:700;line-height:1.7}
+.hdc .mn{font-weight:800;font-size:1.08rem;line-height:1.7}
+.hdc .when{font-weight:800;font-size:1.05rem;color:var(--goldt);display:flex;align-items:center;gap:8px}
+.hdc .when::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(50% 0,64% 15%,85% 15%,85% 36%,100% 50%,85% 64%,85% 85%,64% 85%,50% 100%,36% 85%,15% 85%,15% 64%,0 50%,15% 36%,15% 15%,36% 15%)}
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:10px}
+.nm{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;box-shadow:var(--sh);transition:transform .3s var(--ease),box-shadow .3s,border-color .3s;position:relative}
+.nm:hover{transform:translateY(-3px);box-shadow:var(--sh2);border-color:var(--gold)}
+.nm i{font-style:normal;font-size:.75rem;font-weight:800;color:var(--goldt)}
+.nm .ar{font-size:1.85rem;line-height:1.6;color:light-dark(var(--lapis),#f1e6c8)}
+.nm .rd{font-size:.85rem;color:var(--teal2);font-weight:700}
+.nm small{font-size:.86rem;line-height:1.45;font-weight:700}
+.nm.done{border-color:var(--green)}
+.nm.now{border-color:var(--gold);box-shadow:0 0 0 3px #c9a55455}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-bottom:10px;box-shadow:var(--sh);overflow:hidden}
+.pr summary{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;list-style:none}
+.pr summary::-webkit-details-marker{display:none}
+.pr summary .med8{--c:var(--teal)}
+.pr summary .med8 b{position:relative;z-index:1;font-size:.95rem}
+.pr summary .ar{font-size:1.7rem;line-height:1.4;color:light-dark(var(--lapis),#f1e6c8)}
+.pr summary .t{flex:1;font-weight:800;font-size:1.12rem;line-height:1.4}
+.pr summary .t small{display:block;font-weight:500;color:var(--soft);font-size:.85rem}
+.pr summary::after{content:"+";font-size:1.6rem;color:var(--goldt);font-weight:800;transition:transform .3s}
+.pr[open] summary::after{transform:rotate(45deg)}
+.pr.done summary .med8{--c:var(--green)}
+.pr .body{padding:0 18px 16px;border-top:1px solid var(--line)}
+.pr .body p{margin:.7rem 0;font-size:1.06rem;line-height:1.9}
+.pr .ib{background:light-dark(#eef6ef,#163526);border-radius:14px;padding:10px 14px;font-weight:700;margin:.6rem 0}
+.pr .ib b{color:var(--green)}
+.pr .rf{font-size:.9rem;color:var(--soft)}
 /* motion */
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.85)}60%{transform:scale(1.04)}100%{opacity:1;transform:none}}
@@ -486,9 +558,9 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
   <a class="brand" href="#home"><img src="logo.svg" alt=""><span class="bn"><b>مۆمىن</b><small>رەسىملىك ئەرەبچە دەرسلىكى</small></span></a>
   <nav class="topnav" aria-label="باش تىزىملىك">
     <a href="#home" data-v="home" data-i="home">باش بەت</a>
-    <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر</a>
-    <a href="#tizimlik" data-v="tizimlik" data-i="list">سۆزلەر</a>
-    <a href="#takrar" data-v="takrar" data-i="repeat">تەكرار <span class="dueb" hidden></span></a>
+    <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر <span class="dueb" hidden></span></a>
+    <a href="#quran" data-v="quran" data-i="quran">قۇرئان</a>
+    <a href="#kitab" data-v="kitab" data-i="kitab">كۈتۈپخانا</a>
     <a href="#tengshek" data-v="tengshek" data-i="sliders">تەڭشەك</a>
   </nav>
 </div></div><div class="atlas"></div></header>
@@ -515,6 +587,8 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
   <div class="band view"><div class="in">
     <h3 class="sec" style="margin-top:0">ئۆگىنىش يولى</h3>
     <div class="path" id="path"></div>
+    <h3 class="sec">قۇرئان ۋە كۈتۈپخانا</h3>
+    <div class="libt" id="libHome"></div>
     <h3 class="sec">سۆزلەرنى قانداق ئېسىمىزدە ساقلايمىز؟</h3>
     <div class="how">
       <div><i>1</i><b>مەنىسى ۋە ئەرەبچە سۆز</b><span>ئالدى بىلەن مەنىسىنى، ئاندىن ئەرەبچە سۆزنى ئاڭلايسىز.</span></div>
@@ -527,6 +601,7 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 
 <section id="v-darslar" class="vw band view" hidden><div class="in">
   <div class="ph"><h2>دەرسلەر تىزىملىكى<small>بەش باسقۇچ، ھەر بىرىدە كىچىك دەرسلەر</small></h2><button class="round" data-guide="path" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="libt two"><a class="lt2" href="#tizimlik" style="--c:#16616a"><span class="med8"></span><b>سۆز تىزىملىكى<small>50 سۆزنىڭ ھەممىسى، ئىزدەش ۋە بېسىپ چىقىرىش</small></b></a><a class="lt2" href="#takrar" style="--c:#9e2f2b"><span class="med8"></span><b>تەكرار <span class="dueb" hidden></span><small>ئۆگەنگەن سۆزلەرنى ۋاقتىدا قايتىلاش</small></b></a></div>
   <div id="stages"></div>
 </div></section>
 
@@ -570,6 +645,48 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
   <div class="phr" id="salah"></div>
 </div></section>
 
+<section id="v-quran" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>قۇرئان<small>قىسقا سۈرىلەر — ھەر سۆزنىڭ مەنىسى، ھەر ئايەتنىڭ تەرجىمىسى ۋە قىرائىتى</small></h2></div>
+  <p class="lead">نامازدا ئەڭ كۆپ ئوقۇيدىغان سۈرىلەر. سۈرىنى بېسىڭ: ئايەتلەرنى ئاڭلايسىز، ھەر سۆزنىڭ ئاستىدا ئۇيغۇرچە مەنىسى بار.</p>
+  <div class="sgrid" id="suras"></div>
+  <p class="note credits" style="margin-top:14px">قىرائەت: شەيخ مىشارى رەشىد ئەففاسى (everyayah.com) · ئايەت تەرجىمىسى: مۇھەممەد سالىھ</p>
+</div></section>
+
+<section id="v-sura" class="vw band view" hidden><div class="in">
+  <a class="backl" href="#quran"><span>&#8594;</span> سۈرىلەر</a>
+  <div id="sura"></div>
+</div></section>
+
+<section id="v-kitab" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>كۈتۈپخانا<small>ھەدىسلەر، دۇئالار، ئاللاھنىڭ گۈزەل ئىسىملىرى ۋە پەيغەمبەرلەر قىسسىسى</small></h2></div>
+  <div class="libt" id="libHub"></div>
+</div></section>
+
+<section id="v-hadis" class="vw band view" hidden><div class="in">
+  <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
+  <div class="ph"><h2>قىسقا ھەدىسلەر<small>كۈندىلىك ھاياتىمىز ئۈچۈن 31 ھەدىس — بۇخارى، مۇسلىم ۋە تىرمىزىدىن</small></h2></div>
+  <div class="cards" id="hadis"></div>
+</div></section>
+
+<section id="v-dua" class="vw band view" hidden><div class="in">
+  <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
+  <div class="ph"><h2>دۇئا ۋە زىكىرلەر<small>قايسى ۋاقىتتا نېمە دەيمىز — قۇرئان ۋە سەھىھ ھەدىسلەردىن</small></h2></div>
+  <div id="dua"></div>
+</div></section>
+
+<section id="v-isim" class="vw band view" hidden><div class="in">
+  <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
+  <div class="ph"><h2>ئاللاھنىڭ گۈزەل ئىسىملىرى<small>99 ئىسىم — بېسىڭ، ئوقۇلۇشىنى ئاڭلايسىز (تىرمىزى 3507)</small></h2></div>
+  <p class="lead">پەيغەمبىرىمىز ﷺ: «ئاللاھنىڭ توقسان توققۇز ئىسمى بار، كىمكى ئۇلارنى ياد ئالسا جەننەتكە كىرىدۇ» دېگەن (بۇخارى 2736).</p>
+  <div class="ngrid" id="isim"></div>
+</div></section>
+
+<section id="v-peyghember" class="vw band view" hidden><div class="in">
+  <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
+  <div class="ph"><h2>پەيغەمبەرلەر قىسسىسى<small>قۇرئاندا ئىسمى تىلغا ئېلىنغان 25 پەيغەمبەر</small></h2></div>
+  <div id="peyghember"></div>
+</div></section>
+
 <section id="v-takrar" class="vw band view" hidden><div class="in">
   <div class="ph"><h2>تەكرار<small>ئۆگەنگەن سۆزلەر 1، 3، 7، 14 ۋە 30 كۈندىن كېيىن قايتا سورىلىدۇ</small></h2><button class="round" data-guide="review" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="tools"><button class="btn" id="revGo">بۈگۈنكى تەكرار</button><button class="btn teal" id="revAll">ئۆگەنگەنلىرىمدىن سىناق</button><button class="btn soft" id="revWatch">ۋىدىيولىرىنى كۆرۈش</button></div>
@@ -602,9 +719,9 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 
 <nav class="tabs" aria-label="تىزىملىك">
   <a href="#home" data-v="home" data-i="home">باش بەت</a>
-  <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر</a>
-  <a href="#tizimlik" data-v="tizimlik" data-i="list">سۆزلەر</a>
-  <a href="#takrar" data-v="takrar" data-i="repeat">تەكرار<span class="dueb" hidden></span></a>
+  <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر<span class="dueb" hidden></span></a>
+  <a href="#quran" data-v="quran" data-i="quran">قۇرئان</a>
+  <a href="#kitab" data-v="kitab" data-i="kitab">كۈتۈپخانا</a>
   <a href="#tengshek" data-v="tengshek" data-i="sliders">تەڭشەك</a>
 </nav>
 
@@ -612,6 +729,7 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 <audio id="au" preload="none"></audio>
 <script src="data.js"></script>
 <script src="content.js"></script>
+<script src="lib.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
