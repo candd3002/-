@@ -31,24 +31,25 @@ const I={
  quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'};
 const ic=(n,c="")=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const F={
- home:'<path d="M12 2.8 2 11.2h3V20.5h5.2v-5.4h3.6v5.4H19V11.2h3z"/>',
- book:'<path d="M1.8 5.2c3.6-1.7 7.2-1.5 9.4 1.2v14c-2.2-2.1-5.8-2.3-9.4-.9zM22.2 5.2c-3.6-1.7-7.2-1.5-9.4 1.2v14c2.2-2.1 5.8-2.3 9.4-.9z"/>',
- list:'<rect x="3" y="4" width="18" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="18" height="4" rx="2"/>',
- repeat:'<path d="M5 12a7 7 0 0 1 12-4.9l2 2M19 3.8v5.4h-5.4M19 12a7 7 0 0 1-12 4.9l-2-2M5 20.2v-5.4h5.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
- sliders:'<rect x="3" y="5.6" width="18" height="2.8" rx="1.4"/><rect x="3" y="15.6" width="18" height="2.8" rx="1.4"/><circle cx="15.5" cy="7" r="3.2"/><circle cx="8.5" cy="17" r="3.2"/>',
- pen:'<path fill-rule="evenodd" d="M12 2 18.5 10.8 12 22 5.5 10.8zM12 9a1.9 1.9 0 1 0 0 3.8A1.9 1.9 0 0 0 12 9z"/>',
- marks:'<rect x="3" y="17" width="18" height="3" rx="1.5"/><rect x="5.5" y="8" width="7.5" height="2.8" rx="1.4" transform="rotate(-25 9 9.4)"/><circle cx="17" cy="9" r="3"/><circle cx="8" cy="14" r="1.4"/><circle cx="12.5" cy="14" r="1.4"/>',
- pic:'<path fill-rule="evenodd" d="M5.5 3.5h13a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3zM5 17.5h14l-4.5-5.5-3 3.5-2.2-2.2zM8.5 7.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
- chat:'<path d="M3 4h18v12.5H10.5L5 21v-4.5H3z"/>',
- mosque:'<path d="M4 20.5v-6.5a8 8 0 0 1 16 0v6.5z"/><rect x="11" y="1.8" width="2" height="5" rx="1"/><rect x="2" y="19.5" width="20" height="2.5" rx="1"/>',
- quran:'<path d="M2 4.6c3.6-1.4 7-1 9.2 1.6v10.6C9 14.4 5.6 14 2 15.4zM22 4.6c-3.6-1.4-7-1-9.2 1.6v10.6c2.2-2.4 5.6-2.8 9.2-1.4z"/><path d="M3 22l9-4.6 9 4.6-1.4 1L12 19.3 4.4 23z"/>',
- kitab:'<rect x="2.5" y="3" width="4.6" height="18" rx="1.2"/><rect x="8.4" y="5" width="4.6" height="16" rx="1.2"/><rect x="14.3" y="3.6" width="4.4" height="17.6" rx="1.2" transform="rotate(-12 16.5 12.4)"/>',
- scroll:'<path d="M6 3h12a2.5 2.5 0 0 1 0 5h-1v11a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><rect x="8.5" y="10" width="6" height="1.6" rx=".8" fill="#0003"/><rect x="8.5" y="13.4" width="6" height="1.6" rx=".8" fill="#0003"/>',
- moon:'<path d="M14.5 2.5a9.5 9.5 0 1 0 7 15.6A8 8 0 0 1 14.5 2.5z"/><path d="m19 4 .8 1.7 1.8.3-1.3 1.3.3 1.8L19 8.2l-1.6.9.3-1.8-1.3-1.3 1.8-.3z"/>',
- star8:'<path d="M12 1.5 14.7 5h4.4l.4 4.4L23 12l-3.5 2.6-.4 4.4h-4.4L12 22.5 9.3 19H4.9l-.4-4.4L1 12l3.5-2.6.4-4.4h4.4z"/>',
- lamp:'<rect x="9" y="1.5" width="6" height="2.5" rx="1"/><path d="M7 5.5h10l-1.2 11.5H8.2z"/><rect x="5.5" y="18" width="13" height="3.5" rx="1.2"/>',
- camel:'<path d="M3 21v-5.5c0-2 1-3.5 3-4.2l1.5-3c.5-1.3 2-1.6 3-.7l1 1c.7.6 1.6.6 2.3 0l1-1c1-.9 2.5-.6 3 .7l.6 1.4 2-1.5V6.5c0-1.1.9-2 2-2v3.3l-2.4 4.5V21h-2.3v-5l-1.6-1h-5.6l-1.5 1v5H8.2v-5L6 16.5V21z"/>'};
-const icf=n=>`<svg class="ico icf" viewBox="0 0 24 24" aria-hidden="true">${F[n]}</svg>`;
+ home:'<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-4.2a2 2 0 0 1 4 0v4.2"/>',
+ book:'<path d="M12 6.8C9.8 5.2 6.6 4.7 3 5.3v13.2c3.6-.6 6.8-.1 9 1.5 2.2-1.6 5.4-2.1 9-1.5V5.3c-3.6-.6-6.8-.1-9 1.5z"/><path d="M12 6.8V20"/>',
+ list:'<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.6" cy="6.5" r=".9"/><circle cx="4.6" cy="12" r=".9"/><circle cx="4.6" cy="17.5" r=".9"/>',
+ repeat:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.6h-4.6"/><path d="M12 8v4.2l2.8 1.8"/>',
+ sliders:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
+ pen:'<path d="M15.5 4.5l4 4L9 19l-5 1 1-5z"/><path d="M13.5 6.5l4 4"/>',
+ marks:'<path d="M5 19.5h14"/><path d="M7 9.5l6-3"/><circle cx="16.5" cy="8" r="1.6"/><path d="M8 14.5c1.5-1 3-1 4.5 0s3 1 4.5 0"/>',
+ pic:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r="1.6"/>',
+ chat:'<path d="M20.5 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.4A8 8 0 1 1 20.5 12z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/>',
+ mosque:'<path d="M7 20.5v-5.2a5 5 0 0 1 10 0v5.2"/><path d="M12 7.2v3.1"/><path d="M12.9 4.4a1.6 1.6 0 1 0 0 2.4 1.9 1.9 0 0 1 0-2.4z"/><path d="M3.5 20.5V10.8l1-1.8 1 1.8v9.7M18.5 20.5V10.8l1-1.8 1 1.8v9.7"/><path d="M2 20.5h20"/><path d="M10.5 20.5v-2.6a1.5 1.5 0 0 1 3 0v2.6"/>',
+ quran:'<path d="M12 5.6C10 4.2 7.2 3.8 4 4.3v9.2c3.2-.5 6 0 8 1.4 2-1.4 4.8-1.9 8-1.4V4.3c-3.2-.5-6-.1-8 1.3z"/><path d="M12 5.6v9.3"/><path d="M6 21l12-5.2M18 21 6 15.8"/>',
+ kitab:'<rect x="4" y="4" width="3.6" height="16" rx=".8"/><rect x="9.6" y="6" width="3.6" height="14" rx=".8"/><path d="m15.4 6.6 3-.8 3.4 13.6-3 .8z"/><path d="M4 8h3.6M9.6 9.5h3.6"/>',
+ scroll:'<path d="M7.5 3.5h10a2 2 0 0 1 2 2V7h-3"/><path d="M7.5 3.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2"/><path d="M7.5 3.5a2 2 0 0 0-2 2V7h4"/><path d="M7.5 20.5h9a2 2 0 0 0 2-2V7"/><path d="M12 10h4M12 13h4M12 16h2.5"/>',
+ moon:'<path d="M15.8 3.6A8.6 8.6 0 1 0 20.4 17a7 7 0 0 1-4.6-13.4z"/><path d="m17.6 7 .7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/>',
+ star8:'<path d="M12 2.8l2.7 2.7h3.8v3.8l2.7 2.7-2.7 2.7v3.8h-3.8L12 21.2l-2.7-2.7H5.5v-3.8L2.8 12l2.7-2.7V5.5h3.8z"/><path d="M12 7.6l1.3 3.1 3.1 1.3-3.1 1.3L12 16.4l-1.3-3.1L7.6 12l3.1-1.3z"/>',
+ lamp:'<path d="M12 2v2.2"/><path d="M9 4.2h6l1.2 2.6H7.8z"/><path d="M7.8 6.8c-1.3 3.4-1.3 7.2 0 10.4h8.4c1.3-3.2 1.3-7 0-10.4"/><path d="M8.8 17.2 7.8 21h8.4l-1-3.8"/><path d="M12 9.4c1.4 1.3 1.4 3.6 0 5-1.4-1.4-1.4-3.7 0-5z"/>',
+ camel:'<path d="M12 2v2.2"/><path d="M9 4.2h6l1.2 2.6H7.8z"/><path d="M7.8 6.8c-1.3 3.4-1.3 7.2 0 10.4h8.4c1.3-3.2 1.3-7 0-10.4"/><path d="M8.8 17.2 7.8 21h8.4l-1-3.8"/><path d="M12 9.4c1.4 1.3 1.4 3.6 0 5-1.4-1.4-1.4-3.7 0-5z"/>',
+};
+const icf=n=>`<svg class="ico lic" viewBox="0 0 24 24" aria-hidden="true">${F[n]}</svg>`;
 document.querySelectorAll("[data-i]").forEach(a=>a.insertAdjacentHTML("afterbegin",`<span class="tile">${icf(a.dataset.i)}</span>`));
 document.querySelectorAll("[data-guide]").forEach(b=>b.innerHTML=ic("speaker"));
 
@@ -292,10 +293,10 @@ function render(){
   document.querySelectorAll(".dueb").forEach(b=>{b.hidden=!D;b.textContent=D});
   const c=contTarget(),S=STAGES[c.s];
   const pa=STAGES.reduce((t,x)=>{const[a,b]=x.prog();return[t[0]+a,t[1]+b]},[0,0]),pct=Math.round(pa[0]/Math.max(1,pa[1])*100);
-  $("cont").innerHTML=`<span class="kpl">${ic("play")}</span><span class="ktx"><small>داۋاملاشتۇرۇش · ${c.s+1}-باسقۇچ</small><b>${esc(c.t)}</b><span class="kpr"><i style="width:${Math.max(4,pct)}%"></i></span></span>`;
-  $("kg").innerHTML=[["darslar","weaver","ئەرەبچە ئۆگىنىش",`${STAGES.length} باسقۇچ`],["quran","quran","قۇرئان",`${QS.length+1} سۈرە`],["kitab","mushaf","ھەدىس ۋە دۇئا",`${L.hadith.length+L.dua.length}`],["peyghember","sunset","پەيغەمبەرلەر",`${L.prophets.length} قىسسە`]]
-    .map(([h,im,t,n])=>`<a class="ktl" href="#${h}"><img src="ph/${im}_s.jpg" data-big="ph/${im}.jpg" alt=""><em>${n}</em><b>${t}</b></a>`).join("");
-  $("kg").querySelectorAll("img[data-big]").forEach(im=>{const b=new Image();b.onload=()=>im.src=b.src;b.src=im.dataset.big});
+  const glyph=(c.pic.match(/class="glyph ar"[^>]*>([^<]*)</)||[])[1]||"";
+  $("cont").innerHTML=`<span class="kring"><svg viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="42"/><circle class="f" cx="50" cy="50" r="42" style="stroke-dashoffset:${264-264*Math.max(.04,pct/100)}"/></svg>${glyph&&glyph.length<3?`<span class="ar">${glyph}</span>`:icf(S.i)}</span><span class="ktx"><small>بۈگۈنكى دەرس</small><b>${esc(c.t)}</b><em>${pct}% تاماملاندى</em></span><span class="kpl">${ic("play")}</span>`;
+  $("kg").innerHTML=[["darslar","book","دەرسلەر",`${STAGES.length} باسقۇچ`],["quran","quran","قۇرئان",`${QS.length+1} سۈرە`],["kitab","scroll","ھەدىس ۋە دۇئا",`${L.hadith.length+L.dua.length}`],["peyghember","lamp","قىسسەلەر",`${L.prophets.length} پەيغەمبەر`]]
+    .map(([h,i,t,n])=>`<a class="ktl" href="#${h}"><span class="med8">${icf(i)}</span><b>${t}</b><small>${n}</small></a>`).join("");
   $("cont").onclick=c.go;
   $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="med8">${icf(s.i)}</span><span><span class="t">${i+1}. ${esc(s.t)}<small>${esc(s.d)}</small></span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span></span><span class="s"><span dir="ltr">${a} / ${b}</span><small>${a>=b?"تامام":a?"داۋام قىلىۋاتىدۇ":"باشلانمىدى"}</small></span></a>`}).join("");
   renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList();renderLib()}
@@ -367,7 +368,7 @@ const LIBS=[
  {k:"dua",im:"mushaf",t:"دۇئا ۋە زىكىرلەر",d:"قايسى ۋاقىتتا نېمە دەيمىز",i:"moon",c:"#16616a",n:()=>[Object.keys(P.lib.d).length,L.dua.length]},
  {k:"isim",im:"mosque",t:"ئاللاھنىڭ گۈزەل ئىسىملىرى",d:"99 ئىسىم ۋە مەنىسى",i:"star8",c:"#a8833a",n:()=>[Object.keys(P.lib.n).length,99]},
  {k:"peyghember",im:"sunset",t:"پەيغەمبەرلەر قىسسىسى",d:"25 پەيغەمبەر",i:"camel",c:"#24507e",n:()=>[Object.keys(P.lib.p).length,L.prophets.length]}];
-const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><img class="th" src="ph/${x.im}_s.jpg" alt=""><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
+const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><span class="med8">${icf(x.i)}</span><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
 let HF="";
 function renderLib(){
   $("libHub").innerHTML=LIBS.filter(x=>x.k!=="quran").map(ltile).join("");

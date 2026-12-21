@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="مۆمىن">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0f2f40">
+<meta name="theme-color" content="#000000">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -616,6 +616,95 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 .tabs .tile{background:transparent}
 .tabs a[aria-current] .tile{background:transparent;color:var(--gold);transform:translateY(-2px) scale(1.12)}
 .tabs a[aria-current]{color:light-dark(var(--navy),#e9cd85)}
+
+/* v4 lux — black & gold, medallion icons */
+:root,:root[data-theme]{color-scheme:dark;--bg:#000;--card:#141416;--card2:#1c1c1f;--ink:#f4f1ea;--soft:#8e8b84;--line:#d9b25e2b;--lapis:#141416;--lapis2:#1c1c1f;--teal:#1c1c1f;--teal2:#e2be6e;--gold:#d9b25e;--gold2:#b8892f;--goldt:#e2be6e;--green:#7fbf8f;--red:#c0574e;--sh:0 10px 30px #000a;--sh2:0 14px 36px #000c}
+html,body{background:#000}
+body{color:var(--ink)}
+.atlas,footer .atlas{display:none!important}
+footer{background:#000;color:#6f6c66;border-top:.5px solid #ffffff14}
+.gt,.ph h2,.cal,.bn b{background:linear-gradient(100deg,#a87a2a 0%,#f7e3a3 28%,#c9a24e 48%,#fff1c4 66%,#b8892f 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:shine 8s linear infinite}
+.hd{background:#000!important;border-bottom:.5px solid #ffffff1a}
+#splash{background:#000!important}#splash::before{background:radial-gradient(circle at 50% 40%,#1c1810,#000 70%)!important}
+/* medallion */
+.med8,.tile,.stg>header .tile{width:3.1rem;height:3.1rem;border-radius:50%!important;background:radial-gradient(circle at 35% 25%,#2c2c30,#0b0b0c 75%)!important;color:#e6c47a!important;box-shadow:0 0 0 1px #d9b25e99,0 0 0 4px #000,0 0 0 5px #d9b25e40!important;margin:5px;flex:none;display:inline-grid;place-items:center}
+.med8::before,.med8::after{display:none!important}
+.med8 b{color:#e6c47a!important;font-weight:700}
+.ico.lic{fill:none!important;stroke:currentColor;stroke-width:1.55;width:1.45rem;height:1.45rem}
+.med8 .ico.lic,.tile .ico.lic{width:1.5rem;height:1.5rem}
+/* home */
+.lxin{max-width:760px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.lxh{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 4px 12px}
+.lxh small{color:var(--soft);font-size:.85rem;font-weight:600}
+.lxh h1{font:700 2.6rem/1.25 Amiri,serif}
+.lxh .round{color:#e6c47a;border-color:#d9b25e66;background:#141416}
+.lxhero{height:clamp(190px,46vw,300px);border-radius:30px;overflow:hidden;position:relative;border:1px solid #d9b25e2e;box-shadow:var(--sh)}
+.lxhero img{width:100%;height:100%;object-fit:cover;animation:kb 18s ease-in-out infinite alternate;max-width:none}
+@keyframes kb{from{transform:scale(1.03)}to{transform:scale(1.14) translate(-10px,4px)}}
+.glass{position:absolute;left:12px;right:12px;bottom:12px;padding:6px 14px;border-radius:20px;background:#0b0b0d73;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #f7e3a333;text-align:center}
+.glass .ar{font-size:1.45rem;line-height:1.7}
+#cont.cont{margin-top:14px;display:flex;align-items:center;gap:14px;width:100%;background:#141416;border:1px solid #d9b25e2e;border-radius:26px;padding:14px 16px;box-shadow:var(--sh);text-align:start;color:var(--ink);animation:rise .8s .2s var(--ease) both;overflow:visible}
+.kring{width:76px;height:76px;position:relative;flex:none;display:grid;place-items:center;color:#e6c47a}
+.kring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.kring circle{fill:none;stroke-width:6;stroke-linecap:round}.kring .b{stroke:#2a2a2d}.kring .f{stroke:#d9b25e;stroke-dasharray:264;animation:kr 1.8s .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kr{from{stroke-dashoffset:264}}
+.kring .ar{font-size:2rem;line-height:1;position:relative}
+.ktx{flex:1}.ktx small{display:block;font-size:.78rem;font-weight:800;color:#e2be6e}.ktx b{display:block;font-size:1.2rem;line-height:1.45}.ktx em{font-style:normal;font-size:.8rem;color:var(--soft)}
+.kpl,.pbg{width:3rem;height:3rem;border-radius:50%;flex:none;display:grid;place-items:center;color:#1b1406;background:linear-gradient(135deg,#f7e3a3,#c9a24e 55%,#9c7428);box-shadow:0 6px 16px #c9a24e55,inset 0 1px 0 #fff8}
+.kpl .ico{fill:currentColor;stroke:none;width:1.4rem;height:1.4rem;margin-inline-start:3px}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.ktl{background:#141416;border:1px solid #d9b25e2e;border-radius:24px;padding:12px 14px 14px;color:var(--ink);text-decoration:none;box-shadow:var(--sh);display:flex;flex-direction:column;align-items:flex-start;animation:rise .7s var(--ease) both;transition:transform .3s var(--ease),border-color .3s}
+.ktl:nth-child(2){animation-delay:.07s}.ktl:nth-child(3){animation-delay:.14s}.ktl:nth-child(4){animation-delay:.21s}
+.ktl:active{transform:scale(.97)}.ktl:hover{border-color:#d9b25e88}
+.ktl{height:auto!important;overflow:visible}.ktl::after{display:none!important}.ktl b,.ktl small{position:static!important;text-shadow:none!important;z-index:auto}
+.ktl .med8{margin:4px 4px 12px}
+.ktl b{font-size:1.08rem}.ktl small{color:var(--soft);font-size:.8rem}
+.kst{display:flex;justify-content:space-around;margin:16px 4px 0;text-align:center}
+.kst b{display:block;font-size:1.4rem;line-height:1.2;color:#e2be6e;font-weight:700}.kst span{font-size:.78rem;color:var(--soft)}
+.lxs{font-size:.85rem;font-weight:800;color:var(--soft);margin:22px 10px 8px}
+/* page headers: no photo, big gold title */
+.pg{padding-top:0}.pg::before{display:none!important}.pg>.in{margin-top:0!important}
+.view{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.ph{margin-bottom:.8rem!important}.ph::after{display:none!important}
+.ph h2{font:700 clamp(2.1rem,8vw,2.6rem)/1.35 Amiri,serif!important}
+.ph h2 small{-webkit-text-fill-color:var(--soft);color:var(--soft)!important;font-family:'Noto Sans Arabic';font-size:.88rem!important;font-weight:500;display:block;animation:none}
+.backl,.pg .backl{position:static!important;background:#141416!important;color:#e2be6e!important;border:1px solid #d9b25e40!important;backdrop-filter:none}
+#v-sura .backl{top:auto}
+/* cards & lists */
+.stage,.lt2,.sc,.hdc,.pr,.nm,.stg,.box,.how div,.lesson,.q,.phr>*,.cards>*{background:#141416!important;border:1px solid #d9b25e26!important;box-shadow:var(--sh)!important;color:var(--ink)}
+.stage,.lt2,.sc{border-radius:22px!important}
+.stage::before,.lt2::before,.lt2::after{display:none!important}
+.stage .p,.kpr{background:#2a2a2d}.stage .p i{background:linear-gradient(90deg,#c9a24e,#f7e3a3)}
+.stage .s{color:#e2be6e}
+.lt2 .cnt{background:#1f1d18!important;color:#e2be6e!important}
+.sc .ar,.hdc .top .ar,.nm .ar,.pr summary .ar,.shead .ar{color:#e6c47a!important}
+.hdc .rd,.nm .rd{color:#cdb27a}
+.hdc .tp span{background:#1f1d18;color:#e2be6e}
+.stg>header{background:#1a1a1d!important;border-bottom:1px solid #d9b25e26}
+.stg>header b{color:var(--ink)}
+.row{border-color:#ffffff12}
+.row .ck.on{background:#d9b25e;border-color:#d9b25e;color:#1b1406}
+.shead{background:radial-gradient(circle at 50% 0,#2a2418,#141416 70%)!important;border:1px solid #d9b25e33}
+.shead::before{display:none}
+/* buttons */
+.btn{background:linear-gradient(135deg,#f7e3a3,#c9a24e 55%,#9c7428)!important;color:#1b1406!important;box-shadow:0 6px 16px #c9a24e40!important}
+.btn.soft,.btn.teal,.shead .btn.soft{background:#1c1c1f!important;color:#e6c47a!important;border:1px solid #d9b25e55!important;box-shadow:none!important}
+.round{color:#e6c47a;border-color:#d9b25e88;background:#141416}
+.round:hover{background:#d9b25e;color:#1b1406}
+.chip,.seg button{background:#1c1c1f;color:var(--soft);border-color:#ffffff1a}
+.chip[aria-pressed=true],.seg button[aria-pressed=true],.seg .on{background:#d9b25e;color:#1b1406}
+/* tab bar */
+.tabs{background:#0d0d0fd9!important;border-top:.5px solid #ffffff1f!important;box-shadow:none}
+.tabs a{color:#77746d}.tabs a[aria-current]{color:#e6c47a!important}
+.tabs .tile{background:transparent!important;box-shadow:none!important;width:42px;height:30px;margin:0;color:inherit!important}
+.tabs a[aria-current] .tile{transform:translateY(-1px)}
+.topnav .tile{background:transparent!important;box-shadow:none!important;width:30px;height:30px;margin:0;color:inherit!important}
+.topnav a{color:#8e8b84}.topnav a[aria-current]{color:#e6c47a}
+/* overlay sheets */
+#ov{background:#000d}
+#ovIn,.sheet{background:#0e0e10;color:var(--ink)}
+input,.search input{background:#141416;color:var(--ink);border-color:#d9b25e33}
+table th{background:#1a1a1d;color:#e2be6e}
 </style>
 </head>
 <body>
@@ -634,16 +723,13 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 
 <main id="main">
 <section id="v-home" class="vw">
-  <div class="kh"><img class="kimg" src="ph/caravan.jpg" alt="تۆگە كارۋىنى">
-    <div class="kt"><span class="klogo"><img src="icon-192.png" alt="">مۆمىن</span><button class="round" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
-    <div class="khi"><small>ئەسسالامۇ ئەلەيكۇم 🌙</small><h1>بۈگۈنمۇ بىر قەدەم<br>ئالغا باسايلى</h1></div>
-  </div>
-  <div class="kb band"><div class="in">
+  <div class="band"><div class="in lxin">
+    <div class="lxh"><div><small>ئەسسالامۇ ئەلەيكۇم</small><h1 class="gt">مۆمىن</h1></div><button class="round" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+    <div class="lxhero"><img src="ph/mosque_night.jpg" alt="قەشقەر ھېيتگاھ مەسچىتى"><div class="glass"><span class="ar gt">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div></div>
     <button class="cont" id="cont"></button>
-    <div class="kst"><div><b id="sL">0</b><span>ھەرپ</span></div><div><b id="sW">0</b><span>سۆز</span></div><div><b id="sD">0</b><span>بۈگۈنكى تەكرار</span></div></div>
-    <h3 class="ksec">بۆلۈملەر</h3>
     <div class="kg" id="kg"></div>
-    <h3 class="ksec">ئۆگىنىش يولى</h3>
+    <div class="kst"><div><b id="sL">0</b><span>ھەرپ</span></div><div><b id="sW">0</b><span>سۆز</span></div><div><b id="sD">0</b><span>بۈگۈنكى تەكرار</span></div></div>
+    <h3 class="lxs">ئۆگىنىش يولى</h3>
     <div class="path" id="path"></div>
   </div></div>
 </section>
