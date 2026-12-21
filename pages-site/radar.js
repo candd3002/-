@@ -4619,7 +4619,7 @@ const MTS={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC'};
 const mtDay=()=>{ const k=new Date().toDateString(), d=store.get('mtDay',null); return d&&d.k===k?d:{k,used:0,ids:[]}; };
 function mtBtn(g){ if(!MTS[g.sym]||!g.id) return ''; if(MT.st&&MT.st.autoEa&&MT.st.autoEa.on&&isMT()) return '<span class="g3send done" style="text-align:center">⚡ تُنفّذ تلقائياً على MT5</span>'; const sent=mtDay().ids.includes(g.id);
   return `<button type="button" class="g3send${sent?' done':''}" data-mtsend="${esc(String(g.id))}"${sent?' disabled':''}>${sent?'✓ أُرسلت إلى MT5':'أرسل إلى MT5'}</button>`; }
-const MT_ERR={day_limit:'تعدّي أقصى خسارة اليوم · ما انفتحت', min_lot_risk:'أصغر لوت مخاطرته أكبر من المبلغ · ما انفتحت', no_tick_value:'ما نعرف قيمة اللوت لهذا الرمز · ما انفتحت', signed_out:'سجّل الدخول من جديد', no_mt_account:'اربط حساب MT5 أولاً', levels_passed:'السعر تجاوز الوقف أو الهدف · الصفقة فاتت', trade_rejected:'الوسيط رفض الأمر', no_symbol:'هذا السوق غير متوفر في حسابك', metaapi_error:'تعذّر الاتصال بحسابك الآن', bad_levels:'أسعار غير صحيحة'};
+const MT_ERR={no_stops_closed:'الوسيط ما ثبّت الوقف أو الهدف · انسدت فوراً', bad_levels:'بدون وقف أو هدف · ما انفتحت', day_limit:'تعدّي أقصى خسارة اليوم · ما انفتحت', min_lot_risk:'أصغر لوت مخاطرته أكبر من المبلغ · ما انفتحت', no_tick_value:'ما نعرف قيمة اللوت لهذا الرمز · ما انفتحت', signed_out:'سجّل الدخول من جديد', no_mt_account:'اربط حساب MT5 أولاً', levels_passed:'السعر تجاوز الوقف أو الهدف · الصفقة فاتت', trade_rejected:'الوسيط رفض الأمر', no_symbol:'هذا السوق غير متوفر في حسابك', metaapi_error:'تعذّر الاتصال بحسابك الآن', bad_levels:'أسعار غير صحيحة'};
 document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-mtsend]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const g=(HS.sig||[]).find(x=>String(x.id)===b.dataset.mtsend); if(!g||b.disabled) return;
   if(!isMT()){ toast('اربط حساب MT5 أولاً','الإعدادات ← ربط حساب MT5'); location.hash='#link'; return; }
@@ -4670,6 +4670,8 @@ function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^aut
   if(/market closed/.test(m)) return {t:nm, d:'لم تُفتح: السوق مغلق', au};
   if((r=m.match(/day limit (\d+)\$ > ([\d.]+)\$/))) return {t:nm, d:'لم تُفتح: كانت ستعدّي أقصى خسارة اليوم ('+r[2]+'$)', au};
   if(/no tick value/.test(m)) return {t:nm, d:'لم تُفتح: قيمة اللوت غير معروفة', au};
+  if(/no stop on broker/.test(m)) return {t:nm, d:'أُغلقت فوراً: الوسيط ما ثبّت الوقف أو الهدف', au};
+  if(/no stop\/target/.test(m)) return {t:nm, d:'لم تُفتح: بدون وقف أو هدف', au};
   if((r=m.match(/min lot risk (\d+)\$ > ([\d.]+)\$/))) return {t:nm, d:'لم تُفتح: أصغر لوت مخاطرته '+r[1]+'$ أكبر من '+r[2]+'$', au};
   return {t:m, d:'', au}; }
 const LKA={day:null, per:null};
