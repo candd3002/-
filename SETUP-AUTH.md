@@ -45,12 +45,10 @@ Sessions last 30 days. Changing `AUTH_SECRET` signs everybody out.
 - `MAX_ORDER_USDT` (optional, default 100): the largest real order the server will place per trade.
 - MetaTrader 4/5 and OANDA links are saved as "pending" (no live execution yet).
 
-## Free MetaTrader 5 link (no subscription)
-- Customer: Link account → Real → MetaTrader 5 → saves login/server and receives a personal token.
-- They download `/ea/BaqerSniperEA.mq5` from the app, put it in MT5 `MQL5/Experts`, allow WebRequest for
-  `https://baqersniper.pages.dev` (Tools → Options → Expert Advisors), attach it to a chart with the token.
-- The EA polls `/api/ea/poll` every few seconds, executes queued orders (stop, target, lot size from the risk %)
-  and reports to `/api/ea/report`. No password ever leaves MT5. Re-linking issues a new token.
+## MetaTrader 5 link
+- Customers link MetaTrader only with the trading password (direct server link, below). The customer-side EA
+  and token link were removed; a broker POST for mt5/mt4 without a password answers `need_password`.
+- `pages-site/ea/BaqerSniperEA.mq5` stays only for our own MT5 host (`pages-site/host`), which polls `/api/ea/poll`.
 - `MAX_RISK_PCT` (optional, default 2): the highest risk % per trade the server will send.
 - One switch ("تجريبي / حقيقي" on the home, robot and auto screens) decides where every mode executes:
   fast robot, auto trading and manual trades. On MT5 the fast robot opens by notional (amount × 100) with a
@@ -62,4 +60,4 @@ Customers can link MT5/MT4 with login + server + trading password. The password 
 MetaApi (metaapi.cloud), which runs the terminal in its cloud; it is never written to KV or logs.
 - Create a MetaApi account, copy the API token, and add the Cloudflare Pages secret `METAAPI_TOKEN`.
 - Optional: `METAAPI_REGION` (default `new-york`).
-- Without the secret, linking with a password answers `cloud_off` and the free EA link still works.
+- Without the secret, linking with a password answers `cloud_off`.

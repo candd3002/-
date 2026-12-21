@@ -4,6 +4,7 @@ import * as broker from "../functions/api/account/broker.js";
 import * as poll from "../functions/api/ea/poll.js";
 import * as ea from "../functions/api/trade/ea.js";
 import { sign } from "../lib/auth.js";
+import { newEaToken } from "../lib/ea-bridge.js";
 import { autoStep } from "../lib/ea-auto.js";
 
 const kv = new Map();
@@ -18,8 +19,10 @@ const get = (p, c) => new Request("https://app.test" + p, c ? { headers: { cooki
 let FEED = [];
 globalThis.fetch = async u => { if (String(u).includes("/signals")) return new Response(JSON.stringify({ at: Date.now(), orders: FEED })); throw new Error("net " + u); };
 
-let r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "777", server: "Broker-Demo" }), env });
-const tok = (await r.json()).broker.eaToken;
+const seedHost = async (login, server) => { const t = await newEaToken(env, "cu@x.com"); const a = JSON.parse(kv.get("acct:cu@x.com"));
+  a.broker = { mode: "real", provider: "mt5", login, server, status: "waiting_ea", eaToken: t, linkedAt: Date.now() }; kv.set("acct:cu@x.com", JSON.stringify(a)); return t; };
+let r;
+const tok = await seedHost("777", "Broker-Demo");
 const P = async (q) => (await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok) + "&bal=1000&eq=1000&cur=USD&login=777&pos=0&" + (q || "srv=Broker-Demo&v=2")), env })).text()).split("\n");
 const now = Date.now();
 FEED = [{ id: "Aold", src: "s", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2640, tp: 2670, t: now - 3600e3, at: now - 3600e3 }];
