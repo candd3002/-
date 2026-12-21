@@ -1,0 +1,318 @@
+<!doctype html><html dir="rtl" lang="ug"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Amiri;src:url(fonts/Amiri-400-arabic.woff2)}
+@font-face{font-family:Amiri;font-weight:700;src:url(fonts/Amiri-700-arabic.woff2)}
+@font-face{font-family:Noto;src:url(fonts/NotoSansArabic-arabic.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#070d20;--ink:#f4ecda;--mut:#98a0b8;--g1:#fbe9b7;--g2:#dcb468;--g3:#9a7430;
+--foil:linear-gradient(135deg,#fbe9b7 0%,#c99a48 28%,#fff3cf 50%,#b8893c 72%,#f2d792 100%)}
+body{font-family:Noto,sans-serif;display:flex;gap:44px;padding:44px;justify-content:center;background:radial-gradient(80% 60% at 50% 30%,#121a33,#03050c)}
+.ph{width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;color:var(--ink);flex:none;
+ background:radial-gradient(120% 60% at 50% 100%,#0e1a3d 0%,transparent 60%),linear-gradient(180deg,#0a1430,#060b1c);
+ box-shadow:0 0 0 11px #0c0c0f,0 0 0 12px #3a3a40,0 40px 80px -20px rgba(0,0,0,.8)}
+.sb{height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font:600 15px -apple-system,sans-serif;direction:ltr;position:relative;z-index:6}
+.ar{font-family:Amiri,serif}
+.gold{background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fb{border:1px solid transparent;background:linear-gradient(var(--cb,#0f1934),var(--cb,#0f1934)) padding-box,var(--foil) border-box}
+.fbs{border:1px solid transparent;background:linear-gradient(var(--cb,#0f1934),var(--cb,#0f1934)) padding-box,linear-gradient(135deg,rgba(251,233,183,.55),rgba(154,116,48,.25) 40%,rgba(251,233,183,.4) 70%,rgba(154,116,48,.2)) border-box}
+/* hero */
+.hero{position:absolute;inset:0 0 auto 0;height:400px;overflow:hidden;
+ background:radial-gradient(45% 30% at 22% 22%,rgba(246,226,168,.22),transparent 70%),radial-gradient(90% 70% at 70% 0%,#25397a 0%,#16245a 35%,#0c1638 70%,#0a1430 100%)}
+.pat{position:absolute;inset:0;opacity:.06}
+.stars i{position:absolute;border-radius:50%;background:#fff}
+.stars b{position:absolute;width:10px;height:10px;background:radial-gradient(circle,#fff 0 1px,transparent 2px),linear-gradient(#fff0,#ffffffcc,#fff0) center/1px 100% no-repeat,linear-gradient(90deg,#fff0,#ffffffcc,#fff0) center/100% 1px no-repeat}
+.moon{position:absolute;top:96px;left:58px;width:40px;height:40px;border-radius:50%;box-shadow:-10px 7px 0 0 #fbe9b7;transform:rotate(-25deg);filter:drop-shadow(0 0 10px rgba(251,233,183,.8)) drop-shadow(0 0 28px rgba(251,233,183,.4))}
+.lan{position:absolute;top:0;z-index:2}
+.mos{position:absolute;bottom:34px;left:0;width:100%;height:205px}
+.haze{position:absolute;bottom:0;left:0;right:0;height:60px;background:linear-gradient(180deg,transparent,#0a1430 85%)}
+.hd{position:relative;z-index:3;padding:4px 24px 0;display:flex;justify-content:space-between;align-items:flex-start}
+.hd small{display:block;font-size:13.5px;color:#cfd5e6;opacity:.85}
+.hd h1{font:700 44px/1.1 Amiri,serif;filter:drop-shadow(0 2px 10px rgba(220,180,104,.35))}
+.orn{display:block;width:96px;margin-top:2px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;--cb:rgba(20,32,70,.6)}
+.bism{position:absolute;z-index:3;top:146px;width:100%;text-align:center;font:400 26px Amiri,serif;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+/* content */
+.sc{position:absolute;inset:372px 0 0 0;padding:0 18px;z-index:4}
+.today{--cb:#111c3d;border-radius:26px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 20px 40px -18px rgba(0,0,0,.9),0 0 40px -20px rgba(220,180,104,.35)}
+.today{background:linear-gradient(135deg,#17244e,#0e1736) padding-box,var(--foil) border-box}
+.medal{width:70px;height:70px;position:relative;flex:none}
+.medal svg{position:absolute;inset:0}
+.medal span{position:absolute;inset:0;display:grid;place-items:center;font:700 34px Amiri,serif;padding-bottom:6px}
+.tx{flex:1}.tx small{color:var(--g2);font-weight:600;font-size:12.5px;letter-spacing:.3px}.tx b{display:block;font-size:20px;margin:1px 0 3px}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;width:130px}.bar i{display:block;height:100%;width:38%;background:var(--foil);float:right}
+.tx em{font-style:normal;color:var(--mut);font-size:12px;display:block;margin-top:4px}
+.play{width:52px;height:52px;border-radius:50%;background:var(--foil);display:grid;place-items:center;box-shadow:0 0 0 5px rgba(220,180,104,.12),0 10px 22px -6px rgba(220,180,104,.6);flex:none}
+.play svg{fill:#1a1430}
+h3{font:700 16px Noto;margin:20px 4px 12px;display:flex;align-items:center;gap:10px;color:#e9dfc7}
+h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(220,180,104,.5))}
+.arches{display:flex;gap:9px;justify-content:space-between}
+.arch{width:82px;height:122px;position:relative;text-align:center}
+.arch svg.f{position:absolute;inset:0;width:100%;height:100%}
+.arch .ic{position:relative;padding-top:38px}
+.arch .ic svg{width:28px;height:28px;stroke:url(#foilS);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(220,180,104,.35))}
+.arch b{position:relative;display:block;font-size:13px;margin-top:12px;color:#efe6d2}
+.verse{margin-top:12px;border-radius:20px;padding:6px 14px;--cb:#0d1633;display:flex;gap:12px;align-items:center}
+.verse .ar{font-size:19px;line-height:1.4;color:#f1e3bd}
+.verse small{display:block;color:var(--mut);font-size:12px}
+.verse .q{width:38px;height:38px;flex:none;display:grid;place-items:center}
+/* tabbar */
+.tb{position:absolute;bottom:0;left:0;right:0;height:94px;padding:12px 16px 30px;display:flex;justify-content:space-around;background:linear-gradient(180deg,rgba(9,15,36,.75),rgba(6,10,26,.97));backdrop-filter:blur(20px);z-index:9}
+.tb:before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(220,180,104,.55),transparent)}
+.tb a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#7d86a0;width:64px;position:relative}
+.tb svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tb a.on{color:var(--g1);font-weight:700}.tb a.on svg{stroke:url(#foilS);filter:drop-shadow(0 0 6px rgba(220,180,104,.6))}
+.tb a.on:before{content:"";position:absolute;top:-12px;width:28px;height:2px;border-radius:2px;background:var(--foil);box-shadow:0 0 10px #dcb468}
+/* inner */
+.top{display:flex;align-items:center;justify-content:space-between;padding:4px 20px 0;position:relative;z-index:3}
+.ib{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;--cb:#111a38}
+.ib svg{width:20px;height:20px;stroke:#efe6d2;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ttl{text-align:center}.ttl small{color:var(--g2);font-size:12px;font-weight:600}.ttl b{display:block;font-size:17px}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:14px}.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.15)}.dots i.d{background:var(--g3)}.dots i.c{width:20px;border-radius:3px;background:var(--foil);box-shadow:0 0 8px #dcb468}
+.mih{margin:16px auto 0;width:330px;height:372px;position:relative}
+.mih svg.f{position:absolute;inset:0}
+.mih .l{position:absolute;top:70px;width:100%;text-align:center;font:700 160px/1 Amiri,serif;filter:drop-shadow(0 0 24px rgba(220,180,104,.45))}
+.mih .cap{position:absolute;bottom:34px;width:100%;text-align:center}
+.mih .cap b{font:700 24px Amiri,serif;display:block}.mih .cap small{color:#aab2c8;font-size:13.5px}
+.forms{display:flex;gap:9px;margin:14px 20px 0}
+.forms div{flex:1;border-radius:16px;padding:6px 0 6px;text-align:center;--cb:#0f1934}
+.forms .ar{font-size:30px;line-height:1.35}.forms small{color:var(--mut);font-size:11px}
+.ctr{display:flex;align-items:center;justify-content:center;gap:30px;margin-top:18px}
+.bigplay{width:74px;height:74px;border-radius:50%;background:var(--foil);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(220,180,104,.1),0 0 0 16px rgba(220,180,104,.05),0 0 40px rgba(220,180,104,.45)}
+.bigplay svg{fill:#1a1430}
+.sm{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;--cb:#101a38}
+.sm svg{width:21px;height:21px;stroke:#efe6d2;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cart{margin:16px 18px 0;height:132px;position:relative}
+.cart svg{position:absolute;inset:0}
+.cart .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cart .ar{font-size:36px;line-height:1.25}.cart small{color:#aeb6cc;font-size:12.5px}
+.ay{margin:12px 18px 0;border-radius:24px;padding:14px 16px 12px;--cb:#0d1532}
+.ay.on{--cb:#131f45;box-shadow:0 0 30px -10px rgba(220,180,104,.45)}
+.ayt{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-end}
+.w{text-align:center}.w .ar{font-size:31px;line-height:1.5;display:block}.w small{display:block;font-size:12px;color:var(--g2);margin-top:-5px}
+.ay.on .w:first-child .ar{color:var(--g1);text-shadow:0 0 14px rgba(251,233,183,.5)}
+.mn{margin-top:10px;padding-top:10px;border-top:1px solid rgba(220,180,104,.15);font-size:15px;line-height:1.7;color:#b4bbd0;display:flex;gap:10px;align-items:flex-start}
+.num{width:32px;height:32px;flex:none;position:relative;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--g1)}
+.num svg{position:absolute;inset:0}
+.mini{position:absolute;bottom:104px;left:14px;right:14px;height:64px;border-radius:22px;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;z-index:8;--cb:rgba(22,34,74,.96);box-shadow:0 18px 30px -10px rgba(0,0,0,.8)}
+.mini .play{width:44px;height:44px}
+.mini b{font-size:14.5px;display:block}.mini small{color:#aab2c8;font-size:12px}
+.mini .bb{flex:1}
+.wave{display:flex;gap:3px;align-items:center;height:26px}.wave i{width:3px;border-radius:2px;background:var(--foil)}
+.nxt{margin:22px 20px 0;height:56px;border-radius:18px;--cb:#14214a;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:17px;color:var(--g1)}
+.sc{inset:378px 0 0 0!important}h3{margin:14px 4px 8px!important}.cta,.t2btn{height:40px!important;margin-top:10px!important}.t1{padding:12px 16px!important}
+.lbl{color:var(--g2);font-weight:700;font-size:12.5px;letter-spacing:.3px}
+.t1{--cb:#0f1a3a;border-radius:26px;padding:14px 16px 14px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9),0 0 40px -22px rgba(220,180,104,.5);background:linear-gradient(160deg,#18264f,#0d1633) padding-box,var(--foil) border-box}
+.t1h{display:flex;justify-content:space-between;align-items:center}.pc{font-weight:700;font-size:13px;color:var(--g1)}
+.t1b{display:flex;gap:14px;align-items:center;margin-top:8px}
+.al{position:relative;flex:none}.al svg{position:absolute;inset:0}.al span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-top:12px}
+.t1t b{font-size:21px;display:block}.t1t small{color:var(--mut);font-size:12.5px}
+.steps{display:flex;gap:5px;margin-top:8px}.steps i{width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.1)}.steps i.d{background:#9a7430}.steps i.c{background:var(--foil);box-shadow:0 0 8px #dcb468}
+.cta{margin-top:12px;height:44px;border-radius:14px;background:var(--foil);color:#17122a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 20px -8px rgba(220,180,104,.6)}.cta svg{fill:#17122a}
+.t2{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#f7e2a6,#d4a656 35%,#fbecc0 55%,#b98a3d 80%,#e9c97f);padding:16px 18px 14px;color:#1a1430;box-shadow:0 24px 40px -18px rgba(220,180,104,.55),0 0 0 1px rgba(255,255,255,.25) inset}
+.t2p{position:absolute;inset:0;opacity:.6;mix-blend-mode:multiply}.t2p .pat{opacity:.16!important;filter:brightness(.2)}
+.t2in{position:relative;display:flex;justify-content:space-between;align-items:center}
+.lbl2{font-size:12.5px;font-weight:700;color:#5a4214}.t2 b{display:block;font-size:22px;color:#14102a}.t2 small{font-size:12.5px;color:#4c3a16}
+.bar2{width:150px;height:4px;border-radius:2px;background:rgba(26,20,48,.18);margin-top:8px;overflow:hidden}.bar2 i{display:block;width:38%;height:100%;background:#14102a;float:right}
+.t2l{font:700 64px/1 Amiri;color:#14102a;width:82px;height:82px;border-radius:50%;display:grid;place-items:center;padding-bottom:12px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.5px rgba(26,20,48,.35)}
+.t2btn{position:relative;margin-top:12px;height:42px;border-radius:14px;background:#0e1736;color:var(--g1);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}.t2btn svg{fill:var(--g1)}
+.t3{--cb:#101b3d;border-radius:26px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+.ring3{width:88px;height:88px;position:relative;flex:none}.ring3 svg{position:absolute;inset:0}.ring3 span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-bottom:8px}
+.t3t{flex:1}.t3t b{display:block;font-size:21px;margin:1px 0}.t3t small{color:var(--mut);font-size:12.5px}
+.pill{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:10px;color:var(--g1);background:rgba(220,180,104,.14);border:1px solid rgba(220,180,104,.35)}
+.atsv{display:block}
+.ribbon{position:absolute;top:388px;left:0;right:0;height:12px;z-index:3;border-top:1px solid #dcb468;border-bottom:1px solid #dcb468;overflow:hidden;opacity:.95}
+.sc{inset:412px 0 0 0!important}
+.a1{--cb:#0f1a3a;border-radius:26px;overflow:hidden;position:relative;padding-bottom:12px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+.a1band{height:52px;position:relative;overflow:hidden;border-bottom:1.5px solid #dcb468}
+.a1sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,16,40,.05),rgba(10,16,40,.45))}
+.a1med{position:absolute;top:14px;right:16px;width:78px;height:78px}.a1med svg{position:absolute;inset:0;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))}.a1med span{position:absolute;inset:0;display:grid;place-items:center;font:700 38px Amiri;padding-bottom:8px}
+.a1t{padding:8px 108px 0 16px;min-height:52px}.a1t b{display:block;font-size:20px}.a1t small{color:var(--mut);font-size:12px}
+.a1f{display:flex;align-items:center;justify-content:space-between;margin:12px 16px 0}
+.cta2{height:40px;padding:0 18px;border-radius:13px;background:var(--foil);color:#17122a;font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px}.cta2 svg{fill:#17122a}
+.a2{--cb:#0f1a3a;border-radius:26px;overflow:hidden;display:flex;height:168px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+.a2p{width:118px;flex:none;position:relative;border-left:1.5px solid #dcb468}
+.a2win{position:absolute;top:36px;left:22px;width:74px;height:96px}.a2win svg{position:absolute;inset:0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7))}.a2win span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-top:16px}
+.a2t{flex:1;padding:18px 16px}.a2t b{display:block;font-size:21px;margin:2px 0}.a2t small{color:var(--mut);font-size:12.5px}.a2t .bar{margin-top:10px;width:100%}
+.cta3{margin-top:12px;height:38px;border-radius:12px;background:var(--foil);color:#17122a;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px}.cta3 svg{fill:#17122a}
+.a3{position:relative;height:128px;border-radius:26px;overflow:hidden;box-shadow:0 20px 40px -18px rgba(0,0,0,.9),0 0 0 1.5px #dcb468}
+.a3in{position:absolute;inset:11px;border-radius:18px;background:rgba(11,19,46,.93);backdrop-filter:blur(6px);display:flex;align-items:center;gap:12px;padding:0 14px;box-shadow:0 0 0 1px rgba(220,180,104,.6)}
+.a3l{width:72px;height:72px;position:relative;flex:none}.a3l svg{position:absolute;inset:0}.a3l span{position:absolute;inset:0;display:grid;place-items:center;font:700 34px Amiri;padding-bottom:6px}
+.a3t{flex:1}.a3t b{display:block;font-size:20px}.a3t small{color:var(--mut);font-size:12px}
+.a1 .steps i{width:13px}.a1f .cta2{flex:none}
+.ptop{display:flex;justify-content:space-between;align-items:flex-end;padding:8px 22px 0}
+.ptop h2{font:700 38px/1.2 Amiri}
+.sum{margin:14px 20px 0;border-radius:20px;--cb:#0e1735;display:flex;justify-content:space-around;align-items:center;padding:10px 0}
+.sum div{text-align:center}.sum b{display:block;font:700 26px/1.1 Amiri}.sum small{color:var(--mut);font-size:11.5px}.sum i{width:1px;height:30px;background:rgba(220,180,104,.25)}
+.path{position:relative;margin-top:22px;height:560px}
+.pth{position:absolute;top:0;left:0}
+.nd{position:absolute;width:72px;height:72px}.nd svg{position:absolute;inset:0}
+.nd .o{fill:#0f1934;stroke:#dcb468;stroke-opacity:.35;stroke-width:1.2}.nd .i{fill:#0b1430;stroke:#dcb468;stroke-opacity:.2}
+.nd.done .o{fill:#1a2a5c;stroke:url(#foilS);stroke-opacity:1}.nd.done .i{fill:url(#foilS)}
+.nd.cur .o{fill:#16245a;stroke:url(#foilS);stroke-opacity:1;stroke-width:1.6}.nd.cur{filter:drop-shadow(0 0 16px rgba(220,180,104,.55))}
+.nd .ni{position:absolute;inset:0;display:grid;place-items:center}.nd .ni svg{position:static;width:24px;height:24px;fill:none;stroke:#6f7894;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nd.done .ni svg{stroke:#1a1430;stroke-width:2.4}.nd.cur .ni svg{stroke:url(#foilS);width:28px;height:28px}
+.nl{position:absolute;width:150px}.nl b{display:block;font-size:16px;color:#d8d3c6}.nl small{color:var(--mut);font-size:12px}.nl.cur b{color:var(--g1);font-size:17px}.nl.done b{color:#efe6d2}
+.nl em{font-style:normal;display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#1a1430;background:var(--foil);border-radius:8px;padding:1px 8px}
+.seg{margin:14px 20px 0;border-radius:16px;--cb:#0d1532;display:flex;padding:4px}.seg a{flex:1;text-align:center;padding:8px 0;border-radius:12px;font-size:14px;color:var(--mut)}.seg a.on{background:var(--foil);color:#17122a;font-weight:800}
+.cont{margin:14px 20px 0;border-radius:22px;--cb:#111c40;display:flex;align-items:center;gap:12px;overflow:hidden;height:88px;padding-left:14px}
+.cpan{width:84px;height:88px;flex:none;border-left:1.5px solid #dcb468}.ctx{flex:1}.ctx b{display:block;font-size:18px}.ctx small{color:var(--mut);font-size:12px}.ctx .lbl{color:var(--g2)}
+.sl{margin:10px 20px 0}.sr{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid rgba(220,180,104,.12)}
+.sr .num{width:38px;height:38px;font-size:12.5px}.st{flex:1}.st b{display:block;font-size:16.5px}.st small{color:var(--mut);font-size:12px}.sa{font-size:24px}
+.mos.ik{height:178px!important;bottom:30px!important}.ph:has(.ik) .hero{height:380px}.ph:has(.ik) .ribbon{top:368px}.ph:has(.ik) .sc{top:392px!important}
+.nl em{display:inline-block;margin:0 4px;vertical-align:middle}
+.cont{height:100px!important}.cpan{height:100px!important}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="foilS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b7"/><stop offset=".3" stop-color="#c99a48"/><stop offset=".5" stop-color="#fff3cf"/><stop offset=".75" stop-color="#b8893c"/><stop offset="1" stop-color="#f2d792"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset=".4" stop-color="#f5b54a" stop-opacity=".5"/><stop offset="1" stop-color="#f5b54a" stop-opacity="0"/></radialGradient>
+<linearGradient id="mosF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1638"/><stop offset="1" stop-color="#060b1e"/></linearGradient>
+<linearGradient id="archF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5a"/><stop offset="1" stop-color="#0c1430"/></linearGradient>
+<radialGradient id="mihF" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#2a3f86"/><stop offset=".5" stop-color="#16245a"/><stop offset="1" stop-color="#0b1432"/></radialGradient>
+</defs></svg>
+<script src="atlas.js"></script><script src="atlas2.js"></script>
+<script>
+const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/><path d="M9 7h6"/>',
+quran:'<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z"/><path d="M12 6v14"/>',
+lib:'<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 2.5 15.5-3.5 1z"/>',
+set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+scroll:'<path d="M7 4h11a2 2 0 0 1 2 2v1H9"/><path d="M9 7v11a2 2 0 0 1-4 0V6a2 2 0 0 1 2-2"/><path d="M9 18h10a2 2 0 0 1-2 2H7"/><path d="M12 10h5M12 13h5"/>',
+lamp:'<path d="M3 15h13l3-4c1 0 2 1 2 2-2 0-3 2-4 2"/><path d="M5 15c0-3 3-5 7-5s5 2 5 5"/><path d="M11 10V8"/><path d="M7 18h10"/>',
+play:'<path d="M8 5.5v13l11-6.5z" stroke="none"/>',
+back:'<path d="M9 6l6 6-6 6"/>',rep:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/>',
+slow:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'};
+const s=(k,a="")=>`<svg viewBox="0 0 24 24" ${a}>${ic[k]}</svg>`;
+const pat=id=>`<svg class="pat" width="100%" height="100%"><defs><pattern id="${id}" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="#f3dea5" stroke-width="1"><rect x="14" y="14" width="28" height="28"/><rect x="14" y="14" width="28" height="28" transform="rotate(45 28 28)"/><circle cx="28" cy="28" r="6"/><path d="M0 0l14 14M56 0L42 14M0 56l14-14M56 56L42 42"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const stars=[...Array(46)].map(()=>{const sz=rnd()*1.8+.6;return `<i style="top:${rnd()*230}px;left:${rnd()*390}px;width:${sz}px;height:${sz}px;opacity:${.25+rnd()*.6}"></i>`}).join("")+[[70,300],[40,200],[120,350],[30,110]].map(([t,l])=>`<b style="top:${t}px;left:${l}px"></b>`).join("");
+const lantern=(x,len,sc)=>`<svg class="lan" style="left:${x}px" width="${40*sc}" height="${len+70*sc}" viewBox="0 0 40 ${(len/sc)+70}">
+<line x1="20" y1="0" x2="20" y2="${len/sc}" stroke="#c99a48" stroke-width="${1/sc}" opacity=".8"/>
+<g transform="translate(0 ${len/sc})"><circle cx="20" cy="36" r="30" fill="url(#glow)" opacity=".55"/>
+<circle cx="20" cy="2" r="2.2" fill="none" stroke="url(#foilS)" stroke-width="1.2"/>
+<path d="M12 12 L20 4 L28 12 Z" fill="#1a1430" stroke="url(#foilS)" stroke-width="1.2"/>
+<path d="M10 14 H30 L33 22 L30 46 H10 L7 22 Z" fill="#ffcf73" fill-opacity=".85" stroke="url(#foilS)" stroke-width="1.4"/>
+<path d="M14 14 L13 46 M20 14 V46 M26 14 L27 46 M7.5 22 H32.5" stroke="#9a7430" stroke-width=".9"/>
+<path d="M10 46 H30 L26 52 H14 Z" fill="#1a1430" stroke="url(#foilS)" stroke-width="1.2"/><path d="M20 52 V60" stroke="url(#foilS)" stroke-width="1.2"/><circle cx="20" cy="61.5" r="1.6" fill="#f2d792"/></g></svg>`;
+const mosque=`<svg class="mos" viewBox="0 0 390 215" preserveAspectRatio="xMidYMax slice">
+<g fill="url(#mosF)" stroke="url(#foilS)" stroke-width="1">
+<rect x="46" y="58" width="13" height="157"/><path d="M43 74h19l-2 6H45z"/><path d="M44 58l8.5-24 8.5 24z"/><path d="M43 120h19v5H43z"/>
+<rect x="331" y="58" width="13" height="157"/><path d="M328 74h19l-2 6h-15z"/><path d="M329 58l8.5-24 8.5 24z"/><path d="M328 120h19v5h-19z"/>
+<path d="M0 215v-30h82v30zM308 215v-30h82v30z"/>
+<path d="M82 215v-64h226v64z"/>
+<path d="M96 151c0-20 13-34 28-37 15 3 28 17 28 37z"/><path d="M238 151c0-20 13-34 28-37 15 3 28 17 28 37z"/>
+<path d="M135 151c0-44 28-70 60-78 32 8 60 34 60 78z"/>
+</g>
+<path d="M195 73v-17" stroke="url(#foilS)" stroke-width="1.5"/><path d="M190 50a6 6 0 1 0 9-4 4.5 4.5 0 1 1-9 4z" fill="url(#foilS)"/>
+<path d="M124 114v-9M266 114v-9" stroke="url(#foilS)" stroke-width="1.2"/>
+${[100,130,160,190,220,250,280].map(x=>`<g><ellipse cx="${x+5}" cy="198" rx="16" ry="20" fill="url(#glow)" opacity=".55"/><path d="M${x-4} 215v-22a9 9 0 0 1 18 0v22z" fill="#f7c464" fill-opacity=".9" stroke="url(#foilS)" stroke-width=".8"/></g>`).join("")}
+${[146,170,195,220,244].map(x=>`<path d="M${x-3} 140v-8a3 3 0 0 1 6 0v8z" fill="#f7c464" opacity=".85"/>`).join("")}
+<path d="M0 185h390" stroke="url(#foilS)" stroke-width=".6" opacity=".4"/>
+</svg>`;
+const archPath=(w,h)=>`M2 ${h-2} V${h*.42} C2 ${h*.2} ${w*.3} ${h*.08} ${w/2} 2 C${w*.7} ${h*.08} ${w-2} ${h*.2} ${w-2} ${h*.42} V${h-2} Z`;
+const arch=(i,t)=>`<div class="arch"><svg class="f" viewBox="0 0 82 122"><path d="${archPath(82,122)}" fill="url(#archF)" stroke="url(#foilS)" stroke-width="1.2"/><path d="${archPath(70,110)}" transform="translate(6 6)" fill="none" stroke="#dcb468" stroke-opacity=".25" stroke-width=".8"/></svg><div class="ic">${s(i)}</div><b>${t}</b></div>`;
+const medal=`<svg viewBox="0 0 70 70"><g transform="translate(35 35)"><rect x="-26" y="-26" width="52" height="52" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.3"/><rect x="-26" y="-26" width="52" height="52" transform="rotate(45)" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.3"/><circle r="22" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle r="22" fill="none" stroke="url(#foilS)" stroke-width="3" stroke-dasharray="138.2" stroke-dashoffset="${138.2*.62}" transform="rotate(-90)" stroke-linecap="round"/></g></svg>`;
+const star8=(n)=>`<span class="num"><svg viewBox="0 0 32 32"><g fill="none" stroke="url(#foilS)" stroke-width="1.1"><rect x="7" y="7" width="18" height="18"/><rect x="7" y="7" width="18" height="18" transform="rotate(45 16 16)"/><circle cx="16" cy="16" r="7.5" stroke-opacity=".4"/></g></svg>${n}</span>`;
+const tb=on=>`<nav class="tb">${[["home","باش بەت"],["book","دەرسلەر"],["quran","قۇرئان"],["lib","كۈتۈپخانا"],["set","تەڭشەك"]].map(([k,t])=>`<a class="${k==on?"on":""}">${s(k)}${t}</a>`).join("")}</nav>`;
+const sb=`<div class="sb"><span>9:41</span><span>●●● ▮</span></div>`;
+const ornament=`<svg class="orn" viewBox="0 0 96 10"><path d="M0 5h38M58 5h38" stroke="url(#foilS)" stroke-width="1"/><path d="M48 0l5 5-5 5-5-5z" fill="url(#foilS)"/><circle cx="40" cy="5" r="1.5" fill="#dcb468"/><circle cx="56" cy="5" r="1.5" fill="#dcb468"/></svg>`;
+const V=+(new URLSearchParams(location.search).get("v")||0);
+const archL=(w,h,txt,cls="")=>`<div class="al ${cls}" style="width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}"><path d="${archPath(w,h)}" fill="url(#archF)" stroke="url(#foilS)" stroke-width="1.3"/><path d="${archPath(w-10,h-10)}" transform="translate(5 5)" fill="none" stroke="#dcb468" stroke-opacity=".3" stroke-width=".8"/></svg><span class="ar gold">${txt}</span></div>`;
+const steps=n=>`<div class="steps">${[...Array(7)].map((_,i)=>`<i class="${i<2?"d":i==2?"c":""}"></i>`).join("")}</div>`;
+const TODAY=[
+`<div class="t1 fb"><div class="t1h"><span class="lbl">✦ بۈگۈنكى دەرس</span><span class="pc">38%</span></div>
+<div class="t1b">${archL(64,80,"ب")}<div class="t1t"><b>ھەرپ: با</b><small>ئۇيغۇرچە «ب» غا ئوخشاش · 3 مىنۇت</small>${steps()}</div></div>
+<div class="cta">${s("play",'width="18" height="18"')} داۋاملاشتۇرۇش</div></div>`,
+`<div class="t2"><div class="t2p">${pat("p9")}</div><div class="t2in"><div><span class="lbl2">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>38% تاماملاندى · 3 مىنۇت</small><div class="bar2"><i></i></div></div><div class="t2l ar">ب</div></div><div class="t2btn">${s("play",'width="16" height="16"')} باشلاش</div></div>`,
+`<div class="t3 fbs"><div class="ring3"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/><circle cx="50" cy="50" r="45" fill="none" stroke="url(#foilS)" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="${282.7*.62}" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="37" fill="#0b1534" stroke="#dcb468" stroke-opacity=".25"/></svg><span class="ar gold">ب</span></div>
+<div class="t3t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>ھەرپلەر · 2 / 28</small><span class="pill">38%</span></div><div class="play">${s("play",'width="22" height="22"')}</div></div>`];
+const TF={q4:"translate(0 -16) scale(.6)",rb:"translate(0 -24) scale(.25)",q1:"translate(0 -34) scale(.5)",q2:"translate(0 -10) scale(.75)",q3:"translate(0 -30) scale(.6)",at:""};
+const AT=(id,w,h,extra="")=>`<svg class="atsv" width="${w}" height="${h}" ${extra}>${atlas2(id,"gold").replace('patternUnits="userSpaceOnUse"',`patternUnits="userSpaceOnUse" patternTransform="${TF[id]||""}"`)}<rect width="100%" height="100%" fill="url(#${id})" filter="url(#${id}F)"/></svg>`;
+const trim=`<div class="trim"></div>`;
+TODAY.push(
+`<div class="a1 fb"><div class="a1band">${AT("q1",360,78)}<div class="a1sh"></div></div><div class="a1med"><svg viewBox="0 0 84 84"><g transform="translate(42 42)"><rect x="-30" y="-30" width="60" height="60" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.6"/><rect x="-30" y="-30" width="60" height="60" transform="rotate(45)" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.6"/><circle r="25" fill="none" stroke="#dcb468" stroke-opacity=".35"/></g></svg><span class="ar gold">ب</span></div>
+<div class="a1t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>ئۇيغۇرچە «ب» غا ئوخشاش · 3 مىنۇت</small></div><div class="a1f"><div class="steps">${[...Array(7)].map((_,i)=>`<i class="${i<2?"d":i==2?"c":""}"></i>`).join("")}</div><div class="cta2">${s("play",'width="16" height="16"')} داۋاملاشتۇرۇش</div></div></div>`,
+`<div class="a2 fb"><div class="a2p">${AT("q2",118,168)}<div class="a2win"><svg viewBox="0 0 74 96"><path d="${archPath(74,96)}" fill="#0c1534" stroke="url(#foilS)" stroke-width="1.6"/><path d="${archPath(64,86)}" transform="translate(5 5)" fill="none" stroke="#dcb468" stroke-opacity=".35"/></svg><span class="ar gold">ب</span></div></div>
+<div class="a2t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><div class="bar"><i></i></div><div class="cta3">${s("play",'width="15" height="15"')} باشلاش</div></div></div>`,
+`<div class="a3">${AT("q3",354,150,'style="position:absolute;inset:0"')}<div class="a3in"><div class="a3l"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle cx="50" cy="50" r="45" fill="none" stroke="url(#foilS)" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="${282.7*.62}" transform="rotate(-90 50 50)"/></svg><span class="ar gold">ب</span></div><div class="a3t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>38% تاماملاندى · 3 مىنۇت</small></div><div class="play">${s("play",'width="22" height="22"')}</div></div></div>`);
+const home=`<div class="ph"><div class="hero">${pat("p1")}<div class="stars">${stars}</div><div class="moon"></div>${lantern(112,22,.85)}${lantern(168,0,.62)}${mosque}<div class="haze"></div></div><div class="ribbon">${AT("rb",390,12)}</div>${sb}
+<div class="hd"><div><small>ئەسسالامۇ ئەلەيكۇم</small><h1 class="gold">مۆمىن</h1>${ornament}</div><div class="av fbs">${s("user",'width="21" height="21" style="stroke:url(#foilS);fill:none;stroke-width:1.5"')}</div></div>
+<div class="bism ar gold">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+<div class="sc">%%T%%
+<h3>بۆلۈملەر</h3>
+<div class="arches">${arch("pen","دەرسلەر")}${arch("quran","قۇرئان")}${arch("scroll","ھەدىس")}${arch("lamp","قىسسەلەر")}</div>
+</div>${tb("home")}</div>`;
+const lesson=`<div class="ph">${sb}<div class="top"><span class="ib fbs">${s("back")}</span><div class="ttl"><small>ھەرپلەر · 2 / 28</small><b>ھەرپ: با</b></div><span class="ib fbs">${s("more")}</span></div>
+<div class="dots"><i class="d"></i><i class="c"></i>${'<i></i>'.repeat(8)}</div>
+<div class="mih"><svg class="f" viewBox="0 0 330 372"><defs><clipPath id="mc"><path d="${archPath(330,372)}"/></clipPath></defs>
+<path d="${archPath(330,372)}" fill="url(#mihF)" stroke="url(#foilS)" stroke-width="1.6"/>
+<g clip-path="url(#mc)" opacity=".07"><rect width="330" height="372" fill="url(#p2)"/></g>
+<path d="${archPath(306,348)}" transform="translate(12 12)" fill="none" stroke="url(#foilS)" stroke-width=".9" opacity=".55"/>
+<circle cx="165" cy="150" r="110" fill="url(#glow)" opacity=".18"/>
+<path d="M165 30l5 5-5 5-5-5z" fill="url(#foilS)"/>
+</svg>${pat("p2").replace('class="pat"','style="position:absolute;width:0;height:0"')}
+<div class="l ar gold">ب</div><div class="cap"><b class="gold">بَا</b><small>ئۇيغۇرچە «ب» غا ئوخشاش</small></div></div>
+<div class="forms">${[["بـ","باشتا"],["ـبـ","ئوتتۇرىدا"],["ـب","ئاخىردا"],["بَ","بە"]].map(([a,b])=>`<div class="fbs"><div class="ar gold">${a}</div><small>${b}</small></div>`).join("")}</div>
+<div class="ctr"><span class="sm fbs">${s("slow")}</span><span class="bigplay">${s("play",'width="30" height="30"')}</span><span class="sm fbs">${s("rep")}</span></div>
+<div class="nxt fb">كېيىنكى ھەرپ ${s("back",'width="18" height="18" style="transform:scaleX(-1);stroke:url(#foilS);fill:none;stroke-width:2"')}</div>
+</div>`;
+const W=[[["قُلْ","ئېيتقىن"],["هُوَ","ئۇ"],["ٱللَّهُ","ئاللاھ"],["أَحَدٌ","بىردۇر"]],[["ٱللَّهُ","ئاللاھ"],["ٱلصَّمَدُ","ھەممە ئۇنىڭغا موھتاج"]],[["لَمْ","ياق"],["يَلِدْ","تۇغمىدى"],["وَلَمْ","ۋە ياق"],["يُولَدْ","تۇغۇلمىدى"]]];
+const M=["(ئى مۇھەممەد!) ئېيتقىنكى، ئۇ — ئاللاھ بىردۇر","ھەممە ئاللاھقا موھتاجدۇر","ئاللاھ بالا تاپقانمۇ ئەمەس، تۇغۇلغانمۇ ئەمەس"];
+const cart=`<svg viewBox="0 0 354 132" width="100%" height="100%" preserveAspectRatio="none"><defs><clipPath id="cc"><path d="M30 6H324L348 66L324 126H30L6 66Z"/></clipPath></defs>
+<path d="M30 6H324L348 66L324 126H30L6 66Z" fill="url(#mihF)" stroke="url(#foilS)" stroke-width="1.5"/>
+<g clip-path="url(#cc)" opacity=".08"><rect width="354" height="132" fill="url(#p3)"/></g>
+<path d="M36 14H318L339 66L318 118H36L15 66Z" fill="none" stroke="url(#foilS)" stroke-width=".8" opacity=".5"/>
+${[[6,66],[348,66]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle r="9" fill="#0b1432" stroke="url(#foilS)" stroke-width="1.2"/><path d="M0-5l1.5 3.5L5 0 1.5 1.5 0 5-1.5 1.5-5 0-1.5-1.5z" fill="url(#foilS)"/></g>`).join("")}</svg>${pat("p3").replace('class="pat"','style="position:absolute;width:0;height:0"')}`;
+const quran=`<div class="ph">${sb}<div class="top"><span class="ib fbs">${s("back")}</span><div class="ttl"><small>112 · مەككىدە نازىل بولغان</small><b>ئىخلاس سۈرىسى</b></div><span class="ib fbs">${s("heart")}</span></div>
+<div class="cart">${cart}<div class="in"><div class="ar gold">سُورَةُ الإِخْلَاصِ</div><small>4 ئايەت · قۇرئاننىڭ ئۈچتىن بىرىگە تەڭ</small></div></div>
+${W.map((w,i)=>`<div class="ay ${i==0?"on fb":"fbs"}"><div class="ayt">${w.map(([a,b])=>`<span class="w"><span class="ar">${a}</span><small>${b}</small></span>`).join("")}</div><div class="mn">${star8(i+1)}<span>${M[i]}</span></div></div>`).join("")}
+<div class="mini fbs"><div class="play">${s("play",'width="19" height="19"')}</div><div class="bb"><b>مىشارى ئەلئەفاسى</b><small>ئايەت 1 · ئەرەبچە + ئۇيغۇرچە</small></div><div class="wave">${[8,16,22,12,26,18,10,20,14,24,9,16].map(h=>`<i style="height:${h}px"></i>`).join("")}</div></div>
+${tb("quran")}</div>`;
+
+// ---- Id Kah style portal (Kashgar) ----
+const idkah=`<svg class="mos ik" viewBox="0 0 390 230" preserveAspectRatio="xMidYMax slice">
+<defs><linearGradient id="door" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0"/><stop offset=".55" stop-color="#e9a945"/><stop offset="1" stop-color="#7a4a14"/></linearGradient>
+<linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16245a"/><stop offset="1" stop-color="#0c1638"/></linearGradient>
+<radialGradient id="gl2" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#ffcf73" stop-opacity=".45"/><stop offset="1" stop-color="#ffcf73" stop-opacity="0"/></radialGradient></defs>
+<g fill="url(#far)" stroke="#dcb468" stroke-opacity=".28" stroke-width=".7">
+<path d="M0 230V178h20v-8a14 14 0 0 1 28 0v8h14v52z"/><rect x="8" y="140" width="6" height="40"/><path d="M7 140l4-12 4 12z"/>
+<path d="M330 230v-56h12a18 18 0 0 1 36 0h12v56z"/><rect x="372" y="132" width="6" height="44"/><path d="M371 132l4-12 4 12z"/>
+</g>
+<ellipse cx="195" cy="232" rx="170" ry="60" fill="url(#gl2)"/>
+<g fill="url(#mosF)" stroke="url(#foilS)" stroke-width="1">
+<path d="M40 230v-44h310v44z"/>
+<path d="M98 230V86h194v144z"/>
+<path d="M98 86h194v-7H98z"/>
+${[...Array(16)].map((_,k)=>`<rect x="${100+k*12}" y="72" width="7" height="7"/>`).join("")}
+${[[64,"L"],[326,"R"]].map(([x])=>`<path d="M${x-11} 230L${x-8} 66h16l3 164z"/><rect x="${x-11}" y="120" width="22" height="5"/><rect x="${x-10}" y="66" width="20" height="5"/>
+<path d="M${x-9} 66v-16h18v16"/><path d="M${x-5} 66v-11a5 5 0 0 1 10 0v11" fill="#f7c464" fill-opacity=".85"/><path d="M${x-11} 50h22l-2-4h-18z"/><path d="M${x-9} 46a9 9 0 0 1 18 0z"/>`).join("")}
+<path d="M120 230V104h150v126z" fill="none" stroke-opacity=".7"/>
+</g>
+${[64,326].map(x=>`<path d="M${x} 37v-6" stroke="url(#foilS)" stroke-width="1.3"/><path d="M${x-3} 28a4 4 0 1 0 6-3 3 3 0 1 1-6 3z" fill="url(#foilS)"/>`).join("")}
+<path d="M150 230V150C150 124 170 110 195 100C220 110 240 124 240 150V230Z" fill="url(#door)" stroke="url(#foilS)" stroke-width="1.4"/>
+<path d="M174 230V180C174 168 184 160 195 156C206 160 216 168 216 180V230Z" fill="#2a1a0c" fill-opacity=".55" stroke="#fbe9b7" stroke-opacity=".6"/>
+<g stroke="url(#foilS)" stroke-width=".7" fill="none" opacity=".8">${[160,172,184,206,218,230].map(x=>`<path d="M${x} 230V150"/>`).join("")}</g>
+${[[106,120],[106,168],[270,120],[270,168]].map(([x,y])=>`<path d="M${x} ${y+34}v-20a7 7 0 0 1 14 0v20z" fill="#f7c464" fill-opacity=".85" stroke="url(#foilS)" stroke-width=".7"/>`).join("")}
+${[52,76,300,324].map(x=>`<path d="M${x-5} 230v-16a5 5 0 0 1 10 0v16z" fill="#f7c464" fill-opacity=".7"/>`).join("")}
+<path d="M0 229h390" stroke="url(#foilS)" stroke-width=".8" opacity=".5"/>
+</svg>`;
+// ---- lessons path ----
+const ST=[["pen","ھەرپلەر","28 ھەرپ","done"],["marks","ھەرىكەتلەر","سوزۇق تاۋۇشلار","cur"],["pic","رەسىملىك سۆزلەر","50 سۆز · ۋىدىيو",""],["chat","كۈندىلىك سۆزلەر","سالام · شۈكۈر",""],["mosque","تاھارەت ۋە ناماز","قەدەممۇ قەدەم",""],["quran","تەجۋىد","ئوقۇش قائىدىلىرى",""]];
+Object.assign(ic,{marks:'<path d="M5 8l14-3M5 14l14-3"/><circle cx="12" cy="19" r="1.5"/>',pic:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',mosque:'<path d="M5 21V12a7 7 0 0 1 14 0v9z"/><path d="M12 3v2"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',check:'<path d="M5 12l5 5 9-10"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'});
+const node=(st,i)=>{const [k,t,d,m]=st;const x=i%2?250:140;return `<div class="nd ${m}" style="top:${i*92}px;left:${x-36}px"><svg viewBox="0 0 72 72"><g transform="translate(36 36)"><rect x="-24" y="-24" width="48" height="48" class="o"/><rect x="-24" y="-24" width="48" height="48" transform="rotate(45)" class="o"/><circle r="19" class="i"/></g></svg><span class="ni">${s(m=="done"?"check":m=="cur"?k:"lock")}</span></div>
+<div class="nl ${m}" style="top:${i*92+14}px;${i%2?"right:186px;text-align:left":"left:186px"}"><b>${t}${m=="cur"?' <em>38%</em>':""}</b><small>${d}</small></div>`};
+const pathSvg=`<svg class="pth" width="390" height="560"><path d="M140 36 ${ST.slice(1).map((_,i)=>{const y0=(i)*92+36,y1=(i+1)*92+36,x0=i%2?250:140,x1=(i+1)%2?250:140;return `C${x0} ${y0+50} ${x1} ${y1-50} ${x1} ${y1}`}).join(" ")}" fill="none" stroke="url(#foilS)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/></svg>`;
+const darslar=`<div class="ph">${sb}<div class="ptop"><div><small class="lbl">ئۆگىنىش يولى</small><h2 class="gold ar">دەرسلەر</h2></div><span class="ib fbs">${s("search")}</span></div>
+<div class="sum fbs"><div><b class="gold">2</b><small>تاماملانغان</small></div><i></i><div><b class="gold">45</b><small>سۆز</small></div><i></i><div><b class="gold">7</b><small>كۈن ئۇدا</small></div></div>
+<div class="path">${pathSvg}${ST.map(node).join("")}</div>${tb("book")}</div>`;
+// ---- quran list ----
+const SL=[[1,"فاتىھە","الفاتحة","ئېچىلىش",7],[112,"ئىخلاس","الإخلاص","ئىخلاس",4],[113,"فەلەق","الفلق","سۈبھى",5],[114,"ناس","الناس","ئىنسانلار",6],[108,"كەۋسەر","الكوثر","كۆپ ياخشىلىق",3],[103,"ئەسر","العصر","زامان",3]];
+const qlist=`<div class="ph">${sb}<div class="ptop"><div><small class="lbl">ئوقۇش · ئاڭلاش · چۈشىنىش</small><h2 class="gold ar">قۇرئان كەرىم</h2></div><span class="ib fbs">${s("search")}</span></div>
+<div class="seg fbs"><a class="on">سۈرىلەر</a><a>جۈز ئەمما</a><a>ساقلانغان</a></div>
+<div class="cont fb"><div class="cpan">${AT("q4",84,100)}</div><div class="ctx"><small class="lbl">داۋاملاشتۇرۇش</small><b>ئىخلاس سۈرىسى</b><small>ئايەت 2 / 4</small></div><div class="play">${s("play",'width="20" height="20"')}</div></div>
+<div class="sl">${SL.map(([n,u,a,m,c])=>`<div class="sr">${star8(n)}<div class="st"><b>${u}</b><small>${m} · ${c} ئايەت</small></div><span class="ar gold sa">${a}</span></div>`).join("")}</div>${tb("quran")}</div>`;
+const MODE=new URLSearchParams(location.search).get("m");
+if(MODE=="full"){document.body.insertAdjacentHTML("beforeend",home.replace("%%T%%",TODAY[4]).replace(mosque,idkah)+darslar+qlist+quran);}
+else document.body.insertAdjacentHTML("beforeend",new URLSearchParams(location.search).has("v")?(new URLSearchParams(location.search).get("v")=="a"?[3,4,5]:[0,1,2]).map(v=>home.replace("%%T%%",TODAY[v])).join(""):home.replace("%%T%%",TODAY[0])+lesson+quran);
+</script></body></html>
