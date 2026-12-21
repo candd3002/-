@@ -168,5 +168,89 @@
   "change": "round-level liquidity sweep ON for gold 15m + 1h (every 10$) and BTC 15m (every 100$); BTC 1h, gold 4h and FX stay off",
   "approved": "owner, 2026-12-19",
   "revert": "set ROUND_ON in pages-site/analysis.js to {} (or remove entries)"
+ },
+ {
+  "date": "2026-12-21",
+  "strategy": "M9 BR",
+  "cause": "entry after most of the daily range was used (92%)",
+  "fix": "skip entries when today's range is over 0.8/0.9/1.0/1.2/1.5 x ADR14",
+  "before": {
+   "old": 8596,
+   "last180d": 4939,
+   "dd180": 750
+  },
+  "after": {
+   "0.9": {
+    "old": 6364,
+    "last180d": 2951
+   },
+   "1.2": {
+    "old": 7166,
+    "last180d": 4965
+   },
+   "1.5": {
+    "old": 8219,
+    "last180d": 4806
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: cuts profit on the older data at every level"
+ },
+ {
+  "date": "2026-12-21",
+  "strategy": "M9 M5",
+  "cause": "exhausted daily range (same filter checked)",
+  "fix": "same daily range filter",
+  "before": {
+   "old": 6877,
+   "last180d": 12906
+  },
+  "after": {
+   "1.2": {
+    "old": 5492,
+    "last180d": 14028
+   },
+   "1.5": {
+    "old": 7123,
+    "last180d": 13509
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: no level better on both parts"
+ },
+ {
+  "date": "2026-12-21",
+  "strategy": "Schools (gold sniper 1h / 15m)",
+  "cause": "against the big trend (EMA200 1h), repeated 7 of 24 losses",
+  "fix": "only trades with the 1h EMA200 side",
+  "before": {
+   "1h": {
+    "old": 9677,
+    "last180d": 3815
+   },
+   "15m": {
+    "old": 26955,
+    "last180d": 10517
+   }
+  },
+  "after": {
+   "1h": {
+    "old": 8226,
+    "last180d": 3446
+   },
+   "15m": {
+    "old": 13417,
+    "last180d": 6394
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: halves the trades and the profit"
+ },
+ {
+  "date": "2026-12-21",
+  "strategy": "Baqer indicator US500",
+  "cause": "violent candle hit the stop at once",
+  "fix": "not tested: 2 of 24 losses only",
+  "verdict": "watch"
  }
 ]
