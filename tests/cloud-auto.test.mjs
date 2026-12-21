@@ -37,7 +37,7 @@ FEED = [{ id: "Aold", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2640, tp: 2
   { id: "Ah1", sym: "US30", d: 1, st: "pending", en: 44000, sl: 43900, tp: 44300, t: now - 60e3, at: now - 20e3 }];
 await R();
 assert.strictEqual(TRADES.length, 2);
-assert.deepStrictEqual(TRADES[0], { actionType: "ORDER_TYPE_SELL", symbol: "XAUUSD", volume: 0.05, stopLoss: 2655, takeProfit: 2600, clientId: "BS_Am1" }, "95% of 30$ risk / 5$ stop");
+assert.deepStrictEqual(TRADES[0], { actionType: "ORDER_TYPE_SELL", symbol: "XAUUSD", volume: 0.05, stopLoss: 2655, takeProfit: 2600, comment: "BS_Am1" }, "95% of 30$ risk / 5$ stop");
 assert.strictEqual(TRADES[1].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[1].volume, 0.28, "95% of 30$ / 100 points"); assert.strictEqual(TRADES[1].symbol, "DJ30"); assert.strictEqual(TRADES[1].openPrice, 44000);
 TRADES = []; const before = info; await R(); assert.strictEqual(TRADES.length, 0); assert.strictEqual(info, before, "no work: MetaApi not asked");
 // stop moves, then both end
