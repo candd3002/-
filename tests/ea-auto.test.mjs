@@ -66,3 +66,11 @@ let s = autoStep(a, { eq: 960 }, [{ id: "X", sym: "XAUUSD", d: 1, st: "open", en
 assert.strictEqual(s.cmds.length, 0); assert.strictEqual(s.note, "daily_lock");
 s = autoStep(a, { eq: 960 }, [], t0 + 864e5); assert.strictEqual(s.note, "", "new day: unlocked");
 console.log("ea-auto tests passed");
+// after the daily limit only Baqer indicator trades (src "h") still open
+{ const t = Date.now(), a = { on: true, riskUsd: 23, dayUsd: 70, day: { d: new Date(t).toISOString().slice(0, 10), eq0: 1000, used: 69 } };
+  const o = (id, src) => ({ id, src, sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t, at: t });
+  let r = autoStep(a, { bal: 1000, eq: 1000 }, [o("b1", "s"), o("b2", "h")], t);
+  assert.deepStrictEqual(r.cmds.map(c => c.id), ["b2"], "budget used: only the Baqer trade");
+  r = autoStep(a, { bal: 920, eq: 920 }, [o("b3", "m"), o("b4", "h")], t);
+  assert.deepStrictEqual(r.cmds.map(c => c.id), ["b4"], "daily loss lock: only the Baqer trade");
+  console.log("strong-trade exception ok"); }

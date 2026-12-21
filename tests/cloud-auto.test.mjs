@@ -20,7 +20,7 @@ globalThis.fetch = async (u, o) => { u = String(u);
   if (u.endsWith("/account-information")) { info++; return J({ equity: 3000, balance: 3000 }); }
   if (u.endsWith("/positions")) return J(POS);
   if (u.endsWith("/orders")) return J(ORD);
-  if (u.includes("/specification")) return J({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100 });
+  if (u.includes("/specification")) return J({ contractSize: u.includes("DJ30") ? 1 : 100, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100 });
   if (u.includes("/current-price")) return J(u.includes("DJ30") ? { bid: 44100, ask: 44102 } : { bid: 2650, ask: 2650.2 });
   if (u.endsWith("/trade")) { TRADES.push(JSON.parse(o.body)); return J({ numericCode: 10009, stringCode: "TRADE_RETCODE_DONE" }); }
   throw new Error("net " + u); };
@@ -38,7 +38,7 @@ FEED = [{ id: "Aold", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2640, tp: 2
 await R();
 assert.strictEqual(TRADES.length, 2);
 assert.deepStrictEqual(TRADES[0], { actionType: "ORDER_TYPE_SELL", symbol: "XAUUSD", volume: 0.06, stopLoss: 2655, takeProfit: 2600, clientId: "BS_Am1" }, "30$ risk / 5$ stop");
-assert.strictEqual(TRADES[1].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[1].symbol, "DJ30"); assert.strictEqual(TRADES[1].openPrice, 44000);
+assert.strictEqual(TRADES[1].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[1].volume, 0.3, "30$ / 100 points"); assert.strictEqual(TRADES[1].symbol, "DJ30"); assert.strictEqual(TRADES[1].openPrice, 44000);
 TRADES = []; const before = info; await R(); assert.strictEqual(TRADES.length, 0); assert.strictEqual(info, before, "no work: MetaApi not asked");
 // stop moves, then both end
 POS = [{ id: "p1", clientId: "BS_Am1", symbol: "XAUUSD" }]; ORD = [{ id: "o1", clientId: "BS_Ah1", symbol: "DJ30", openPrice: 44000 }];
