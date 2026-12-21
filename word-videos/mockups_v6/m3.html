@@ -205,6 +205,25 @@ h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transpare
 .scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}.scr .sc{bottom:auto!important}
 .prl{display:flex;align-items:center;gap:5px;font-size:12px;color:#cfd5e6;margin-bottom:4px}.prl svg{stroke:url(#foilS);fill:none;stroke-width:1.8}.prl em{font-style:normal;font-size:10.5px;color:var(--g2);border:1px solid rgba(220,180,104,.35);border-radius:8px;padding:0 6px;margin-right:4px}
 .prc small{direction:ltr;unicode-bidi:plaintext}
+.p1{border-radius:26px;--cb:#101b40;padding:12px 14px 12px;position:relative;overflow:hidden;box-shadow:0 20px 40px -18px #000}
+.p1 .arc{display:block;width:100%;margin-top:-6px}
+@keyframes sp{0%,100%{opacity:.85}50%{opacity:1}}.sun{animation:sp 2.5s infinite}
+.p1c{position:absolute;top:62px;left:0;right:0;text-align:center}.p1c b.ar{display:block;font:700 34px/1.1 Amiri}.p1t{display:block;font-size:20px;font-weight:700;color:#f4ecda;margin-top:-2px}.p1c em{font-style:normal;font-size:12px;color:var(--g2);direction:ltr;unicode-bidi:plaintext}
+.p1r{display:flex;justify-content:space-between;margin-top:34px;padding-top:8px;border-top:1px solid rgba(220,180,104,.14)}.p1r div{text-align:center;width:62px}.p1r b{display:block;font-size:12px;color:#7d86a0;font-weight:600}.p1r small{font-size:11.5px;color:#7d86a0}
+.p1r .d b,.p1r .d small{color:#a9a08a}.p1r .c b{color:var(--g1)}.p1r .c small{color:var(--g1)}
+.p2{position:relative}.p2l{justify-content:center}
+.p2h{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:2px 0 10px}.p2h .ar{font:700 30px Amiri}.p2h em{font-style:normal;color:#cfd5e6;font-size:14px}.p2h b{font-size:22px;color:#f4ecda;direction:ltr}
+.p2r{display:flex;justify-content:space-between;align-items:flex-end}
+.p2a{width:64px;height:96px;position:relative;text-align:center}.p2a svg{position:absolute;inset:0}.p2a .af{fill:#0f1934;stroke:#dcb468;stroke-opacity:.35;stroke-width:1}
+.p2a span{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:26px;color:#7d86a0}.p2a span svg{position:static;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
+.p2a b{font-size:11.5px;margin-top:5px;font-weight:600}.p2a small{font-size:11.5px}
+.p2a.d span{color:#a9a08a}
+.p2a.c{height:124px;width:72px;filter:drop-shadow(0 0 16px rgba(220,180,104,.5))}.p2a.c .af{fill:url(#foilS);stroke:#fff3cf;stroke-opacity:1}.p2a.c span{color:#17122a;padding-top:34px}.p2a.c b{font-size:13px;font-weight:800}.p2a.c small{font-weight:700}
+.p3{border-radius:26px;--cb:#101b40;padding:12px 16px 14px;box-shadow:0 20px 40px -18px #000}
+.p3in{display:flex;align-items:center;gap:16px;margin-top:4px}
+.dial{width:140px;height:140px;position:relative;flex:none}.dial svg{position:absolute;inset:0}.dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.dc b{font-size:30px;color:var(--g1);line-height:1.1}.dc small{font-size:11px;color:var(--mut)}
+.p3l{flex:1}.p3l div{display:flex;justify-content:space-between;padding:5px 10px;border-radius:10px;font-size:14px;color:#7d86a0}.p3l .d{color:#a9a08a}.p3l .c{background:linear-gradient(90deg,rgba(220,180,104,.08),rgba(220,180,104,.22));color:var(--g1);font-weight:700;box-shadow:inset 0 0 0 1px rgba(220,180,104,.4)}
+.p3l span{direction:ltr}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <linearGradient id="foilS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b7"/><stop offset=".3" stop-color="#c99a48"/><stop offset=".5" stop-color="#fff3cf"/><stop offset=".75" stop-color="#b8893c"/><stop offset="1" stop-color="#f2d792"/></linearGradient>
@@ -374,7 +393,26 @@ TODAY.push(`<div class="hc fb">${pat("ph9")}<div class="hch"><span class="lbl">�
 Object.assign(ic,{pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'});
 const prayer=`<div class="pr fb"><div class="prl">${s("pin",'width="14" height="14"')}<span>ئىستانبۇل</span><em>ئورنىڭىز بويىچە</em></div><div class="prh"><div><span class="lbl">كېيىنكى ناماز</span><b class="ar gold">ئەسىر</b></div><div class="prc"><b>16:40</b><small id="cd">1:24:10 قالدى</small></div></div>
 <div class="prr">${[["sunrise","بامدات","06:12","d"],["sun","پېشىن","13:45","d"],["cloudsun","ئەسىر","16:40","c"],["sunset","شام","18:55",""],["moon2","خۇپتەن","20:20",""]].map(([i,n,t,c])=>`<div class="pi ${c}">${s(i)}<b>${n}</b><small>${t}</small></div>`).join("")}</div></div>`;
-if(MODE=="t"){}else if(MODE=="h"){let h=home.replace("%%T%%",prayer+`<div style="height:12px"></div>`+TODAY[9]).replace(mosque,idkah);h=h.replace('<div class="ph">','<div class="ph"><div class="scr">').replace('<nav class="tb">','<div style="height:420px"></div></div><nav class="tb">');document.body.insertAdjacentHTML("beforeend",h);
+const PT=[["بامدات","06:12"],["پېشىن","13:45"],["ئەسىر","16:40"],["شام","18:55"],["خۇپتەن","20:20"]];
+const loc=`<div class="prl">${s("pin",'width="13" height="13"')}<span>ئىستانبۇل</span></div>`;
+const P1=`<div class="p1 fb">${loc}<svg viewBox="0 0 354 150" class="arc"><defs><linearGradient id="arcg" x1="1" x2="0"><stop offset="0" stop-color="#f6e3ab"/><stop offset=".55" stop-color="#dcb468"/><stop offset=".56" stop-color="#dcb468" stop-opacity=".25"/><stop offset="1" stop-color="#dcb468" stop-opacity=".25"/></linearGradient><radialGradient id="sung"><stop offset="0" stop-color="#fff6d6"/><stop offset=".35" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>
+<path d="M22 138 A155 120 0 0 1 332 138" fill="none" stroke="url(#arcg)" stroke-width="2" stroke-dasharray="1 0"/>
+<path d="M10 138H344" stroke="#dcb468" stroke-opacity=".25"/>
+${PT.map((p,i)=>{const a=Math.PI*(1-[0.04,0.5,0.7,0.96,1.0][i]);const x=177-155*Math.cos(a),y=138-120*Math.sin(a);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i==2?5:3.5}" fill="${i<2?"#dcb468":i==2?"#fbe9b7":"#3a4670"}" stroke="#0e1736" stroke-width="2"/>`}).join("")}
+<circle cx="${(177-155*Math.cos(Math.PI*.38)).toFixed(1)}" cy="${(138-120*Math.sin(Math.PI*.38)).toFixed(1)}" r="20" fill="url(#sung)" class="sun"/>
+</svg><div class="p1c"><small class="lbl">كېيىنكى ناماز</small><b class="ar gold">ئەسىر</b><span class="p1t">16:40</span><em id="cd">1:24:10 قالدى</em></div>
+<div class="p1r">${PT.map((p,i)=>`<div class="${i==2?"c":i<2?"d":""}"><b>${p[0]}</b><small>${p[1]}</small></div>`).join("")}</div></div>`;
+const archP=(w,h)=>archPath(w,h);
+const P2=`<div class="p2">${loc.replace('class="prl"','class="prl p2l"')}<div class="p2h"><span class="ar gold">ئەسىر</span><em>گە</em><b id="cd">1:24:10</b><em>قالدى</em></div>
+<div class="p2r">${PT.map((p,i)=>`<div class="p2a ${i==2?"c":i<2?"d":""}"><svg viewBox="0 0 ${i==2?"72 124":"64 96"}" preserveAspectRatio="none"><path d="${i==2?archP(72,124):archP(64,96)}" class="af"/></svg><span>${s(["sunrise","sun","cloudsun","sunset","moon2"][i])}<b>${p[0]}</b><small>${p[1]}</small></span></div>`).join("")}</div></div>`;
+const P3=`<div class="p3 fb">${loc}<div class="p3in"><div class="dial"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="62" fill="#0b1430" stroke="#dcb468" stroke-opacity=".25"/>
+${[...Array(60)].map((_,i)=>{const a=i*6*Math.PI/180;const r1=i%5?58:54;return `<line x1="${70+r1*Math.sin(a)}" y1="${70-r1*Math.cos(a)}" x2="${70+60*Math.sin(a)}" y2="${70-60*Math.cos(a)}" stroke="#dcb468" stroke-opacity="${i%5?.25:.6}" stroke-width="${i%5?.6:1.2}"/>`}).join("")}
+<circle cx="70" cy="70" r="48" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="5"/><circle cx="70" cy="70" r="48" fill="none" stroke="url(#foilS)" stroke-width="5" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="${301.6*.55}" transform="rotate(-90 70 70)"/></svg>
+<div class="dc"><small>ئەسىرگىچە</small><b id="cd">1:24</b><small>سائەت</small></div></div>
+<div class="p3l">${PT.map((p,i)=>`<div class="${i==2?"c":i<2?"d":""}"><b>${p[0]}</b><span>${p[1]}</span></div>`).join("")}</div></div></div>`;
+const PV=+(new URLSearchParams(location.search).get("p")||0);
+if(PV){const prayer2=[P1,P2,P3][PV-1];let h=home.replace("%%T%%",prayer2+`<div style="height:12px"></div>`+TODAY[9]).replace(mosque,idkah);h=h.replace('<div class="ph">','<div class="ph"><div class="scr">').replace('<nav class="tb">','<div style="height:420px"></div></div><nav class="tb">');document.body.insertAdjacentHTML("beforeend",h);}
+else if(MODE=="t"){}else if(MODE=="h"){let h=home.replace("%%T%%",prayer+`<div style="height:12px"></div>`+TODAY[9]).replace(mosque,idkah);h=h.replace('<div class="ph">','<div class="ph"><div class="scr">').replace('<nav class="tb">','<div style="height:420px"></div></div><nav class="tb">');document.body.insertAdjacentHTML("beforeend",h);
  let sec=5050;setInterval(()=>{sec--;const e=document.getElementById("cd");if(e)e.textContent=`1:${String(Math.floor(sec/60)%60).padStart(2,"0")}:${String(sec%60).padStart(2,"0")} قالدى`},1000);
  let k=0;setInterval(()=>{const S=document.querySelectorAll(".hs"),D=document.querySelectorAll(".hcd i");S[k].classList.remove("on");S[k].classList.add("out");D[k].classList.remove("on");const p=k;setTimeout(()=>S[p].classList.remove("out"),900);k=(k+1)%S.length;S[k].classList.add("on");D[k].classList.add("on")},3200);}
 else if(MODE=="full"){document.body.insertAdjacentHTML("beforeend",home.replace("%%T%%",TODAY[4]).replace(mosque,idkah)+darslar+qlist+quran);}
