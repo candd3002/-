@@ -4668,7 +4668,8 @@ function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^aut
   if(/symbol not offered/.test(m)) return {t:nm, d:'الرمز غير متوفر عند الوسيط', au};
   if(/already past stop\/target/.test(m)) return {t:nm, d:'لم تُفتح: السعر تجاوز الوقف أو الهدف', au};
   if(/market closed/.test(m)) return {t:nm, d:'لم تُفتح: السوق مغلق', au};
-  if((r=m.match(/day limit (\d+)\$ > ([\d.]+)\$/))) return {t:nm, d:'لم تُفتح: كانت ستعدّي أقصى خسارة اليوم ('+r[2]+'$)', au};
+  if((r=m.match(/day limit (\w+)\$ > ([\d.]+)\$/))) return {t:nm, d:r[1]==='Infinity'?'لم تُفتح: عندك صفقة مفتوحة بدون وقف خسارة':'لم تُفتح: كانت ستعدّي أقصى خسارة اليوم ('+r[2]+'$)', au};
+  if(/Validation failed/i.test(m)) return {t:nm, d:'رفضها الوسيط: '+m.split('Validation failed')[1].replace(/[()\[\]]/g,' ').trim(), au};
   if(/no tick value/.test(m)) return {t:nm, d:'لم تُفتح: قيمة اللوت غير معروفة', au};
   if(/no stop on broker/.test(m)) return {t:nm, d:'أُغلقت فوراً: الوسيط ما ثبّت الوقف أو الهدف', au};
   if(/no stop\/target/.test(m)) return {t:nm, d:'لم تُفتح: بدون وقف أو هدف', au};
