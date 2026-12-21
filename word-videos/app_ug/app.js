@@ -1,0 +1,358 @@
+{
+const W=DATA.words,TH=DATA.themes,byId=Object.fromEntries(W.map(w=>[w.id,w]));
+const G=[1,2,3,4,5],inG=g=>W.filter(w=>w.group===g);
+const LET=C.letters,HAR=C.harakat,PHR=C.phrases.filter(p=>p.kind==="day"),SAL=C.phrases.filter(p=>p.kind==="salah"),FAT=C.fatiha;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MK=/[\u064B-\u0652\u0670]/,bare=s=>s.replace(/[\u064B-\u0652\u0670\u0640]/g,"");
+
+/* ---------- icons ---------- */
+const I={
+ home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5a2 2 0 0 1 4 0v5"/>',
+ book:'<path d="M3 5.5c3-1.4 6-1.4 9 1 3-2.4 6-2.4 9-1v13c-3-1.4-6-1.4-9 1-3-2.4-6-2.4-9-1z"/><path d="M12 6.5v13"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h1M4 12h1M4 18h1"/>',
+ repeat:'<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>',
+ sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ speaker:'<path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
+ play:'<path class="f" d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+ pen:'<path d="M12 3.5 17 11l-5 9.5L7 11z"/><circle cx="12" cy="11" r="1.6"/><path d="M12 3.5V9"/>',
+ marks:'<path d="M4 18.5h16"/><path d="M7 9.5l5-2.5"/><circle cx="16.5" cy="9" r="2.2"/><path d="M8 14.5h.01M12 14.5h.01"/>',
+ pic:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="2"/><path d="m3.5 17.5 5-5 4 4 2.5-2.5 5.5 5"/>',
+ chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+ mosque:'<path d="M5 20v-6.5a7 7 0 0 1 14 0V20"/><path d="M12 3v3.5"/><path d="M2.5 20h19"/><path d="M10 20v-3a2 2 0 0 1 4 0v3"/>',
+ star:'<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z" fill="currentColor"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ next:'<path d="m14.5 6-6 6 6 6"/>',prev:'<path d="m9.5 6 6 6-6 6"/>',
+ back:'<path d="M9 6l6 6-6 6"/>',
+ video:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3z"/>',
+ eraser:'<path d="M4 15.5 13.5 6l5 5-7.5 7.5H7z"/><path d="M11 18.5h9"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+ quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'};
+const ic=(n,c="")=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+document.querySelectorAll("[data-i]").forEach(a=>a.insertAdjacentHTML("afterbegin",ic(a.dataset.i)));
+document.querySelectorAll("[data-guide]").forEach(b=>b.innerHTML=ic("speaker"));
+
+/* ---------- progress ---------- */
+const IV=[1,3,7,14,30],KEY="resimlik-arabche-ug";
+const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const fresh=()=>({v:2,words:{},lessons:{},letters:{},har:{},hq:0,phr:{},fat:{},set:{z:1,sp:1,gd:1}});
+let P=fresh(),docRef=null;
+try{const s=localStorage.getItem(KEY);if(s)P=Object.assign(fresh(),JSON.parse(s))}catch(e){}
+P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(docRef)docRef.set(JSON.parse(JSON.stringify(P))).catch(()=>{})}
+const st=id=>P.words[id],learned=()=>W.filter(w=>st(w.id)),due=()=>W.filter(w=>st(w.id)&&st(w.id).due<=today());
+function seen(id){if(!P.words[id]){P.words[id]={lv:0,due:addDays(1)};save();render()}}
+function answer(id,ok){const s=P.words[id]||{lv:0};if(ok){s.lv=Math.min(5,(s.lv||0)+1);s.due=addDays(IV[s.lv-1])}else{s.lv=0;s.due=addDays(1)}P.words[id]=s}
+const lvDots=id=>{const l=st(id)?st(id).lv:-1;return l<0?"":`<span class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=l?"on":""}"></i>`).join("")}</span>`};
+const cnt=o=>Object.keys(o||{}).length;
+
+/* ---------- audio ---------- */
+const au=$("au");let SEQ=null;
+function playSeq(list,done){SEQ={list:list.filter(Boolean),i:0,done};next1()}
+function next1(){if(!SEQ)return;if(SEQ.i>=SEQ.list.length){const d=SEQ.done;SEQ=null;d&&d();return}
+  au.src=SEQ.list[SEQ.i++]+".mp3";au.playbackRate=P.set.sp;au.defaultPlaybackRate=P.set.sp;const p=au.play();if(p)p.catch(()=>{SEQ=null})}
+au.addEventListener("ended",()=>setTimeout(next1,350));
+const stopAudio=()=>{SEQ=null;au.pause()};
+const say=id=>playSeq(["audio/"+id]);
+const GD=C.guides,heard={};
+function guide(k){if(GD[k])playSeq([GD[k].sa])}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-guide]");if(b){e.preventDefault();guide(b.dataset.guide)}});
+
+/* ---------- Arabic spelling with Uyghur sounds ---------- */
+const CM={"ب":"ب","ت":"ت","ث":"س","ج":"ج","ح":"ھ","خ":"خ","د":"د","ذ":"ز","ر":"ر","ز":"ز","س":"س","ش":"ش","ص":"س","ض":"د","ط":"ت","ظ":"ز","ع":"ئ","غ":"غ","ف":"ف","ق":"ق","ك":"ك","ل":"ل","م":"م","ن":"ن","ه":"ھ","و":"ۋ","ي":"ي","ء":"ئ","أ":"ئ","إ":"ئ","ئ":"ئ","ؤ":"ئ","ة":"ت","آ":"ئا","ى":"ا","ا":"ا"};
+const VM=[["\u064B","ەن"],["\u064D","ىن"],["\u064C","ۇن"],["\u064E","ە"],["\u0650","ى"],["\u064F","ۇ"],["\u0670","ا"]];
+function clusters(w){const o=[];for(const ch of w){if(MK.test(ch)&&o.length)o[o.length-1].m+=ch;else if(ch!=="\u0640"&&ch!==" ")o.push({b:ch,m:""})}return o}
+function sounds(w){const cs=clusters(w);return cs.map((c,i)=>{const p=cs[i-1],n=cs[i+1];let s,tag="";
+  if(!c.m&&p&&(c.b==="ا"||c.b==="ى")&&p.m.includes("\u064B"))return{...c,s:"",tag:"ئوقۇلمايدۇ"};
+  if(!c.m&&p&&(c.b==="ا"||c.b==="ى")&&p.m.includes("\u064E"))return{...c,s:"ا",tag:"ئۇزۇن"};
+  if(!c.m&&p&&c.b==="و"&&p.m.includes("\u064F"))return{...c,s:"ۇ",tag:"ئۇزۇن"};
+  if(!c.m&&p&&c.b==="ي"&&p.m.includes("\u0650"))return{...c,s:"ى",tag:"ئۇزۇن"};
+  if(i===0&&c.b==="ا"&&!c.m&&n&&n.b==="ل")return{...c,s:"ئە",tag:""};
+  if(c.b==="ل"&&!c.m&&p&&p.b==="ا"&&i===1&&n&&n.m.includes("\u0651"))return{...c,s:"",tag:"ئوقۇلمايدۇ"};
+  s=CM[c.b]||c.b;if(c.m.includes("\u0651")){s=s+s;tag="شەددە"}
+  let v="";for(const[k,u]of VM)if(c.m.includes(k)){v=u;break}
+  if(c.m.includes("\u0652"))tag="سۇكۇن";if(/[\u064B-\u064D]/.test(c.m))tag="تەنۋىن";
+  if(c.b==="آ")v="";
+  return{...c,s:s+v,tag}})}
+const letterIdx=b=>{const m={"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ى":"ي","ئ":"ء","ؤ":"ء"};const ch=m[b]||b;return LET.findIndex(l=>l.ch===ch)};
+function spellHTML(w){return `<div class="spell">${sounds(w).map(c=>{const li=letterIdx(c.b);return`<button class="cl" ${li>=0?`data-letter="${li}"`:""} aria-label="${esc(c.b)}"><span class="ar">${esc(c.b+c.m)}</span><b>${esc(c.s||"—")}</b><small>${esc(c.tag)}</small></button>`}).join("")}</div>`}
+const HLSET={"ا":"اأإآٱ","ء":"ءأإؤئ"};
+function hlWord(w,ch){const set=HLSET[ch]||ch;return clusters(w).map(c=>set.includes(c.b)?`<span class="hl">${esc(c.b+c.m)}</span>`:esc(c.b+c.m)).join("")}
+
+/* ---------- writing pad ---------- */
+function pad(el,text,key){
+  el.innerHTML=`<div class="pad" style="height:${text.length>2?"14rem":"16rem"}"><canvas></canvas><canvas></canvas></div>
+  <div class="padbar"><button class="btn teal" data-a="show">${ic("eye")} كۆرسىتىش</button><button class="btn soft" data-a="clear">${ic("eraser")} ئۆچۈرۈش</button><button class="btn gold" data-a="check">${ic("check")} تەكشۈرۈش</button></div>
+  <div class="stars" role="status"></div>`;
+  const box=el.querySelector(".pad"),[g,ink]=box.querySelectorAll("canvas"),gx=g.getContext("2d"),ix=ink.getContext("2d");
+  let Wd,Ht,dpr,fs,brush,drawn=false,anim=0;
+  const inkCol=()=>getComputedStyle(document.body).getPropertyValue("--red").trim()||"#c8102e";
+  const ghostCol=()=>getComputedStyle(box).borderTopColor;
+  function font(){return`700 ${fs}px Amiri, serif`}
+  function layout(){dpr=devicePixelRatio||1;Wd=box.clientWidth;Ht=box.clientHeight;for(const c of[g,ink]){c.width=Wd*dpr;c.height=Ht*dpr}
+    gx.setTransform(dpr,0,0,dpr,0,0);ix.setTransform(dpr,0,0,dpr,0,0);
+    fs=Ht*.62;gx.font=font();const m=gx.measureText(text).width;if(m>Wd*.86)fs*=Wd*.86/m;brush=Math.max(9,fs*.085);ghost()}
+  function ghost(){gx.clearRect(0,0,Wd,Ht);gx.strokeStyle=ghostCol();gx.setLineDash([6,8]);gx.lineWidth=2;gx.beginPath();gx.moveTo(10,Ht*.66);gx.lineTo(Wd-10,Ht*.66);gx.stroke();gx.setLineDash([]);
+    gx.font=font();gx.direction="rtl";gx.textAlign="center";gx.textBaseline="alphabetic";gx.fillStyle=ghostCol();gx.fillText(text,Wd/2,Ht*.66)}
+  let last=null;
+  box.addEventListener("pointerdown",e=>{cancelAnimationFrame(anim);box.setPointerCapture(e.pointerId);last=pt(e);dot(last);drawn=true;el.querySelector(".stars").textContent=""});
+  box.addEventListener("pointermove",e=>{if(!last)return;const p=pt(e);ix.strokeStyle=inkCol();ix.lineWidth=brush;ix.lineCap=ix.lineJoin="round";ix.beginPath();ix.moveTo(last.x,last.y);ix.lineTo(p.x,p.y);ix.stroke();last=p});
+  const up=()=>last=null;box.addEventListener("pointerup",up);box.addEventListener("pointercancel",up);
+  function pt(e){const r=box.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+  function dot(p){ix.fillStyle=inkCol();ix.beginPath();ix.arc(p.x,p.y,brush/2,0,7);ix.fill()}
+  function clear(){cancelAnimationFrame(anim);ix.clearRect(0,0,Wd,Ht);drawn=false;el.querySelector(".stars").textContent=""}
+  function show(){clear();const t0=performance.now(),dur=matchMedia("(prefers-reduced-motion: reduce)").matches?1:2600;
+    const step=t=>{const k=Math.min(1,(t-t0)/dur);ix.clearRect(0,0,Wd,Ht);ix.save();ix.beginPath();ix.rect(Wd*(1-k)-2,0,Wd*k+4,Ht);ix.clip();ix.font=font();ix.direction="rtl";ix.textAlign="center";ix.fillStyle=inkCol();ix.fillText(text,Wd/2,Ht*.66);ix.restore();
+      if(k<1)anim=requestAnimationFrame(step);else setTimeout(()=>{if(!drawn)ix.clearRect(0,0,Wd,Ht)},1400)};anim=requestAnimationFrame(step)}
+  function mask(stroke){const c=document.createElement("canvas");c.width=Math.ceil(Wd/3);c.height=Math.ceil(Ht/3);const x=c.getContext("2d");x.scale(1/3,1/3);x.font=font();x.direction="rtl";x.textAlign="center";x.fillStyle=x.strokeStyle="#000";
+    x.fillText(text,Wd/2,Ht*.66);if(stroke){x.lineWidth=brush*1.8;x.lineJoin="round";x.strokeText(text,Wd/2,Ht*.66)}return x.getImageData(0,0,c.width,c.height).data}
+  function check(){if(!drawn){el.querySelector(".stars").textContent="ئالدى بىلەن بارمىقىڭىز بىلەن يېزىڭ.";return}
+    const gl=mask(false),gd=mask(true),c=document.createElement("canvas");c.width=Math.ceil(Wd/3);c.height=Math.ceil(Ht/3);const x=c.getContext("2d");x.drawImage(ink,0,0,c.width,c.height);const id=x.getImageData(0,0,c.width,c.height).data;
+    let G=0,hit=0,inkN=0,out=0;for(let i=3;i<id.length;i+=4){const a=id[i]>60,gg=gl[i]>100;if(gg){G++;if(a)hit++}if(a){inkN++;if(gd[i]<40)out++}}
+    const cov=G?hit/G:0,spill=inkN?out/inkN:1,s=cov>=.55&&spill<=.3?3:cov>=.35&&spill<=.45?2:1;
+    el.querySelector(".stars").innerHTML=[1,2,3].map(i=>ic("star",i<=s?"on":"")).join("")+`<span style="margin-inline-start:8px">${s===3?"بارىكاللا!":s===2?"ياخشى!":"يەنە سىناپ بېقىڭ"}</span>`;
+    playSeq([GD[s===3?"good":"again"].sa]);if(key){const o=key();o.st=Math.max(o.st||0,s);save();render()}}
+  el.querySelector(".padbar").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;({show,clear,check})[b.dataset.a]()};
+  document.fonts.load("700 40px Amiri").then(layout,layout);new ResizeObserver(()=>{if(box.clientWidth!==Wd){layout();ix.clearRect(0,0,Wd,Ht)}}).observe(box);
+}
+
+/* ---------- overlay with a back stack ---------- */
+const ov=$("ov"),ovIn=$("ovIn");let STACK=[],lastFocus=null;
+function sheet(title,sub,body,nav){ // nav: {prev:fn|null,next:fn|null}
+  const v=ovIn.querySelector("video");if(v)v.pause();stopAudio();
+  ovIn.innerHTML=`<div class="ovh"><div class="band"><div class="in">${STACK.length>1?`<button class="nv" data-back aria-label="قايتىش">${ic("back")}</button>`:""}<h3>${title}${sub?`<small>${sub}</small>`:""}</h3>${nav?`<button class="nv" data-nav="prev" ${nav.prev?"":"disabled"} aria-label="ئالدىنقى">${ic("prev")}</button><button class="nv" data-nav="next" ${nav.next?"":"disabled"} aria-label="كېيىنكى">${ic("next")}</button>`:""}<button class="x" data-close>${ic("x")} تاقاش</button></div></div><div class="atlas"></div></div><div class="ovb band"><div class="in">${body}</div></div>`;
+  ovIn._nav=nav;if(!ov.classList.contains("on")){lastFocus=document.activeElement;ov.classList.add("on");document.body.style.overflow="hidden"}ov.scrollTop=0;
+  const f=ovIn.querySelector(".x");f&&f.focus({preventScroll:true})}
+function open(fn){STACK.push(fn);fn()}
+function swap(fn){STACK[STACK.length-1]=fn;fn()}
+function close(){const v=ovIn.querySelector("video");if(v)v.pause();stopAudio();PL=null;STACK=[];ov.classList.remove("on");ovIn.innerHTML="";document.body.style.overflow="";render();lastFocus&&lastFocus.focus&&lastFocus.focus()}
+ovIn.addEventListener("click",e=>{
+  if(e.target.closest("[data-close]"))return close();
+  if(e.target.closest("[data-back]")){STACK.pop();return STACK[STACK.length-1]()}
+  const n=e.target.closest("[data-nav]");if(n&&ovIn._nav&&ovIn._nav[n.dataset.nav])return ovIn._nav[n.dataset.nav]();
+  const l=e.target.closest("[data-letter]");if(l)return open(()=>letterSheet(+l.dataset.letter));
+  const w=e.target.closest("[data-word]");if(w)return open(()=>wordSheet(w.dataset.word));
+  const a=e.target.closest("[data-play]");if(a)return playSeq(a.dataset.play.split(",").filter(Boolean));});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&ov.classList.contains("on"))close()});
+
+/* ---------- letter sheet ---------- */
+const GRPC={same:"var(--teal)",same2:"var(--blue)",new:"var(--red)"};
+function letterSheet(i){const L=LET[i],j=L.joins,ch=L.ch;P.letters[ch]=Object.assign(P.letters[ch]||{},{seen:1});save();
+  const z="\u200d";
+  const forms=ch==="ء"?[["ء","يالغۇز"],["أ","ئەلىف ئۈستىدە"],["ؤ","ۋاۋ ئۈستىدە"],["ئ","يا ئۈستىدە"]]:ch==="ة"?[["ة","يالغۇز"],[z+"ة","ئاخىرىدا"]]:
+    [[ch,"يالغۇز"],[j?ch+z:ch,"بېشىدا"],[j?z+ch+z:z+ch,"ئوتتۇرىسىدا"],[z+ch,"ئاخىرىدا"]];
+  const ex=L.ex,sym=L.group==="same"?"=":"≈";
+  const body=`<div class="two"><div>
+    <div class="big" style="border-color:${GRPC[L.group]}"><span class="ar">${esc(ch)}</span>
+      <div class="say"><button class="btn wide" data-play="${[L.na,L.sa,L.na].filter(Boolean).join(",")}">${ic("speaker")} ئاڭلاش</button></div>
+      <div class="vs"><div><span class="g ar">${esc(ch)}</span><small>ئەرەبچە · ${esc(L.name)}</small></div><i>${sym}</i><div><span class="g">${esc(L.ug)}</span><small>ئۇيغۇرچە</small></div></div>
+      <p style="margin-top:10px;font-weight:700;text-align:start">${esc(L.say)}</p></div>
+    <div class="k">${ic("pen")} سۆزدىكى شەكىللىرى</div>
+    <div class="forms">${forms.map(([f,t])=>`<div><span class="ar">${esc(f)}</span><small>${esc(t)}</small></div>`).join("")}</div>
+    ${j||ch==="ء"||ch==="ة"?"":`<p class="note" style="margin-top:8px">بۇ ھەرپ سول تەرىپىدىكى ھەرپكە ئۇلانمايدۇ — خۇددى ئۇيغۇرچىدىكى ا، د، ر، ز، و ھەرپلىرىگە ئوخشاش.</p>`}
+    <div class="k">${ic("pic")} مىسال سۆز</div>
+    <button class="exw" ${ex.id?`data-word="${esc(ex.id)}"`:`data-play="${esc(ex.audio||"")}"`}>${ex.id?`<img src="thumbs/${esc(ex.id)}.jpg" alt="">`:""}<span><span class="ar">${hlWord(ex.word,ch)}</span><b>${esc(ex.read)}</b> = ${esc(ex.meaning)}<br><small class="note">${ex.id?"بېسىڭ، ۋىدىيوسى ئېچىلىدۇ":"بېسىڭ، ئاڭلاڭ"}</small></span></button>
+  </div><div>
+    <div class="k" style="margin-top:0">${ic("pen")} بارمىقىڭىز بىلەن يېزىڭ</div><p class="note">كۈلرەڭ ھەرپنىڭ ئۈستىدىن يېزىڭ. «كۆرسىتىش» نى بېسىپ، قانداق يېزىلىدىغانلىقىنى كۆرۈڭ.</p>
+    <div id="padL"></div>
+  </div></div>`;
+  sheet(`${esc(L.name)} <span class="ar" style="font-size:1.4em">${esc(ch)}</span>`,`${esc(C.lgroups[L.group].title)} · <span dir="ltr">${i+1} / ${LET.length}</span>`,body,
+    {prev:i>0?()=>swap(()=>letterSheet(i-1)):null,next:i<LET.length-1?()=>swap(()=>letterSheet(i+1)):null});
+  pad($("padL"),ch==="ة"?"ـة":ch,()=>P.letters[ch]);playSeq([L.na,L.sa,L.na])}
+
+/* ---------- harakat sheet ---------- */
+function harSheet(i){const H=HAR[i],w=byId[H.ex];P.har[H.k]=1;save();
+  const body=`<div class="two"><div>
+    <div class="big"><span class="ar" style="color:var(--red)">${esc(H.mark)}</span>
+      <div class="vs"><div><span class="g ar">${esc(H.mark)}</span><small>ئەرەبچە</small></div><i>=</i><div><span class="g">${esc(H.ug)}</span><small>ئۇيغۇرچە</small></div></div>
+      <p style="margin-top:10px;font-weight:700;text-align:start">${esc(H.say)}</p>
+      <div class="say"><button class="btn wide" data-play="${[H.sa,"audio/"+w.id].filter(Boolean).join(",")}">${ic("speaker")} ئاڭلاش</button></div></div>
+  </div><div>
+    <div class="k" style="margin-top:0">${ic("pic")} مىسال سۆز</div>
+    <button class="exw" data-word="${esc(w.id)}"><img src="thumbs/${esc(w.id)}.jpg" alt=""><span><span class="ar">${esc(w.word)}</span><b>${esc(w.read)}</b> = ${esc(w.meaning)}</span></button>
+    <div class="k">${ic("marks")} ھەرپمۇ ھەرپ</div>${spellHTML(w.word)}
+    <p class="note" style="margin-top:6px">ھەر بىر ھەرپنىڭ ئاستىدا ئۇيغۇرچە ئوقۇلۇشى بار. ھەرپنى بېسىڭ، ئۇنىڭ دەرسى ئېچىلىدۇ.</p>
+  </div></div>`;
+  sheet(esc(H.name),`${esc(H.where)} · <span dir="ltr">${i+1} / ${HAR.length}</span>`,body,{prev:i>0?()=>swap(()=>harSheet(i-1)):null,next:i<HAR.length-1?()=>swap(()=>harSheet(i+1)):null});
+  playSeq([H.sa,"audio/"+w.id])}
+
+/* ---------- word sheet ---------- */
+function wordSheet(id,list){const w=byId[id],ids=list||inG(w.group).map(x=>x.id),k=ids.indexOf(id);
+  const tan=/[\u064B-\u064D]/.test(w.word);
+  const body=`<video id="wv" controls playsinline preload="auto" src="videos/w_${esc(id)}.mp4"></video>
+  <div class="say"><button class="btn gold" data-play="audio/${esc(id)}">${ic("speaker")} ئەرەبچىسىنى ئاڭلاش</button><button class="btn soft" id="slow">${ic("speaker")} ئاستا ئاڭلاش</button></div>
+  <div class="two"><div>
+    <div class="k">${ic("marks")} ھەرپمۇ ھەرپ ئوقۇيلى</div>${spellHTML(w.word)}
+    <p style="margin-top:8px;font-weight:800">ئوقۇلۇشى: <span style="color:var(--teal2);font-size:1.3em">${esc(w.read)}</span></p>
+    ${tan?`<p class="note">ئاخىرىدىكى قوش ھەرىكەت (تەنۋىن) «ن» ئاۋازى بېرىدۇ، ئەمما سۆزدە توختىغاندا ئوقۇلمايدۇ.</p>`:""}
+    <div class="k">${ic("pic")} مەنىسى ۋە ئەسلەش</div>
+    <div class="box"><p style="font-size:1.3rem;font-weight:900"><span class="ar" style="font-size:1.5em">${esc(w.word)}</span> = ${esc(w.meaning)}</p>
+      <p>ئوخشاش ئۇيغۇرچە سۆز: <b style="color:var(--red)">${esc(w.link)}</b></p><p class="note">${esc(w.sentence)}</p></div>
+  </div><div>
+    <div class="k">${ic("pen")} بارمىقىڭىز بىلەن يېزىڭ</div><div id="padW"></div>
+  </div></div>`;
+  sheet(`${esc(w.meaning)} · <span class="ar">${esc(w.word)}</span>`,`${w.group}-دەرس: ${esc(TH[w.group])} · <span dir="ltr">${k+1} / ${ids.length}</span>`,body,
+    {prev:k>0?()=>swap(()=>wordSheet(ids[k-1],list)):null,next:k<ids.length-1?()=>swap(()=>wordSheet(ids[k+1],list)):null});
+  const v=$("wv");v.playbackRate=v.defaultPlaybackRate=P.set.sp;v.addEventListener("ended",()=>seen(id));const p=v.play();if(p)p.catch(()=>{});
+  $("slow").onclick=()=>{v.pause();au.src=`audio/${id}.mp3`;au.playbackRate=.7;au.play().catch(()=>{})};
+  pad($("padW"),bare(w.word),()=>{P.words[id]=P.words[id]||{lv:0,due:addDays(1)};return P.words[id]})}
+
+/* ---------- lesson player ---------- */
+let PL=null;
+function playlist(items,title,after){PL={items,i:0,title,after};
+  sheet(esc(title),"",`<video id="vid" controls playsinline preload="auto"></video><div class="ctl"><button class="btn soft" id="pPrev">${ic("prev")} ئالدىنقى</button><button class="btn gold mid" id="pSay">${ic("speaker")} ئەرەبچىسىنى ئاڭلاش</button><button class="btn soft" id="pNext">كېيىنكى ${ic("next")}</button></div><div class="chips" id="pChips"></div><p id="pMore" style="margin-top:14px"></p>`,null);
+  const v=$("vid");v.addEventListener("ended",ended);$("pPrev").onclick=()=>go(PL.i-1);
+  $("pNext").onclick=()=>{if(PL.i===PL.items.length-1&&PL.after)PL.after();else go(PL.i+1)};
+  $("pSay").onclick=()=>{v.pause();say(PL.items[PL.i].w)};
+  $("pChips").onclick=e=>{const b=e.target.closest("[data-i]");if(b)go(+b.dataset.i)};go(items._i||0)}
+const label=it=>it.w?byId[it.w].meaning:it.kind==="intro"?"كىرىش":"سىناق";
+function go(i){if(!PL||i<0||i>=PL.items.length)return;PL.i=PL.items._i=i;const it=PL.items[i],v=$("vid"),last=i===PL.items.length-1;
+  v.src=`videos/${it.f}.mp4`;v.playbackRate=v.defaultPlaybackRate=P.set.sp;const p=v.play();if(p)p.catch(()=>{});
+  const w=it.w&&byId[it.w];$("pSay").hidden=!w;$("pPrev").disabled=i===0;
+  $("pNext").innerHTML=last&&PL.after?`سىناققا ئۆتۈش ${ic("next")}`:`كېيىنكى ${ic("next")}`;$("pNext").disabled=last&&!PL.after;
+  $("pMore").innerHTML=w?`<button class="btn soft" data-word="${esc(w.id)}">${ic("marks")} <span class="ar" style="font-size:1.3em">${esc(w.word)}</span> نى ھەرپمۇ ھەرپ ئوقۇش ۋە يېزىش</button>`:"";
+  $("pChips").innerHTML=PL.items.map((x,j)=>`<button data-i="${j}" class="${j===i?"on":""} ${x.w&&st(x.w)?"seen":""}">${esc(label(x))}</button>`).join("")}
+function ended(){if(!PL)return;const it=PL.items[PL.i];if(it.w)seen(it.w);
+  if(PL.i<PL.items.length-1)setTimeout(()=>{if(PL&&ov.classList.contains("on")&&$("vid"))go(PL.i+1)},1200);
+  else if(PL.after){const f=PL.after;setTimeout(()=>{if(PL&&ov.classList.contains("on"))f()},800)}}
+function playLesson(g){const items=[{f:`intro_${g}`,kind:"intro"},...inG(g).map(w=>({f:`w_${w.id}`,w:w.id})),{f:`test_${g}`,kind:"test"}];open(()=>playlist(items,`${g}-دەرس: ${TH[g]}`,()=>{P.lessons[g]=Object.assign(P.lessons[g]||{},{watched:true});save();swap(()=>quiz(inG(g),`${g}-دەرس سىنىقى`,g))}))}
+function playWords(ids,i0){const items=ids.map(x=>({f:`w_${x}`,w:x}));items._i=i0||0;open(()=>playlist(items,"تەكرار ۋىدىيولىرى",null))}
+
+/* ---------- word quiz ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let QZ=null;
+function quiz(words,title,g){PL=null;const qs=shuffle(words).slice(0,10).map((w,i)=>{const same=W.filter(x=>x.id!==w.id&&x.meaning!==w.meaning&&x.group===w.group),pool=shuffle(same.length>=2?same:W.filter(x=>x.id!==w.id)).slice(0,2);return{w,dir:i%2?"ug":"ar",opts:shuffle([w,...pool])}});
+  QZ={qs,i:0,ok:0,miss:[],title,g,words};sheet(esc(title),"توغرا جاۋابنى تاللاڭ",`<div class="q" id="qq"></div>`,null);showQ()}
+function showQ(){const q=QZ.qs[QZ.i],w=q.w,ar=q.dir==="ar";
+  $("qq").innerHTML=`<div class="cnt">سوئال <span dir="ltr">${QZ.i+1} / ${QZ.qs.length}</span></div>${ar?`<div class="prompt ar">${esc(w.word)}</div><div class="ask">بۇ سۆزنىڭ مەنىسى نېمە؟</div><button class="btn gold" id="qs">${ic("speaker")} ئاڭلاش</button>`:`<div class="prompt">${esc(w.meaning)}</div><div class="ask">ئەرەبچىدە قايسى؟</div>`}
+  <div class="opts">${q.opts.map((o,j)=>`<button data-o="${j}" class="${ar?"":"ar"}">${esc(ar?o.meaning:o.word)}</button>`).join("")}</div><div class="fb" id="fb" role="status"></div>`;
+  if(ar){$("qs").onclick=()=>say(w.id);say(w.id)}
+  $("qq").querySelector(".opts").onclick=e=>{const b=e.target.closest("[data-o]");if(!b||QZ.lock)return;pick(+b.dataset.o)};QZ.lock=false}
+function pick(j){const q=QZ.qs[QZ.i],ok=q.opts[j].id===q.w.id;QZ.lock=true;
+  $("qq").querySelectorAll(".opts button").forEach((b,k)=>b.classList.add(q.opts[k].id===q.w.id?"good":k===j?"bad":"dim"));
+  if(ok)QZ.ok++;else QZ.miss.push(q.w);answer(q.w.id,ok);save();say(q.w.id);const last=QZ.i===QZ.qs.length-1;
+  $("fb").innerHTML=`<p style="margin:0 0 10px">${ok?"توغرا! بارىكاللا.":`توغرا جاۋاب: <span class="ar" style="font-size:1.5em">${esc(q.w.word)}</span> = ${esc(q.w.meaning)} (${esc(q.w.read)} ≈ ${esc(q.w.link)})`}</p><button class="btn" id="qn">${last?"نەتىجىنى كۆرۈش":"داۋاملاشتۇرۇش"} ${ic("next")}</button>`;
+  $("qn").onclick=()=>{if(last)result();else{QZ.i++;showQ()}};$("qn").focus()}
+function result(){const n=QZ.qs.length,s=QZ.ok;
+  if(QZ.g){const l=P.lessons[QZ.g]||{};l.best=Math.max(l.best||0,s);if(s>=7)l.done=true;P.lessons[QZ.g]=l}save();
+  const msg=s===n?"ئاپىرىن! ھەممىسىنى بىلدىڭىز.":s>=7?"ناھايىتى ياخشى! بۇ دەرس تامام.":"ياخشى باشلىنىش. خاتا بولغان سۆزلەرنى يەنە بىر قېتىم كۆرۈڭ.";
+  $("qq").innerHTML=`<div class="res"><div class="score">${s} / ${n}</div><p style="font-size:1.3rem;font-weight:900">${esc(msg)}</p>${QZ.miss.length?`<div>خاتا بولغان سۆزلەر:</div><div class="miss">${QZ.miss.map(w=>`<span><span class="ar" style="font-size:1.5em">${esc(w.word)}</span> = ${esc(w.meaning)}</span>`).join("")}</div>`:""}
+  <div class="acts">${QZ.miss.length?`<button class="btn gold" id="rw">خاتالارنى كۆرۈش</button>`:""}<button class="btn soft" id="ra">قايتىلاش</button>${QZ.g&&QZ.g<5?`<button class="btn" id="rn">${QZ.g+1}-دەرسكە ئۆتۈش</button>`:""}<button class="btn teal" data-close>تاقاش</button></div></div>`;
+  const m=QZ.miss.map(w=>w.id),words=QZ.words,t=QZ.title,g=QZ.g;
+  const mi=m.map(x=>({f:`w_${x}`,w:x}));$("rw")&&($("rw").onclick=()=>swap(()=>playlist(mi,"خاتا بولغان سۆزلەر",null)));$("ra").onclick=()=>swap(()=>quiz(words,t,g));$("rn")&&($("rn").onclick=()=>{STACK=[];playLesson(g+1)})}
+
+/* ---------- harakat quiz ---------- */
+function hQuiz(){const fam=LET.filter(l=>l.group==="same"&&l.ch!=="ه");const T=[["\u064E","ە"],["\u0650","ى"],["\u064F","ۇ"],["\u064C","ۇن"],["\u064Eا","ا"]];
+  const qs=Array.from({length:8},()=>{const l=fam[Math.floor(Math.random()*fam.length)],t=T[Math.floor(Math.random()*T.length)],others=shuffle(T.filter(x=>x!==t)).slice(0,2);
+    return{ar:l.ch+t[0],ok:l.ug+t[1],opts:shuffle([t,...others]).map(x=>l.ug+x[1])}});
+  let i=0,ok=0;sheet("ھەرىكەت سىنىقى","بۇ قانداق ئوقۇلىدۇ؟",`<div class="q" id="qq"></div>`,null);
+  const show=()=>{const q=qs[i];$("qq").innerHTML=`<div class="cnt">سوئال <span dir="ltr">${i+1} / ${qs.length}</span></div><div class="prompt ar">${esc(q.ar)}</div><div class="ask">بۇ قانداق ئوقۇلىدۇ؟</div><div class="opts">${q.opts.map((o,j)=>`<button data-o="${j}">${esc(o)}</button>`).join("")}</div><div class="fb" id="fb"></div>`;
+    let lock=false;$("qq").querySelector(".opts").onclick=e=>{const b=e.target.closest("[data-o]");if(!b||lock)return;lock=true;const good=q.opts[+b.dataset.o]===q.ok;if(good)ok++;
+      $("qq").querySelectorAll(".opts button").forEach((x,k)=>x.classList.add(q.opts[k]===q.ok?"good":x===b?"bad":"dim"));
+      $("fb").innerHTML=`<p style="margin:0 0 10px">${good?"توغرا! بارىكاللا.":"توغرا جاۋاب: "+esc(q.ok)}</p><button class="btn" id="qn">داۋاملاشتۇرۇش ${ic("next")}</button>`;
+      $("qn").onclick=()=>{i++;if(i<qs.length)show();else{P.hq=Math.max(P.hq||0,ok);save();$("qq").innerHTML=`<div class="res"><div class="score">${ok} / ${qs.length}</div><p style="font-size:1.3rem;font-weight:900">${ok>=6?"ناھايىتى ياخشى! ھەرىكەتلەرنى بىلىسىز.":"يەنە بىر قېتىم ھەرىكەتلەرنى كۆرۈپ چىقىڭ."}</p><div class="acts"><button class="btn soft" id="ra">قايتىلاش</button><button class="btn teal" data-close>تاقاش</button></div></div>`;$("ra").onclick=()=>swap(hQuiz)}};$("qn").focus()}};show()}
+
+/* ---------- page renders ---------- */
+const STAGES=[
+ {k:"herpler",t:"ھەرپلەر",i:"pen",c:"#c8102e",d:"28 ھەرپ، ئۇيغۇرچە بىلەن سېلىشتۇرۇپ",prog:()=>[LET.filter(l=>P.letters[l.ch]).length,LET.length]},
+ {k:"herikat",t:"ھەرىكەتلەر",i:"marks",c:"#1d4fa3",d:"كىچىك بەلگىلەر — سوزۇق تاۋۇشلار",prog:()=>[HAR.filter(h=>P.har[h.k]).length,HAR.length]},
+ {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#0b6e78",d:"5 دەرس، 50 سۆز، ۋىدىيو",prog:()=>[learned().length,W.length]},
+ {k:"ibare",t:"كۈندىلىك سۆزلەر",i:"chat",c:"#b07400",d:"سالام، شۈكۈر، دۇئا جۈملىلىرى",prog:()=>[PHR.filter((p,i)=>P.phr["d"+i]).length,PHR.length]},
+ {k:"namaz",t:"فاتىھە ۋە ناماز",i:"mosque",c:"#0d6b47",d:"سۆزمۇ سۆز چۈشىنىش",prog:()=>[FAT.filter(f=>P.fat[f.n]).length+SAL.filter((p,i)=>P.phr["s"+i]).length,FAT.length+SAL.length]}];
+function nextLesson(){return G.find(g=>!(P.lessons[g]&&P.lessons[g].done))||1}
+function contTarget(){const s=STAGES.findIndex(x=>{const[a,b]=x.prog();return a<b});
+  if(s===0){const i=LET.findIndex(l=>!P.letters[l.ch]);return{s,go:()=>open(()=>letterSheet(i)),pic:`<span class="glyph ar">${esc(LET[i].ch)}</span>`,t:`ھەرپ: ${LET[i].name}`}}
+  if(s===1){const i=HAR.findIndex(h=>!P.har[h.k]);return{s,go:()=>open(()=>harSheet(i)),pic:`<span class="glyph ar">${esc(HAR[i].mark)}</span>`,t:HAR[i].name}}
+  if(s===2){const g=nextLesson(),w=inG(g).find(x=>!st(x.id))||inG(g)[0];return{s,go:()=>playLesson(g),pic:`<img src="thumbs/${esc(w.id)}.jpg" alt="">`,t:`${g}-دەرس: ${TH[g]}`}}
+  if(s===3){const p=PHR.find((x,i)=>!P.phr["d"+i]);return{s,go:()=>location.hash="ibare",pic:`<span class="glyph ar" style="font-size:3.4rem">${esc(p.ar)}</span>`,t:p.meaning}}
+  return{s:4,go:()=>location.hash="namaz",pic:`<span class="glyph ar" style="font-size:3rem">${esc(FAT[0].ar)}</span>`,t:"فاتىھە سۈرىسى"}}
+function render(){
+  const D=due().length;$("sL").textContent=LET.filter(l=>P.letters[l.ch]).length;$("sW").textContent=learned().length;$("sD").textContent=D;
+  document.querySelectorAll(".dueb").forEach(b=>{b.hidden=!D;b.textContent=D});
+  const c=contTarget(),S=STAGES[c.s];
+  $("cont").innerHTML=`<span class="pic">${c.pic}<span class="tag">${c.s+1}-باسقۇچ · ${esc(S.t)}</span></span><span class="txt"><b>${esc(c.t)}</b><small>بۇ يەردىن داۋاملاشتۇرۇڭ</small><span class="btn wide" style="margin-top:12px">${ic("play")} داۋاملاشتۇرۇش</span></span>`;
+  $("cont").onclick=c.go;
+  $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="arch"><span class="n">${i+1}</span>${ic(s.i)}</span><span class="t">${esc(s.t)}</span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span><span class="s"><span dir="ltr">${a} / ${b}</span></span></a>`}).join("");
+  renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList()}
+const ck=on=>`<span class="ck ${on?"on":""}">${on?ic("check"):""}</span>`;
+function renderStages(){const L=g=>LET.filter(l=>l.group===g),done=g=>L(g).every(l=>P.letters[l.ch]);
+  const rows=[
+   [STAGES[0],[...["same","same2","new"].map(g=>({on:done(g),b:C.lgroups[g].title,s:`${L(g).length} ھەرپ: ${L(g).map(l=>l.ch).join(" ")}`,a:`<a class="btn" href="#herpler">${ic("play")} ئېچىش</a>`}))]],
+   [STAGES[1],[{on:HAR.every(h=>P.har[h.k]),b:"سەككىز بەلگە",s:HAR.map(h=>h.name).join("، "),a:`<a class="btn" href="#herikat">${ic("play")} ئېچىش</a>`},{on:P.hq>=6,b:"ھەرىكەت سىنىقى",s:P.hq?`ئەڭ ياخشى نەتىجە: ${P.hq} / 8`:"8 سوئال",a:`<button class="btn gold" data-hq>${ic("quiz")} سىناق</button>`}]],
+   [STAGES[2],G.map(g=>{const n=inG(g).filter(w=>st(w.id)).length,l=P.lessons[g]||{};return{on:l.done,b:`${g}-دەرس: ${TH[g]}`,s:`${n} / 10 سۆز كۆرۈلدى${l.best!=null?` · سىناق: ${l.best} / 10`:""}`,a:`<button class="btn" data-lesson="${g}">${ic("video")} كۆرۈش</button><button class="btn teal" data-lquiz="${g}">${ic("quiz")} سىناق</button>`}})],
+   [STAGES[3],[{on:PHR.every((p,i)=>P.phr["d"+i]),b:"كۈندىلىك جۈملىلەر",s:`${PHR.length} جۈملە: ${PHR.slice(0,4).map(p=>p.read).join("، ")} ...`,a:`<a class="btn" href="#ibare">${ic("play")} ئېچىش</a>`}]],
+   [STAGES[4],[{on:FAT.every(f=>P.fat[f.n]),b:"فاتىھە سۈرىسى",s:"7 ئايەت، سۆزمۇ سۆز مەنىسى",a:`<a class="btn" href="#namaz">${ic("play")} ئېچىش</a>`},{on:SAL.every((p,i)=>P.phr["s"+i]),b:"نامازدىكى سۆزلەر",s:SAL.map(p=>p.read).slice(0,3).join("، ")+" ...",a:`<a class="btn" href="#namaz">${ic("play")} ئېچىش</a>`}]]];
+  $("stages").innerHTML=rows.map(([S,rs],i)=>`<div class="stg" style="--c:${S.c}"><header>${ic(S.i)}<b>${i+1}-باسقۇچ · ${esc(S.t)}<small>${esc(S.d)}</small></b></header>${rs.map(r=>`<div class="row">${ck(r.on)}<div class="tx"><b>${esc(r.b)}</b><small>${esc(r.s)}</small></div><div class="acts">${r.a}</div></div>`).join("")}</div>`).join("")}
+function renderLetters(){$("letters").innerHTML=["same","same2","new"].map(g=>`<div class="gh"><span class="dot" style="background:${GRPC[g]}"></span><div><b>${esc(C.lgroups[g].title)}</b><span>${esc(C.lgroups[g].text)}</span></div></div>
+  <div class="lgrid">${LET.map((l,i)=>l.group!==g?"":`<button class="lt ${g}" data-letter="${i}">${P.letters[l.ch]&&P.letters[l.ch].st?ic("star","st"):""}<span class="ar">${esc(l.ch)}</span><small>${esc(l.name)}</small><span class="eq">${g==="same"?"=":"≈"} ${esc(l.ug)}</span></button>`).join("")}</div>`).join("")}
+function renderHar(){$("hintro").textContent=C.hintro;$("hgrid").innerHTML=HAR.map((h,i)=>`<button class="hc" data-har="${i}"><span class="ar">${esc(h.mark)}</span><span><b>${esc(h.name)}</b><small>= ${esc(h.ug)} · ${esc(h.where)}</small></span>${P.har[h.k]?ic("check","st"):""}</button>`).join("")}
+function wcard(w){return`<button class="wc" data-word="${esc(w.id)}">${lvDots(w.id)}<img loading="lazy" src="thumbs/${esc(w.id)}.jpg" alt=""><span class="ar">${esc(w.word)}</span><small>${esc(w.read)} ≈ ${esc(w.link)}<br><b>${esc(w.meaning)}</b></small></button>`}
+function renderLessons(){$("lessons").innerHTML=G.map(g=>{const ws=inG(g),n=ws.filter(w=>st(w.id)).length,l=P.lessons[g]||{};
+  return`<div class="lesson"><header><span class="num">${g}</span><h4>${esc(TH[g])}<small>${n} / 10 سۆز${l.best!=null?` · سىناق: ${l.best} / 10`:""}${l.done?" · تامام":""}</small></h4><div class="acts"><button class="btn" data-lesson="${g}">${ic("video")} دەرسنى كۆرۈش</button><button class="btn teal" data-lquiz="${g}">${ic("quiz")} سىناق</button></div></header><div class="bar"><i style="width:${n*10}%"></i></div><div class="grid">${ws.map(wcard).join("")}</div></div>`}).join("")}
+function pcard(p,key){const on=P.phr[key];return`<div class="pc ${on?"done":""}"><div class="top"><span class="ar">${esc(p.ar)}</span><button class="round" data-phr="${key}" aria-label="ئاڭلاش">${ic("speaker")}</button></div><div class="rd">${esc(p.read)}</div><div class="mn">${esc(p.meaning)}</div><div class="use">${esc(p.use)}</div><div class="gl">${p.gloss.map(([a,u])=>`<span><span class="ar">${esc(a)}</span><small>${esc(u)}</small></span>`).join("")}</div></div>`}
+function renderPhr(){$("phrases").innerHTML=PHR.map((p,i)=>pcard(p,"d"+i)).join("")}
+function renderSal(){$("salah").innerHTML=SAL.map((p,i)=>pcard(p,"s"+i)).join("");
+  $("fatiha").innerHTML=FAT.map(f=>`<div class="ayah"><div class="words"><span class="med">${f.n}</span>${f.gloss.map(g=>g.know?`<button class="aw know" data-wopen="${esc(g.know)}"><span class="ar">${esc(g.ar)}</span><small>${esc(g.ug)}</small></button>`:`<span class="aw"><span class="ar">${esc(g.ar)}</span><small>${esc(g.ug)}</small></span>`).join("")}</div>
+   <p class="mn">${esc(f.meaning)}</p><div class="acts">${C.hasRec?`<button class="btn" data-fat="${f.n}" data-k="rec">${ic("play")} قىرائەت</button>`:""}<button class="btn gold" data-fat="${f.n}" data-k="mn">${ic("speaker")} مەنىسىنى ئاڭلاش</button>${P.fat[f.n]?`<span class="ck on" style="align-self:center">${ic("check")}</span>`:""}</div></div>`).join("")}
+function renderRev(){const R=learned().sort((a,b)=>st(a.id).due-st(b.id).due),D=due().length;
+  $("revGo").disabled=!D;$("revGo").textContent=D?`بۈگۈنكى تەكرار (${D})`:"بۈگۈن تەكرار يوق";$("revAll").disabled=R.length<3;$("revWatch").disabled=!R.length;
+  $("revList").innerHTML=R.length?`<div class="grid">${R.map(wcard).join("")}</div>`:`<div class="empty">تېخى سۆز ئۆگەنمىدىڭىز. 3-باسقۇچتىكى بىرىنچى دەرسنى كۆرۈڭ.</div>`}
+let LF=0;
+const nAr=s=>bare(s).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/^ال/,"");
+const nUg=s=>s.replace(/ئ/g,"").replace(/[،,.!؟?«»\-]/g,"").trim();
+function renderList(){const q=$("q").value.trim(),a=nAr(q),u=nUg(q);
+  const r=W.filter(w=>(!LF||w.group===LF)&&(!q||nAr(w.word).includes(a)||[w.meaning,w.link,w.read].some(x=>nUg(x).includes(u))));
+  $("lf").innerHTML=[0,...G].map(g=>`<button class="chip" data-lf="${g}" aria-pressed="${LF===g}">${g?g+"-دەرس":"ھەممىسى"}</button>`).join("");
+  $("tbl").tBodies[0].innerHTML=r.length?r.map(w=>`<tr><td><button data-word="${esc(w.id)}" aria-label="${esc(w.meaning)}"><img loading="lazy" src="thumbs/${esc(w.id)}.jpg" alt=""></button></td><td class="ar">${esc(w.word)}</td><td>${esc(w.read)}</td><td>${esc(w.link)}</td><td><b>${esc(w.meaning)}</b></td><td>${w.group}</td><td><button class="btn gold" data-say="${esc(w.id)}">${ic("speaker")}</button></td></tr>`).join(""):`<tr><td colspan="7"><div class="empty">تېپىلمىدى. باشقا سۆز بىلەن ئىزدەپ بېقىڭ.</div></td></tr>`}
+$("q").addEventListener("input",renderList);
+
+/* ---------- page clicks ---------- */
+$("main").addEventListener("click",e=>{const t=e.target.closest("[data-letter],[data-har],[data-word],[data-lesson],[data-lquiz],[data-hq],[data-phr],[data-fat],[data-wopen],[data-say],[data-lf]");if(!t)return;const d=t.dataset;
+  if(d.letter)open(()=>letterSheet(+d.letter));else if(d.har)open(()=>harSheet(+d.har));else if(d.word)open(()=>wordSheet(d.word));
+  else if(d.lesson)playLesson(+d.lesson);else if(d.lquiz)open(()=>quiz(inG(+d.lquiz),`${d.lquiz}-دەرس سىنىقى`,+d.lquiz));else if("hq"in d)open(hQuiz);
+  else if(d.phr){const p=d.phr[0]==="d"?PHR[+d.phr.slice(1)]:SAL[+d.phr.slice(1)];playSeq([p.aa,p.sa,p.aa]);P.phr[d.phr]=1;save();setTimeout(render,50)}
+  else if(d.fat){const f=FAT[+d.fat-1];playSeq(d.k==="rec"?[f.rec,f.sa]:[f.sa]);P.fat[f.n]=1;save();setTimeout(render,50)}
+  else if(d.wopen)open(()=>wordSheet(d.wopen));else if(d.say)say(d.say);else if(d.lf){LF=+d.lf;renderList()}});
+$("hQuiz").onclick=()=>open(hQuiz);
+$("revGo").onclick=()=>{const D=due();if(D.length)open(()=>quiz(D,"بۈگۈنكى تەكرار",null))};
+$("revAll").onclick=()=>open(()=>quiz(learned(),"ئۆگەنگەنلىرىمدىن سىناق",null));
+$("revWatch").onclick=()=>{const R=learned().sort((a,b)=>st(a.id).due-st(b.id).due).map(w=>w.id);if(R.length)playWords(R,0)};
+
+/* ---------- word list download / copy ---------- */
+const listText=()=>W.map(w=>`${w.group}-دەرس\t${w.word}\t${w.read}\t≈ ${w.link}\t= ${w.meaning}`).join("\n");
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(listText());$("cpMsg").textContent="كۆچۈرۈلدى."}catch(e){$("cpMsg").textContent="كۆچۈرۈلمىدى."}};
+function sheetHTML(){return`<!DOCTYPE html><html lang="ug" dir="rtl"><head><meta charset="utf-8"><title>رەسىملىك ئەرەبچە · سۆز تىزىملىكى</title><style>body{font:18px/1.6 'Noto Sans Arabic','UKIJ Tuz Tom','Microsoft Uighur',sans-serif;margin:24px;color:#111}h1{font-size:26px}h2{font-size:20px;margin:22px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 10px;text-align:right}td.a{font-size:30px;font-family:'Amiri','Traditional Arabic',serif}</style></head><body><h1>رەسىملىك ئەرەبچە · 50 قۇرئان سۆزى</h1>${G.map(g=>`<h2>${g}-دەرس: ${esc(TH[g])}</h2><table><tr><th>ئەرەبچە</th><th>ئوقۇلۇشى</th><th>ئوخشاش سۆز</th><th>مەنىسى</th></tr>${inG(g).map(w=>`<tr><td class="a">${esc(w.word)}</td><td>${esc(w.read)}</td><td>${esc(w.link)}</td><td>${esc(w.meaning)}</td></tr>`).join("")}</table>`).join("")}<h2>كۈندىلىك سۆزلەر</h2><table><tr><th>ئەرەبچە</th><th>ئوقۇلۇشى</th><th>مەنىسى</th></tr>${C.phrases.map(p=>`<tr><td class="a">${esc(p.ar)}</td><td>${esc(p.read)}</td><td>${esc(p.meaning)}</td></tr>`).join("")}</table></body></html>`}
+(async()=>{try{const d=await window.claude?.use?.("downloads");if(!d)return;$("dl").hidden=false;$("dl").onclick=async()=>{try{await d.save({filename:"arabche-sozler.html",data:new Blob([sheetHTML()],{type:"text/html"})});$("cpMsg").textContent="چۈشۈرۈلدى. ئېچىپ بېسىپ چىقارسىڭىز بولىدۇ."}catch(e){$("cpMsg").textContent="چۈشۈرۈلمىدى."}}}catch(e){}})();
+addEventListener("claude:export",e=>e.detail.setRows("#tbl",W.map(w=>({"دەرس":String(w.group),"ئەرەبچە":w.word,"ئوقۇلۇشى":w.read,"ئوخشاش سۆز":w.link,"مەنىسى":w.meaning}))));
+
+/* ---------- settings ---------- */
+function applySet(){document.documentElement.style.setProperty("--z",P.set.z);
+  for(const[id,k]of[["sz","z"],["sp","sp"],["gd","gd"]])$(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===+P.set[k])))}
+for(const[id,k]of[["sz","z"],["sp","sp"],["gd","gd"]])$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;P.set[k]=+b.dataset.v;save();applySet()};
+let resetArm=false;$("reset").onclick=()=>{if(!resetArm){resetArm=true;$("reset").textContent="راستىنلا ئۆچۈرەمسىز؟ يەنە بىر قېتىم بېسىڭ";return}
+  const s=P.set;P=fresh();P.set=s;save();resetArm=false;$("reset").textContent="ئۆچۈرۈلدى";render()};
+
+/* ---------- routing ---------- */
+const VIEWS=["home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek"];
+const NAVOF={herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar"};
+const GKEY={home:"home",darslar:"path",herpler:"letters",herikat:"harakat",sozler:"words",ibare:"phrases",namaz:"fatiha",takrar:"review",tizimlik:"list",tengshek:"settings"};
+let userActed=false;addEventListener("pointerdown",()=>userActed=true,{once:true,capture:true});
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";if(ov.classList.contains("on"))close();
+  VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);const nv=NAVOF[v]||v;
+  document.querySelectorAll("[data-v]").forEach(a=>a.dataset.v===nv?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  scrollTo(0,0);const g=GKEY[v];if(P.set.gd&&userActed&&!heard[g]){heard[g]=1;guide(g)}}
+addEventListener("hashchange",route);
+applySet();render();route();
+
+/* ---------- keep progress on the account too ---------- */
+const total=o=>cnt(o.words)+cnt(o.letters)+cnt(o.har)+cnt(o.phr)+cnt(o.fat)+cnt(o.lessons);
+(async()=>{try{
+  const db=await window.claude?.use?.("db"),user=await window.claude?.use?.("user");if(!db||!user)return;
+  const id=await user.id();if(!id)return;docRef=db.doc(`data/users/${id}/progress_ug`);
+  const snap=await docRef.get();
+  if(snap.exists){const r=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));if(total(r)>=total(P)){r.set=Object.assign(P.set,r.set||{});P=r;try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}applySet();render()}else save()}
+  else if(!snap.metadata?.fromCache&&total(P))save();
+}catch(e){}})();
+}

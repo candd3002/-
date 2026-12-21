@@ -2,339 +2,441 @@
 <html lang="ug" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>رەسىملىك ئەرەبچە</title>
-<meta name="claude:search" content="A course of 50 Quran Arabic words for older Uyghur speakers, taught with the association memory method: each word is given with its Uyghur meaning, linked to a similar-sounding Uyghur word and one funny animated picture, with Uyghur narration. Five video lessons of ten words, each ending with a test, plus interactive quizzes in both directions, word search, spaced review and a printable word list. Right-to-left Uyghur interface with large buttons.">
+<meta name="claude:search" content="A complete Arabic course for older Uyghur speakers in a Uyghur-styled app with atlas-silk stripes, Kashgar arches and tile patterns. It walks a learning path: Arabic letters compared with the Uyghur letters learners already read, vowel marks compared with Uyghur vowels, 50 Quran words taught with funny association videos, spelling and finger-tracing practice, daily and religious phrases with word-by-word meaning, and Al-Fatiha and prayer phrases explained word by word. Spoken Uyghur guidance on every screen, larger text and slower audio settings, spaced review, a lesson list and a printable word list.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="artifact-thumbnail" href="thumb.png">
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf4e6,#0d1f33);--card:light-dark(#fffdf7,#16304b);--ink:light-dark(#1b2633,#f3efe6);--soft:light-dark(#5b6675,#a9bacb);--deep:#13314e;--red:#c8243c;--gold:#ffc83d;--blue:#1f5fa8;--ok:#1d7a46;--line:light-dark(#e8dcc4,#24456a)}
+:root{color-scheme:light dark;--z:1;
+ --bg:light-dark(#ffffff,#0e1a1c);--card:light-dark(#f2f7f6,#162a2d);--card2:light-dark(#fff7e6,#22302a);--ink:light-dark(#1c1a18,#f3f0e9);--soft:light-dark(#57605d,#a8bab7);
+ --line:light-dark(#d9e6e3,#294240);--teal:#0b6e78;--teal2:light-dark(#0b6e78,#53c1cb);--red:#c8102e;--red2:#8e0b20;--gold:#f4b400;--gold2:#b88400;--green:#16804a;--blue:#1d4fa3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:700 19px/1.7 "Noto Sans Arabic",system-ui,sans-serif;overflow-x:clip}
-button,input{font:inherit}
-button{cursor:pointer;border:0;border-radius:18px;min-height:56px;padding:10px 22px;color:inherit}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
-.ar{font-family:Amiri,serif;direction:rtl;unicode-bidi:isolate;font-weight:700}
-.band{background:var(--deep);color:#fff;position:relative}
-.band::before,.band::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:repeating-linear-gradient(160deg,var(--red) 0 14px,var(--gold) 14px 22px,var(--blue) 22px 30px)}
-.band::before{left:0}.band::after{right:0}
-.wrap{max-width:1180px;margin:auto;padding:0 30px}
-header .wrap{display:flex;align-items:center;gap:14px;padding-block:12px;flex-wrap:wrap}
-header h1{font-size:30px;margin:0;font-weight:900;flex:1;line-height:1.3}
-header h1 small{display:block;font-size:16px;color:#cfe3f5;font-weight:700}
-nav{display:flex;gap:8px;flex-wrap:wrap}
-nav a{color:#fff;text-decoration:none;font-weight:900;font-size:19px;padding:8px 18px;border-radius:14px;background:#1b4268;min-height:48px;display:flex;align-items:center;gap:8px}
-nav a[aria-current]{background:var(--gold);color:#13213a}
-nav a b{background:var(--red);color:#fff;border-radius:99px;padding:0 9px;font-size:15px}
-.hero{padding:22px 0 30px}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
-.hero h2{font-size:clamp(28px,4vw,44px);line-height:1.35;margin:0 0 10px;font-weight:900}
-.hero p{margin:0 0 16px;color:#cfe3f5;font-size:20px}
-.shot{position:relative;border-radius:22px;overflow:hidden;border:6px solid var(--gold);background:#1b4268;padding:0;display:block;width:100%;min-height:0}
-.shot img{width:100%;display:block;aspect-ratio:10/7;object-fit:cover}
-.shot .play{position:absolute;bottom:16px;inset-inline-end:16px;width:78px;height:78px;border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 6px 18px #0006}
-.shot .play::after{content:"";border-left:28px solid #fff;border-top:17px solid transparent;border-bottom:17px solid transparent;margin-left:8px}
-.shot .cap{position:absolute;inset-inline-start:14px;top:14px;background:#0b1d30dd;color:#fff;border-radius:14px;padding:4px 14px;text-align:center}
-.shot .cap .ar{font-size:40px;line-height:1.4;display:block}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
-.stats div{background:#1b4268;border-radius:16px;padding:8px 14px}
-.stats b{display:block;font-size:34px;line-height:1.2;color:var(--gold)}
-.stats span{font-size:16px;color:#cfe3f5}
-.big{background:var(--gold);color:#13213a;font-size:23px;font-weight:900;width:100%;min-height:70px;box-shadow:0 6px 0 #c9951a}
-.big:active{transform:translateY(3px);box-shadow:0 3px 0 #c9951a}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
-.alt{background:#fff;color:var(--deep);font-weight:900;font-size:20px;width:100%}
-.alt.red{background:var(--red);color:#fff}
-main .wrap{padding-block:30px}
-h3{font-size:30px;margin:0 0 4px;font-weight:900;line-height:1.3}
-.sub{color:var(--soft);margin:0 0 18px}
-.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 34px}
-.how div{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
-.how b{display:block;font-size:20px}
-.how span{color:var(--soft);font-size:17px}
-.how i{font-style:normal;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;margin-bottom:6px}
-.lesson{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px;margin-bottom:22px}
-.lesson header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.lesson header .n{width:58px;height:58px;border-radius:16px;background:var(--deep);color:var(--gold);display:grid;place-items:center;font-size:28px;font-weight:900;flex:none}
-.lesson header h4{margin:0;font-size:24px;line-height:1.4;flex:1}
-.lesson header h4 small{display:block;color:var(--soft);font-size:16px}
-.lesson header button{min-height:52px;font-weight:900;font-size:18px}
-.lesson .go{background:var(--gold);color:#13213a}
-.lesson .tst{background:var(--deep);color:#fff}
-.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:-2px 0 14px}
-.bar i{display:block;height:100%;background:var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.wc{background:var(--bg);border:2px solid var(--line);border-radius:18px;overflow:hidden;padding:0;text-align:center;position:relative;min-height:0;display:block;width:100%}
+html{font-size:calc(18px * var(--z));scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.75 "Noto Sans Arabic","UKIJ Tuz Tom","Microsoft Uighur",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,h4,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--teal2)}
+img{max-width:100%}
+:focus-visible{outline:4px solid var(--gold);outline-offset:3px;border-radius:12px}
+.ar{font-family:Amiri,"Traditional Arabic",serif;font-weight:700;direction:rtl;unicode-bidi:isolate;line-height:1.6}
+.ico{width:1.35em;height:1.35em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ico.f{fill:currentColor;stroke:none}
+.band{padding-inline:max(5vw,16px,env(safe-area-inset-left,0px))}
+.in{max-width:1180px;margin:auto}
+.atlas{height:14px;background:url(atlas.svg) repeat-x;background-size:auto 100%}
+
+/* header */
+.hd{background:var(--teal);color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 0 #0003}
+.hd .in{display:flex;align-items:center;gap:12px;min-height:66px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:900;font-size:1.25rem;flex:1}
+.brand img{width:44px;height:44px}
+.topnav{display:flex;gap:4px}
+.topnav a{color:#fff;text-decoration:none;font-weight:800;padding:6px 14px;border-radius:14px;display:flex;align-items:center;gap:6px;min-height:48px}
+.topnav a[aria-current]{background:#fff;color:var(--teal)}
+.dueb{background:var(--red);color:#fff;border-radius:99px;padding:0 .5em;font-size:.8rem;line-height:1.6}
+/* bottom tabs (phones) */
+.tabs{position:fixed;bottom:0;inset-inline:0;z-index:6;background:var(--bg);border-top:3px solid var(--teal);display:none;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 2px 6px;text-decoration:none;color:var(--soft);font-weight:800;font-size:.78rem;min-height:66px;position:relative}
+.tabs a .ico{width:1.7rem;height:1.7rem}
+.tabs a[aria-current]{color:var(--red)}
+.tabs a[aria-current]::before{content:"";position:absolute;top:-3px;inset-inline:22%;height:5px;border-radius:0 0 6px 6px;background:var(--red)}
+.tabs .dueb{position:absolute;top:4px;inset-inline-start:56%}
+@media(max-width:860px){.topnav{display:none}.tabs{display:grid}}
+@media(min-width:861px){body{padding-bottom:0}}
+
+/* hero */
+.hero{background:var(--teal) url(tile.svg);color:#fff;padding-block:clamp(22px,4vw,48px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(18px,4vw,48px);align-items:center}
+.hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.2;font-weight:900}
+.hero p{font-size:1.1rem;color:#dff3f1;margin:.6em 0 1em;max-width:34em}
+.greet{display:flex;align-items:center;gap:12px;margin-bottom:.8em}
+.greet img{width:76px;height:76px;filter:drop-shadow(0 6px 10px #0004)}
+.cont{background:var(--bg);color:var(--ink);border-radius:28px;overflow:hidden;box-shadow:0 14px 34px #0005;border:5px solid var(--gold);display:grid;text-align:start;width:100%}
+.cont .pic{position:relative;background:#0a4f57 url(tile.svg);aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden}
+.cont .pic img{width:100%;height:100%;object-fit:cover}
+.cont .pic .glyph{font-size:clamp(5rem,14vw,8.5rem);color:#fff;line-height:1.4}
+.cont .pic .tag{position:absolute;top:12px;inset-inline-start:12px;background:var(--red);color:#fff;font-weight:900;border-radius:12px;padding:2px 12px;font-size:.9rem}
+.cont .txt{padding:14px 18px 18px}
+.cont .txt b{display:block;font-size:1.3rem;line-height:1.4}
+.cont .txt small{color:var(--soft);font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px}
+.stats div{background:#ffffff1c;border-radius:18px;padding:8px 14px;border:2px solid #ffffff26}
+.stats b{display:block;font-size:2rem;line-height:1.2;color:var(--gold);font-weight:900}
+.stats span{font-size:.85rem;color:#dff3f1}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:3.3rem;padding:8px 22px;border-radius:18px;font-weight:900;font-size:1.1rem;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red2);text-decoration:none;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red2)}
+.btn.gold{background:var(--gold);color:#2a1c00;box-shadow:0 5px 0 var(--gold2)}
+.btn.teal{background:var(--teal);color:#fff;box-shadow:0 5px 0 #064a51}
+.btn.soft{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.round{width:3.4rem;height:3.4rem;border-radius:50%;display:inline-grid;place-items:center;background:var(--gold);color:#2a1c00;box-shadow:0 4px 0 var(--gold2);flex:none}
+.round .ico{width:1.7rem;height:1.7rem}
+
+/* sections */
+main{display:block}
+.view{padding-block:clamp(22px,3.5vw,44px)}
+.ph{display:flex;align-items:center;gap:14px;margin-bottom:1rem}
+.ph h2{font-size:clamp(1.6rem,3.6vw,2.3rem);line-height:1.25;font-weight:900;flex:1}
+.ph h2 small{display:block;font-size:1rem;color:var(--soft);font-weight:600;line-height:1.6}
+.lead{font-size:1.08rem;max-width:46em;margin-bottom:1.2rem}
+h3.sec{font-size:1.45rem;font-weight:900;margin:1.6rem 0 .6rem;display:flex;align-items:center;gap:10px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px}
+.note{color:var(--soft);font-size:.92rem}
+
+/* learning path: Kashgar arches */
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.stage{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);text-decoration:none;font-weight:900}
+.stage .arch{width:100%;aspect-ratio:4/5;clip-path:polygon(0 100%,0 40%,3% 30%,9% 21%,18% 13%,30% 7%,42% 3%,50% 0,58% 3%,70% 7%,82% 13%,91% 21%,97% 30%,100% 40%,100% 100%);background:var(--c);display:grid;place-items:center;color:#fff;position:relative;padding-top:18%}
+.stage .arch::after{content:"";position:absolute;inset:8% 8% 0;background:#ffffff1f;clip-path:polygon(0 100%,0 40%,3% 30%,9% 21%,18% 13%,30% 7%,42% 3%,50% 0,58% 3%,70% 7%,82% 13%,91% 21%,97% 30%,100% 40%,100% 100%)}
+.stage .arch .ico{width:42%;height:auto;aspect-ratio:1;position:relative;z-index:1;stroke-width:1.8}
+.stage .n{position:absolute;top:24%;z-index:1;font-size:.9rem;opacity:.95}
+.stage .t{margin-top:.5rem;font-size:1.05rem;line-height:1.35}
+.stage .p{width:80%;height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:.4rem}
+.stage .p i{display:block;height:100%;background:var(--green)}
+.stage .s{font-size:.8rem;color:var(--soft);font-weight:700}
+@media(max-width:700px){.path{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.quick a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:var(--card);border:2px solid var(--line);text-decoration:none;color:var(--ink);font-weight:900;line-height:1.35}
+.quick a .ico{width:2.2rem;height:2.2rem;color:var(--red);flex:none}
+.quick a small{display:block;color:var(--soft);font-weight:600;font-size:.82rem}
+@media(max-width:860px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.how div{background:var(--card2);border-radius:20px;padding:14px 16px;border:2px solid var(--line)}
+.how i{font-style:normal;display:inline-grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--teal);color:#fff;font-weight:900}
+.how b{display:block;font-size:1.08rem;margin-top:.3rem}
+.how span{color:var(--soft);font-size:.92rem}
+@media(max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* lesson list rows */
+.stg{border-radius:24px;overflow:hidden;border:2px solid var(--line);margin-bottom:18px}
+.stg>header{background:var(--c);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px}
+.stg>header .ico{width:2.2rem;height:2.2rem}
+.stg>header b{font-size:1.25rem;flex:1;line-height:1.35}
+.stg>header small{display:block;font-weight:600;opacity:.9;font-size:.85rem}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:2px solid var(--line);background:var(--bg)}
+.row .ck{width:2.2rem;height:2.2rem;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;flex:none;color:#fff}
+.row .ck.on{background:var(--green);border-color:var(--green)}
+.row .tx{flex:1;line-height:1.4}
+.row .tx b{display:block;font-size:1.05rem}
+.row .tx small{color:var(--soft)}
+.row .acts{display:flex;gap:8px;flex-wrap:wrap}
+.row .acts .btn{min-height:2.8rem;padding:4px 16px;font-size:1rem}
+@media(max-width:560px){.row{flex-wrap:wrap}.row .acts{width:100%}.row .acts .btn{flex:1}}
+
+/* letters */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.4rem,1fr));gap:10px}
+.lt{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:6px 4px 8px;text-align:center;position:relative;display:block;width:100%}
+.lt .ar{font-size:3.2rem;line-height:1.45;display:block;color:var(--ink)}
+.lt small{display:block;font-weight:800;font-size:.85rem;color:var(--soft);line-height:1.3}
+.lt .eq{display:inline-block;margin-top:2px;background:var(--teal);color:#fff;border-radius:10px;padding:0 8px;font-size:.85rem;font-weight:800}
+.lt.new .eq{background:var(--red)}
+.lt.same2 .eq{background:var(--blue)}
+.lt .st{position:absolute;top:6px;inset-inline-start:8px;color:var(--gold);width:1.1rem;height:1.1rem}
+.gh{display:flex;gap:12px;align-items:flex-start;margin:1.4rem 0 .7rem}
+.gh .dot{width:1.1rem;height:1.1rem;border-radius:50%;margin-top:.5rem;flex:none}
+.gh b{font-size:1.25rem;display:block}
+.gh span{color:var(--soft)}
+
+/* harakat */
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.cmp div{background:var(--bg);border-radius:18px;padding:8px;text-align:center;border:2px solid var(--line)}
+.cmp .ar{font-size:3rem;display:block;line-height:1.5}
+.cmp .ug{font-size:1.6rem;font-weight:900;color:var(--teal2)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:12px}
+.hc{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:start;width:100%}
+.hc .ar{font-size:3.2rem;line-height:1.5;min-width:4.2rem;text-align:center;color:var(--red)}
+.hc b{display:block;font-size:1.15rem}
+.hc small{color:var(--soft);display:block;line-height:1.4}
+.hc .st{color:var(--gold);width:1.2rem;height:1.2rem;margin-inline-start:auto}
+
+/* word cards */
+.lesson{border:2px solid var(--line);border-radius:26px;overflow:hidden;margin-bottom:20px}
+.lesson>header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:var(--card)}
+.lesson .num{width:3.4rem;height:3.4rem;border-radius:16px;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:1.6rem;font-weight:900;flex:none}
+.lesson h4{font-size:1.25rem;line-height:1.35;flex:1}
+.lesson h4 small{display:block;color:var(--soft);font-size:.9rem;font-weight:600}
+.lesson .acts{display:flex;gap:8px;flex-wrap:wrap}
+.lesson .acts .btn{min-height:2.9rem;font-size:1rem;padding:4px 16px}
+.lesson .grid{padding:14px}
+.bar{height:10px;background:var(--line)}
+.bar i{display:block;height:100%;background:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:12px}
+.wc{background:var(--bg);border:2px solid var(--line);border-radius:20px;overflow:hidden;text-align:center;position:relative;display:block;width:100%}
 .wc img{width:100%;aspect-ratio:10/7;object-fit:cover;display:block}
-.wc .ar{font-size:36px;display:block;line-height:1.5}
-.wc small{display:block;color:var(--soft);padding:0 6px 8px;font-size:17px;line-height:1.5}
-.wc small b{color:var(--ink)}
-.wc .lv{position:absolute;top:6px;inset-inline-start:6px;display:flex;gap:4px;background:#0009;padding:5px 7px;border-radius:99px}
-.lv i{width:10px;height:10px;border-radius:50%;background:#ffffff55}.lv i.on{background:var(--gold)}
-.search{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
-.search input{flex:1 1 260px;font-size:22px;padding:12px 18px;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--ink);min-height:60px}
-.hint{color:var(--soft);font-size:17px;margin:-8px 0 16px}
+.wc .ar{font-size:2.1rem;display:block;line-height:1.5}
+.wc small{display:block;color:var(--soft);padding:0 6px 8px;font-size:.92rem;line-height:1.45}
+.wc small b{color:var(--ink);font-size:1.05rem}
+.lv{position:absolute;top:6px;inset-inline-start:6px;display:flex;gap:4px;background:#000a;padding:5px 7px;border-radius:99px}
+.lv i{width:9px;height:9px;border-radius:50%;background:#ffffff55}.lv i.on{background:var(--gold)}
+
+/* phrases + Fatiha */
+.phr{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:14px}
+.pc{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pc .top{display:flex;align-items:center;gap:10px}
+.pc .top .ar{font-size:2.1rem;flex:1;line-height:1.5}
+.pc .rd{color:var(--teal2);font-weight:800}
+.pc .mn{font-weight:900;font-size:1.12rem}
+.pc .use{color:var(--soft);font-size:.92rem}
+.pc.done{border-color:var(--green)}
+.gl{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.gl span{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:2px 10px;text-align:center;line-height:1.3}
+.gl span .ar{display:block;font-size:1.35rem;line-height:1.6}
+.gl span small{font-size:.82rem;font-weight:800;color:var(--soft)}
+.ayah{background:var(--card2);border:2px solid var(--line);border-radius:26px;padding:16px;margin-bottom:14px}
+.ayah .words{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.aw{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:2px 12px 6px;text-align:center;line-height:1.3;display:block}
+.aw .ar{display:block;font-size:2rem;line-height:1.7}
+.aw small{display:block;font-size:.85rem;font-weight:800;color:var(--soft)}
+.aw.know{border-color:var(--green);background:light-dark(#e8f6ee,#163526)}
+.aw.know small{color:var(--green)}
+.med{width:2.6rem;height:2.6rem;flex:none;display:grid;place-items:center;font-weight:900;color:#2a1c00;background:var(--gold);clip-path:polygon(50% 0,62% 12%,79% 8%,82% 25%,97% 34%,88% 50%,97% 66%,82% 75%,79% 92%,62% 88%,50% 100%,38% 88%,21% 92%,18% 75%,3% 66%,12% 50%,3% 34%,18% 25%,21% 8%,38% 12%)}
+.ayah .mn{font-weight:800;font-size:1.08rem;margin:10px 0 8px}
+.ayah .acts{display:flex;gap:8px;flex-wrap:wrap}
+.ayah .acts .btn{min-height:2.8rem;font-size:1rem}
+
+/* list */
+.search{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.search input{flex:1 1 260px;font-size:1.15rem;padding:10px 16px;border-radius:16px;border:3px solid var(--line);background:var(--card);min-height:3.3rem}
+.chipr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{min-height:2.75rem;padding:2px 16px;border-radius:99px;background:var(--card);border:2px solid var(--line);font-weight:800}
+.chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:6px 10px;border-bottom:2px solid var(--line);text-align:start;vertical-align:middle}
+th{background:var(--teal);color:#fff;font-size:.9rem}
+td.ar{font-size:1.9rem}
+td img{width:84px;border-radius:10px;display:block}
+td .btn{min-height:2.75rem;padding:2px 12px;font-size:.95rem}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .empty{background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:24px;text-align:center;color:var(--soft)}
-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:18px;overflow:hidden}
-th,td{padding:8px 14px;border-bottom:2px solid var(--line);text-align:start}
-th{background:var(--deep);color:#fff;font-size:17px}
-td.ar{font-size:30px}
-td button{min-height:44px;padding:4px 14px;background:var(--blue);color:#fff;font-weight:800;font-size:16px}
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
-.tools button{background:var(--deep);color:#fff;font-weight:900}
-.tools button:disabled{opacity:.45;cursor:default}
-.note{color:var(--soft);font-size:16px}
-#ov{position:fixed;inset:0;background:#06101c;z-index:9;display:none;overflow:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft);font:800 .8rem "Noto Sans Arabic",sans-serif;padding-top:.5em}.stack td:empty{display:none}}
+
+/* settings */
+.set{display:grid;gap:14px;max-width:760px}
+.set .box b{display:block;font-size:1.15rem;margin-bottom:8px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:3.2rem;padding:4px 18px;border-radius:16px;background:var(--bg);border:3px solid var(--line);font-weight:900}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+/* overlay */
+#ov{position:fixed;inset:0;z-index:9;display:none;overflow:auto;background:var(--bg)}
 #ov.on{display:block}
-.box{max-width:1100px;margin:auto;padding:18px 24px 30px;color:#fff}
-.top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.top h4{margin:0;font-size:24px;flex:1;line-height:1.4}
-.top h4 small{display:block;color:#cfe3f5;font-size:16px}
-.x{background:#fff;color:var(--deep);font-weight:900;font-size:20px}
-video{width:100%;border-radius:18px;background:#000;display:block;aspect-ratio:16/9}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px;margin-top:12px}
-.ctl button{font-weight:900;font-size:20px;background:#1b4268;color:#fff}
-.ctl .say{background:var(--gold);color:#13213a}
-.ctl button:disabled{opacity:.35;cursor:default}
+.ovh{position:sticky;top:0;z-index:2;background:var(--teal);color:#fff}
+.ovh .in{display:flex;align-items:center;gap:10px;min-height:64px;padding-block:6px}
+.ovh h3{flex:1;font-size:1.2rem;line-height:1.35;font-weight:900}
+.ovh h3 small{display:block;font-weight:600;font-size:.85rem;color:#dff3f1}
+.ovh .x,.ovh .nv{min-height:3rem;min-width:3rem;border-radius:14px;background:#fff;color:var(--teal);font-weight:900;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ovh .nv{background:#ffffff26;color:#fff}
+.ovh .nv:disabled{opacity:.35}
+.ovb{padding-block:18px 40px}
+video{width:100%;border-radius:20px;background:#000;display:block;aspect-ratio:16/9}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.chips button{min-height:44px;padding:2px 12px;background:#1b4268;font-size:16px;font-weight:800}
-.chips button.on{background:var(--gold);color:#13213a}
-.chips button.seen{box-shadow:inset 0 -4px 0 var(--ok)}
-.q{background:var(--deep);border-radius:24px;padding:22px;text-align:center}
-.q .cnt{color:#cfe3f5;font-size:17px;margin-bottom:6px}
-.q .prompt{font-size:46px;font-weight:900;line-height:1.4;margin:8px 0}
-.q .prompt.ar{font-size:84px;line-height:1.6;margin-top:18px}
-.q .ask{color:#cfe3f5;font-size:20px;margin-bottom:6px}
-.spk{background:var(--gold);color:#13213a;font-weight:900;font-size:19px;min-height:50px}
-.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
-.opts button{background:#fff;color:var(--deep);font-size:28px;font-weight:900;min-height:96px;border:4px solid transparent}
-.opts button.ar{font-size:44px;line-height:1.4}
-.opts button.good{background:var(--ok);color:#fff}
-.opts button.bad{background:var(--red);color:#fff}
-.opts button.dim{opacity:.45}
-.fb{min-height:64px;margin-top:14px;font-size:22px;font-weight:900}
-.fb button{background:var(--gold);color:#13213a;font-weight:900;font-size:22px;min-width:220px}
-.res{text-align:center;padding:20px}
-.res .score{font-size:72px;font-weight:900;color:var(--gold);line-height:1.2;direction:ltr}
-.res .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
-.res .acts button{font-weight:900;font-size:20px;background:#fff;color:var(--deep)}
-.res .acts button.gold{background:var(--gold);color:#13213a}
-.miss{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
-.miss>span{background:#1b4268;border-radius:14px;padding:2px 14px}
-.miss .ar{font-size:30px}
-footer{padding:20px 0;font-size:16px;color:#cfe3f5}
-@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:repeat(2,minmax(0,1fr))}.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ctl .say{grid-column:1/-1;order:-1}}
-@media(max-width:560px){.wrap{padding:0 20px}.opts{grid-template-columns:minmax(0,1fr)}.opts button{min-height:70px}.stats b{font-size:26px}.q .prompt.ar{font-size:64px}td.ar{font-size:26px}.how{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){header h1{flex-basis:100%}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft);font:700 15px "Noto Sans Arabic",sans-serif}}
+.chips button{min-height:2.75rem;padding:2px 12px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:800;font-size:.9rem}
+.chips button.on{background:var(--gold);color:#2a1c00;border-color:var(--gold)}
+.chips button.seen{box-shadow:inset 0 -4px 0 var(--green)}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ctl .mid{grid-column:1/-1;order:-1}}
+
+/* letter / word sheets */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.big{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:12px;text-align:center}
+.big>.ar{font-size:clamp(6rem,22vw,10rem);line-height:1.35;display:block}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:6px}
+.vs div{background:var(--bg);border-radius:18px;padding:6px;border:2px solid var(--line)}
+.vs div .g{font-size:3rem;line-height:1.5;display:block;font-weight:900}
+.vs div small{font-weight:800;color:var(--soft);font-size:.82rem}
+.vs i{font-style:normal;font-size:2rem;font-weight:900;color:var(--red)}
+.forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.forms div{background:var(--bg);border:2px solid var(--line);border-radius:16px;text-align:center;padding:4px}
+.forms .ar{font-size:2.6rem;display:block;line-height:1.6}
+.forms small{font-weight:800;color:var(--soft);font-size:.8rem}
+.exw{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:20px;padding:10px;border:2px solid var(--line);text-align:start;width:100%}
+.exw img{width:8rem;border-radius:14px;flex:none}
+.exw .ar{font-size:2.4rem;line-height:1.5;display:block}
+.hl{color:var(--red)}
+.spell{display:flex;flex-wrap:wrap;gap:8px}
+.cl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:2px 10px 6px;text-align:center;min-width:4.2rem}
+.cl .ar{font-size:2.6rem;display:block;line-height:1.6}
+.cl b{display:block;font-size:1.25rem;color:var(--teal2);line-height:1.2}
+.cl small{display:block;font-size:.72rem;color:var(--red);font-weight:800;min-height:1em}
+.say{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.k{font-weight:900;font-size:1.25rem;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+.k .ico{color:var(--red)}
+/* writing pad */
+.pad{position:relative;background:light-dark(#fffdf6,#0b1517);border:3px dashed var(--line);border-radius:22px;touch-action:none;overflow:hidden}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.padbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.padbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}.padbar .btn{min-height:3.6rem;font-size:.95rem;padding:4px 6px;flex-direction:column;gap:0;line-height:1.3}
+.stars{display:flex;gap:4px;justify-content:center;min-height:2.6rem;align-items:center;font-weight:900}
+.stars .ico{width:2.2rem;height:2.2rem;color:var(--line)}
+.stars .ico.on{color:var(--gold)}
+/* quiz */
+.q{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:20px;text-align:center;max-width:900px;margin:auto}
+.q .cnt{color:var(--soft);font-weight:800}
+.q .prompt{font-size:2.4rem;font-weight:900;line-height:1.4;margin:8px 0}
+.q .prompt.ar{font-size:5rem;line-height:1.5}
+.q .ask{color:var(--soft);font-size:1.1rem;margin-bottom:6px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.opts button{background:var(--bg);border:3px solid var(--line);border-radius:20px;font-size:1.5rem;font-weight:900;min-height:5.5rem}
+.opts button.ar{font-size:2.6rem;line-height:1.4}
+.opts button.good{background:var(--green);color:#fff;border-color:var(--green)}
+.opts button.bad{background:var(--red);color:#fff;border-color:var(--red)}
+.opts button.dim{opacity:.4}
+.fb{min-height:4rem;margin-top:14px;font-size:1.2rem;font-weight:900}
+.res{text-align:center}
+.res .score{font-size:4rem;font-weight:900;color:var(--red);direction:ltr}
+.res .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:12px;margin-top:18px}
+.miss{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.miss span{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:2px 12px}
+@media(max-width:860px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero .in>div{display:contents}.greet{order:1}.hero h1{order:2}.cont{order:3}.hero p{order:4;margin-bottom:0}.stats{order:5}.cont .pic{aspect-ratio:2/1}}
+@media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}.opts button{min-height:4.2rem}.q .prompt.ar{font-size:4rem}.forms{grid-template-columns:repeat(2,minmax(0,1fr))}.exw img{width:6rem}}
+footer{background:var(--teal);color:#dff3f1;font-size:.9rem;padding-block:18px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>رەسىملىك ئەرەبچە<small>قۇرئان سۆزلىرى، ئېسىڭىزدە قالىدىغان رەسىملەر بىلەن</small></h1>
-  <nav>
-    <a href="#darslar" data-v="darslar">دەرسلەر</a>
-    <a href="#takrar" data-v="takrar">تەكرار <b id="dueN" hidden></b></a>
-    <a href="#izdash" data-v="izdash">ئىزدەش</a>
-    <a href="#tizimlik" data-v="tizimlik">تىزىملىك</a>
+<header class="hd"><div class="band"><div class="in">
+  <a class="brand" href="#home"><img src="logo.svg" alt="">رەسىملىك ئەرەبچە</a>
+  <nav class="topnav" aria-label="باش تىزىملىك">
+    <a href="#home" data-v="home" data-i="home">باش بەت</a>
+    <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر</a>
+    <a href="#tizimlik" data-v="tizimlik" data-i="list">سۆزلەر</a>
+    <a href="#takrar" data-v="takrar" data-i="repeat">تەكرار <span class="dueb" hidden></span></a>
+    <a href="#tengshek" data-v="tengshek" data-i="sliders">تەڭشەك</a>
   </nav>
-</div></header>
+</div></div><div class="atlas"></div></header>
 
-<section class="band hero"><div class="wrap">
-  <div>
-    <h2 id="hTitle">سۆزنى بىر رەسىمگە باغلاڭ، قايتا ئۇنتۇپ قالمايسىز.</h2>
-    <p>ھەر بىر ئەرەبچە سۆز ئاۋازى ئوخشاپ كېتىدىغان ئۇيغۇرچە بىر سۆزگە ۋە كۈلكىلىك بىر رەسىمگە باغلىنىدۇ. ھەر دەرستە 10 سۆز بار، ئاخىرىدا كىچىك بىر سىناق.</p>
-    <div class="stats">
-      <div><b id="sLearn">0</b><span>ئۆگەنگەن سۆز</span></div>
-      <div><b id="sDue">0</b><span>بۈگۈنكى تەكرار</span></div>
-      <div><b id="sLes">0/5</b><span>تاماملانغان دەرس</span></div>
+<main id="main">
+<section id="v-home" class="vw">
+  <div class="hero band"><div class="in">
+    <div>
+      <div class="greet"><img src="logo.svg" alt=""><button class="round" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+      <h1>ئەرەبچىنى ئۇيغۇرچە ئۆگىنىڭ</h1>
+      <p>ئەرەبچە ھەرپلەرنىڭ كۆپىنچىسىنى سىز ئاللىقاچان بىلىسىز. بۇ دەرسلىك سىزنى ھەرپلەردىن باشلاپ، رەسىملىك سۆزلەر ئارقىلىق فاتىھە سۈرىسىنى چۈشىنىشكىچە ئېلىپ بارىدۇ.</p>
+      <div class="stats">
+        <div><b id="sL">0</b><span>ئۆگەنگەن ھەرپ</span></div>
+        <div><b id="sW">0</b><span>ئۆگەنگەن سۆز</span></div>
+        <div><b id="sD">0</b><span>بۈگۈنكى تەكرار</span></div>
+      </div>
     </div>
-    <button class="big" id="hGo">دەرسنى كۆرۈش</button>
-    <div class="row2"><button class="alt" id="hTest">ئۆزىڭىزنى سىناڭ</button><button class="alt red" id="hRev">تەكرارلاش</button></div>
-  </div>
-  <button class="shot" id="hShot" aria-label="سۆز ۋىدىيوسىنى كۆرۈش"><img id="hImg" alt=""><span class="cap"><span class="ar" id="hAr"></span><span id="hMean"></span></span><span class="play"></span></button>
-</div></section>
-
-<main><div class="wrap">
-  <section id="v-darslar">
-    <h3>قانداق ئىشلەيدۇ؟</h3>
-    <p class="sub">ھەر بىر سۆز ۋىدىيوسى قىسقا، بىر مىنۇتقا يەتمەيدۇ.</p>
+    <button class="cont" id="cont"></button>
+  </div></div>
+  <div class="atlas"></div>
+  <div class="band view"><div class="in">
+    <h3 class="sec" style="margin-top:0">ئۆگىنىش يولى · بەش باسقۇچ</h3>
+    <div class="path" id="path"></div>
+    <h3 class="sec">تېز يول</h3>
+    <div class="quick">
+      <a href="#darslar" data-i="book"><span>دەرسلەر تىزىملىكى<small>ھەممە دەرس بىر يەردە</small></span></a>
+      <a href="#tizimlik" data-i="list"><span>سۆز تىزىملىكى<small>50 سۆز، ئىزدەش</small></span></a>
+      <a href="#takrar" data-i="repeat"><span>تەكرار<small>ئۇنتۇپ قالماسلىق ئۈچۈن</small></span></a>
+      <a href="#tengshek" data-i="sliders"><span>تەڭشەك<small>چوڭ خەت، ئاستا ئاۋاز</small></span></a>
+    </div>
+    <h3 class="sec">سۆزلەرنى قانداق ئېسىمىزدە ساقلايمىز؟</h3>
     <div class="how">
       <div><i>1</i><b>مەنىسى ۋە ئەرەبچە سۆز</b><span>ئالدى بىلەن مەنىسىنى، ئاندىن ئەرەبچە سۆزنى ئاڭلايسىز.</span></div>
       <div><i>2</i><b>ئوخشاش ئۇيغۇرچە سۆز</b><span>شەمس ≈ شام دېگەندەك.</span></div>
       <div><i>3</i><b>كۆز ئالدىڭىزغا كەلتۈرۈڭ</b><span>قۇياش چوڭ بىر شامدەك يېنىپ تۇرىدۇ.</span></div>
-      <div><i>4</i><b>خۇلاسە ۋە تەكرار</b><span>شەمس = قۇياش. مەن بىلەن ئىككى قېتىم ئېيتىڭ.</span></div>
+      <div><i>4</i><b>ئوقۇڭ، يېزىڭ، تەكرارلاڭ</b><span>ھەرپمۇ ھەرپ ئوقۇپ، بارمىقىڭىز بىلەن يازىسىز.</span></div>
     </div>
-    <div id="lessons"></div>
-  </section>
+  </div></div>
+</section>
 
-  <section id="v-takrar" hidden>
-    <h3>تەكرار</h3>
-    <p class="sub">ئۆگەنگەن سۆزلىرىڭىز 1، 3، 7، 14 ۋە 30 كۈندىن كېيىن قايتا سورىلىدۇ. توغرا جاۋاب سۆزنى كېيىنكى باسقۇچقا يۆتكەيدۇ.</p>
-    <div class="tools"><button id="revGo">بۈگۈنكى تەكرارنى باشلاش</button><button id="revAll">ئۆگەنگەنلىرىمدىن سىناق</button><button id="revWatch">ۋىدىيولىرىنى كۆرۈش</button></div>
-    <div id="revList"></div>
-  </section>
+<section id="v-darslar" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>دەرسلەر تىزىملىكى<small>بەش باسقۇچ، ھەر بىرىدە كىچىك دەرسلەر</small></h2><button class="round" data-guide="path" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div id="stages"></div>
+</div></section>
 
-  <section id="v-izdash" hidden>
-    <h3>سۆز ئىزدەش</h3>
-    <div class="search"><input id="q" type="search" placeholder="ئەرەبچە ياكى ئۇيغۇرچە يېزىڭ" aria-label="سۆز ئىزدەش" autocomplete="off"></div>
-    <p class="hint">مەسىلەن: قۇياش، قەلەم، قلم، شام. بىر سۆزنى بېسىڭ، ۋىدىيوسى ئېچىلىدۇ.</p>
-    <div id="results" class="grid"></div>
-  </section>
+<section id="v-herpler" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>1-باسقۇچ · ھەرپلەر<small>ئەرەبچە ھەرپلەرنى ئۇيغۇرچە ھەرپلەر بىلەن سېلىشتۇرۇپ ئۆگىنىمىز</small></h2><button class="round" data-guide="letters" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <p class="lead">ئۇيغۇرچە يېزىقىمىز ئەرەب ھەرپلىرىدىن كەلگەن. شۇڭا 28 ھەرپنىڭ كۆپىنچىسىنى سىز ئاللىقاچان تونۇيسىز! ئوڭدىن سولغا يېزىلىدۇ، ھەرپلەر بىر-بىرىگە ئۇلىنىدۇ، خۇددى ئۇيغۇرچىغا ئوخشاش.</p>
+  <div id="letters"></div>
+</div></section>
 
-  <section id="v-tizimlik" hidden>
-    <h3>سۆز تىزىملىكى</h3>
-    <p class="sub">50 سۆزنىڭ ھەممىسى، ئوخشاش ئۇيغۇرچە سۆزلىرى بىلەن.</p>
-    <div class="tools"><button id="dl" hidden>تىزىملىكنى چۈشۈرۈش (بېسىپ چىقىرىش ئۈچۈن)</button><button id="cp">تىزىملىكنى كۆچۈرۈش</button><span class="note" id="cpMsg" role="status"></span></div>
-    <table class="stack" id="tbl"><thead><tr><th>دەرس</th><th>ئەرەبچە</th><th>ئوقۇلۇشى</th><th>ئوخشاش سۆز</th><th>مەنىسى</th><th>ئاۋاز</th></tr></thead><tbody></tbody></table>
-  </section>
-</div></main>
+<section id="v-herikat" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>2-باسقۇچ · ھەرىكەتلەر<small>كىچىك بەلگىلەر — سوزۇق تاۋۇشلار</small></h2><button class="round" data-guide="harakat" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="box"><p class="lead" id="hintro" style="margin:0"></p>
+    <div class="cmp">
+      <div><span class="ar">بَ</span><span class="ug">بە</span></div>
+      <div><span class="ar">بِ</span><span class="ug">بى</span></div>
+      <div><span class="ar">بُ</span><span class="ug">بۇ</span></div>
+    </div>
+    <p class="note" style="margin-top:8px">ئۈستىدە: ئەرەبچە يېزىلىشى · ئاستىدا: ئۇيغۇرچە ئوقۇلۇشى</p>
+  </div>
+  <h3 class="sec">سەككىز بەلگە</h3>
+  <div class="hgrid" id="hgrid"></div>
+  <div style="margin-top:18px"><button class="btn gold" id="hQuiz">ھەرىكەت سىنىقى</button></div>
+</div></section>
 
-<footer class="band"><div class="wrap">ھەر بىر سۆزنىڭ ئەرەبچە ئاۋازى ۋە ئۇيغۇرچە چۈشەندۈرۈشى ئاۋاز تونۇش پروگراممىسى بىلەن بىرمۇبىر ئاڭلىنىپ تەكشۈرۈلدى.</div></footer>
+<section id="v-sozler" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>3-باسقۇچ · رەسىملىك سۆزلەر<small>5 دەرس، 50 قۇرئان سۆزى، ھەر بىرىدە ۋىدىيو</small></h2><button class="round" data-guide="words" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div id="lessons"></div>
+</div></section>
 
-<div id="ov" role="dialog" aria-modal="true" aria-label="ۋىدىيو ۋە سىناق"><div class="box" id="ovBox"></div></div>
+<section id="v-ibare" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>4-باسقۇچ · كۈندىلىك سۆزلەر<small>ھەر كۈنى ئىشلىتىدىغان ئەرەبچە جۈملىلەر، سۆزمۇ سۆز مەنىسى بىلەن</small></h2><button class="round" data-guide="phrases" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="phr" id="phrases"></div>
+</div></section>
+
+<section id="v-namaz" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>5-باسقۇچ · فاتىھە ۋە ناماز<small>نامازدا ئوقۇيدىغانلىرىمىزنى سۆزمۇ سۆز چۈشىنىمىز</small></h2><button class="round" data-guide="fatiha" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <h3 class="sec" style="margin-top:0">فاتىھە سۈرىسى</h3>
+  <p class="note" style="margin-bottom:10px">يېشىل رامكىدىكى سۆزلەرنى سىز 3-باسقۇچتا ئۆگەندىڭىز. بېسىڭ، ۋىدىيوسى ئېچىلىدۇ.</p>
+  <div id="fatiha"></div>
+  <div class="ph" style="margin-top:1.6rem"><h2 style="font-size:1.45rem">نامازدىكى سۆزلەر</h2><button class="round" data-guide="salah" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="phr" id="salah"></div>
+</div></section>
+
+<section id="v-takrar" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>تەكرار<small>ئۆگەنگەن سۆزلەر 1، 3، 7، 14 ۋە 30 كۈندىن كېيىن قايتا سورىلىدۇ</small></h2><button class="round" data-guide="review" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="tools"><button class="btn" id="revGo">بۈگۈنكى تەكرار</button><button class="btn teal" id="revAll">ئۆگەنگەنلىرىمدىن سىناق</button><button class="btn soft" id="revWatch">ۋىدىيولىرىنى كۆرۈش</button></div>
+  <div id="revList"></div>
+</div></section>
+
+<section id="v-tizimlik" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>سۆز تىزىملىكى<small>50 سۆزنىڭ ھەممىسى</small></h2><button class="round" data-guide="list" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="search"><input id="q" type="search" placeholder="ئىزدەش: قۇياش، قەلەم، قلم ..." aria-label="سۆز ئىزدەش" autocomplete="off"></div>
+  <div class="chipr" id="lf"></div>
+  <div class="tools"><button class="btn soft" id="dl" hidden>چۈشۈرۈش (بېسىپ چىقىرىش ئۈچۈن)</button><button class="btn soft" id="cp">كۆچۈرۈش</button><span class="note" id="cpMsg" role="status"></span></div>
+  <div class="tw"><table class="stack" id="tbl"><thead><tr><th>رەسىم</th><th>ئەرەبچە</th><th>ئوقۇلۇشى</th><th>ئوخشاش سۆز</th><th>مەنىسى</th><th>دەرس</th><th>ئاڭلاش</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="v-tengshek" class="vw band view" hidden><div class="in">
+  <div class="ph"><h2>تەڭشەك<small>كۆزىڭىز ۋە قۇلىقىڭىزغا ماس تەڭشەڭ</small></h2><button class="round" data-guide="settings" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+  <div class="set">
+    <div class="box"><b>خەتنىڭ چوڭلۇقى</b><div class="seg" id="sz"><button data-v="1">نورمال</button><button data-v="1.15">چوڭ</button><button data-v="1.3">ناھايىتى چوڭ</button></div></div>
+    <div class="box"><b>ئاۋاز ۋە ۋىدىيو تېزلىكى</b><div class="seg" id="sp"><button data-v="1">نورمال</button><button data-v="0.85">ئاستا</button><button data-v="0.7">ناھايىتى ئاستا</button></div></div>
+    <div class="box"><b>ھەر بەتتە چۈشەندۈرۈشنى ئۆزى ئوقۇسۇن</b><div class="seg" id="gd"><button data-v="1">ھەئە</button><button data-v="0">ياق</button></div></div>
+    <div class="box"><b>ئىلگىرىلەشنى ئۆچۈرۈش</b><p class="note" style="margin-bottom:8px">ھەممە ئۆگەنگەنلىرىڭىز ئۆچۈرۈلىدۇ. پەقەت يېڭىدىن باشلىماقچى بولسىڭىز بېسىڭ.</p><button class="btn soft" id="reset">يېڭىدىن باشلاش</button></div>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">ئەرەبچە ئاۋازلار ۋە ئۇيغۇرچە چۈشەندۈرۈشلەر ئاۋاز تونۇش پروگراممىسى بىلەن بىرمۇبىر ئاڭلىنىپ تەكشۈرۈلدى. ئىلگىرىلىشىڭىز ھېسابىڭىزدا ساقلىنىدۇ.</div></footer>
+
+<nav class="tabs" aria-label="تىزىملىك">
+  <a href="#home" data-v="home" data-i="home">باش بەت</a>
+  <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر</a>
+  <a href="#tizimlik" data-v="tizimlik" data-i="list">سۆزلەر</a>
+  <a href="#takrar" data-v="takrar" data-i="repeat">تەكرار<span class="dueb" hidden></span></a>
+  <a href="#tengshek" data-v="tengshek" data-i="sliders">تەڭشەك</a>
+</nav>
+
+<div id="ov" role="dialog" aria-modal="true" aria-label="دەرس"><div id="ovIn"></div></div>
 <audio id="au" preload="none"></audio>
-
 <script src="data.js"></script>
-<script>
-{
-const W=DATA.words,TH=DATA.themes,byId=Object.fromEntries(W.map(w=>[w.id,w]));
-const G=[1,2,3,4,5],inG=g=>W.filter(w=>w.group===g);
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const IV=[1,3,7,14,30],KEY="resimlik-arabche-ug";
-const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
-const today=()=>ymd(new Date());
-const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
-let P={v:1,words:{},lessons:{}},docRef=null;
-try{const s=localStorage.getItem(KEY);if(s)P=Object.assign(P,JSON.parse(s))}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(docRef)docRef.set(JSON.parse(JSON.stringify(P))).catch(()=>{})}
-const st=id=>P.words[id];
-const learned=()=>W.filter(w=>st(w.id));
-const due=()=>W.filter(w=>st(w.id)&&st(w.id).due<=today());
-function seen(id){if(!P.words[id]){P.words[id]={lv:0,due:addDays(1)};save();render()}}
-function answer(id,ok){const s=P.words[id]||{lv:0};if(ok){s.lv=Math.min(5,(s.lv||0)+1);s.due=addDays(IV[s.lv-1])}else{s.lv=0;s.due=addDays(1)}P.words[id]=s}
-const lvDots=id=>{const l=st(id)?st(id).lv:-1;return l<0?"":`<span class="lv" aria-label="باسقۇچ ${l}">${[1,2,3,4,5].map(i=>`<i class="${i<=l?"on":""}"></i>`).join("")}</span>`};
-
-const au=$("au");
-function say(id){try{au.src=`audio/${id}.mp3`;au.currentTime=0;const p=au.play();if(p)p.catch(()=>{})}catch(e){}}
-
-function wcard(w){return`<button class="wc" data-w="${esc(w.id)}">${lvDots(w.id)}<img loading="lazy" src="thumbs/${esc(w.id)}.jpg" alt=""><span class="ar">${esc(w.word)}</span><small>${esc(w.read)} ≈ ${esc(w.link)}<br><b>${esc(w.meaning)}</b></small></button>`}
-function nextLesson(){return G.find(g=>!(P.lessons[g]&&P.lessons[g].done))||1}
-function render(){
-  const L=learned().length,D=due().length,done=G.filter(g=>P.lessons[g]&&P.lessons[g].done).length;
-  $("sLearn").textContent=L;$("sDue").textContent=D;$("sLes").textContent=`${done}/5`;
-  $("dueN").hidden=!D;$("dueN").textContent=D;
-  const g=nextLesson(),fw=inG(g).find(w=>!st(w.id))||inG(g)[0];
-  $("hTitle").textContent=L?`كېيىنكىسى: ${g}-دەرس، ${TH[g]}`:"سۆزنى بىر رەسىمگە باغلاڭ، قايتا ئۇنتۇپ قالمايسىز.";
-  $("hGo").textContent=`${g}-دەرسنى كۆرۈش (10 سۆز + سىناق)`;
-  $("hImg").src=`thumbs/${fw.id}.jpg`;$("hAr").textContent=fw.word;$("hMean").textContent=`${fw.meaning} · ${fw.read} ≈ ${fw.link}`;$("hShot").dataset.w=fw.id;
-  $("hRev").textContent=D?`تەكرارلاش (${D})`:"تەكرارلاش";
-  $("lessons").innerHTML=G.map(g=>{const ws=inG(g),n=ws.filter(w=>st(w.id)).length,ls=P.lessons[g]||{};
-    return`<article class="lesson"><header><span class="n">${g}</span><h4>${esc(TH[g])}<small>${n}/10 سۆز ئۆگىنىلدى${ls.best!=null?` · ئەڭ ياخشى سىناق: ${ls.best}/10`:""}</small></h4><button class="go" data-play="${g}">دەرسنى كۆرۈش</button><button class="tst" data-quiz="${g}">سىناق</button></header><div class="bar"><i style="width:${n*10}%"></i></div><div class="grid">${ws.map(wcard).join("")}</div></article>`}).join("");
-  const R=learned().sort((a,b)=>st(a.id).due-st(b.id).due);
-  $("revList").innerHTML=R.length?`<div class="grid">${R.map(wcard).join("")}</div>`:`<div class="empty">تېخى ئۆگەنگەن سۆز يوق. ئالدى بىلەن بىر دەرسنى كۆرۈڭ؛ كۆرگەن سۆزلىرىڭىز بۇ يەرگە كېلىدۇ.</div>`;
-  $("revGo").disabled=!D;$("revGo").textContent=D?`بۈگۈنكى تەكرارنى باشلاش (${D})`:"بۈگۈن تەكرار يوق";
-  $("revAll").disabled=R.length<3;$("revWatch").disabled=!R.length;
-  find();
-}
-/* search: Arabic words ignore vowel marks; Uyghur fields ignore the hamza seat */
-const nAr=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/^ال/,"");
-const nUg=s=>s.replace(/ئ/g,"").replace(/[،,.!؟?«»\-]/g,"").trim();
-function find(){const q=$("q").value.trim();if(!q){$("results").innerHTML=W.map(wcard).join("");return}
-  const a=nAr(q),u=nUg(q);
-  const r=W.filter(w=>nAr(w.word).includes(a)||[w.meaning,w.link,w.read].some(x=>nUg(x).includes(u)));
-  $("results").innerHTML=r.length?r.map(wcard).join(""):`<div class="empty" style="grid-column:1/-1">«${esc(q)}» تېپىلمىدى. باشقىچە يېزىپ سىناپ بېقىڭ.</div>`}
-$("q").addEventListener("input",find);
-
-$("tbl").tBodies[0].innerHTML=W.map(w=>`<tr><td data-l="دەرس">${w.group}</td><td data-l="ئەرەبچە" class="ar">${esc(w.word)}</td><td data-l="ئوقۇلۇشى">${esc(w.read)}</td><td data-l="ئوخشاش سۆز">${esc(w.link)}</td><td data-l="مەنىسى"><b>${esc(w.meaning)}</b></td><td data-l="ئاۋاز"><button data-say="${esc(w.id)}">ئاڭلاش</button></td></tr>`).join("");
-const listText=()=>W.map(w=>`${w.group}-دەرس\t${w.word}\t${w.read}\t≈ ${w.link}\t= ${w.meaning}`).join("\n");
-$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(listText());$("cpMsg").textContent="كۆچۈرۈلدى."}catch(e){$("cpMsg").textContent="كۆچۈرەلمىدى."}};
-function sheet(){return`<!DOCTYPE html><html lang="ug" dir="rtl"><head><meta charset="utf-8"><title>رەسىملىك ئەرەبچە · سۆز تىزىملىكى</title><style>body{font:18px/1.6 'Noto Sans Arabic','UKIJ Tuz Tom','Microsoft Uighur',sans-serif;margin:24px;color:#111}h1{font-size:26px}h2{font-size:20px;margin:22px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 10px;text-align:right}td.a{font-size:30px;font-family:'Amiri','Traditional Arabic',serif}</style></head><body><h1>رەسىملىك ئەرەبچە · 50 قۇرئان سۆزى</h1>${G.map(g=>`<h2>${g}-دەرس: ${esc(TH[g])}</h2><table><tr><th>ئەرەبچە</th><th>ئوقۇلۇشى</th><th>ئوخشاش سۆز</th><th>مەنىسى</th></tr>${inG(g).map(w=>`<tr><td class="a">${esc(w.word)}</td><td>${esc(w.read)}</td><td>${esc(w.link)}</td><td>${esc(w.meaning)}</td></tr>`).join("")}</table>`).join("")}</body></html>`}
-(async()=>{try{const d=await window.claude?.use?.("downloads");if(!d)return;$("dl").hidden=false;$("dl").onclick=async()=>{try{await d.save({filename:"arabche-sozler.html",data:new Blob([sheet()],{type:"text/html"})});$("cpMsg").textContent="چۈشۈرۈلدى. ھۆججەتنى ئېچىپ بېسىپ چىقارسىڭىز بولىدۇ."}catch(e){$("cpMsg").textContent="چۈشۈرۈلمىدى."}}}catch(e){}})();
-
-const V=["darslar","takrar","izdash","tizimlik"];
-function route(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):"darslar";V.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))}
-addEventListener("hashchange",()=>{route();scrollTo({top:document.querySelector("main").offsetTop-10,behavior:"smooth"})});route();
-
-const ov=$("ov"),box=$("ovBox");let lastFocus=null;
-function open(html){lastFocus=document.activeElement;box.innerHTML=html;ov.classList.add("on");document.body.style.overflow="hidden";const x=box.querySelector(".x");x&&x.focus()}
-function close(){const v=box.querySelector("video");if(v)v.pause();au.pause();PL=null;ov.classList.remove("on");box.innerHTML="";document.body.style.overflow="";lastFocus&&lastFocus.focus&&lastFocus.focus()}
-addEventListener("keydown",e=>{if(e.key==="Escape"&&ov.classList.contains("on"))close()});
-box.addEventListener("click",e=>{if(e.target.closest("[data-close]"))close()});
-
-/* player: a playlist of clips */
-let PL=null;
-function playlist(items,title,after){PL={items,i:0,title,after};
-  open(`<div class="top"><h4 id="pT"></h4><button class="x" data-close>تاقاش</button></div><video id="vid" controls playsinline preload="auto"></video><div class="ctl"><button id="pPrev">› ئالدىنقى</button><button class="say" id="pSay">ئەرەبچىسىنى ئاڭلاش</button><button id="pNext">كېيىنكى ‹</button></div><div class="chips" id="pChips"></div>`);
-  const v=$("vid");v.addEventListener("ended",ended);$("pPrev").onclick=()=>go(PL.i-1);
-  $("pNext").onclick=()=>{if(PL.i===PL.items.length-1&&PL.after)PL.after();else go(PL.i+1)};
-  $("pSay").onclick=()=>{v.pause();say(PL.items[PL.i].w)};
-  $("pChips").onclick=e=>{const b=e.target.closest("[data-i]");if(b)go(+b.dataset.i)};
-  go(0)}
-const label=it=>it.w?byId[it.w].meaning:it.kind==="intro"?"كىرىش":"سىناق";
-function go(i){if(!PL||i<0||i>=PL.items.length)return;PL.i=i;const it=PL.items[i],v=$("vid"),last=i===PL.items.length-1;
-  v.src=`videos/${it.f}.mp4`;const p=v.play();if(p)p.catch(()=>{});
-  const w=it.w&&byId[it.w];
-  $("pT").innerHTML=`${esc(PL.title)}<small>${PL.items.length>1?`<span dir="ltr">${i+1} / ${PL.items.length}</span>${w?" · ":""}`:""}${w?`<span class="ar" style="font-size:22px">${esc(w.word)}</span> ${esc(w.read)} = ${esc(w.meaning)}`:""}</small>`;
-  $("pSay").hidden=!w;$("pPrev").disabled=i===0;
-  $("pNext").textContent=last&&PL.after?"سىناققا ئۆتۈش ‹":"كېيىنكى ‹";$("pNext").disabled=last&&!PL.after;
-  $("pChips").innerHTML=PL.items.length>1?PL.items.map((x,j)=>`<button data-i="${j}" class="${j===i?"on":""} ${x.w&&st(x.w)?"seen":""}">${esc(label(x))}</button>`).join(""):""}
-function ended(){if(!PL)return;const it=PL.items[PL.i];if(it.w)seen(it.w);
-  if(PL.i<PL.items.length-1)setTimeout(()=>{if(PL&&ov.classList.contains("on"))go(PL.i+1)},1200);
-  else if(PL.after){const f=PL.after;setTimeout(()=>{if(ov.classList.contains("on"))f()},800)}}
-function playLesson(g){playlist([{f:`intro_${g}`,kind:"intro"},...inG(g).map(w=>({f:`w_${w.id}`,w:w.id})),{f:`test_${g}`,kind:"test"}],`${g}-دەرس: ${TH[g]}`,()=>{P.lessons[g]=Object.assign(P.lessons[g]||{},{watched:true});save();quiz(inG(g),`${g}-دەرس سىنىقى`,g)})}
-function playWord(id,list){const ids=list||[id];playlist(ids.map(x=>({f:`w_${x}`,w:x})),list?"تەكرار ۋىدىيولىرى":"سۆز ۋىدىيوسى",null);if(list)go(Math.max(0,ids.indexOf(id)))}
-
-/* interactive quiz, both directions */
-function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-let QZ=null;
-function quiz(words,title,g){const qs=shuffle(words).slice(0,10).map((w,i)=>{const same=W.filter(x=>x.id!==w.id&&x.meaning!==w.meaning&&x.group===w.group),pool=shuffle(same.length>=2?same:W.filter(x=>x.id!==w.id)).slice(0,2);return{w,dir:i%2?"ug":"ar",opts:shuffle([w,...pool])}});
-  QZ={qs,i:0,ok:0,miss:[],title,g,words};PL=null;
-  open(`<div class="top"><h4>${esc(title)}<small>توغرا جاۋابنى تاللاڭ</small></h4><button class="x" data-close>تاقاش</button></div><div class="q" id="qq"></div>`);showQ()}
-function showQ(){const q=QZ.qs[QZ.i],w=q.w,ar=q.dir==="ar";
-  $("qq").innerHTML=`<div class="cnt">سوئال <span dir="ltr">${QZ.i+1} / ${QZ.qs.length}</span></div>${ar?`<div class="prompt ar">${esc(w.word)}</div><div class="ask">بۇ سۆزنىڭ مەنىسى نېمە؟</div><button class="spk" id="qs">ئاڭلاش</button>`:`<div class="prompt">${esc(w.meaning)}</div><div class="ask">ئەرەبچىدە قايسى؟</div>`}
-  <div class="opts">${q.opts.map((o,j)=>`<button data-o="${j}" class="${ar?"":"ar"}">${esc(ar?o.meaning:o.word)}</button>`).join("")}</div><div class="fb" id="fb" role="status"></div>`;
-  if(ar){$("qs").onclick=()=>say(w.id);say(w.id)}
-  $("qq").querySelector(".opts").onclick=e=>{const b=e.target.closest("[data-o]");if(!b||QZ.lock)return;pick(+b.dataset.o)};
-  QZ.lock=false;const f=$("qq").querySelector(".opts button");f&&f.focus()}
-function pick(j){const q=QZ.qs[QZ.i],ok=q.opts[j].id===q.w.id;QZ.lock=true;
-  $("qq").querySelectorAll(".opts button").forEach((b,k)=>b.classList.add(q.opts[k].id===q.w.id?"good":k===j?"bad":"dim"));
-  if(ok)QZ.ok++;else QZ.miss.push(q.w);answer(q.w.id,ok);save();say(q.w.id);
-  const last=QZ.i===QZ.qs.length-1;
-  $("fb").innerHTML=`<p style="margin:0 0 10px">${ok?"توغرا! بارىكاللا.":`توغرا جاۋاب: <span class="ar" style="font-size:30px">${esc(q.w.word)}</span> = ${esc(q.w.meaning)} (${esc(q.w.read)} ≈ ${esc(q.w.link)})`}</p><button id="qn">${last?"نەتىجىنى كۆرۈش":"داۋاملاشتۇرۇش"}</button>`;
-  $("qn").onclick=()=>{if(last)result();else{QZ.i++;showQ()}};$("qn").focus()}
-function result(){const n=QZ.qs.length,s=QZ.ok;
-  if(QZ.g){const l=P.lessons[QZ.g]||{};l.best=Math.max(l.best||0,s);if(s>=7)l.done=true;P.lessons[QZ.g]=l}
-  save();render();
-  const msg=s===n?"ئاپىرىن! ھەممىسىنى بىلدىڭىز.":s>=7?"ناھايىتى ياخشى! بۇ دەرس تامام.":"ياخشى باشلىنىش. خاتا بولغان سۆزلەرنى يەنە بىر قېتىم كۆرۈڭ.";
-  $("qq").innerHTML=`<div class="res"><div class="score">${s} / ${n}</div><p style="font-size:24px;font-weight:900">${esc(msg)}</p>${QZ.miss.length?`<div>خاتا بولغان سۆزلەر:</div><div class="miss">${QZ.miss.map(w=>`<span><span class="ar">${esc(w.word)}</span> = ${esc(w.meaning)}</span>`).join("")}</div>`:""}
-  <div class="acts">${QZ.miss.length?`<button class="gold" id="rw">خاتالارنى كۆرۈش</button>`:""}<button id="ra">سىناقنى قايتىلاش</button>${QZ.g&&QZ.g<5?`<button class="gold" id="rn">${QZ.g+1}-دەرسكە ئۆتۈش</button>`:""}<button data-close>تاقاش</button></div></div>`;
-  const m=QZ.miss.map(w=>w.id),words=QZ.words,t=QZ.title,g=QZ.g;
-  $("rw")&&($("rw").onclick=()=>playWord(m[0],m));$("ra").onclick=()=>quiz(words,t,g);$("rn")&&($("rn").onclick=()=>playLesson(g+1))}
-
-document.addEventListener("click",e=>{const t=e.target.closest("[data-w],[data-play],[data-quiz],[data-say]");if(!t||t.closest("#ov"))return;
-  if(t.dataset.play)playLesson(+t.dataset.play);else if(t.dataset.quiz)quiz(inG(+t.dataset.quiz),`${t.dataset.quiz}-دەرس سىنىقى`,+t.dataset.quiz);
-  else if(t.dataset.say)say(t.dataset.say);else if(t.dataset.w)playWord(t.dataset.w)});
-$("hGo").onclick=()=>playLesson(nextLesson());
-$("hTest").onclick=()=>{const L=learned(),g=nextLesson();L.length>=3?quiz(L,"ئۆگەنگەنلىرىمدىن سىناق",null):quiz(inG(g),`${g}-دەرس سىنىقى`,g)};
-$("hRev").onclick=()=>{const D=due();if(D.length)quiz(D,"بۈگۈنكى تەكرار",null);else location.hash="takrar"};
-$("revGo").onclick=()=>{const D=due();if(D.length)quiz(D,"بۈگۈنكى تەكرار",null)};
-$("revAll").onclick=()=>quiz(learned(),"ئۆگەنگەنلىرىمدىن سىناق",null);
-$("revWatch").onclick=()=>{const R=learned().sort((a,b)=>st(a.id).due-st(b.id).due).map(w=>w.id);if(R.length)playWord(R[0],R)};
-addEventListener("claude:export",e=>e.detail.setRows("#tbl",W.map(w=>({"دەرس":String(w.group),"ئەرەبچە":w.word,"ئوقۇلۇشى":w.read,"ئوخشاش سۆز":w.link,"مەنىسى":w.meaning}))));
-render();
-
-/* keep progress on the account too, when available */
-(async()=>{try{
-  const db=await window.claude?.use?.("db"),user=await window.claude?.use?.("user");if(!db||!user)return;
-  const id=await user.id();if(!id)return;
-  docRef=db.doc(`data/users/${id}/progress_ug`);
-  const snap=await docRef.get();
-  if(snap.exists){const r=snap.data();if(Object.keys(r.words||{}).length>=Object.keys(P.words).length){P=JSON.parse(JSON.stringify(r));P.words=P.words||{};P.lessons=P.lessons||{};try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}render()}else save()}
-  else if(!snap.metadata?.fromCache&&Object.keys(P.words).length)save();
-}catch(e){}})();
-}
-</script>
+<script src="content.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
