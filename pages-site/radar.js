@@ -2726,7 +2726,7 @@ AFTER.link = function(){ const v=$('view');
   v.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{ LINK.prov=b.dataset.lp; render(); });
   const sv=$('lkSave'); if(!sv) return;
   sv.onclick=()=>{ const msg=$('lkMsg'), body=LINK.mode==='demo'?{mode:'demo'}:{mode:'real',provider:LINK.prov,login:(($('lkLogin')||{}).value||'').trim(),server:(($('lkServer')||{}).value||'').trim()}; const pw=(($('lkPass')||{}).value||''); if(pw && LINK.mode==='real' && LINK.prov!=='oanda') body.password=pw; const tk=(($('lkTok')||{}).value||'').trim(); if(tk && LINK.prov==='oanda') body.token=tk; if($('lkTok')) $('lkTok').value=''; if($('lkPass')) $('lkPass').value='';
-    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_key:'المفتاح غير صحيح الشكل، انسخه كاملاً.',key_rejected:'رفضت OANDA المفتاح. تأكد منه ومن رقم الحساب.',oanda_error:'تعذّر الاتصال بـ OANDA، حاول مرة أخرى.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
+    const E={bad_login:'رقم الحساب غير صحيح.',bad_server:'اكتب اسم السيرفر كما يظهر في MetaTrader.',bad_provider:'اختر المنصة.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.',bad_key:'المفتاح غير صحيح الشكل، انسخه كاملاً.',key_rejected:'رفضت OANDA المفتاح. تأكد منه ومن رقم الحساب.',oanda_error:'تعذّر الاتصال بـ OANDA، حاول مرة أخرى.',bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_password:'كلمة المرور غير صحيحة.',need_password:'اكتب كلمة مرور التداول.',cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',metaapi_slow:'الوسيط يتحقق من الحساب، حاول بعد دقيقة.',metaapi_error:'تعذّر الاتصال بالوسيط، تأكد من البيانات وحاول مرة أخرى.',signed_out:'انتهت الجلسة، سجّل الدخول من جديد.'};
     sv.disabled=true; if(body.password) QC.busy=true; qcSay(body.password?'جارٍ الاتصال بحسابك… قد يستغرق حتى دقيقة':'جارٍ الربط…');
     (body.password ? mtCloudLink(body, t=>qcSay(t)) : fetch('/api/account/broker',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
      .then(r=>r.json().then(j=>{ if(!r.ok) throw j; return j; })))
@@ -2851,21 +2851,10 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); if(!isMT()) retur
      ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
     if(ok) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
     const j=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return j>-1? h.slice(0,j)+cc+h.slice(j) : h; }
-  const tok=(st&&st.token)||br.eaToken||'';
-  const card=`<div class="rb-card mtc"><div class="rb-row"><b style="font-size:16px">تشغيل الربط المجاني مع MetaTrader 5</b><span class="rb-badge ${st&&st.connected?'up':''}">${st&&st.connected?'متصل':'بانتظار الاتصال'}</span></div>
-   ${st&&st.hb?`<div class="rb-stats" style="margin-top:10px"><div><b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${st.hb.cur||''}</span></div><div><b class="num ltr">${fmt(st.hb.eq,2)}</b><span>السيولة</span></div><div><b class="num">${st.hb.pos}</b><span>صفقات الروبوت</span></div></div>`:''}
-   <ol class="lk-steps"><li>حمّل ملف الروبوت: <a href="/ea/BaqerSniperEA.mq5" download style="color:#d4af37">BaqerSniperEA.mq5</a></li>
-    <li>في MetaTrader 5 على الكمبيوتر: File ← Open Data Folder ← MQL5 ← Experts، وضع الملف هناك ثم أعد تشغيل MT5.</li>
-    <li>Tools ← Options ← Expert Advisors: فعّل <b>Allow WebRequest</b> وأضف <span class="ltr num">https://baqersniper.pages.dev</span></li>
-    <li>اسحب الروبوت على أي شارت، والصق الرمز الشخصي في خانة <b>Token</b>، وفعّل <b>Algo Trading</b>.</li></ol>
-   <label class="rb-lab">رمزك الشخصي (لا تشاركه مع أحد)</label><div class="mt-tok"><code class="ltr" id="mtTok">${tok.replace(/[<>&"]/g,'')}</code><button class="rb-ch" id="mtCopy">نسخ</button></div>
-   <p class="rb-note">${rbI('shield',16)} بدون اشتراك وبدون كلمة مرور: حسابك يبقى داخل MetaTrader عندك، والروبوت ينفّذ فقط الصفقات التي يرسلها التطبيق، مع وقف وهدف وحجم حسب نسبة المخاطرة. يعمل ما دام MT5 مفتوحاً (على الكمبيوتر أو VPS).</p>
-   ${st&&st.reports&&st.reports.length?`<div class="rb-sec" style="margin-top:6px"><h2 style="font-size:14px">آخر التنفيذات</h2></div>${st.reports.slice(0,5).map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'نُفّذت':'فشلت'}</span><span style="flex:1;font-size:12px" class="ltr">${(x.msg||'').replace(/[<>&"]/g,'')}</span><small class="rb-mu">${hhmm(x.t)}</small></div>`).join('')}`:''}</div>`;
-  if(st&&st.connected) h=h.replace('<span class="rb-badge ">قيد التفعيل</span>','<span class="rb-badge up">متصل</span>');
-  const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h; }; })(VIEWS.link);
-AFTER.link = (function(prev){ return function(){ prev(); const c=$('mtCopy'); if(c) c.onclick=()=>{ const t=$('mtTok').textContent; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>island('تم نسخ الرمز','الصقه في خانة Token في MT5','buy')).catch(()=>{ const r=document.createRange(); r.selectNodeContents($('mtTok')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }; if(isMT()) mtStatus(); }; })(AFTER.link);
+  return h; }; })(VIEWS.link);
+AFTER.link = (function(prev){ return function(){ prev(); if(isMT()) mtStatus(); }; })(AFTER.link);
 // MetaTrader 4: the expert advisor is for MT5
-VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">(?:(?!<p class="rb-note">)[\s\S])*?لا نطلب كلمة مرور التداول أبداً[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} اكتب رقم الحساب والسيرفر وكلمة مرور التداول كما في إيميل الوسيط، فيتصل التطبيق بحسابك مباشرة بدون كمبيوتر. كلمة المرور تُرسل مرة واحدة مشفّرة إلى خدمة الربط بـ MetaTrader ولا تُحفظ في خوادمنا. (بدون كلمة مرور: تحصل على رمز وروبوت EA تشغّله في MT5 عندك.)</p></div>`).replace('حفظ الحساب الحقيقي','ربط الحساب'); return h; }; })(VIEWS.link);
+VIEWS.link = (function(prev){ return function(){ let h=prev(); if(LINK.mode==='real' && (LINK.prov==='mt5'||LINK.prov==='mt4')) h=h.replace(/<p class="rb-note">(?:(?!<p class="rb-note">)[\s\S])*?لا نطلب كلمة مرور التداول أبداً[\s\S]*?<\/p><\/div>/, `<p class="rb-note">${rbI('shield',16)} اكتب رقم الحساب والسيرفر وكلمة مرور التداول كما في إيميل الوسيط، فيتصل التطبيق بحسابك مباشرة بدون كمبيوتر. كلمة المرور تُرسل مرة واحدة مشفّرة إلى خدمة الربط بـ MetaTrader ولا تُحفظ في خوادمنا.</p></div>`).replace('حفظ الحساب الحقيقي','ربط الحساب'); return h; }; })(VIEWS.link);
 
 // Home: real balance from MT5
 VIEWS.home = (function(prev){ return function(){ let h=prev(); if(REAL.view!=='real' || !isMT()) return h;
@@ -3470,15 +3459,15 @@ async function mtCloudLink(body, onMsg){
 
 VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker; if(!br||br.mode!=='real') return h;
   const esc2=v=>String(v||'').replace(/[<>&"]/g,'');
-  // MetaTrader saved without password: offer the direct link first, the EA becomes an optional fold
-  if(isMT() && br.via!=='cloud' && !(MT.st&&MT.st.connected)){
+  // MetaTrader saved without password: offer the direct link
+  if(isMT() && br.via!=='cloud' && br.via!=='host'){
     const a=h.indexOf('<div class="rb-card mtc">'), b=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>');
     const qc=`<div class="rb-card qc"><b style="font-size:16px">اتصال مباشر بحسابك</b>
-      <p class="rb-mu" style="font-size:12.5px;margin:6px 0 0">الحساب <span class="ltr num">${esc2(br.login)} · ${esc2(br.server)}</span> محفوظ. اكتب كلمة مرور التداول فقط ليتصل مباشرة بدون كمبيوتر.</p>
+      <p class="rb-mu" style="font-size:12.5px;margin:6px 0 0">الحساب <span class="ltr num">${esc2(br.login)} · ${esc2(br.server)}</span> محفوظ لكنه غير متصل مباشرة. اكتب كلمة مرور التداول ليتصل من السيرفر بدون كمبيوتر.</p>
       <input class="rb-in" id="qcPass" type="password" dir="ltr" autocomplete="new-password" maxlength="64" placeholder="كلمة مرور حساب MT5" style="margin-top:10px">
       <button class="btn rb-startbtn" id="qcGo" style="margin-top:10px" ${QC.busy?'disabled':''}>${QC.busy?'جارٍ الاتصال…':'اتصال مباشر'}</button>
       <p class="rb-mu" id="qcMsg" style="text-align:center;font-size:13.5px;min-height:18px;margin:6px 0 0;${QC.err?'color:#ff5a5f':''}">${QC.msg.replace(/[<>&]/g,'')}</p></div>`;
-    if(a>-1 && b>a) h=h.slice(0,a)+qc+`<details class="rb-card qcd"><summary>طريقة بديلة: روبوت EA على الكمبيوتر</summary>${h.slice(a,b)}</details>`+h.slice(b);
+    if(a>-1 && b>a) h=h.slice(0,a)+qc+h.slice(b); else if(b>-1) h=h.slice(0,b)+qc+h.slice(b);
   }
   const un=`<button class="rb-ch" id="lkUnlink" style="width:100%;min-height:44px;margin-top:4px;color:#ff5a5f;border-color:#3a1f22">إلغاء ربط الحساب الحقيقي</button>`;
   const s=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return s>-1 ? h.slice(0,s)+un+h.slice(s) : h; }; })(VIEWS.link);
@@ -3488,7 +3477,7 @@ AFTER.link = (function(prev){ return function(){ prev();
     $('qcPass').value=''; QC.busy=true; go.disabled=true; go.textContent='جارٍ الاتصال…'; qcSay('جارٍ الاتصال بحسابك…');
     mtCloudLink({mode:'real', provider:br.provider, login:br.login, server:br.server, password:pw}, t=>qcSay(t))
      .then(j=>{ QC.busy=false; qcSay(''); RB.acct=Object.assign(RB.acct||{}, j); MT.st=null; REAL.view='real'; store.set('balView','real'); island('تم الربط المباشر','يكتمل الاتصال خلال دقيقة','buy'); location.hash='#home'; })
-     .catch(j=>{ QC.busy=false; const g=$('qcGo'); if(g){ g.disabled=false; g.textContent='اتصال مباشر'; } const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; E.bad_credentials='رقم الحساب أو كلمة المرور غير صحيحة.'; E.metaapi_slow='الوسيط تأخر في التحقق، حاول مرة أخرى.'; const t=(E[j&&j.error]||'تعذّر الاتصال.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':(j&&j.error&&!E[j.error]?' ['+String(j.error).slice(0,40)+']':'')); qcSay(t, true); toast('لم يكتمل الربط', t); }); };
+     .catch(j=>{ QC.busy=false; const g=$('qcGo'); if(g){ g.disabled=false; g.textContent='اتصال مباشر'; } const E={cloud_off:'الربط المباشر لم يُفعَّل على الخادم بعد.',bad_password:'كلمة المرور غير صحيحة.',need_password:'اكتب كلمة مرور التداول.',bad_server:'اسم السيرفر غير صحيح.',no_kv:'الخادم غير مهيأ لحفظ الحسابات بعد.'}; E.bad_credentials='رقم الحساب أو كلمة المرور غير صحيحة.'; E.metaapi_slow='الوسيط تأخر في التحقق، حاول مرة أخرى.'; const t=(E[j&&j.error]||'تعذّر الاتصال.')+(j&&j.detail?' ('+String(j.detail).replace(/[<>&"]/g,'')+')':(j&&j.error&&!E[j.error]?' ['+String(j.error).slice(0,40)+']':'')); qcSay(t, true); toast('لم يكتمل الربط', t); }); };
   const un=$('lkUnlink'); if(un) un.onclick=()=>{ if(!confirm('إلغاء ربط الحساب الحقيقي؟ يمكنك ربطه من جديد في أي وقت.')) return; un.disabled=true;
     post({mode:'none'}).then(j=>{ RB.acct=Object.assign(RB.acct||{}, j, {broker:null}); MT.st=null; REAL.view='demo'; store.set('balView','demo'); LINK.mode='real'; island('أُلغي الربط','اربط حسابك من جديد','buy'); render(); })
      .catch(()=>{ un.disabled=false; toast('تعذّر إلغاء الربط','حاول مرة أخرى'); }); }; }; })(AFTER.link);
@@ -4644,7 +4633,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target
 // Auto-execution of every app trade on the linked MT5 account (demo or real), switched on here by the customer.
 // The server (every minute) opens each new trade with its stop and target, places and cancels waiting orders and moves the stop.
 VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
-  if(!isMT() || !br || br.via==='oanda' || br.via==='host' || !st) return h;
+  if(!isMT() || !br || br.via!=='cloud' || !st) return h;
   const cl=br.via==='cloud', au=Object.assign({on:false,dayUsd:70,riskUsd:23},st.autoEa||{}), v2=cl||(st.hb&&st.hb.v>=2);
   const warn=!st.connected?'الحساب غير متصل الآن':!v2?'حمّل نسخة الروبوت الجديدة (2.00) وضعها مكان القديمة ثم أعد تشغيله':st.autoNote==='daily_lock'?'توقف الدخول الجديد اليوم: الحساب نزل بمقدار حد اليوم':st.autoNote==='day_budget'?'استُخدم مبلغ المخاطرة لليوم · يكمل غداً':'';
   const card=`<div class="rb-card mtc" id="eaAuCard"><div class="rb-row"><b style="font-size:16px">تنفيذ كل الصفقات تلقائياً</b><span class="rb-badge ${au.on&&!warn?'up':''}">${au.on?(warn&&!/يكمل غداً/.test(warn)?'متوقف':'يعمل'):'مطفأ'}</span></div>

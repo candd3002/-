@@ -1,4 +1,4 @@
-// Run with: node tests/ea.test.mjs — free MT5 link through the customer's expert advisor.
+// Run with: node tests/ea.test.mjs — EA poll/report bridge (used by our own MT5 host).
 import assert from "assert";
 import * as broker from "../functions/api/account/broker.js";
 import * as poll from "../functions/api/ea/poll.js";
@@ -7,6 +7,7 @@ import * as signal from "../functions/api/trade/signal.js";
 import * as ea from "../functions/api/trade/ea.js";
 import * as mw from "../functions/_middleware.js";
 import { sign } from "../lib/auth.js";
+import { newEaToken } from "../lib/ea-bridge.js";
 
 const kv = new Map();
 const env = { AUTH_SECRET: "test-secret-0123456789", OWNER_EMAIL: "owner@x.com",
@@ -17,9 +18,12 @@ kv.set("acct:cu@x.com", JSON.stringify({ email: "cu@x.com", name: "Cu", trialSta
 const post = (p, b) => new Request("https://app.test" + p, { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify(b) });
 const get = (p, c) => new Request("https://app.test" + p, c ? { headers: { cookie: c } } : {});
 
-// link MT5 -> token, waiting for the EA
+const seedHost = async (login, server) => { const t = await newEaToken(env, "cu@x.com"); const a = JSON.parse(kv.get("acct:cu@x.com"));
+  a.broker = { mode: "real", provider: "mt5", login, server, status: "waiting_ea", eaToken: t, linkedAt: Date.now() }; kv.set("acct:cu@x.com", JSON.stringify(a)); return t; };
+// MetaTrader without a password is refused (no customer EA link any more)
 let r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5012345", server: "Broker-Live" }), env });
-let j = await r.json(); assert.strictEqual(j.broker.status, "waiting_ea"); const tok = j.broker.eaToken; assert.ok(tok && tok.length > 40);
+let j = await r.json(); assert.strictEqual(r.status, 400); assert.strictEqual(j.error, "need_password");
+const tok = await seedHost("5012345", "Broker-Live"); assert.ok(tok && tok.length > 40);
 // EA endpoints are public (no cookie) but need the token
 const next = async () => new Response("NEXT");
 assert.strictEqual(await (await mw.onRequest({ request: get("/api/ea/poll?token=x"), env, next })).text(), "NEXT");
@@ -57,14 +61,9 @@ assert.match(L[1], /;XAUUSD;STRADOFF;/);
 // report
 await report.onRequest({ request: get("/api/ea/report?token=" + encodeURIComponent(tok) + "&id=" + id + "&ok=1&ticket=991&price=2650.1&msg=0.10%20lots"), env });
 j = await (await ea.onRequest({ request: get("/api/trade/ea", ck), env })).json(); assert.strictEqual(j.reports[0].ticket, "991");
-// switching accounts keeps the same token
-r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5099999", server: "Broker-Demo" }), env });
-assert.strictEqual((await r.json()).broker.eaToken, tok);
-assert.strictEqual((await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).status, 200);
-// asking for a new token issues one; the old one stops working
-r = await broker.onRequestPost({ request: post("/api/account/broker", { mode: "real", provider: "mt5", login: "5012345", server: "Broker-Live", newToken: true }), env });
+// a new token stops the old one
+const tok2 = await seedHost("5012345", "Broker-Live");
 assert.strictEqual((await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok)), env })).status, 401);
-const tok2 = (await r.json()).broker.eaToken;
 // access ended -> PAUSED
 const a = JSON.parse(kv.get("acct:cu@x.com")); a.plan = "trial"; a.trialStart -= 9 * 864e5; kv.set("acct:cu@x.com", JSON.stringify(a));
 assert.strictEqual(await (await poll.onRequest({ request: get("/api/ea/poll?token=" + encodeURIComponent(tok2)), env })).text(), "PAUSED");
