@@ -58,3 +58,8 @@ console.log("lots tests passed");
   const per = lossPerLot(g, { lossTickValue: 0.055 }, 3619.19, 3625.26);
   if (lotsForLoss(g, per, 23 * 0.95) !== 0.03) throw new Error("bad broker tick value must not raise the gold lot: " + lotsForLoss(g, per, 21.85));
   console.log("gold lot safe with bad tick value"); }
+{ const { lossPerLot, lotsForLoss } = await import("../lib/metaapi.js");
+  const g = { symbol: "XAUUSD", tickSize: 0.01, contractSize: 1, volumeStep: 0.01, minVolume: 0.01 };
+  const l = lotsForLoss(g, lossPerLot(g, { lossTickValue: 0.055 }, 3616.44, 3625.26), 21.85);
+  if (l !== 0.02) throw new Error("gold with a wrong contract size and tick value: " + l);
+  console.log("gold floor contract ok"); }
