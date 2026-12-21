@@ -382,22 +382,23 @@ function renderLib(){
   const op=[...document.querySelectorAll("#peyghember details[open]")].map(d=>d.dataset.p);
   $("peyghember").innerHTML=L.prophets.map(p=>`<details class="pr ${P.lib.p[p.n]?"done":""}" data-p="${p.n}" ${op.includes(String(p.n))?"open":""}><summary><span class="med8"><b>${p.n}</b></span><span class="t">${esc(p.ug)} ${p.n===25?"":"ئەلەيھىسسالام"}<small>${esc(p.ref)}</small></span><span class="ar">${esc(p.ar)}</span></summary>
     <div class="body">${p.st.map(s=>`<p>${esc(s)}</p>`).join("")}<div class="ib"><b>ئىبرەت:</b> ${esc(p.ib)}</div><div class="rf">قۇرئاندا: ${esc(p.ref)}</div>
-    <div style="margin-top:10px"><button class="btn soft" data-la="p${p.n}" data-lk="">${ic("speaker")} ئىسمىنى ئەرەبچە ئاڭلاش</button></div></div></details>`).join("")}
+    <div class="acts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${p.ua?`<button class="btn gold" data-ps="${p.n}">${ic("speaker")} قىسسىنى ئاڭلاش</button>`:`<span class="note">قىسسىنىڭ ئاۋازى تەييارلىنىۋاتىدۇ...</span>`}<button class="btn soft" data-la="p${p.n}" data-lk="">${ic("speaker")} ئىسمىنى ئەرەبچە ئاڭلاش</button></div></div></details>`).join("")}
 function renderSura(id){const s=byS[id];if(!s){location.hash="quran";return}
-  const rng=[];let st=0;s.ayahs.forEach((a,i)=>{if(a.mn){rng[i]=st===i?"":`${s.ayahs[st].n}–${a.n}-ئايەتلەرنىڭ مەنىسى`;st=i+1}});
   $("sura").innerHTML=`<div class="shead"><span class="ar">${esc(s.ar)}</span><h3>${esc(s.ug)} سۈرىسى · ${esc(s.mug)}</h3><p>${esc(s.about)}</p>
     <div class="acts"><button class="btn gold" id="sPlay">${ic("play")} ${s.one?"ئايەتنى ئاڭلاش":"پۈتۈن سۈرىنى ئاڭلاش"}</button><button class="btn soft" id="sStop">توختىتىش</button></div></div>
     ${s.ayahs.map((a,i)=>`<div class="ayah" id="ay${i}"><div class="words"><span class="med">${a.n}</span>${a.w.map(([x,u])=>`<span class="aw"><span class="ar">${esc(x)}</span><small>${esc(u)}</small></span>`).join("")}</div>
-     ${a.mn?`<p class="mn">${rng[i]?`<span class="rng">${rng[i]}</span>`:""}${esc(a.mn)}</p>`:""}${a.rec?`<div class="acts"><button class="btn" data-ay="${i}">${ic("play")} قىرائەت</button></div>`:""}</div>`).join("")}
+     <p class="mn">${esc(a.mn)}</p><div class="acts">${a.rec?`<button class="btn" data-ay="${i}">${ic("play")} قىرائەت</button>`:""}${a.ua?`<button class="btn gold" data-aym="${i}">${ic("speaker")} مەنىسىنى ئاڭلاش</button>`:""}</div></div>`).join("")}
     ${s.one?`<div class="box kmn"><b>تولۇق مەنىسى:</b><p class="lead" style="margin:.4rem 0 0">${esc(s.one.mn)}</p></div>`:""}`;
   const hl=i=>document.querySelectorAll("#sura .ayah").forEach((e,k)=>e.classList.toggle("now",k===i));
-  const pa=i=>{if(i>=s.ayahs.length){hl(-1);mark("q",s.id);return}hl(i);$("ay"+i).scrollIntoView({behavior:"smooth",block:"center"});playSeq([s.ayahs[i].rec],()=>pa(i+1))};
-  $("sPlay").onclick=()=>{if(s.one){playSeq([s.one.rec],()=>mark("q",s.id))}else pa(0)};$("sStop").onclick=()=>{stopAudio();hl(-1)};
-  $("sura").onclick=e=>{const b=e.target.closest("[data-ay]");if(!b)return;const i=+b.dataset.ay;hl(i);playSeq([s.ayahs[i].rec],()=>{hl(-1);if(i===s.ayahs.length-1)mark("q",s.id)})}}
-$("main").addEventListener("click",e=>{const t=e.target.closest("[data-la],[data-nm],[data-hf]");if(!t)return;const d=t.dataset;
+  const pa=i=>{if(i>=s.ayahs.length){hl(-1);mark("q",s.id);return}hl(i);$("ay"+i).scrollIntoView({behavior:"smooth",block:"center"});playSeq([s.ayahs[i].rec,s.ayahs[i].ua],()=>pa(i+1))};
+  $("sPlay").onclick=()=>{if(s.one){hl(-1);playSeq([s.one.rec],()=>pa(0))}else pa(0)};$("sStop").onclick=()=>{stopAudio();hl(-1)};
+  $("sura").onclick=e=>{const b=e.target.closest("[data-ay],[data-aym]");if(!b)return;const m=b.dataset.aym!==undefined,i=+(m?b.dataset.aym:b.dataset.ay);hl(i);playSeq([m?s.ayahs[i].ua:s.ayahs[i].rec],()=>{hl(-1);if(i===s.ayahs.length-1)mark("q",s.id)})}}
+const UA=Object.fromEntries([...L.hadith,...L.dua].map(x=>[x.id,x.ua]));
+$("main").addEventListener("click",e=>{const t=e.target.closest("[data-la],[data-nm],[data-hf],[data-ps]");if(!t)return;const d=t.dataset;
+  if(d.ps){const p=L.prophets[+d.ps-1];playSeq([p.ua]);mark("p",d.ps);return}
   if(d.hf!==undefined){HF=d.hf;renderLib();return}
   if(d.nm){document.querySelectorAll(".nm.now").forEach(x=>x.classList.remove("now"));t.classList.add("now");playSeq(["la/n"+d.nm],()=>t.classList.remove("now"));mark("n",d.nm);return}
-  playSeq(["la/"+d.la]);if(d.lk)mark(d.lk,d.la)});
+  playSeq(["la/"+d.la,UA[d.la]]);if(d.lk)mark(d.lk,d.la)});
 $("peyghember").addEventListener("toggle",e=>{const d=e.target;if(d.open)mark("p",d.dataset.p)},true);
 
 /* ---------- routing ---------- */
