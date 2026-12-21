@@ -3,7 +3,7 @@
 //   id;symbol;side;risk;sl;tp[;usd]   (side CLOSE closes the positions of app order <id>)
 //   auto-trading (EA v2+, demo account, switched on in the app): BUYL/SELLL limit orders, MOD, CLOSE (see lib/ea-auto.js)
 import { eaFromToken, eaSave, eaSaveHb, eaSaveHbLive, eaSaveCur, eaClean, eaHbCache, edgeGet, edgePut } from "../../../lib/ea-bridge.js";
-import { autoStep, fetchSignals } from "../../../lib/ea-auto.js";
+import { autoStep, fetchSignals, dayLimit } from "../../../lib/ea-auto.js";
 import { unsign, isFreeEnv } from "../../../lib/auth.js";
 import { getAccount, status } from "../../../lib/account.js";
 import { isOwner } from "../../../lib/auth.js";
@@ -44,7 +44,7 @@ export async function onRequest({ request, env }) {
   if (au && au.on && ver >= 2) {
     try {
       const orders = await fetchSignals(null, env);
-      st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1, riskUsd: au.riskUsd || 0, dayUsd: au.dayUsd || 0 });
+      st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1, riskUsd: au.riskUsd || 0, dayUsd: dayLimit(au) });
       const r = autoStep(st.auto, hb, orders, Date.now());
       if (r.cmds.length) st.q = (st.q || []).concat(r.cmds).slice(-30);
       if (r.note !== (st.auto.note || "")) { st.auto.note = r.note; r.changed = true; }

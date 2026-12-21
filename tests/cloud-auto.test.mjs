@@ -47,6 +47,7 @@ assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_MODIFY", positionId: "p1
 TRADES = []; FEED[1] = Object.assign({}, FEED[1], { st: "done" }); FEED[2] = Object.assign({}, FEED[2], { st: "done" }); await R();
 assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_CLOSE_ID", positionId: "p1" }, { actionType: "ORDER_CANCEL", orderId: "o1" }]);
 // a live account is traded too (the customer switched it on); 70$ a day at 30$ a trade: two open at once, a third waits
+POS = []; ORD = [];
 TRADES = []; { const cur = JSON.parse(kv.get("acct:cu@x.com")); cur.broker.server = "Broker-Live"; kv.set("acct:cu@x.com", JSON.stringify(cur)); }
 FEED.push({ id: "Am2", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }, { id: "Am3", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }); await R();
 assert.strictEqual(TRADES.length, 2, "the first two closed: 30+30 open now");

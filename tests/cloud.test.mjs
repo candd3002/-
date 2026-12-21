@@ -33,9 +33,9 @@ sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUY
 assert.strictEqual(sent.find(x => x[0].endsWith("/trade"))[1].volume, 0.04); assert.ok(j.riskUsd <= 23 && j.riskUsd > 19, JSON.stringify(j));
 // a Buy Limit below the price is placed as a pending order with an expiry
 sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUYL", px: 1990, sl: 1985, tp: 2020, riskUsd: 10, exp: 7200 }); j = await r.json();
-let lt = sent.find(x => x[0].endsWith("/trade"))[1]; assert.deepStrictEqual([lt.actionType, lt.openPrice, lt.volume, j.limit], ["ORDER_TYPE_BUY_LIMIT", 1990, 0.02, true]); assert.ok(lt.expiration && lt.expiration.time);
+let lt = sent.find(x => x[0].endsWith("/trade"))[1]; assert.deepStrictEqual([lt.actionType, lt.openPrice, lt.volume, j.limit], ["ORDER_TYPE_BUY_LIMIT", 1990, 0.01, true]); assert.ok(lt.expiration && lt.expiration.time);
 // a Buy Limit the price already reached goes at market
-sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUYL", px: 2001, sl: 1990, tp: 2030, riskUsd: 10 }); j = await r.json();
+sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUYL", px: 2001, sl: 1990, tp: 2030, riskUsd: 20 }); j = await r.json();
 assert.strictEqual(sent.find(x => x[0].endsWith("/trade"))[1].actionType, "ORDER_TYPE_BUY"); assert.strictEqual(j.limit, false);
 sent.length = 0; r = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "CLOSE", ref: "abc123" }); j = await r.json();
 assert.strictEqual(j.closed, 1); assert.deepStrictEqual(sent.find(x => x[0].endsWith("/trade"))[1], { actionType: "POSITION_CLOSE_ID", positionId: "p1" });
@@ -69,3 +69,6 @@ assert.ok(sent.some(x => x[0].endsWith("/trade") && x[1].actionType === "ORDER_T
   const r2 = await ea.onRequest({ request: new Request("https://x/api/trade/ea", { headers: { cookie: ck2 } }), env }); const j2 = await r2.json();
   assert.strictEqual(JSON.parse(kv.get("acct:f@x.com")).broker.maId, "ma9"); assert.strictEqual(j2.connected, true, JSON.stringify(j2)); }
 console.log("cloud ok", ck ? "(+link)" : "(link skipped)");
+// a stop so wide that even the smallest lot loses more than the amount: refused, never over-risked
+{ const r2 = await cloudSignal(env, "c@x.com", a, "XAUUSD", { side: "BUY", sl: 1900, tp: 2100, riskUsd: 5 }); const j2 = await r2.json();
+  assert.strictEqual(j2.error, "min_lot_risk"); console.log("cloud min lot ok"); }
