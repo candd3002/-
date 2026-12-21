@@ -1,7 +1,9 @@
 // GET /api/ea/poll?token=...&bal=&eq=&cur=&login=&srv=&pos=   (called by the MT5 expert advisor, no cookie)
 // Plain-text answer the EA can parse:  "OK" / "PAUSED" / "BAD_TOKEN", then one order per line:
 //   id;symbol;side;risk;sl;tp[;usd]   (side CLOSE closes the positions of app order <id>)
+//   auto-trading (EA v2+, demo account, switched on in the app): BUYL/SELLL limit orders, MOD, CLOSE (see lib/ea-auto.js)
 import { eaFromToken, eaSave, eaSaveHb, eaSaveHbLive, eaSaveCur, eaClean, eaHbCache, edgeGet, edgePut } from "../../../lib/ea-bridge.js";
+import { autoStep, fetchSignals } from "../../../lib/ea-auto.js";
 import { unsign, isFreeEnv } from "../../../lib/auth.js";
 import { getAccount, status } from "../../../lib/account.js";
 import { isOwner } from "../../../lib/auth.js";
@@ -37,6 +39,18 @@ export async function onRequest({ request, env }) {
   const age = Date.now() - kvT, loginChg = !st.hb || st.hb.login !== hb.login;
   if (loginChg || (important && age > 60000) || age > 1800000) { try { await eaSaveHb(env, email, hb); } catch (e) {} }
   if (!act) { await edgePut("p/" + email, { r: st.r, at: Date.now(), cur: st.cur, act: false }); return text("PAUSED"); }
+  // Auto-trading: every trade of the app goes to a linked demo account when the customer switched it on
+  const ver = +p.get("v") || 1, au = acct && acct.autoEa;
+  if (au && au.on && ver >= 2) {
+    try {
+      const orders = await fetchSignals(null, env);
+      st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1, riskUsd: au.riskUsd || 0, dayUsd: au.dayUsd || 0 });
+      const r = autoStep(st.auto, hb, orders, Date.now());
+      if (r.cmds.length) st.q = (st.q || []).concat(r.cmds).slice(-30);
+      if (r.note !== (st.auto.note || "")) { st.auto.note = r.note; r.changed = true; }
+      if (r.cmds.length || r.changed) await eaSave(env, email, st);
+    } catch (e) {}
+  }
   const now = Date.now(), fresh = (st.q || []).filter(o => (o.t || 0) > st.cur), last = fresh.length ? fresh[Math.min(4, fresh.length - 1)].t : 0;
   // an entry older than 30 s is never sent (no late entries); closes are always sent
   const out = fresh.slice(0, 5).filter(o => !/^(BUY|SELL|BUYL|SELLL|STRAD)$/.test(o.side) || now - (o.t || 0) < 30000);

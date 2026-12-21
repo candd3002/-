@@ -1,0 +1,56 @@
+// Run with: node tests/cloud-auto.test.mjs — auto-trading on a directly linked (MetaApi cloud) MT5 demo account.
+import assert from "assert";
+import * as ea from "../functions/api/trade/ea.js";
+import * as run from "../functions/api/ea/auto-run.js";
+import { sign } from "../lib/auth.js";
+
+const kv = new Map();
+const env = { AUTH_SECRET: "test-secret-0123456789", OWNER_EMAIL: "owner@x.com", METAAPI_TOKEN: "t",
+  AUTH_KV: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); } } };
+const ck = "bs_s=" + await sign(env.AUTH_SECRET, { k: "s", e: "cu@x.com", n: "Cu", x: Date.now() + 864e5 });
+const acct = srv => JSON.stringify({ email: "cu@x.com", name: "Cu", plan: "free", planUntil: 0, createdAt: Date.now(),
+  broker: { mode: "real", provider: "mt5", via: "cloud", maId: "m1", region: "london", status: "active", login: "9", server: srv, syms: { XAUUSD: "XAUUSD", US30: "DJ30" } } });
+kv.set("acct:cu@x.com", acct("Broker-Demo"));
+const post = (p, b) => new Request("https://app.test" + p, { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify(b) });
+
+let FEED = [], TRADES = [], POS = [], ORD = [], info = 0;
+globalThis.fetch = async (u, o) => { u = String(u);
+  const J = x => new Response(JSON.stringify(x));
+  if (u.includes("/signals")) return J({ orders: FEED });
+  if (u.endsWith("/account-information")) { info++; return J({ equity: 3000, balance: 3000 }); }
+  if (u.endsWith("/positions")) return J(POS);
+  if (u.endsWith("/orders")) return J(ORD);
+  if (u.includes("/specification")) return J({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100 });
+  if (u.includes("/current-price")) return J(u.includes("DJ30") ? { bid: 44100, ask: 44102 } : { bid: 2650, ask: 2650.2 });
+  if (u.endsWith("/trade")) { TRADES.push(JSON.parse(o.body)); return J({ numericCode: 10009, stringCode: "TRADE_RETCODE_DONE" }); }
+  throw new Error("net " + u); };
+const R = async () => { kv.delete("autorun:at"); return (await (await run.onRequest({ env })).json()); };
+// called again within 50 s, by anyone: skipped
+{ kv.delete("autorun:at"); await run.onRequest({ env }); const j = await (await run.onRequest({ env })).json(); assert.strictEqual(j.skipped, true, "auto-run runs at most once per 50 s"); }
+const now = Date.now();
+
+assert.strictEqual((await R()).accounts, 0, "nobody switched on");
+await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: true, dayUsd: 70, riskUsd: 30 } }), env });
+assert.deepStrictEqual(JSON.parse(kv.get("autoea:list")), ["cu@x.com"]);
+FEED = [{ id: "Aold", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2640, tp: 2670, t: now - 3600e3, at: now - 3600e3 },
+  { id: "Am1", sym: "XAUUSD", d: -1, st: "open", en: 2650, sl: 2655, tp: 2600, t: now - 60e3, at: now - 20e3 },
+  { id: "Ah1", sym: "US30", d: 1, st: "pending", en: 44000, sl: 43900, tp: 44300, t: now - 60e3, at: now - 20e3 }];
+await R();
+assert.strictEqual(TRADES.length, 2);
+assert.deepStrictEqual(TRADES[0], { actionType: "ORDER_TYPE_SELL", symbol: "XAUUSD", volume: 0.06, stopLoss: 2655, takeProfit: 2600, clientId: "BS_Am1" }, "30$ risk / 5$ stop");
+assert.strictEqual(TRADES[1].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[1].symbol, "DJ30"); assert.strictEqual(TRADES[1].openPrice, 44000);
+TRADES = []; const before = info; await R(); assert.strictEqual(TRADES.length, 0); assert.strictEqual(info, before, "no work: MetaApi not asked");
+// stop moves, then both end
+POS = [{ id: "p1", clientId: "BS_Am1", symbol: "XAUUSD" }]; ORD = [{ id: "o1", clientId: "BS_Ah1", symbol: "DJ30", openPrice: 44000 }];
+FEED[1] = Object.assign({}, FEED[1], { sl: 2651 }); await R();
+assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_MODIFY", positionId: "p1", stopLoss: 2651, takeProfit: 2600 }]);
+TRADES = []; FEED[1] = Object.assign({}, FEED[1], { st: "done" }); FEED[2] = Object.assign({}, FEED[2], { st: "done" }); await R();
+assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_CLOSE_ID", positionId: "p1" }, { actionType: "ORDER_CANCEL", orderId: "o1" }]);
+// a live account is traded too (the customer switched it on); 70$ a day at 30$ a trade: the third waits
+TRADES = []; { const cur = JSON.parse(kv.get("acct:cu@x.com")); cur.broker.server = "Broker-Live"; kv.set("acct:cu@x.com", JSON.stringify(cur)); }
+FEED.push({ id: "Am2", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }); await R();
+assert.strictEqual(TRADES.length, 0, "budget: 30+30 used, a third 30$ would pass 70$");
+// switched off: off the list
+await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: false } }), env });
+assert.deepStrictEqual(JSON.parse(kv.get("autoea:list")), []);
+console.log("cloud-auto tests passed");
