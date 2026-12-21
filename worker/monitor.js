@@ -1614,7 +1614,8 @@ async function run(env) {
   const oldDue = firstRun || new Date(now).getUTCMinutes() % 5 === 0;
   const tfDue = (inst, tf) => oldDue || now % TF_MS[tf] < 3 * 60e3 + 30e3 || Object.values(state.open || {}).some(o => o.inst === inst.id && o.tf === tf);
   for (const inst of INSTR) {
-    for (const tf of TFS) {
+    // Larger timeframe first: when two timeframes give the same direction, only the larger one is sent.
+    for (const tf of TFS.slice().reverse()) {
       if (!tfDue(inst, tf)) continue;
       let bars;
       try { bars = await fetchBars(inst.sym, tf); } catch (e) { skipped.push(inst.id + " " + tf + ": " + e.message); continue; }
@@ -1642,6 +1643,8 @@ async function run(env) {
           if (mm >= 16 * 60 + 45 && mm < 18 * 60 + 15) continue; }
         state.seen[id] = now;
         state.recent = (state.recent || []).concat([{ inst: inst.id, tf: tf, dir: sig.dir, t: last.t, status: "seen" }]).slice(-300);
+        // One trade per market and direction: a larger timeframe already has this direction open, so this one is not sent.
+        if (Object.values(state.open).some(o => o.inst === inst.id && o.dir === sig.dir && (TF_MS[o.tf] || 0) > TF_MS[tf])) continue;
         // Late setup: the price already reached the first target before we could announce it.
         const risk = Math.abs(sig.entry - sig.sl) || 1, moved = (sig.dir === "LONG" ? priceNow - sig.entry : sig.entry - priceNow);
         if (!firstRun && fresh && moved >= Math.abs(sig.tp1 - sig.entry)) {
