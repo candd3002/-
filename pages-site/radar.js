@@ -4604,7 +4604,7 @@ hsHtml = function(){ const g=HS.sig[HS.sig.length-1];
   const txt = g.st==='pending' ? `السعر الآن ${px.toFixed(2)} · يبعد ${dist.toFixed(2)}$ عن الدخول` : g.st==='active' ? `الصفقة مفتوحة · الآن ${px.toFixed(2)} (${((px-g.en)*g.d>=0?'+':'')}${((px-g.en)*g.d).toFixed(2)}$)` : `${GST[g.st][0]} · ${gWhen(g.t)}`;
   return `<a id="hsBox" class="g3now${g.st==='pending'||g.st==='active'?' live':''}" href="#signals"><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء معلّق':'بيع معلّق'} · <span class="ltr">${g.d>0?'Buy':'Sell'} Limit</span></span><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div>
    <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${g.sl.toFixed(2)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${g.en.toFixed(2)}</b></div><div><small>الهدف</small><b class="num up2">${g.tp.toFixed(2)}</b></div></div>
-   <div class="g3bar"><i class="c"></i><i class="m" style="left:${(k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; };
+   <div class="g3bar" style="--e:${(100-Math.max(0,Math.min(1,(g.en-g.sl)/((g.tp-g.sl)||1)))*100).toFixed(1)}%"><i class="c"></i><i class="m" style="left:${(100-k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; };
 // "Trade now" on home = every open or waiting trade the phones were notified about (schools, Baqer indicator, M9),
 // read from the alert server's live list, so a notified trade always shows here.
 const HSK={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC',US30:'US30',US500:'US500',USTEC:'US100'}, HSRC={s:['المدارس','#signals'],h:['مؤشر باقر','#hamoody'],m:['M9','#m9']};
@@ -4619,7 +4619,7 @@ hsHtml = function(){ const L=HS.sig.filter(g=>{ const lp=g.st==='pending'&&last(
     const txt=pend?`السعر الآن ${f(px)} · يبعد ${f(Math.abs(px-g.en))} عن الدخول`:hitS?`السعر ${f(px)} وصل الوقف · الصفقة تُغلق`:hitT?`السعر ${f(px)} وصل الهدف · الصفقة تُغلق`:`الصفقة مفتوحة · الآن ${f(px)} (${mv>=0?'+':''}${f(mv)})`;
     return `<a class="g3now live" href="${src[1]}"${g.src==='h'?` data-h2go="${a}"`:''}><div class="g3now-top"><span class="gsn-pill ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}${pend?' معلّق':''} · ${(ASSETS[a]&&ASSETS[a].name)||g.sym}</span><span class="gsn-st ${pend?'wait':hitS?'loss':hitT?'win':'open'}">${src[0]} · ${pend?'بانتظار السعر':hitS?'ضربت الوقف':hitT?'وصلت الهدف':'مفتوحة'}</span></div>
      <div class="g3lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="mid"><small>الدخول</small><b class="num gold">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
-     <div class="g3bar"><i class="c"></i><i class="m" style="left:${(k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; }).join('')}</div>`; };
+     <div class="g3bar" style="--e:${(100-Math.max(0,Math.min(1,(g.en-g.sl)/((g.tp-g.sl)||1)))*100).toFixed(1)}%"><i class="c"></i><i class="m" style="left:${(100-k*100).toFixed(1)}%"></i></div><span class="g3txt">${txt}</span></a>`; }).join('')}</div>`; };
 // tapping a Baqer indicator trade opens the indicator page on that market (gold, US30 ...)
 document.addEventListener('click', e=>{ const t=e.target.closest&&e.target.closest('[data-h2go]'); if(!t) return; const k=t.dataset.h2go;
   if(H2.a!==k){ H2.a=k; store.set('h2a',k); H2.B=[]; H2.sig=[]; H2.off=0; } }, true);
