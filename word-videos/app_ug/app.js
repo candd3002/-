@@ -291,7 +291,11 @@ function render(){
   const D=due().length;$("sL").textContent=LET.filter(l=>P.letters[l.ch]).length;$("sW").textContent=learned().length;$("sD").textContent=D;
   document.querySelectorAll(".dueb").forEach(b=>{b.hidden=!D;b.textContent=D});
   const c=contTarget(),S=STAGES[c.s];
-  $("cont").innerHTML=`<span class="pic">${c.pic}<span class="tag">${c.s+1}-باسقۇچ · ${esc(S.t)}</span></span><span class="txt"><b>${esc(c.t)}</b><small>بۇ يەردىن داۋاملاشتۇرۇڭ</small><span class="btn wide" style="margin-top:12px">${ic("play")} داۋاملاشتۇرۇش</span></span>`;
+  const pa=STAGES.reduce((t,x)=>{const[a,b]=x.prog();return[t[0]+a,t[1]+b]},[0,0]),pct=Math.round(pa[0]/Math.max(1,pa[1])*100);
+  $("cont").innerHTML=`<span class="kpl">${ic("play")}</span><span class="ktx"><small>داۋاملاشتۇرۇش · ${c.s+1}-باسقۇچ</small><b>${esc(c.t)}</b><span class="kpr"><i style="width:${Math.max(4,pct)}%"></i></span></span>`;
+  $("kg").innerHTML=[["darslar","weaver","ئەرەبچە ئۆگىنىش",`${STAGES.length} باسقۇچ`],["quran","quran","قۇرئان",`${QS.length+1} سۈرە`],["kitab","mushaf","ھەدىس ۋە دۇئا",`${L.hadith.length+L.dua.length}`],["peyghember","sunset","پەيغەمبەرلەر",`${L.prophets.length} قىسسە`]]
+    .map(([h,im,t,n])=>`<a class="ktl" href="#${h}"><img src="ph/${im}_s.jpg" data-big="ph/${im}.jpg" alt=""><em>${n}</em><b>${t}</b></a>`).join("");
+  $("kg").querySelectorAll("img[data-big]").forEach(im=>{const b=new Image();b.onload=()=>im.src=b.src;b.src=im.dataset.big});
   $("cont").onclick=c.go;
   $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="med8">${icf(s.i)}</span><span><span class="t">${i+1}. ${esc(s.t)}<small>${esc(s.d)}</small></span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span></span><span class="s"><span dir="ltr">${a} / ${b}</span><small>${a>=b?"تامام":a?"داۋام قىلىۋاتىدۇ":"باشلانمىدى"}</small></span></a>`}).join("");
   renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList();renderLib()}
@@ -358,15 +362,15 @@ let resetArm=false;$("reset").onclick=()=>{if(!resetArm){resetArm=true;$("reset"
 const QS=L.quran,byS=Object.fromEntries(QS.map(s=>[s.id,s]));
 const mark=(k,id)=>{if(!P.lib[k][id]){P.lib[k][id]=1;save();setTimeout(render,60)}};
 const LIBS=[
- {k:"quran",t:"قۇرئان",d:"قىسقا سۈرىلەر، سۆزمۇ سۆز",i:"quran",c:"#0f2f40",n:()=>[Object.keys(P.lib.q).length,QS.length]},
- {k:"hadis",t:"قىسقا ھەدىسلەر",d:"كۈندىلىك ھايات ئۈچۈن",i:"scroll",c:"#9e2f2b",n:()=>[Object.keys(P.lib.h).length,L.hadith.length]},
- {k:"dua",t:"دۇئا ۋە زىكىرلەر",d:"قايسى ۋاقىتتا نېمە دەيمىز",i:"moon",c:"#16616a",n:()=>[Object.keys(P.lib.d).length,L.dua.length]},
- {k:"isim",t:"ئاللاھنىڭ گۈزەل ئىسىملىرى",d:"99 ئىسىم ۋە مەنىسى",i:"star8",c:"#a8833a",n:()=>[Object.keys(P.lib.n).length,99]},
- {k:"peyghember",t:"پەيغەمبەرلەر قىسسىسى",d:"25 پەيغەمبەر",i:"camel",c:"#24507e",n:()=>[Object.keys(P.lib.p).length,L.prophets.length]}];
-const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><span class="med8">${icf(x.i)}</span><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
+ {k:"quran",im:"quran",t:"قۇرئان",d:"قىسقا سۈرىلەر، سۆزمۇ سۆز",i:"quran",c:"#0f2f40",n:()=>[Object.keys(P.lib.q).length,QS.length]},
+ {k:"hadis",im:"andalus",t:"قىسقا ھەدىسلەر",d:"كۈندىلىك ھايات ئۈچۈن",i:"scroll",c:"#9e2f2b",n:()=>[Object.keys(P.lib.h).length,L.hadith.length]},
+ {k:"dua",im:"mushaf",t:"دۇئا ۋە زىكىرلەر",d:"قايسى ۋاقىتتا نېمە دەيمىز",i:"moon",c:"#16616a",n:()=>[Object.keys(P.lib.d).length,L.dua.length]},
+ {k:"isim",im:"mosque",t:"ئاللاھنىڭ گۈزەل ئىسىملىرى",d:"99 ئىسىم ۋە مەنىسى",i:"star8",c:"#a8833a",n:()=>[Object.keys(P.lib.n).length,99]},
+ {k:"peyghember",im:"sunset",t:"پەيغەمبەرلەر قىسسىسى",d:"25 پەيغەمبەر",i:"camel",c:"#24507e",n:()=>[Object.keys(P.lib.p).length,L.prophets.length]}];
+const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><img class="th" src="ph/${x.im}_s.jpg" alt=""><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
 let HF="";
 function renderLib(){
-  $("libHome").innerHTML=LIBS.map(ltile).join("");$("libHub").innerHTML=LIBS.filter(x=>x.k!=="quran").map(ltile).join("");
+  $("libHub").innerHTML=LIBS.filter(x=>x.k!=="quran").map(ltile).join("");
   document.querySelectorAll(".libt.two .med8").forEach((m,i)=>m.innerHTML=icf(i?"repeat":"list"));
   $("suras").innerHTML=`<a class="sc ${FAT.every(f=>P.fat[f.n])?"done":""}" href="#namaz"><span class="med8 num"><b>1</b></span><span class="ar">الفاتحة</span><small><b>فاتىھە</b> · 7 ئايەت · ئېچىش</small></a>`+
     QS.map(s=>`<a class="sc ${P.lib.q[s.id]?"done":""}" href="#sura-${s.id}">${P.lib.q[s.id]?`<span class="ok">${ic("check")}</span>`:""}<span class="med8 num"><b>${s.n}</b></span><span class="ar">${esc(s.ar)}</span><small><b>${esc(s.ug)}</b> · ${esc(s.mug)}${s.id==="kursi"?"":` · ${s.ayahs.length} ئايەت`}</small></a>`).join("");

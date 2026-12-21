@@ -549,6 +549,73 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 .vw.enter .lgrid>:nth-child(n+10),.vw.enter .grid>:nth-child(n+10){animation-delay:.38s}
 .hero .in>*,.hero .in>* *{animation-fill-mode:both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.crest .archf svg path{stroke-dashoffset:0}}
+
+/* v3 karwan */
+:root{--bg:light-dark(#faf6ee,#0b1a21);--navy:#1d3a6e}
+@media(max-width:860px){.hd{display:none}}
+.kh{position:relative;height:clamp(390px,62vh,560px);overflow:hidden;background:#3a2a14}
+.kimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:18% 80%;animation:kb 16s ease-in-out infinite alternate;max-width:none}
+@keyframes kb{from{transform:scale(1.03)}to{transform:scale(1.15) translate(-14px,6px)}}
+.kh::after{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#0004 40%,#0000 62%,var(--bg) 98%)}
+.kt{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));inset-inline:max(5vw,18px);display:flex;justify-content:space-between;align-items:center;z-index:2}
+.klogo{display:flex;align-items:center;gap:10px;font:700 2rem/1 Amiri,serif;color:#fff;text-shadow:0 2px 10px #0008}
+.klogo img{width:42px;height:42px;border-radius:12px;box-shadow:0 4px 12px #0006}
+.kt .round{color:#fff;border-color:#ffffff66;background:#ffffff26;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.khi{position:absolute;top:calc(92px + env(safe-area-inset-top,0px));inset-inline:max(5vw,22px);z-index:2;color:#fff;text-shadow:0 2px 14px #000b;animation:rise .9s .2s var(--ease) both}
+.khi small{font-size:.92rem;opacity:.92}.khi h1{font-size:clamp(1.75rem,6.4vw,2.6rem);line-height:1.3;margin-top:4px;font-weight:800}
+.kb{position:relative;z-index:3;margin-top:clamp(-150px,-22vh,-110px)}
+.kb .in{max-width:760px}
+#cont.cont{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:26px;padding:18px;box-shadow:0 18px 40px #3a2a1033,0 0 0 1px light-dark(#efe4cc,#22404a);animation:rise .9s .35s var(--ease) both;text-align:start;overflow:visible}
+#cont .kpl{width:4rem;height:4rem;border-radius:50%;background:linear-gradient(135deg,#e0bf6e,#a8812f);display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 6px 16px #a8812f66;position:relative}
+#cont .kpl::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid #c9a554;animation:ring 2.4s ease-out infinite}
+#cont .kpl .ico{width:1.7rem;height:1.7rem;fill:currentColor;stroke:none;margin-inline-start:4px}
+#cont .ktx{flex:1}
+#cont .ktx small{font-size:.82rem;font-weight:800;color:var(--goldt);display:block}
+#cont .ktx b{font-size:1.18rem;line-height:1.45;display:block;margin:2px 0 8px}
+.kpr{display:block;height:9px;background:light-dark(#efe6d2,#22404a);border-radius:6px;overflow:hidden}
+.kpr i{display:block;height:100%;background:linear-gradient(90deg,#c9a554,#e8cc85);border-radius:6px;transform-origin:right;animation:grow 1.6s .7s var(--ease) both}
+.kst{display:flex;justify-content:space-around;margin:14px 4px 0;text-align:center;animation:rise .8s .5s var(--ease) both}
+.kst b{display:block;font-size:1.45rem;line-height:1.2;color:var(--goldt);font-weight:800}.kst span{font-size:.8rem;color:var(--soft)}
+.ksec{font-size:1.2rem;font-weight:800;margin:22px 4px 12px}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ktl{height:clamp(120px,34vw,190px);border-radius:22px;overflow:hidden;position:relative;color:#fff;text-decoration:none;box-shadow:0 10px 24px -12px #3a2a10aa;animation:rise .7s var(--ease) both;transition:transform .35s var(--ease)}
+.ktl:nth-child(2){animation-delay:.08s}.ktl:nth-child(3){animation-delay:.16s}.ktl:nth-child(4){animation-delay:.24s}
+.ktl:active{transform:scale(.97)}
+.ktl img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease);max-width:none}
+.ktl:hover img{transform:scale(1.08)}
+.ktl::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 35%,#000c)}
+.ktl b{position:absolute;bottom:10px;inset-inline-start:14px;z-index:2;font-size:1.12rem;font-weight:800;text-shadow:0 2px 8px #0008;line-height:1.3}
+.ktl em{position:absolute;top:10px;inset-inline-end:10px;z-index:2;background:#ffffff38;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px;padding:0 10px;font-size:.78rem;font-style:normal;font-weight:800}
+.stage{border-radius:22px;border:0;box-shadow:0 6px 18px #3a2a1014}
+.stage::before{display:none}.stage{padding-inline-start:16px}
+/* inner pages: photo header + title */
+.pg{position:relative;padding-top:0}
+.pg::before{content:"";display:block;height:clamp(190px,30vh,300px);margin-inline:calc(-1*max(5vw,16px,env(safe-area-inset-left,0px)));background:linear-gradient(#0007,#0000 45%,var(--bg) 97%),var(--img) center 40%/cover;animation:fadein .8s both}
+@keyframes fadein{from{opacity:0}}
+.pg>.in{margin-top:-78px;position:relative}
+.pg .ph{margin-bottom:1rem}
+.pg .ph::after{display:none}
+.pg .ph h2{font-size:clamp(1.75rem,6vw,2.3rem);color:light-dark(#2b2117,#f6ecd2)}
+.pg .ph h2 small{color:light-dark(#7a6b55,#b7c2c4)}
+.pg .backl{position:absolute;top:-110px;inset-inline-start:0;background:#ffffff33;color:#fff;border-color:#ffffff55;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#v-sura.pg>.in{margin-top:-130px}
+#v-sura .backl{top:-40px}
+/* lists */
+.libt,.libt.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));gap:10px}
+.lt2{border:0;border-radius:22px;padding:10px;gap:14px;box-shadow:0 6px 18px #3a2a1014}
+.lt2::before{display:none}
+.lt2 .th{width:4.2rem;height:4.2rem;border-radius:16px;object-fit:cover;flex:none}
+.lt2 .cnt{background:light-dark(#f4ecd9,#1d3a44);color:var(--goldt);border-radius:10px;padding:2px 10px}
+.lt2::after{content:"";width:11px;height:11px;border-left:2.6px solid #c8b896;border-bottom:2.6px solid #c8b896;transform:rotate(45deg);margin-inline:2px 8px;flex:none}
+.lt2 b{font-size:1.06rem}.lt2 .th{width:3.8rem;height:3.8rem}.lt2 .cnt{font-size:.78rem;padding:1px 8px}
+.sgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));gap:10px}
+.sc{border:0;border-radius:22px;box-shadow:0 6px 18px #3a2a1014;padding:12px 14px}
+.sc .ar{font-size:1.6rem}
+.hdc,.pr,.nm,.stg,.box{border-color:light-dark(#f0e7d4,#22404a)}
+.tabs{background:light-dark(#fffdf8f5,#0c1e26f2)}
+.tabs .tile{background:transparent}
+.tabs a[aria-current] .tile{background:transparent;color:var(--gold);transform:translateY(-2px) scale(1.12)}
+.tabs a[aria-current]{color:light-dark(var(--navy),#e9cd85)}
 </style>
 </head>
 <body>
@@ -567,51 +634,33 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
 
 <main id="main">
 <section id="v-home" class="vw">
-  <div class="hero band"><div class="banner" role="img" aria-label="تۆگە كارۋىنى"></div><div class="in">
-    <div class="crest">
-      <span class="ros" aria-hidden="true"></span>
-      <div class="archf"><svg viewBox="0 0 300 230" preserveAspectRatio="none" aria-hidden="true"><path d="M14 230V118C14 70 92 44 150 6c58 38 136 64 136 112v112" fill="none" stroke="#c9a554" stroke-width="2"/><path d="M28 230V122c0-40 70-64 122-98 52 34 122 58 122 98v108" fill="none" stroke="#c9a554" stroke-width="1" opacity=".6"/></svg>
-        <span class="cal ar">ٱلْعَرَبِيَّة</span></div>
-      <h1>ئەرەبچىنى ئۇيغۇرچە ئۆگىنىڭ</h1>
-      <p>ھەرپلەردىن باشلاپ، رەسىملىك سۆزلەر ئارقىلىق فاتىھە سۈرىسىنى چۈشىنىشكىچە — قەدەممۇ قەدەم.</p>
-      <div class="stats">
-        <div><b id="sL">0</b><span>ھەرپ</span></div>
-        <div><b id="sW">0</b><span>سۆز</span></div>
-        <div><b id="sD">0</b><span>بۈگۈنكى تەكرار</span></div>
-      </div>
-      <div class="greet"><button class="round" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
-    </div>
+  <div class="kh"><img class="kimg" src="ph/caravan.jpg" alt="تۆگە كارۋىنى">
+    <div class="kt"><span class="klogo"><img src="icon-192.png" alt="">مۆمىن</span><button class="round" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
+    <div class="khi"><small>ئەسسالامۇ ئەلەيكۇم 🌙</small><h1>بۈگۈنمۇ بىر قەدەم<br>ئالغا باسايلى</h1></div>
+  </div>
+  <div class="kb band"><div class="in">
     <button class="cont" id="cont"></button>
-  </div><span class="cap">رەسىم: David Stanley · CC BY 2.0</span></div>
-  <div class="atlas" style="background-color:var(--lapis)"></div>
-  <div class="band view"><div class="in">
-    <h3 class="sec" style="margin-top:0">ئۆگىنىش يولى</h3>
+    <div class="kst"><div><b id="sL">0</b><span>ھەرپ</span></div><div><b id="sW">0</b><span>سۆز</span></div><div><b id="sD">0</b><span>بۈگۈنكى تەكرار</span></div></div>
+    <h3 class="ksec">بۆلۈملەر</h3>
+    <div class="kg" id="kg"></div>
+    <h3 class="ksec">ئۆگىنىش يولى</h3>
     <div class="path" id="path"></div>
-    <h3 class="sec">قۇرئان ۋە كۈتۈپخانا</h3>
-    <div class="libt" id="libHome"></div>
-    <h3 class="sec">سۆزلەرنى قانداق ئېسىمىزدە ساقلايمىز؟</h3>
-    <div class="how">
-      <div><i>1</i><b>مەنىسى ۋە ئەرەبچە سۆز</b><span>ئالدى بىلەن مەنىسىنى، ئاندىن ئەرەبچە سۆزنى ئاڭلايسىز.</span></div>
-      <div><i>2</i><b>ئوخشاش ئۇيغۇرچە سۆز</b><span>شەمس ≈ شام دېگەندەك.</span></div>
-      <div><i>3</i><b>كۆز ئالدىڭىزغا كەلتۈرۈڭ</b><span>قۇياش چوڭ بىر شامدەك يېنىپ تۇرىدۇ.</span></div>
-      <div><i>4</i><b>ئوقۇڭ، يېزىڭ، تەكرارلاڭ</b><span>ھەرپمۇ ھەرپ ئوقۇپ، بارمىقىڭىز بىلەن يازىسىز.</span></div>
-    </div>
   </div></div>
 </section>
 
-<section id="v-darslar" class="vw band view" hidden><div class="in">
+<section id="v-darslar" class="vw band view pg" style="--img:url(ph/weaver.jpg)" hidden><div class="in">
   <div class="ph"><h2>دەرسلەر تىزىملىكى<small>بەش باسقۇچ، ھەر بىرىدە كىچىك دەرسلەر</small></h2><button class="round" data-guide="path" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="libt two"><a class="lt2" href="#tizimlik" style="--c:#16616a"><span class="med8"></span><b>سۆز تىزىملىكى<small>50 سۆزنىڭ ھەممىسى، ئىزدەش ۋە بېسىپ چىقىرىش</small></b></a><a class="lt2" href="#takrar" style="--c:#9e2f2b"><span class="med8"></span><b>تەكرار <span class="dueb" hidden></span><small>ئۆگەنگەن سۆزلەرنى ۋاقتىدا قايتىلاش</small></b></a></div>
   <div id="stages"></div>
 </div></section>
 
-<section id="v-herpler" class="vw band view" hidden><div class="in">
+<section id="v-herpler" class="vw band view pg" style="--img:url(ph/andalus.jpg)" hidden><div class="in">
   <div class="ph"><h2>1-باسقۇچ · ھەرپلەر<small>ئەرەبچە ھەرپلەرنى ئۇيغۇرچە ھەرپلەر بىلەن سېلىشتۇرۇپ ئۆگىنىمىز</small></h2><button class="round" data-guide="letters" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <p class="lead">ئۇيغۇرچە يېزىقىمىز ئەرەب ھەرپلىرىدىن كەلگەن. شۇڭا 28 ھەرپنىڭ كۆپىنچىسىنى سىز ئاللىقاچان تونۇيسىز! ئوڭدىن سولغا يېزىلىدۇ، ھەرپلەر بىر-بىرىگە ئۇلىنىدۇ، خۇددى ئۇيغۇرچىغا ئوخشاش.</p>
   <div id="letters"></div>
 </div></section>
 
-<section id="v-herikat" class="vw band view" hidden><div class="in">
+<section id="v-herikat" class="vw band view pg" style="--img:url(ph/andalus.jpg)" hidden><div class="in">
   <div class="ph"><h2>2-باسقۇچ · ھەرىكەتلەر<small>كىچىك بەلگىلەر — سوزۇق تاۋۇشلار</small></h2><button class="round" data-guide="harakat" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="box"><p class="lead" id="hintro" style="margin:0"></p>
     <div class="cmp">
@@ -626,17 +675,17 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
   <div style="margin-top:18px"><button class="btn gold" id="hQuiz">ھەرىكەت سىنىقى</button></div>
 </div></section>
 
-<section id="v-sozler" class="vw band view" hidden><div class="in">
+<section id="v-sozler" class="vw band view pg" style="--img:url(ph/silks.jpg)" hidden><div class="in">
   <div class="ph"><h2>3-باسقۇچ · رەسىملىك سۆزلەر<small>5 دەرس، 50 قۇرئان سۆزى، ھەر بىرىدە ۋىدىيو</small></h2><button class="round" data-guide="words" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div id="lessons"></div>
 </div></section>
 
-<section id="v-ibare" class="vw band view" hidden><div class="in">
+<section id="v-ibare" class="vw band view pg" style="--img:url(ph/turpan.jpg)" hidden><div class="in">
   <div class="ph"><h2>4-باسقۇچ · كۈندىلىك سۆزلەر<small>ھەر كۈنى ئىشلىتىدىغان ئەرەبچە جۈملىلەر، سۆزمۇ سۆز مەنىسى بىلەن</small></h2><button class="round" data-guide="phrases" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="phr" id="phrases"></div>
 </div></section>
 
-<section id="v-namaz" class="vw band view" hidden><div class="in">
+<section id="v-namaz" class="vw band view pg" style="--img:url(ph/mosque.jpg)" hidden><div class="in">
   <div class="ph"><h2>5-باسقۇچ · فاتىھە ۋە ناماز<small>نامازدا ئوقۇيدىغانلىرىمىزنى سۆزمۇ سۆز چۈشىنىمىز</small></h2><button class="round" data-guide="fatiha" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <h3 class="sec" style="margin-top:0">فاتىھە سۈرىسى</h3>
   <p class="note" style="margin-bottom:10px">يېشىل رامكىدىكى سۆزلەرنى سىز 3-باسقۇچتا ئۆگەندىڭىز. بېسىڭ، ۋىدىيوسى ئېچىلىدۇ.</p>
@@ -645,55 +694,55 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
   <div class="phr" id="salah"></div>
 </div></section>
 
-<section id="v-quran" class="vw band view" hidden><div class="in">
+<section id="v-quran" class="vw band view pg" style="--img:url(ph/quran.jpg)" hidden><div class="in">
   <div class="ph"><h2>قۇرئان<small>قىسقا سۈرىلەر — ھەر سۆزنىڭ مەنىسى، ھەر ئايەتنىڭ تەرجىمىسى ۋە قىرائىتى</small></h2></div>
   <p class="lead">نامازدا ئەڭ كۆپ ئوقۇيدىغان سۈرىلەر. سۈرىنى بېسىڭ: ئايەتلەرنى ئاڭلايسىز، ھەر سۆزنىڭ ئاستىدا ئۇيغۇرچە مەنىسى بار.</p>
   <div class="sgrid" id="suras"></div>
   <p class="note credits" style="margin-top:14px">قىرائەت: شەيخ مىشارى رەشىد ئەففاسى (everyayah.com) · ئايەت تەرجىمىسى: مۇھەممەد سالىھ</p>
 </div></section>
 
-<section id="v-sura" class="vw band view" hidden><div class="in">
+<section id="v-sura" class="vw band view pg" style="--img:url(ph/mushaf.jpg)" hidden><div class="in">
   <a class="backl" href="#quran"><span>&#8594;</span> سۈرىلەر</a>
   <div id="sura"></div>
 </div></section>
 
-<section id="v-kitab" class="vw band view" hidden><div class="in">
+<section id="v-kitab" class="vw band view pg" style="--img:url(ph/andalus.jpg)" hidden><div class="in">
   <div class="ph"><h2>كۈتۈپخانا<small>ھەدىسلەر، دۇئالار، ئاللاھنىڭ گۈزەل ئىسىملىرى ۋە پەيغەمبەرلەر قىسسىسى</small></h2></div>
   <div class="libt" id="libHub"></div>
 </div></section>
 
-<section id="v-hadis" class="vw band view" hidden><div class="in">
+<section id="v-hadis" class="vw band view pg" style="--img:url(ph/andalus.jpg)" hidden><div class="in">
   <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
   <div class="ph"><h2>قىسقا ھەدىسلەر<small>كۈندىلىك ھاياتىمىز ئۈچۈن 31 ھەدىس — بۇخارى، مۇسلىم ۋە تىرمىزىدىن</small></h2></div>
   <div class="cards" id="hadis"></div>
 </div></section>
 
-<section id="v-dua" class="vw band view" hidden><div class="in">
+<section id="v-dua" class="vw band view pg" style="--img:url(ph/mushaf.jpg)" hidden><div class="in">
   <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
   <div class="ph"><h2>دۇئا ۋە زىكىرلەر<small>قايسى ۋاقىتتا نېمە دەيمىز — قۇرئان ۋە سەھىھ ھەدىسلەردىن</small></h2></div>
   <div id="dua"></div>
 </div></section>
 
-<section id="v-isim" class="vw band view" hidden><div class="in">
+<section id="v-isim" class="vw band view pg" style="--img:url(ph/mosque.jpg)" hidden><div class="in">
   <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
   <div class="ph"><h2>ئاللاھنىڭ گۈزەل ئىسىملىرى<small>99 ئىسىم — بېسىڭ، ئوقۇلۇشىنى ئاڭلايسىز (تىرمىزى 3507)</small></h2></div>
   <p class="lead">پەيغەمبىرىمىز ﷺ: «ئاللاھنىڭ توقسان توققۇز ئىسمى بار، كىمكى ئۇلارنى ياد ئالسا جەننەتكە كىرىدۇ» دېگەن (بۇخارى 2736).</p>
   <div class="ngrid" id="isim"></div>
 </div></section>
 
-<section id="v-peyghember" class="vw band view" hidden><div class="in">
+<section id="v-peyghember" class="vw band view pg" style="--img:url(ph/sunset.jpg)" hidden><div class="in">
   <a class="backl" href="#kitab"><span>&#8594;</span> كۈتۈپخانا</a>
   <div class="ph"><h2>پەيغەمبەرلەر قىسسىسى<small>قۇرئاندا ئىسمى تىلغا ئېلىنغان 25 پەيغەمبەر</small></h2></div>
   <div id="peyghember"></div>
 </div></section>
 
-<section id="v-takrar" class="vw band view" hidden><div class="in">
+<section id="v-takrar" class="vw band view pg" style="--img:url(ph/muztagh.jpg)" hidden><div class="in">
   <div class="ph"><h2>تەكرار<small>ئۆگەنگەن سۆزلەر 1، 3، 7، 14 ۋە 30 كۈندىن كېيىن قايتا سورىلىدۇ</small></h2><button class="round" data-guide="review" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="tools"><button class="btn" id="revGo">بۈگۈنكى تەكرار</button><button class="btn teal" id="revAll">ئۆگەنگەنلىرىمدىن سىناق</button><button class="btn soft" id="revWatch">ۋىدىيولىرىنى كۆرۈش</button></div>
   <div id="revList"></div>
 </div></section>
 
-<section id="v-tizimlik" class="vw band view" hidden><div class="in">
+<section id="v-tizimlik" class="vw band view pg" style="--img:url(ph/silks.jpg)" hidden><div class="in">
   <div class="ph"><h2>سۆز تىزىملىكى<small>50 سۆزنىڭ ھەممىسى</small></h2><button class="round" data-guide="list" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="search"><input id="q" type="search" placeholder="ئىزدەش: قۇياش، قەلەم، قلم ..." aria-label="سۆز ئىزدەش" autocomplete="off"></div>
   <div class="chipr" id="lf"></div>
@@ -701,7 +750,7 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
   <div class="tw"><table class="stack" id="tbl"><thead><tr><th>رەسىم</th><th>ئەرەبچە</th><th>ئوقۇلۇشى</th><th>ئوخشاش سۆز</th><th>مەنىسى</th><th>دەرس</th><th>ئاڭلاش</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section id="v-tengshek" class="vw band view" hidden><div class="in">
+<section id="v-tengshek" class="vw band view pg" style="--img:url(ph/portrait.jpg)" hidden><div class="in">
   <div class="ph"><h2>تەڭشەك<small>كۆزىڭىز ۋە قۇلىقىڭىزغا ماس تەڭشەڭ</small></h2><button class="round" data-guide="settings" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="set">
     <div class="box"><b>خەتنىڭ چوڭلۇقى</b><div class="seg" id="sz"><button data-v="1">نورمال</button><button data-v="1.15">چوڭ</button><button data-v="1.3">ناھايىتى چوڭ</button></div></div>
@@ -709,7 +758,14 @@ h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
     <div class="box"><b>ھەر بەتتە چۈشەندۈرۈشنى ئۆزى ئوقۇسۇن</b><div class="seg" id="gd"><button data-v="1">ھەئە</button><button data-v="0">ياق</button></div></div>
     <div class="box"><b>رەسىملەر</b><p class="credits">ھەممە رەسىملەر ھەقىقىي سۈرەتلەر، Wikimedia Commons دىن ئېلىندى:<br>
 تۆگە كارۋىنى — David Stanley (<a href="https://commons.wikimedia.org/wiki/File:Bactrian_Camel_Chain_(28435151728).jpg" target="_blank" rel="noopener">CC BY 2.0</a>)<br>
-خوتەن ئەتلەسلىرى — John Hill (<a href="https://commons.wikimedia.org/wiki/File:Khotanese_silks.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</p></div>
+خوتەن ئەتلەسلىرى — John Hill (<a href="https://commons.wikimedia.org/wiki/File:Khotanese_silks.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>)<br>
+قەشقەر ھېيتگاھ مەسچىتى — N509FZ (<a href="https://commons.wikimedia.org/wiki/File:H%C3%ABytgah_Mosque,_Kashi_(20230923100109).jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>)<br>
+قۇرئان — shagra4ever (<a href="https://commons.wikimedia.org/wiki/File:Hypocrites_-_Flickr_-_M.S.M.jpg" target="_blank" rel="noopener">CC BY 2.0</a>)<br>
+قوليازما مۇسھەپ — Walters Art Museum (<a href="https://commons.wikimedia.org/wiki/File:Illuminated_Manuscript_Koran,_Right_side_of_a_double-page_illumination_that_bears_the_initial_verses_of_chapter_78,_Walters_Art_Museum_Ms._W.562,_fol.2b.jpg" target="_blank" rel="noopener">CC0</a>)، ئەندەلۇس مۇسھىپى (<a href="https://commons.wikimedia.org/wiki/File:AndalusQuran.JPG" target="_blank" rel="noopener">ئاممىۋى</a>)<br>
+شىنجاڭدىكى تۆگە — lwtt93 (<a href="https://commons.wikimedia.org/wiki/File:Xinjiang_DSC_6724a_(5262579317).jpg" target="_blank" rel="noopener">CC BY 2.0</a>)<br>
+خوتەن ئەتلەس توقۇغۇچى، تۇرپان ۋە قاراكۆل تۆگىلىرى — Colegota (<a href="https://creativecommons.org/licenses/by-sa/2.5/es/deed.en" target="_blank" rel="noopener">CC BY-SA 2.5 es</a>)<br>
+مۇزتاغ ئاستىدىكى تۆگىلەر — Mojolala (<a href="https://commons.wikimedia.org/wiki/File:%E5%A2%93%E5%A3%AB%E5%A1%94%E6%A0%BC%E5%B3%B0%E4%B8%8B%E7%9A%84%E9%A9%BC%E7%BE%A4.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>)<br>
+رەسىملەرنىڭ رەڭگى ۋە نۇرى بىز تەرىپىدىن تەھرىرلەندى.</p></div>
     <div class="box"><b>ئىلگىرىلەشنى ئۆچۈرۈش</b><p class="note" style="margin-bottom:8px">ھەممە ئۆگەنگەنلىرىڭىز ئۆچۈرۈلىدۇ. پەقەت يېڭىدىن باشلىماقچى بولسىڭىز بېسىڭ.</p><button class="btn soft" id="reset">يېڭىدىن باشلاش</button></div>
   </div>
 </div></section>
