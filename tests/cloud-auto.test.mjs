@@ -37,8 +37,8 @@ FEED = [{ id: "Aold", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2640, tp: 2
   { id: "Ah1", sym: "US30", d: 1, st: "pending", en: 44000, sl: 43900, tp: 44300, t: now - 60e3, at: now - 20e3 }];
 await R();
 assert.strictEqual(TRADES.length, 2);
-assert.deepStrictEqual(TRADES[0], { actionType: "ORDER_TYPE_SELL", symbol: "XAUUSD", volume: 0.06, stopLoss: 2655, takeProfit: 2600, clientId: "BS_Am1" }, "30$ risk / 5$ stop");
-assert.strictEqual(TRADES[1].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[1].volume, 0.3, "30$ / 100 points"); assert.strictEqual(TRADES[1].symbol, "DJ30"); assert.strictEqual(TRADES[1].openPrice, 44000);
+assert.deepStrictEqual(TRADES[0], { actionType: "ORDER_TYPE_SELL", symbol: "XAUUSD", volume: 0.05, stopLoss: 2655, takeProfit: 2600, clientId: "BS_Am1" }, "95% of 30$ risk / 5$ stop");
+assert.strictEqual(TRADES[1].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[1].volume, 0.28, "95% of 30$ / 100 points"); assert.strictEqual(TRADES[1].symbol, "DJ30"); assert.strictEqual(TRADES[1].openPrice, 44000);
 TRADES = []; const before = info; await R(); assert.strictEqual(TRADES.length, 0); assert.strictEqual(info, before, "no work: MetaApi not asked");
 // stop moves, then both end
 POS = [{ id: "p1", clientId: "BS_Am1", symbol: "XAUUSD" }]; ORD = [{ id: "o1", clientId: "BS_Ah1", symbol: "DJ30", openPrice: 44000 }];
@@ -46,10 +46,12 @@ FEED[1] = Object.assign({}, FEED[1], { sl: 2651 }); await R();
 assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_MODIFY", positionId: "p1", stopLoss: 2651, takeProfit: 2600 }]);
 TRADES = []; FEED[1] = Object.assign({}, FEED[1], { st: "done" }); FEED[2] = Object.assign({}, FEED[2], { st: "done" }); await R();
 assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_CLOSE_ID", positionId: "p1" }, { actionType: "ORDER_CANCEL", orderId: "o1" }]);
-// a live account is traded too (the customer switched it on); 70$ a day at 30$ a trade: the third waits
+// a live account is traded too (the customer switched it on); 70$ a day at 30$ a trade: two open at once, a third waits
 TRADES = []; { const cur = JSON.parse(kv.get("acct:cu@x.com")); cur.broker.server = "Broker-Live"; kv.set("acct:cu@x.com", JSON.stringify(cur)); }
-FEED.push({ id: "Am2", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }); await R();
-assert.strictEqual(TRADES.length, 0, "budget: 30+30 used, a third 30$ would pass 70$");
+FEED.push({ id: "Am2", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }, { id: "Am3", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }); await R();
+assert.strictEqual(TRADES.length, 2, "the first two closed: 30+30 open now");
+TRADES = []; FEED.push({ id: "Am4", sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t: now, at: now }); await R();
+assert.strictEqual(TRADES.length, 0, "a third 30$ would pass 70$");
 // switched off: off the list
 await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: false } }), env });
 assert.deepStrictEqual(JSON.parse(kv.get("autoea:list")), []);

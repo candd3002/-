@@ -49,9 +49,12 @@ assert.deepStrictEqual(await P(), ["OK"]);
 FEED.push({ id: "Am2", src: "m", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2645, tp: 2700, t: now, at: now });
 assert.deepStrictEqual(await P("srv=Broker-Demo"), ["OK"], "EA v1: no auto trades");
 assert.deepStrictEqual(await P("srv=Broker-Live&v=2"), ["OK", "Am2;XAUUSD;BUY;2;2645;2700"], "live account traded");
-// daily budget 70$ with 20$ a trade: three trades a day, the fourth waits for tomorrow
-FEED.push({ id: "Am3", src: "m", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2645, tp: 2700, t: now, at: now });
-assert.deepStrictEqual(await P(), ["OK"], "budget used up");
+// daily limit 70$ with 20$ a trade: three trades open at once (60$ at risk), the fourth would pass 70$
+const mk = id => ({ id, src: "m", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2645, tp: 2700, t: now, at: now });
+FEED.push(mk("Am3"), mk("Am4"));
+assert.deepStrictEqual(await P(), ["OK", "Am3;XAUUSD;BUY;2;2645;2700", "Am4;XAUUSD;BUY;2;2645;2700"]);
+FEED.push(mk("Am5"));
+assert.deepStrictEqual(await P(), ["OK"], "limit reached");
 // switched off: nothing
 r = await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: false, risk: 1 } }), env });
 assert.deepStrictEqual(await P(), ["OK"]);
@@ -66,11 +69,24 @@ let s = autoStep(a, { eq: 960 }, [{ id: "X", sym: "XAUUSD", d: 1, st: "open", en
 assert.strictEqual(s.cmds.length, 0); assert.strictEqual(s.note, "daily_lock");
 s = autoStep(a, { eq: 960 }, [], t0 + 864e5); assert.strictEqual(s.note, "", "new day: unlocked");
 console.log("ea-auto tests passed");
-// after the daily limit only Baqer indicator trades (src "h") still open
-{ const t = Date.now(), a = { on: true, riskUsd: 23, dayUsd: 70, day: { d: new Date(t).toISOString().slice(0, 10), eq0: 1000, used: 69 } };
-  const o = (id, src) => ({ id, src, sym: "XAUUSD", d: 1, st: "open", en: 2650, sl: 2645, tp: 2700, t, at: t });
-  let r = autoStep(a, { bal: 1000, eq: 1000 }, [o("b1", "s"), o("b2", "h")], t);
-  assert.deepStrictEqual(r.cmds.map(c => c.id), ["b2"], "budget used: only the Baqer trade");
-  r = autoStep(a, { bal: 920, eq: 920 }, [o("b3", "m"), o("b4", "h")], t);
-  assert.deepStrictEqual(r.cmds.map(c => c.id), ["b4"], "daily loss lock: only the Baqer trade");
-  console.log("strong-trade exception ok"); }
+// hard daily limit: today's loss + full risk of open trades + the new one never pass the day's amount
+{ const t = Date.now(), D = new Date(t).toISOString().slice(0, 10);
+  const o = (id, src, st) => ({ id, src, sym: "XAUUSD", d: 1, st: st || "open", en: 2650, sl: 2645, tp: 2700, t, at: t });
+  // 50$ a day, 20$ a trade: two trades open (40$ at risk), the third (20$) would pass 50$ -> not opened
+  let a = { on: true, riskUsd: 20, dayUsd: 50, day: { d: D, eq0: 1000 } };
+  let r = autoStep(a, { bal: 1000, eq: 1000 }, [o("c1", "s"), o("c2", "m"), o("c3", "s")], t);
+  assert.deepStrictEqual(r.cmds.map(c => c.id), ["c1", "c2"]); assert.strictEqual(r.note, "day_budget");
+  // a Baqer indicator trade may take the 10$ left, never more
+  r = autoStep(a, { bal: 1000, eq: 1000 }, [o("c1", "s"), o("c2", "m"), o("c3", "s"), o("c4", "h")], t);
+  assert.deepStrictEqual(r.cmds.map(c => [c.id, c.riskUsd]), [["c4", 10]]);
+  // both first trades lost (-40$), the Baqer one still open (10$): nothing more, even from the indicator
+  const done = [o("c1", "s", "done"), o("c2", "m", "done"), o("c3", "s"), o("c4", "h")];
+  r = autoStep(a, { bal: 960, eq: 960 }, done, t); assert.deepStrictEqual(r.cmds.map(c => c.side), ["CLOSE", "CLOSE"]);
+  r = autoStep(a, { bal: 960, eq: 960 }, done.concat([o("c5", "h")]), t); assert.deepStrictEqual(r.cmds, []);
+  // a win frees room again: +30$ today -> 50 - 0 - 10 open = 40$ free -> two 20$ trades
+  r = autoStep(a, { bal: 1030, eq: 1030 }, done.concat([o("c5", "h"), o("c6", "s"), o("c7", "m"), o("c8", "s")]), t);
+  assert.deepStrictEqual(r.cmds.map(c => c.id), ["c6", "c7"]);
+  // equity down by the full amount: locked for everyone
+  a = { on: true, riskUsd: 20, dayUsd: 50, day: { d: D, eq0: 1000 } };
+  r = autoStep(a, { bal: 950, eq: 950 }, [o("d1", "h")], t); assert.deepStrictEqual(r.cmds, []); assert.strictEqual(r.note, "daily_lock");
+  console.log("hard daily limit ok"); }
