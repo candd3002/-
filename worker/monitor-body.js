@@ -153,6 +153,8 @@ const GOLD_PROFILE = { "15m": "sniper", "1h": "sniper", "4h": "sniper" };
 const GOLD_MAXSTOP = { "15m": 30, "1h": 25, "4h": 50 };
 const TFS = ["15m", "1h", "4h"];
 const PNAME = { balanced: "متوازن / balanced", sniper: "قناص / sniper", scalp: "مضاربة / scalp" };
+const MKT_AR = { XAU: "الذهب", EURUSD: "يورو/دولار", GBPUSD: "باوند/دولار", BTC: "بيتكوين" };
+const mkt = inst => MKT_AR[inst.id] || inst.name;
 function fmt(inst, v) { return v == null || isNaN(v) ? "—" : v.toFixed(inst.digits); }
 function setupMsg(inst, tf, profile, sig, priceNow, movedR) {
   const buy = sig.dir === "LONG", far = movedR >= 0.5;
@@ -160,14 +162,15 @@ function setupMsg(inst, tf, profile, sig, priceNow, movedR) {
   // and the warning goes first so it shows on the lock screen.
   const lv = (buy ? "ادخل شراء (BUY) عند " : "ادخل بيع (SELL) عند ") + fmt(inst, sig.entry);
   const head = far ? "⚠️ السعر ابتعد عن الدخول: لا تدخل الآن\n" + (buy ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") + fmt(inst, sig.entry) : lv;
-  return { title: "🏛 المدارس · " + (far ? "⏳ أمر معلّق · " : "") + (buy ? "🟢 فرصة شراء · " : "🔴 فرصة بيع · ") + inst.name + " · " + TFAR(tf),
+  return { title: "🏛 المدارس · " + (far ? "⏳ " : buy ? "🟢 " : "🔴 ") + (buy ? "شراء " : "بيع ") + (far ? "معلّق " : "") + mkt(inst),
     body: head + "\nوقف الخسارة: " + fmt(inst, sig.sl) +
-      "\nالأهداف: " + fmt(inst, sig.tp1) + " · " + fmt(inst, sig.tp2) + " · " + fmt(inst, sig.tp3) + "\nالسعر الآن " + fmt(inst, priceNow) };
+      "\nالأهداف: " + fmt(inst, sig.tp1) + " · " + fmt(inst, sig.tp2) + " · " + fmt(inst, sig.tp3) + "\nالسعر الآن " + fmt(inst, priceNow) + " · فريم " + TFAR(tf) };
 }
 const TFAR = tf => ({ "15m": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" })[tf] || tf;
 function fmtMove(inst, pts) {
-  if (inst.digits === 5) return (pts * 10000).toFixed(1) + " pip";
-  return pts.toFixed(2) + " نقطة";
+  if (inst.digits === 5) return (pts * 10000).toFixed(1) + " بيب";
+  if (inst.id === "XAU") return Math.round(pts * 10) + " بيب";
+  return pts.toFixed(0) + "$";
 }
 // Walks the bars after the entry: reports each target hit once, then the close (stop or TP3).
 function manage(tr, id, bars, inst, now, out, hist, state) {
@@ -181,8 +184,10 @@ function manage(tr, id, bars, inst, now, out, hist, state) {
       const won = tr.tpHits > 0;
       const lvl = won ? tr["tp" + tr.tpHits] : tr.sl;
       const pts = won ? Math.abs(lvl - tr.entry) : -Math.abs(tr.entry - tr.sl);
-      out.push({ id: "exit|" + id + "|" + b.t, title: "🏛 المدارس · " + (won ? "🏁 رجعت للوقف بعد الهدف " + tr.tpHits + " · " : "❌ خسارة · الوقف · ") + inst.name,
-        body: "صفقة " + (long ? "الشراء" : "البيع") + " (" + TFAR(tr.tf) + ") " + (won ? "وصلت الهدف " + tr.tpHits + " (+" + fmtMove(inst, Math.abs(pts)) + ") ثم رجعت وضربت الوقف (−" + fmtMove(inst, Math.abs(tr.entry - tr.sl)) + ")\nالربح لمن أغلق جزءاً عند الهدف" : "أُغلقت على الوقف · خسارة −" + fmtMove(inst, Math.abs(pts))) + "\nالصفقة انتهت" });
+      const side = long ? "الشراء" : "البيع", tfl = "فريم " + TFAR(tr.tf);
+      out.push({ id: "exit|" + id + "|" + b.t, title: "🏛 المدارس · " + (won ? "🏁 انتهت " : "❌ خسارة ") + mkt(inst),
+        body: won ? side + " وصل الهدف " + tr.tpHits + " (+" + fmtMove(inst, Math.abs(pts)) + ") ثم رجع السعر للوقف " + fmt(inst, tr.sl) + "\nالربح لمن أغلق جزءاً عند الهدف\nالصفقة انتهت · " + tfl
+          : side + " ضرب الوقف عند " + fmt(inst, tr.sl) + "\nالخسارة: −" + fmtMove(inst, Math.abs(pts)) + "\nالصفقة انتهت · " + tfl });
       hist.push({ t: now, kind: won ? "win" : "loss", inst: inst.name, tf: tr.tf, profile: tr.profile || "", dir: tr.dir, entry: tr.entry, pts: pts, digits: dg });
       delete state.open[id]; return;
     }
@@ -192,8 +197,8 @@ function manage(tr, id, bars, inst, now, out, hist, state) {
       if (!hit) break;
       tr.tpHits = k;
       const pts = Math.abs(level - tr.entry);
-      out.push({ id: "tp|" + id + "|" + k, title: "🏛 المدارس · ✅ ربح · وصل الهدف " + k + " · " + inst.name,
-        body: "صفقة " + (long ? "الشراء" : "البيع") + " (" + TFAR(tr.tf) + ") وصلت " + fmt(inst, level) + " · ربح +" + fmtMove(inst, pts) + (k < 3 ? "\nالصفقة ما زالت مفتوحة للهدف التالي" : "\nالصفقة انتهت على الهدف الأخير") });
+      out.push({ id: "tp|" + id + "|" + k, title: "🏛 المدارس · ✅ ربح " + mkt(inst),
+        body: (long ? "الشراء" : "البيع") + " وصل الهدف " + k + " عند " + fmt(inst, level) + "\nالربح: +" + fmtMove(inst, pts) + "\n" + (k < 3 ? "الصفقة مستمرة للهدف " + (k + 1) + " · " + fmt(inst, tr["tp" + (k + 1)]) : "الصفقة انتهت على الهدف الأخير") + " · فريم " + TFAR(tr.tf) });
       hist.push({ t: now, kind: "tp" + k, inst: inst.name, tf: tr.tf, profile: tr.profile || "", dir: tr.dir, entry: tr.entry, pts: pts, digits: dg });
       if (k === 3) {
         hist.push({ t: now, kind: "win", inst: inst.name, tf: tr.tf, profile: tr.profile || "", dir: tr.dir, entry: tr.entry, pts: Math.abs(tr.tp3 - tr.entry), digits: dg });
@@ -516,13 +521,13 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
     if (HM_SYM[id]) ordAdd("h|" + key, "h", HM_SYM[id], g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "active" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl, g.tp, g.t + 5 * 60e3,
       g.st === "won" || g.st === "lost" ? { res: g.st === "won" ? "win" : "loss", ex: r5(g.timeout ? g.ex : g.st === "won" ? g.tp : g.sl), et: g.et || g.xt || null, ft: g.ft || null } : g.st === "expired" ? { res: "cancel" } : null);
     if (firstRun || !prev || prev === g.st) continue;
-    const side = g.d > 0 ? "الشراء" : "البيع", f = v => (+v).toFixed(dg);
+    const side = g.d > 0 ? "الشراء" : "البيع", f = v => (+v).toFixed(dg), mv = p => id === "XAU" ? Math.round(p * 10) + " بيب" : p.toFixed(dg) + " نقطة";
     const pts = g.st === "won" ? Math.abs((g.timeout ? g.ex : g.tp) - g.en) : g.st === "lost" ? Math.abs((g.timeout ? g.ex : g.sl) - g.en) : 0;
     let title, body;
-    if (g.st === "active") { title = "▶️ تفعّل الأمر · " + name; body = "أمر " + side + " المعلّق دخل عند " + f(g.en) + "\nوقف الخسارة: " + f(g.sl) + "\nالهدف: " + f(g.tp) + "\nالصفقة الآن مفتوحة"; }
-    else if (g.st === "won") { title = (g.timeout ? "🏁 ربح عند نهاية الجلسة · " : "✅ ربح · الهدف · ") + name; body = "صفقة " + side + " من " + f(g.en) + (g.timeout ? " أُغلقت عند " + f(g.ex) : " وصلت الهدف " + f(g.tp)) + " · ربح +" + pts.toFixed(dg) + " نقطة\nالصفقة انتهت"; }
-    else if (g.st === "lost") { title = (g.timeout ? "🏁 خسارة عند نهاية الجلسة · " : "❌ خسارة · الوقف · ") + name; body = "صفقة " + side + " من " + f(g.en) + (g.timeout ? " أُغلقت عند " + f(g.ex) : " ضربت الوقف " + f(g.sl)) + " · خسارة −" + pts.toFixed(dg) + " نقطة\nالصفقة انتهت"; }
-    else if (g.st === "expired") { title = "⏹ أُلغي الأمر المعلّق · " + name; body = "السعر لم يصل " + f(g.en) + " في الوقت المحدد\nلا توجد صفقة · احذف الأمر إن وضعته"; }
+    if (g.st === "active") { title = "▶️ دخل الأمر " + name; body = "أمر " + side + " المعلّق دخل عند " + f(g.en) + "\nوقف الخسارة: " + f(g.sl) + "\nالهدف: " + f(g.tp) + "\nالصفقة الآن مفتوحة"; }
+    else if (g.st === "won") { title = (g.timeout ? "🏁 ربح " : "✅ ربح ") + name; body = side + " من " + f(g.en) + (g.timeout ? " أُغلق مع نهاية الجلسة عند " + f(g.ex) : " وصل الهدف " + f(g.tp)) + "\nالربح: +" + mv(pts) + "\nالصفقة انتهت"; }
+    else if (g.st === "lost") { title = (g.timeout ? "🏁 خسارة " : "❌ خسارة ") + name; body = side + " من " + f(g.en) + (g.timeout ? " أُغلق مع نهاية الجلسة عند " + f(g.ex) : " ضرب الوقف " + f(g.sl)) + "\nالخسارة: −" + mv(pts) + "\nالصفقة انتهت"; }
+    else if (g.st === "expired") { title = "⏹ أُلغي الأمر " + name; body = "السعر لم يصل " + f(g.en) + " في الوقت المحدد\nلا توجد صفقة · احذف الأمر إن وضعته"; }
     else continue;
     out.push({ id: "hm|" + key + "|" + g.st, url: "/#hamoody", title: "🎯 مؤشر باقر · " + title, body: body });
   }
@@ -530,7 +535,7 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
   for (const k of Object.keys(S)) if (k.startsWith(id + "|") && S[k] === "pending" && !(state.hmSkip && state.hmSkip[k]) && !list.some(g => id + "|" + g.t === k)) {
     S[k] = "expired"; const o = state.orders && state.orders["h|" + k]; if (o) ORDN["h|" + k] = Object.assign({}, o, { st: "done", res: "cancel" });
     if (firstRun) continue;
-    out.push({ id: "hm|" + k + "|expired", url: "/#hamoody", title: "🎯 مؤشر باقر · ⏹ أُلغي الأمر المعلّق · " + name, body: "السعر لم يصل " + (o ? (+o.en).toFixed(dg) : "سعر الدخول") + " في الوقت المحدد\nلا توجد صفقة · احذف الأمر إن وضعته" }); }
+    out.push({ id: "hm|" + k + "|expired", url: "/#hamoody", title: "🎯 مؤشر باقر · ⏹ أُلغي الأمر " + name, body: "السعر لم يصل " + (o ? (+o.en).toFixed(dg) : "سعر الدخول") + " في الوقت المحدد\nلا توجد صفقة · احذف الأمر إن وضعته" }); }
 }
 async function indexTick(state, out, now, firstRun) {
   const SIG = {};
@@ -576,13 +581,13 @@ async function hamoodyTick(state, out, now, firstRun) {
   const all = asiaSignals(bars), gN = all[all.length - 1], HK = state.hmSkip = state.hmSkip || {};
   for (const k of Object.keys(HK)) if (now - HK[k] > 3 * 864e5) delete HK[k];
   if (gN && gN.t > (state.hmLast || 0) && !firstRun && now - (gN.t + 5 * 60e3) <= 10 * 60e3 && goldAgainst(state, gN.d > 0 ? 1 : -1)) HK["XAU|" + gN.t] = now;
-  hmFollow(state, out, now, firstRun, "XAU", "الذهب XAUUSD", all, 2);
+  hmFollow(state, out, now, firstRun, "XAU", "الذهب", all, 2);
   const g = all[all.length - 1];
   if (!g || g.t <= (state.hmLast || 0)) return;
   state.hmLast = g.t;
   if (firstRun || now - (g.t + 5 * 60e3) > 10 * 60e3 || HK["XAU|" + g.t]) return; // only fresh setups, and not against an open schools trade
   const side = g.d > 0 ? "شراء" : "بيع";
-  out.push({ id: "hm|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 " : "🔴 ") + side + " ذهب XAUUSD",
+  out.push({ id: "hm|" + g.t, url: "/#hamoody", title: "🎯 مؤشر باقر · " + (g.d > 0 ? "🟢 " : "🔴 ") + side + " الذهب",
     body: (g.d > 0 ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") + g.en.toFixed(2) + "\nوقف الخسارة: " + g.sl.toFixed(2) + "\nالهدف: " + g.tp.toFixed(2) });
 }
 
@@ -620,11 +625,11 @@ async function m9Tick(env, state, out, now, firstRun) {
     if (prev === g.st) continue;
     const pips = g.exit != null ? Math.round((g.exit - g.en) * g.d * 10) : 0;
     let title, body;
-    if (g.st === "open" && prev === "pending") { title = "▶️ تفعّل الأمر · " + nm; body = "أمر " + side + " دخل عند " + f(g.en) + "\nالوقف " + f(g.sl0) + " · الهدف " + f(g.tp); }
-    else if (g.st === "win") { title = "✅ ربح · " + nm; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت عند " + f(g.exit) + " · +" + pips + " بيب"; }
-    else if (g.st === "be") { title = "⚪ على الدخول · " + nm; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت على الدخول"; }
-    else if (g.st === "loss") { title = "❌ خسارة · " + nm; body = "صفقة " + side + " من " + f(g.en) + " ضربت الوقف " + f(g.exit) + " · " + pips + " بيب"; }
-    else if (g.st === "cancel" || g.st === "expired") { title = "⏹ أُلغي الأمر المعلّق · " + nm; body = "السعر لم يصل " + f(g.en) + " · احذف الأمر إن وضعته"; }
+    if (g.st === "open" && prev === "pending") { title = "▶️ دخل الأمر " + nm; body = "أمر " + side + " دخل عند " + f(g.en) + "\nالوقف " + f(g.sl0) + " · الهدف " + f(g.tp); }
+    else if (g.st === "win") { title = "✅ ربح " + nm; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت عند " + f(g.exit) + " · +" + pips + " بيب"; }
+    else if (g.st === "be") { title = "⚪ تعادل " + nm; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت على الدخول"; }
+    else if (g.st === "loss") { title = "❌ خسارة " + nm; body = "صفقة " + side + " من " + f(g.en) + " ضربت الوقف " + f(g.exit) + " · " + pips + " بيب"; }
+    else if (g.st === "cancel" || g.st === "expired") { title = "⏹ أُلغي الأمر " + nm; body = "السعر لم يصل " + f(g.en) + " · احذف الأمر إن وضعته"; }
     else continue;
     out.push({ id: "m9|" + key + "|" + g.st, url: "/#m9", title: "🤖 M9 · " + title, body: body });
   }
@@ -965,8 +970,8 @@ export default {
       const t = Date.now(), M = [
         { id: "tm1|" + t, title: "🔔 فحص · 🎯 مؤشر باقر · 🟢 شراء US500", body: "ادخل شراء الآن عند 6000.0\nوقف الخسارة: 5980.0\nالهدف: 6080.0\nأغلق الصفقة قبل نهاية الجلسة", url: "/#hamoody" },
         { id: "tm2|" + t, title: "🔔 فحص · 🎯 مؤشر باقر · 🔴 بيع US100", body: "ضع أمر بيع معلّق (Sell Limit) عند 21000.0\nوقف الخسارة: 21060.0\nالهدف: 20910.0", url: "/#hamoody" },
-        { id: "tm3|" + t, title: "🔔 فحص · ✅ ربح · وصل الهدف · US500", body: "صفقة الشراء وصلت 6080.0 · ربح +80.00 نقطة\nالصفقة انتهت", url: "/#hamoody" },
-        { id: "tm4|" + t, title: "🔔 فحص · ❌ خسارة · ضرب وقف الخسارة · US100", body: "صفقة البيع أُغلقت على الوقف · خسارة −60.00 نقطة\nالصفقة انتهت", url: "/#hamoody" },
+        { id: "tm3|" + t, title: "🔔 فحص · 🎯 مؤشر باقر · ✅ ربح US500", body: "الشراء من 6000.0 وصل الهدف 6080.0\nالربح: +80.0 نقطة\nالصفقة انتهت", url: "/#hamoody" },
+        { id: "tm4|" + t, title: "🔔 فحص · 🎯 مؤشر باقر · ❌ خسارة US100", body: "البيع من 21000.0 ضرب الوقف 21060.0\nالخسارة: −60.0 نقطة\nالصفقة انتهت", url: "/#hamoody" },
         { id: "tm5|" + t, title: "🔔 فحص · ⏳ بقي على الخبر 5 دقائق · خبر قوي · USD", body: "قرار الفائدة · المتوقع 4.75% · السابق 4.50%\n21:00 · تقلب متوقع، انتبه لصفقاتك", url: "/#agenda" }];
       const vapid = await getVapid(env); let sent = 0; const codes = [];
       for (const m of M) {
