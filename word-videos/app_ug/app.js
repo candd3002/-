@@ -268,11 +268,11 @@ function hQuiz(){const fam=LET.filter(l=>l.group==="same"&&l.ch!=="ه");const T=
 
 /* ---------- page renders ---------- */
 const STAGES=[
- {k:"herpler",t:"ھەرپلەر",i:"pen",c:"#9e2f2b",d:"28 ھەرپ، ئۇيغۇرچە بىلەن سېلىشتۇرۇپ",prog:()=>[LET.filter(l=>P.letters[l.ch]).length,LET.length]},
- {k:"herikat",t:"ھەرىكەتلەر",i:"marks",c:"#24507e",d:"كىچىك بەلگىلەر — سوزۇق تاۋۇشلار",prog:()=>[HAR.filter(h=>P.har[h.k]).length,HAR.length]},
- {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#16616a",d:"5 دەرس، 50 سۆز، ۋىدىيو",prog:()=>[learned().length,W.length]},
- {k:"ibare",t:"كۈندىلىك سۆزلەر",i:"chat",c:"#9a7631",d:"سالام، شۈكۈر، دۇئا جۈملىلىرى",prog:()=>[PHR.filter((p,i)=>P.phr["d"+i]).length,PHR.length]},
- {k:"namaz",t:"فاتىھە ۋە ناماز",i:"mosque",c:"#2f6b4f",d:"سۆزمۇ سۆز چۈشىنىش",prog:()=>[FAT.filter(f=>P.fat[f.n]).length+SAL.filter((p,i)=>P.phr["s"+i]).length,FAT.length+SAL.length]}];
+ {k:"herpler",t:"ھەرپلەر",i:"pen",c:"#b8142f",d:"28 ھەرپ، ئۇيغۇرچە بىلەن سېلىشتۇرۇپ",prog:()=>[LET.filter(l=>P.letters[l.ch]).length,LET.length]},
+ {k:"herikat",t:"ھەرىكەتلەر",i:"marks",c:"#1f4fa0",d:"كىچىك بەلگىلەر — سوزۇق تاۋۇشلار",prog:()=>[HAR.filter(h=>P.har[h.k]).length,HAR.length]},
+ {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#14804a",d:"5 دەرس، 50 سۆز، ۋىدىيو",prog:()=>[learned().length,W.length]},
+ {k:"ibare",t:"كۈندىلىك سۆزلەر",i:"chat",c:"#c98f00",d:"سالام، شۈكۈر، دۇئا جۈملىلىرى",prog:()=>[PHR.filter((p,i)=>P.phr["d"+i]).length,PHR.length]},
+ {k:"namaz",t:"فاتىھە ۋە ناماز",i:"mosque",c:"#1a1414",d:"سۆزمۇ سۆز چۈشىنىش",prog:()=>[FAT.filter(f=>P.fat[f.n]).length+SAL.filter((p,i)=>P.phr["s"+i]).length,FAT.length+SAL.length]}];
 function nextLesson(){return G.find(g=>!(P.lessons[g]&&P.lessons[g].done))||1}
 function contTarget(){const s=STAGES.findIndex(x=>{const[a,b]=x.prog();return a<b});
   if(s===0){const i=LET.findIndex(l=>!P.letters[l.ch]);return{s,go:()=>open(()=>letterSheet(i)),pic:`<span class="glyph ar">${esc(LET[i].ch)}</span>`,t:`ھەرپ: ${LET[i].name}`}}
