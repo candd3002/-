@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>رەسىملىك ئەرەبچە</title>
-<meta name="claude:search" content="A complete Arabic course for older Uyghur speakers in a Uyghur-styled app with a Uyghur look built on atlas (ikat) silk in red, yellow and green, with deep lapis and gold panels, arch-framed calligraphy and girih star patterns, with gentle animations. It walks a learning path: Arabic letters compared with the Uyghur letters learners already read, vowel marks compared with Uyghur vowels, 50 Quran words taught with funny association videos, spelling and finger-tracing practice, daily and religious phrases with word-by-word meaning, and Al-Fatiha and prayer phrases explained word by word. Spoken Uyghur guidance on every screen, larger text and slower audio settings, spaced review, a lesson list and a printable word list.">
+<meta name="claude:search" content="Mömin (مۆمىن): a complete Arabic course for older Uyghur speakers in a Uyghur-styled app with a Uyghur look built on atlas (ikat) silk in red, yellow and green, with deep lapis and gold panels, arch-framed calligraphy and girih star patterns, with gentle animations. It walks a learning path: Arabic letters compared with the Uyghur letters learners already read, vowel marks compared with Uyghur vowels, 50 Quran words taught with funny association videos, spelling and finger-tracing practice, daily and religious phrases with word-by-word meaning, and Al-Fatiha and prayer phrases explained word by word. Spoken Uyghur guidance on every screen, larger text and slower audio settings, spaced review, a lesson list and a printable word list.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="application-name" content="مۆمىن">
+<meta name="apple-mobile-web-app-title" content="مۆمىن">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f2f40">
 <link rel="artifact-thumbnail" href="thumb.png">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -394,6 +400,23 @@ h3.sec::before{width:18px;height:18px;background:url(atlas.jpg) center/160px aut
 .q{border-top:10px solid transparent;border-image:url(atlas.jpg) 40 0 0 0 round}
 footer{background:#0f2f40}
 
+
+/* brand + splash */
+.hd .in{min-height:72px}
+.brand img{width:50px;height:50px;border-radius:13px;box-shadow:0 0 0 1.5px #d8b866,0 6px 14px -6px #000}
+.bn{display:flex;flex-direction:column;line-height:1.15}
+.bn b{font-size:1.55rem;font-weight:800;background:linear-gradient(100deg,#d9b867,#f6e3a8 45%,#c9a554);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bn small{font-size:.74rem;font-weight:500;color:#c8d3d3;margin-top:3px}
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;background:#7a0d20 url(atlas.jpg) center/560px auto;cursor:pointer;transition:opacity .7s ease,visibility .7s}
+#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#0f2f40f2 0%,#0f2f40e0 38%,#0f2f4099 70%,#0f2f4055 100%)}
+#splash.off{opacity:0;visibility:hidden}
+#splash .sp{position:relative;display:grid;justify-items:center;gap:6px;padding:20px}
+#splash img{width:132px;height:132px;border-radius:32px;box-shadow:0 0 0 2px #d8b866,0 0 0 9px #0f2f40,0 0 0 11px #d8b866aa,0 26px 50px -14px #000;animation:pop .9s .1s var(--ease) both}
+#splash .ac{font-size:3.4rem;line-height:1.9;margin-top:4px;padding-top:6px;background:linear-gradient(100deg,#b8913a,#f6e3a8 40%,#c9a554 55%,#f6e3a8 70%,#b8913a);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .8s .45s var(--ease) both,shine 3s .9s ease-in-out infinite}
+#splash .nm{font-size:2.4rem;font-weight:800;color:#f6ecd2;line-height:1.2;animation:rise .8s .65s var(--ease) both}
+#splash .tg{font-size:1rem;color:#c8d3d3;animation:rise .8s .85s var(--ease) both}
+#splash .ln{width:160px;height:8px;margin-top:14px;border-radius:4px;background:url(atlas.jpg) center/240px auto;transform-origin:center;animation:grow 1.2s .9s var(--ease) both}
+
 /* motion */
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.85)}60%{transform:scale(1.04)}100%{opacity:1;transform:none}}
@@ -417,8 +440,10 @@ footer{background:#0f2f40}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp"><img src="icon-512.png" alt=""><span class="ac ar">مُؤْمِن</span><span class="nm">مۆمىن</span><span class="tg">ئەرەبچىنى ئۇيغۇرچە ئۆگىنىڭ</span><span class="ln"></span></div></div>
+<script>(function(){var s=document.getElementById("splash"),h=function(){s.classList.add("off");setTimeout(function(){s.remove()},800)};if(matchMedia("(prefers-reduced-motion: reduce)").matches){s.remove();return}s.onclick=h;setTimeout(h,2600)})();</script>
 <header class="hd"><div class="band"><div class="in">
-  <a class="brand" href="#home"><img src="logo.svg" alt="">رەسىملىك ئەرەبچە</a>
+  <a class="brand" href="#home"><img src="logo.svg" alt=""><span class="bn"><b>مۆمىن</b><small>رەسىملىك ئەرەبچە دەرسلىكى</small></span></a>
   <nav class="topnav" aria-label="باش تىزىملىك">
     <a href="#home" data-v="home" data-i="home">باش بەت</a>
     <a href="#darslar" data-v="darslar" data-i="book">دەرسلەر</a>
