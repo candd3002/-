@@ -449,20 +449,43 @@ const hm=d=>d?`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).
 function renderPray(){const L0=nLoc(),now=new Date(),T=prayTimes(now,L0.lat,L0.lng);
   let ni=PN.findIndex(p=>T[p[0]]&&T[p[0]]>now),nt;
   if(ni<0){ni=0;const tm=new Date(now);tm.setDate(tm.getDate()+1);nt=prayTimes(tm,L0.lat,L0.lng).fajr}else nt=T[PN[ni][0]];
-  $("nPray").innerHTML=`<div class="n-prl">${nic("pin")}<span>${esc(L0.name)}${L0.guess?" (تەخمىنىي)":""}</span><button id="nGeo">${L0.guess?"ئورنىمنى ئېنىقلاش":"يېڭىلاش"}</button></div>
+  $("nPray").innerHTML=`<div class="n-prl">${nic("pin")}<span>${esc(L0.name)}${L0.guess?" (تەخمىنىي)":""}</span><button id="nGeo">${L0.guess?"ئورنىمنى ئېنىقلاش":"يېڭىلاش"}</button><button id="nAdh" class="${adhOn()?"on":""}" aria-pressed="${adhOn()}">${adhOn()?"🔔 ئەزان ئەسكەرتىشى ئوچۇق":"🔕 ئەزان ئەسكەرتىشى"}</button></div><p class="n-pmsg" id="nPmsg" hidden></p>
    <div class="n-p2h"><span class="ar n-gold">${PN[ni][2]}</span><b id="nCd" dir="ltr"></b><em>قالدى</em></div>
    <div class="n-p2r">${PN.map((p,i)=>{const c=i===ni?"c":(T[p[0]]&&T[p[0]]<now&&ni>0||false)?"d":"";const w=c==="c"?"76 126":"64 96";const [aw,ah]=w.split(" ").map(Number);
      return`<div class="n-p2a ${c}"><svg viewBox="0 0 ${w}" preserveAspectRatio="none" aria-hidden="true"><path d="${archPath(aw,ah)}" class="af"/></svg><span>${nic(p[3],"")}<b>${p[1]}</b><small dir="ltr">${hm(T[p[0]])}</small></span></div>`}).join("")}</div>`;
   renderPray.next=nt;tickPray();
+  $("nAdh").onclick=()=>adhOn()?adhOff():adhStart();
   $("nGeo").onclick=()=>{if(!navigator.geolocation){toast("بۇ تېلېفوندا ئورۇن ئېنىقلاش يوق");return}
     $("nGeo").textContent="ئىزدەۋاتىدۇ...";
-    navigator.geolocation.getCurrentPosition(p=>{const lat=+p.coords.latitude.toFixed(3),lng=+p.coords.longitude.toFixed(3),put=n=>{try{localStorage.setItem(LOCK,JSON.stringify({name:n,lat,lng}))}catch(e){}renderPray()};put("ئورنىڭىز");
+    navigator.geolocation.getCurrentPosition(p=>{const lat=+p.coords.latitude.toFixed(3),lng=+p.coords.longitude.toFixed(3),put=n=>{try{localStorage.setItem(LOCK,JSON.stringify({name:n,lat,lng}))}catch(e){}renderPray()};put("ئورنىڭىز");if(adhOn())adhStart(1);
       fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&localityLanguage=ug`).then(r=>r.json()).then(d=>{const n=[d.city||d.locality||d.principalSubdivision,d.countryName].filter(Boolean).join("، ");if(n)put(n)}).catch(()=>{})},
       ()=>{$("nGeo").textContent="ئورنىمنى ئېنىقلاش";toast("ئورۇن ئېنىقلانمىدى. تېلېفون تەڭشىكىدە ئىجازەت بېرىڭ.")},{timeout:15000,maximumAge:36e5})}}
 function tickPray(){const e=$("nCd");if(!e||!renderPray.next)return;let s=Math.max(0,Math.round((renderPray.next-new Date())/1000));
   if(s===0){renderPray();return}
   e.textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}
 setInterval(()=>{if(!$("v-home").hidden)tickPray()},1000);
+/* adhan notifications: the server (Cloudflare cron) sends a push at each prayer time */
+const VPUB="BMvC-0vaq4fw9dG3znNnihvYHVthj-5sccE5zlIm-RPb_d8lL7cY27QvGVxGuPkLocIL6aWe-2PV1H9sOqb-NWw",ADK="momin_adhan";
+const adhOn=()=>{try{return localStorage.getItem(ADK)==="1"}catch(e){return false}};
+const pmsg=m=>{const e=$("nPmsg");if(!e)return;e.textContent=m;e.hidden=!m};
+const u8=b=>{const s=atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+async function adhStart(quiet){
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent),inst=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){pmsg(ios&&!inst?"iPhone دا ئەسكەرتىش ئۈچۈن: Safari نىڭ «ھەمبەھىرلەش» (Share) كۇنۇپكىسىنى بېسىپ «Add to Home Screen» نى تاللاڭ، ئاندىن ئېكراندىكى مۆمىن بەلگىسىدىن ئېچىپ، بۇ كۇنۇپكىنى قايتا بېسىڭ.":"بۇ توركۆرگۈچتە ئەسكەرتىش ئىشلىمەيدۇ. Chrome ياكى Safari دا سىناپ بېقىڭ.");return}
+  try{
+    if(!quiet)pmsg("ئىجازەت سورالماقتا...");
+    const perm=await Notification.requestPermission();if(perm!=="granted"){pmsg("ئەسكەرتىشكە ئىجازەت بېرىلمىدى. تېلېفون تەڭشىكىدىن بۇ بەتكە ئەسكەرتىش ئىجازىتى بېرىڭ.");return}
+    const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VPUB)});
+    const L0=nLoc();
+    const r=await fetch("api/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),lat:L0.lat,lng:L0.lng})});
+    if(!r.ok)throw new Error("server "+r.status);
+    try{const c=await caches.open("momin-set");await c.put("/loc",new Response(JSON.stringify({lat:L0.lat,lng:L0.lng})))}catch(e){}
+    localStorage.setItem(ADK,"1");renderPray();
+    pmsg(`ئەسكەرتىش ئوچۇق: ھەر ناماز ۋاقتى كىرگەندە (${L0.name}) تېلېفونىڭىزغا خەۋەر كېلىدۇ.`);
+  }catch(e){pmsg("ئەسكەرتىشنى ئاچقىلى بولمىدى. سەل تۇرۇپ قايتا سىناڭ.")}}
+async function adhOff(){try{localStorage.setItem(ADK,"0");const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+  if(sub){fetch("api/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),off:1})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}renderPray();pmsg("ئەزان ئەسكەرتىشى تاقالدى.")}
 /* hadith carousel */
 const HDS=L.hadith.filter(h=>h.ar.length<=64&&h.mn.length<=110).slice(0,7);let hk=0,hHold=0;
 function renderHad(){if(!HDS.length){$("nHad").hidden=true;return}
