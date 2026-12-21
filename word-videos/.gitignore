@@ -1,1 +1,3 @@
 build/
+arlib/tmp/
+__pycache__/

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hikâyelerle Arapça</title>
+<meta name="claude:search" content="An Arabic vocabulary course for older learners: each of 28 everyday Arabic words is taught by a short animated story video with Turkish dialogue, then a recall question. A ten-day plan gives three new words a day and brings each word back for review after 1, 3, 7, 14 and 30 days. Large buttons, spoken Arabic for every word, and a list of memorized words.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf4e6,#0d1f33);--card:light-dark(#fffdf7,#16304b);--ink:light-dark(#1b2633,#f3efe6);--soft:light-dark(#5b6675,#a9bacb);--deep:#13314e;--red:#c8243c;--gold:#ffc83d;--blue:#1f5fa8;--ok:#1d7a46;--line:light-dark(#e8dcc4,#24456a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 19px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:18px;min-height:56px;padding:12px 22px}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.ar{font-family:Amiri,serif;direction:rtl;unicode-bidi:isolate}
+.band{background:var(--deep);color:#fff;position:relative}
+.band::before,.band::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:repeating-linear-gradient(160deg,var(--red) 0 14px,var(--gold) 14px 22px,var(--blue) 22px 30px)}
+.band::before{left:0}.band::after{right:0}
+.wrap{max-width:1100px;margin:auto;padding:0 28px}
+header .wrap{display:flex;align-items:center;gap:14px;padding-block:16px;flex-wrap:wrap}
+header h1{font-size:26px;margin:0;font-weight:900;flex:1}
+header .prog{font-size:17px;color:#cfe3f5}
+.hero{padding:26px 0 34px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero h2{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:0 0 10px;font-weight:900}
+.hero p{margin:0 0 18px;color:#cfe3f5;font-size:20px}
+.today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{background:#1b4268;border-radius:20px;overflow:hidden;color:#fff;text-align:center;padding:0 0 10px;position:relative;min-height:auto}
+.tile img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.tile .ar{font-size:42px;line-height:1.3;display:block;margin-top:4px}
+.tile small{display:block;font-size:17px;color:var(--gold)}
+.tile .ok{position:absolute;top:8px;right:8px;background:var(--ok);border-radius:99px;width:38px;height:38px;display:grid;place-items:center;font-size:22px;font-weight:900}
+.big{background:var(--gold);color:#13213a;font-size:24px;font-weight:900;width:100%;min-height:72px;margin-top:16px;box-shadow:0 6px 0 #c9951a}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #c9951a}
+.rev{background:#fff;color:var(--deep);font-weight:900;font-size:21px;width:100%;margin-top:12px}
+.rev[hidden]{display:none}
+main .wrap{padding-block:30px}
+h3{font-size:28px;margin:0 0 6px;font-weight:900}
+.sub{color:var(--soft);margin:0 0 18px}
+.plan{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin-bottom:34px}
+.plan div{background:var(--card);border:2px solid var(--line);border-radius:16px;text-align:center;padding:10px 4px;font-weight:800}
+.plan div b{display:block;font-size:24px}
+.plan .done{background:var(--ok);border-color:var(--ok);color:#fff}
+.plan .now{border-color:var(--red);box-shadow:0 0 0 3px #c8243c33}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:38px}
+.steps div{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px}
+.steps b{display:block;font-size:20px;margin-bottom:4px}
+.steps span{color:var(--soft);font-size:17px}
+.days{display:grid;gap:22px}
+.day h4{margin:0 0 10px;font-size:21px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.wcard{background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden;padding:0;text-align:center;color:var(--ink);position:relative}
+.wcard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.wcard .ar{font-size:40px;display:block;line-height:1.4}
+.wcard small{display:block;color:var(--soft);padding-bottom:10px;font-size:17px}
+.wcard .lv{position:absolute;top:8px;left:8px;display:flex;gap:4px;background:#0008;padding:6px 8px;border-radius:99px}
+.lv i{width:11px;height:11px;border-radius:50%;background:#ffffff55}.lv i.on{background:var(--gold)}
+.mem{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 16px}
+.mrow .ar{font-size:40px}
+.mrow small{color:var(--soft);display:block;font-size:16px}
+.play{background:var(--deep);color:#fff;width:56px;height:56px;padding:0;border-radius:50%;font-size:22px;display:grid;place-items:center}
+.empty{color:var(--soft);background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:20px;text-align:center}
+/* lesson overlay */
+#ov{position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto;display:none}
+#ov.on{display:block}
+#ov .top{display:flex;align-items:center;gap:12px;padding:12px 20px}
+#ov .top .x{background:var(--card);border:2px solid var(--line);color:var(--ink);font-weight:800}
+#ov .top .dots{flex:1;display:flex;gap:8px;justify-content:center}
+#ov .dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}#ov .dots i.on{background:var(--red)}
+.stage{max-width:1000px;margin:auto;padding:0 20px 40px}
+video{width:100%;border-radius:20px;background:#000;display:block;aspect-ratio:16/9}
+.q{margin-top:18px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px}
+.q h3{font-size:26px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.opt{background:var(--deep);color:#fff;font-size:44px;min-height:110px;border-radius:20px}
+.opt.tr{font:900 24px Nunito,sans-serif}
+.opt.good{background:var(--ok)}.opt.bad{background:#7a2a33;opacity:.75}
+.fb{font-size:24px;font-weight:900;min-height:36px}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--red)}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row button{flex:1 1 220px}
+.ghost{background:var(--card);border:2px solid var(--line);color:var(--ink);font-weight:800}
+.word{text-align:center;padding:26px 0 6px}
+.word .ar{font-size:110px;line-height:1.25;display:block}
+.note{font-size:15px;color:var(--soft);text-align:center;margin-top:24px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.plan{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:520px){.opt{font-size:34px;min-height:90px}.opt.tr{font-size:19px}.today .ar{font-size:32px}.word .ar{font-size:80px}.wrap{padding:0 20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap"><h1>Hikâyelerle Arapça</h1><span class="prog" id="prog"></span></div></header>
+<section class="band hero"><div class="wrap">
+  <div>
+    <h2 id="hTitle">1. gün: Aile</h2>
+    <p id="hText">Bugün 3 yeni kelime. Her kelime kısa bir hikâyenin içinde.</p>
+    <button class="big" id="start">Derse başla</button>
+    <button class="rev" id="revBtn" hidden></button>
+  </div>
+  <div class="today" id="today"></div>
+</div></section>
+<main><div class="wrap">
+  <h3>Ezber planı</h3>
+  <p class="sub">10 gün, her gün 3 kelime. Öğrendiğiniz kelimeler 1, 3, 7, 14 ve 30 gün sonra yeniden sorulur.</p>
+  <div class="plan" id="plan"></div>
+  <div class="steps">
+    <div><b>1. İzleyin</b><span>Kelime bir hikâyenin içinde geçer.</span></div>
+    <div><b>2. Söyleyin</b><span>Videoda kelimeyi üç kez birlikte tekrar edin.</span></div>
+    <div><b>3. Cevaplayın</b><span>Hikâyenin sorusunu cevaplayın.</span></div>
+    <div><b>4. Tekrar edin</b><span>Kelime günler sonra yine sorulur, unutulmaz.</span></div>
+  </div>
+  <h3>Ezberlediklerim</h3>
+  <p class="sub" id="memSub"></p>
+  <div class="mem" id="mem"></div>
+  <h3 style="margin-top:38px">Bütün kelimeler</h3>
+  <p class="sub">Bir kelimeye dokunun, hikâyesini izleyin.</p>
+  <div class="days" id="days"></div>
+</div></main>
+<div id="ov" role="dialog" aria-modal="true"><div class="top"><button class="x" id="close">✕ Kapat</button><div class="dots" id="dots"></div></div><div class="stage" id="stage"></div></div>
+<script>
+{
+const WORDS=[{"id":"ab","w":"أَبٌ","m":"baba","day":1,"q":"Ali kapıda kimi gördü?","d":["umm","jadd"]},{"id":"umm","w":"أُمٌّ","m":"anne","day":1,"q":"Sabah mutfaktan kim geldi?","d":["ab","jadd"]},{"id":"jadd","w":"جَدٌّ","m":"dede","day":1,"q":"Çocuklar bahçede kime koştu?","d":["ab","umm"]},{"id":"walad","w":"وَلَدٌ","m":"oğlan çocuk","day":2,"q":"Bahçede top oynayan kimdi?","d":["bint","akh"]},{"id":"bint","w":"بِنْتٌ","m":"kız çocuk","day":2,"q":"Çiçekleri kim suladı?","d":["walad","akh"]},{"id":"akh","w":"أَخٌ","m":"erkek kardeş","day":2,"q":"Erkek kardeşe Arapçada ne denir?","d":["walad","bint"]},{"id":"bayt","w":"بَيْتٌ","m":"ev","day":3,"q":"Dede ile Meryem nereye döndü?","d":["bab","sarir"]},{"id":"bab","w":"بَابٌ","m":"kapı","day":3,"q":"Dede anahtarla neyi açtı?","d":["bayt","sarir"]},{"id":"sarir","w":"سَرِيرٌ","m":"yatak","day":3,"q":"Dede yorulunca nereye yattı?","d":["bayt","bab"]},{"id":"maa","w":"مَاءٌ","m":"su","day":4,"q":"Dede susayınca ne istedi?","d":["khubz","taam"]},{"id":"khubz","w":"خُبْزٌ","m":"ekmek","day":4,"q":"Nine tandırda ne pişirdi?","d":["maa","taam"]},{"id":"taam","w":"اَلطَّعَامُ","m":"yemek","day":4,"q":"Anne herkese ne hazırladı?","d":["maa","khubz"]},{"id":"shams","w":"شَمْسٌ","m":"güneş","day":5,"q":"Sabah gökyüzünde ne doğdu?","d":["qamar","matar"]},{"id":"qamar","w":"قَمَرٌ","m":"ay","day":5,"q":"Gece gökyüzünde ne parlıyordu?","d":["shams","matar"]},{"id":"matar","w":"مَطَرٌ","m":"yağmur","day":5,"q":"Gökyüzünden ne yağdı?","d":["shams","qamar"]},{"id":"shajara","w":"شَجَرَةٌ","m":"ağaç","day":6,"q":"Bahçede büyük ne vardı?","d":["nahr","jabal"]},{"id":"nahr","w":"نَهْرٌ","m":"nehir","day":6,"q":"Dede ile Ali neyin kenarına gitti?","d":["shajara","jabal"]},{"id":"jabal","w":"جَبَلٌ","m":"dağ","day":6,"q":"Uzakta yüksek ne vardı?","d":["shajara","nahr"]},{"id":"yad","w":"يَدٌ","m":"el","day":7,"q":"Ali yemekten önce neyini yıkadı?","d":["ayn","ras"]},{"id":"ayn","w":"عَيْنٌ","m":"göz","day":7,"q":"Dedenin neyi yaşlanmıştı?","d":["yad","ras"]},{"id":"ras","w":"رَأْسٌ","m":"baş","day":7,"q":"Dedenin neresi ağrıyordu?","d":["yad","ayn"]},{"id":"qalb","w":"قَلْبٌ","m":"kalp","day":8,"q":"Dede, Meryem'i neyle seviyordu?","d":["salam","shukran"]},{"id":"salam","w":"سَلَامٌ","m":"selam, barış","day":8,"q":"Komşular karşılaşınca ne dedi?","d":["qalb","shukran"]},{"id":"shukran","w":"شُكْرًا","m":"teşekkürler","day":8,"q":"Biri bize yardım edince Arapçada ne deriz?","d":["qalb","salam"]},{"id":"akala","w":"أَكَلَ","m":"yedi","day":9,"q":"Ali elmayı ne yaptı?","d":["shariba","nama"]},{"id":"shariba","w":"شَرِبَ","m":"içti","day":9,"q":"Dede çayı ne yaptı?","d":["akala","nama"]},{"id":"nama","w":"نَامَ","m":"uyudu","day":9,"q":"Gece Ali ne yaptı?","d":["akala","shariba"]},{"id":"dhahaba","w":"ذَهَبَ","m":"gitti","day":10,"q":"Sabah baba ne yaptı?","d":["ab","umm"]}];
+const THEMES=["Aile","Çocuklar","Ev","Yiyecek ve içecek","Gökyüzü","Doğa","Vücut","Kalp ve nezaket","Fiiller","Fiiller ve tekrar"];
+const GAPS=[1,3,7,14,30]; // days until the next review, by level 1..5
+const W=Object.fromEntries(WORDS.map(w=>[w.id,w]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const fmt=n=>{const d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100);return d.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})};
+
+/* ---- progress: { words:{id:{lv,due,seen}}, lastDay:{day,date} } ---- */
+let P={words:{},lastDay:null};
+try{const s=localStorage.getItem("hikaye-arapca");if(s)P=JSON.parse(s)}catch(e){}
+let db=null,docRef=null;
+function save(){try{localStorage.setItem("hikaye-arapca",JSON.stringify(P))}catch(e){}if(docRef)docRef.set(JSON.parse(JSON.stringify(P))).catch(()=>{})}
+
+const learned=id=>P.words[id]&&P.words[id].lv>0;
+const due=()=>WORDS.filter(w=>learned(w.id)&&P.words[w.id].due<=today());
+function currentDay(){for(let d=1;d<=10;d++)if(WORDS.some(w=>w.day===d&&!learned(w.id)))return d;return 0}
+const audio=new Audio();
+function say(id){try{audio.src=`audio/${id}.mp3`;audio.currentTime=0;audio.play().catch(()=>{})}catch(e){}}
+
+function render(){
+  const n=WORDS.filter(w=>learned(w.id)).length,d=currentDay();
+  $("prog").textContent=`28 kelimeden ${n} öğrenildi`;
+  const doneToday=P.lastDay&&P.lastDay.date===today()&&d&&d>P.lastDay.day;
+  if(!d){$("hTitle").textContent="Tebrikler! 28 kelimenin hepsini öğrendiniz.";$("hText").textContent="Şimdi tekrar zamanı gelen kelimeleri çalışın. Kelimeler böylece kalıcı olur.";$("start").hidden=true;$("today").innerHTML=""}
+  else{
+    $("start").hidden=false;
+    $("hTitle").textContent=`${d}. gün: ${THEMES[d-1]}`;
+    $("hText").textContent=doneToday?"Bugünkü dersinizi bitirdiniz. Yarın yeni kelimeler sizi bekliyor. İsterseniz şimdi devam edebilirsiniz.":"Bugün 3 yeni kelime. Her kelime kısa bir hikâyenin içinde.";
+    $("start").textContent=doneToday?"Yine de devam et":WORDS.some(w=>w.day===d&&learned(w.id))?"Derse devam et":"Derse başla";
+    $("today").innerHTML=WORDS.filter(w=>w.day===d).map(w=>`<button class="tile" data-w="${w.id}"><img src="thumbs/${w.id}.jpg" alt=""><span class="ar">${esc(w.w)}</span><small>${learned(w.id)?esc(w.m):"yeni kelime"}</small>${learned(w.id)?'<span class="ok">✓</span>':""}</button>`).join("");
+  }
+  const r=due();$("revBtn").hidden=!r.length;$("revBtn").textContent=`Tekrar zamanı: ${r.length} kelime`;
+  $("plan").innerHTML=Array.from({length:10},(_,i)=>{const ws=WORDS.filter(w=>w.day===i+1),ok=ws.every(w=>learned(w.id));return`<div class="${ok?"done":i+1===d?"now":""}"><b>${i+1}</b>${ok?"✓":"gün"}</div>`}).join("");
+  const L=WORDS.filter(w=>learned(w.id));
+  $("memSub").textContent=L.length?`${L.length} kelime. Dokunun, Arapça söylenişini dinleyin.`:"";
+  $("mem").innerHTML=L.length?L.map(w=>{const p=P.words[w.id];return`<div class="mrow"><button class="play" data-say="${w.id}" aria-label="Dinle">▶</button><div><span class="ar">${esc(w.w)}</span> <b>${esc(w.m)}</b><small>Sonraki tekrar: ${p.due<=today()?"bugün":fmt(p.due)}</small></div><span class="lv">${GAPS.map((_,i)=>`<i class="${i<p.lv?"on":""}"></i>`).join("")}</span></div>`}).join(""):'<div class="empty">Henüz kelime yok. İlk dersten sonra öğrendiğiniz kelimeler burada görünür.</div>';
+  $("days").innerHTML=THEMES.map((t,i)=>`<div class="day"><h4>${i+1}. gün · ${t}</h4><div class="grid">${WORDS.filter(w=>w.day===i+1).map(w=>`<button class="wcard" data-w="${w.id}"><img src="thumbs/${w.id}.jpg" alt="" loading="lazy">${learned(w.id)?`<span class="lv">${GAPS.map((_,k)=>`<i class="${k<P.words[w.id].lv?"on":""}"></i>`).join("")}</span>`:""}<span class="ar">${esc(w.w)}</span><small>${esc(w.m)}</small></button>`).join("")}</div></div>`).join("");
+}
+
+/* ---- lesson: watch the story, answer its question ---- */
+let queue=[],qi=0,mode="lesson";
+function open(list,m){queue=list;qi=0;mode=m;$("ov").classList.add("on");document.body.style.overflow="hidden";show()}
+function close(){$("ov").classList.remove("on");document.body.style.overflow="";const v=$("stage").querySelector("video");if(v)v.pause();$("stage").innerHTML="";render()}
+function dots(){$("dots").innerHTML=queue.map((_,i)=>`<i class="${i<=qi?"on":""}"></i>`).join("")}
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
+function show(){
+  dots();const w=W[queue[qi]];
+  if(mode==="review")return showReview(w);
+  $("stage").innerHTML=`<video id="vid" src="videos/${w.id}.mp4" poster="thumbs/${w.id}.jpg" controls playsinline preload="auto"></video>
+  <div class="q" id="qbox"><p class="sub" style="margin:0">Videoyu sonuna kadar izleyin. Kelimeyi videoyla birlikte söyleyin.</p><div class="row" style="margin-top:12px"><button class="ghost" id="skip">Soruya geç</button></div></div>`;
+  const v=$("vid");v.play().catch(()=>{});
+  v.addEventListener("ended",()=>ask(w));$("skip").onclick=()=>{v.pause();ask(w)};
+}
+function ask(w){
+  const opts=shuffle([w.id,...w.d]);
+  $("qbox").innerHTML=`<h3>${esc(w.q)}</h3><div class="opts">${opts.map(id=>`<button class="opt ar" data-a="${id}">${esc(W[id].w)}</button>`).join("")}</div><div class="fb" id="fb"></div><div class="row" id="after"></div>`;
+  $("qbox").scrollIntoView({behavior:"smooth",block:"center"});
+  $("qbox").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a;say(a);
+    if(a===w.id){b.classList.add("good");$("fb").className="fb good";$("fb").textContent=`Aferin! ${w.w} = ${w.m}`;
+      if(!learned(w.id))P.words[w.id]={lv:1,due:addDays(1),seen:today()};
+      if(mode==="lesson"){const d=w.day;if(WORDS.filter(x=>x.day===d).every(x=>learned(x.id)))P.lastDay={day:d,date:today()}}
+      save();
+      $("qbox").querySelectorAll(".opt").forEach(x=>x.disabled=true);
+      $("after").innerHTML=`<button class="ghost" id="again">Videoyu yeniden izle</button><button class="big" style="margin:0" id="next">${qi+1<queue.length?"Sonraki kelime":"Bitir"}</button>`;
+      $("again").onclick=()=>show();$("next").onclick=next;
+    }else{b.classList.add("bad");$("fb").className="fb bad";$("fb").textContent=`Bu ${W[a].m}. Bir daha deneyin.`}
+  });
+}
+function next(){if(qi+1<queue.length){qi++;show()}else finish()}
+function finish(){
+  const msg=mode==="review"?"Tekrar bitti. Kelimeler aklınızda kalıyor!":"Ders bitti! Bugün öğrendiğiniz kelimeler:";
+  $("dots").innerHTML="";
+  $("stage").innerHTML=`<div class="word"><h3>${msg}</h3></div><div class="mem">${queue.map(id=>`<div class="mrow"><button class="play" data-say="${id}" aria-label="Dinle">▶</button><div><span class="ar">${esc(W[id].w)}</span> <b>${esc(W[id].m)}</b></div><span></span></div>`).join("")}</div><button class="big" id="home">Ana sayfaya dön</button>`;
+  $("home").onclick=close;
+}
+/* ---- review: hear the word, pick its meaning ---- */
+function showReview(w){
+  const opts=shuffle([w.id,...w.d]);
+  $("stage").innerHTML=`<div class="word"><span class="ar">${esc(w.w)}</span><button class="play" style="margin:6px auto" id="hear" aria-label="Dinle">▶</button></div><div class="q"><h3>Bu kelimenin anlamı ne?</h3><div class="opts">${opts.map(id=>`<button class="opt tr" data-a="${id}">${esc(W[id].m)}</button>`).join("")}</div><div class="fb" id="fb"></div><div class="row" id="after"></div></div>`;
+  say(w.id);$("hear").onclick=()=>say(w.id);
+  let first=true;
+  $("stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a,p=P.words[w.id];
+    if(a===w.id){b.classList.add("good");$("fb").className="fb good";
+      if(first){p.lv=Math.min(5,p.lv+1);p.due=addDays(GAPS[p.lv-1]);$("fb").textContent=`Doğru! Sonraki tekrar ${GAPS[p.lv-1]} gün sonra.`}
+      else{p.lv=1;p.due=addDays(1);$("fb").textContent="Doğru. Bu kelime yarın yine sorulacak."}
+      save();say(w.id);
+      $("stage").querySelectorAll(".opt").forEach(x=>x.disabled=true);
+      $("after").innerHTML=`${first?"":`<button class="ghost" id="watch">Hikâyesini izle</button>`}<button class="big" style="margin:0" id="next">${qi+1<queue.length?"Sonraki kelime":"Bitir"}</button>`;
+      if($("watch"))$("watch").onclick=()=>{mode="lesson1";$("stage").innerHTML=`<video src="videos/${w.id}.mp4" controls autoplay playsinline style="margin-top:10px"></video><button class="big" id="next2">${qi+1<queue.length?"Sonraki kelime":"Bitir"}</button>`;$("next2").onclick=()=>{mode="review";next()}};
+      $("next").onclick=next;
+    }else{first=false;b.classList.add("bad");$("fb").className="fb bad";$("fb").textContent=`Hayır, bu "${W[a].m}" değil. Bir daha deneyin.`}
+  });
+}
+
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-say]");if(s){say(s.dataset.say);return}
+  const t=e.target.closest("[data-w]");if(t){open([t.dataset.w],"lesson");return}
+});
+$("start").onclick=()=>{const d=currentDay();const ws=WORDS.filter(w=>w.day===d&&!learned(w.id)).map(w=>w.id);open(ws,"lesson")};
+$("revBtn").onclick=()=>open(due().map(w=>w.id),"review");
+$("close").onclick=close;
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ov").classList.contains("on"))close()});
+render();
+
+/* ---- keep progress on the account too, when available ---- */
+(async()=>{try{
+  db=await window.claude?.use?.("db");const user=await window.claude?.use?.("user");if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  docRef=db.doc(`data/users/${id}/progress`);
+  const snap=await docRef.get();
+  if(snap.exists){const r=snap.data();const a=Object.keys(r.words||{}).length,b=Object.keys(P.words).length;if(a>=b){P=JSON.parse(JSON.stringify(r));try{localStorage.setItem("hikaye-arapca",JSON.stringify(P))}catch(e){}render()}else save()}
+  else if(!snap.metadata?.fromCache&&Object.keys(P.words).length)save();
+}catch(e){}})();
+}
+</script>
+</body>
+</html>

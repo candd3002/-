@@ -1,0 +1,2766 @@
+{
+ "names": {
+  "gpa": "Dede",
+  "girl": "Meryem",
+  "boy": "Ali",
+  "dad": "Baba",
+  "mom": "Anne",
+  "nine": "Nine",
+  "clerk": "Görevli",
+  "nb": "Komşu"
+ },
+ "plan": [
+  [
+   "ab",
+   "umm",
+   "jadd"
+  ],
+  [
+   "walad",
+   "bint",
+   "akh"
+  ],
+  [
+   "bayt",
+   "bab",
+   "sarir"
+  ],
+  [
+   "maa",
+   "khubz",
+   "taam"
+  ],
+  [
+   "shams",
+   "qamar",
+   "matar"
+  ],
+  [
+   "shajara",
+   "nahr",
+   "jabal"
+  ],
+  [
+   "yad",
+   "ayn",
+   "ras"
+  ],
+  [
+   "qalb",
+   "salam",
+   "shukran"
+  ],
+  [
+   "akala",
+   "shariba",
+   "nama"
+  ],
+  [
+   "dhahaba"
+  ]
+ ],
+ "stories": [
+  {
+   "id": "ab",
+   "meaning": "baba",
+   "scene": "courtyard",
+   "cast": {
+    "boy": {
+     "x": 560,
+     "dir": 1
+    },
+    "dad": {
+     "x": 1450,
+     "dir": -1
+    },
+    "gpa": {
+     "x": 250,
+     "dir": 1
+    }
+   },
+   "q": "Ali kapıda kimi gördü?",
+   "lines": [
+    [
+     "nar",
+     "Akşam oldu. Ali kapının önünde bekliyor.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "dad",
+     "Selam Ali! Ben geldim.",
+     {
+      "do": {
+       "dad": {
+        "x": 900
+       }
+      },
+      "shot": "two"
+     }
+    ],
+    [
+     "boy",
+     "Babam geldi! Dede, bak!",
+     {
+      "do": {
+       "boy": {
+        "pose": "wave"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada babaya {w} denir.",
+     {
+      "do": {
+       "boy": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "{w}... Babam, yani {w}!",
+     {}
+    ],
+    [
+     "dad",
+     "Evet oğlum. Ben senin babanım. Yani {w}.",
+     {
+      "do": {
+       "dad": {
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "{w}!",
+     {
+      "do": {
+       "boy": {
+        "x": 760,
+        "pose": "wave"
+       },
+       "dad": {
+        "pose": "down"
+       }
+      },
+      "shot": "two"
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "ab",
+   "word": "أَبٌ",
+   "day": 1,
+   "distract": [
+    "أُمٌّ",
+    "جَدٌّ"
+   ]
+  },
+  {
+   "id": "umm",
+   "meaning": "anne",
+   "scene": "courtyard",
+   "cast": {
+    "girl": {
+     "x": 700,
+     "dir": 1
+    },
+    "mom": {
+     "x": 180,
+     "dir": 1
+    },
+    "gpa": {
+     "x": 1150,
+     "dir": -1
+    }
+   },
+   "q": "Sabah mutfaktan kim geldi?",
+   "lines": [
+    [
+     "nar",
+     "Sabah oldu. Anne mutfaktan geliyor.",
+     {
+      "shot": "wide",
+      "do": {
+       "mom": {
+        "x": 430,
+        "hold": "bowl",
+        "pose": "hold"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Günaydın anneciğim!",
+     {
+      "do": {
+       "girl": {
+        "pose": "wave"
+       }
+      }
+     }
+    ],
+    [
+     "mom",
+     "Günaydın kızım. Kahvaltı hazır.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Meryem, Arapçada anneye {w} denir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}! Annem, yani {w}.",
+     {}
+    ],
+    [
+     "mom",
+     "Evet kızım. Cennet annelerin ayakları altındadır.",
+     {
+      "do": {
+       "mom": {
+        "hold": null,
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Seni seviyorum {w}!",
+     {
+      "do": {
+       "girl": {
+        "x": 560,
+        "pose": "heart"
+       }
+      },
+      "shot": "two"
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "umm",
+   "word": "أُمٌّ",
+   "day": 1,
+   "distract": [
+    "أَبٌ",
+    "جَدٌّ"
+   ]
+  },
+  {
+   "id": "jadd",
+   "meaning": "dede",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 700,
+     "dir": 1
+    },
+    "girl": {
+     "x": 1250,
+     "dir": -1
+    },
+    "boy": {
+     "x": 1450,
+     "dir": -1
+    }
+   },
+   "q": "Çocuklar bahçede kime koştu?",
+   "lines": [
+    [
+     "nar",
+     "Dede bahçede oturuyor. Torunları geliyor.",
+     {
+      "shot": "wide",
+      "do": {
+       "girl": {
+        "x": 1000
+       },
+       "boy": {
+        "x": 1180
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "Dede! Dede! Bize masal anlat.",
+     {
+      "do": {
+       "boy": {
+        "pose": "wave"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Gelin çocuklar. Arapçada dedeye {w} denir.",
+     {
+      "do": {
+       "boy": {
+        "pose": "down"
+       },
+       "gpa": {
+        "pose": "wave"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Sen bizim {w} mısın?",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Evet. Ben sizin dedenizim. Yani {w}.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "{w}, seni çok seviyoruz!",
+     {
+      "do": {
+       "boy": {
+        "pose": "heart"
+       },
+       "girl": {
+        "pose": "heart"
+       }
+      },
+      "shot": "two"
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "jadd",
+   "word": "جَدٌّ",
+   "day": 1,
+   "distract": [
+    "أَبٌ",
+    "أُمٌّ"
+   ]
+  },
+  {
+   "id": "walad",
+   "meaning": "oğlan çocuk",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1250,
+     "dir": -1
+    },
+    "girl": {
+     "x": 1000,
+     "dir": -1
+    },
+    "boy": {
+     "x": 560,
+     "dir": 1
+    }
+   },
+   "q": "Bahçede top oynayan kimdi?",
+   "lines": [
+    [
+     "nar",
+     "Bahçede bir çocuk top oynuyor.",
+     {
+      "shot": "wide",
+      "do": {
+       "boy": {
+        "pose": "play"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, bak! Ali top oynuyor.",
+     {
+      "do": {
+       "girl": {
+        "pose": "point"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Ali küçük bir oğlan. Arapçada oğlana {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w} mı? Ali bir {w}!",
+     {}
+    ],
+    [
+     "boy",
+     "Evet! Ben bir {w}. Meryem de bir kız.",
+     {
+      "do": {
+       "boy": {
+        "pose": "heart",
+        "x": 700
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Doğru. Ali bir {w}.",
+     {}
+    ]
+   ],
+   "props": [
+    {
+     "t": "ball",
+     "x": 640,
+     "y": 790
+    }
+   ],
+   "icon": "walad",
+   "word": "وَلَدٌ",
+   "day": 2,
+   "distract": [
+    "بِنْتٌ",
+    "أَخٌ"
+   ]
+  },
+  {
+   "id": "bint",
+   "meaning": "kız çocuk",
+   "scene": "courtyard",
+   "cast": {
+    "girl": {
+     "x": 950,
+     "dir": 1
+    },
+    "boy": {
+     "x": 520,
+     "dir": 1
+    },
+    "gpa": {
+     "x": 300,
+     "dir": 1
+    }
+   },
+   "q": "Çiçekleri kim suladı?",
+   "lines": [
+    [
+     "nar",
+     "Meryem çiçekleri suluyor.",
+     {
+      "shot": "wide",
+      "do": {
+       "girl": {
+        "pose": "hold",
+        "hold": "jug"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "Dede, Meryem ne yapıyor?",
+     {
+      "do": {
+       "boy": {
+        "pose": "point"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Çiçekleri suluyor. O çok iyi bir kız.",
+     {
+      "do": {
+       "boy": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada kıza {w} denir.",
+     {}
+    ],
+    [
+     "boy",
+     "{w}... Meryem bir {w}!",
+     {}
+    ],
+    [
+     "girl",
+     "Evet, ben bir {w}!",
+     {
+      "do": {
+       "girl": {
+        "hold": null,
+        "pose": "wave",
+        "face": -1
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "bint",
+   "word": "بِنْتٌ",
+   "day": 2,
+   "distract": [
+    "وَلَدٌ",
+    "أَخٌ"
+   ]
+  },
+  {
+   "id": "akh",
+   "meaning": "erkek kardeş",
+   "scene": "courtyard",
+   "cast": {
+    "boy": {
+     "x": 1350,
+     "dir": -1
+    },
+    "girl": {
+     "x": 750,
+     "dir": 1
+    },
+    "gpa": {
+     "x": 330,
+     "dir": 1
+    }
+   },
+   "q": "Erkek kardeşe Arapçada ne denir?",
+   "lines": [
+    [
+     "nar",
+     "Ali ile Meryem kardeş.",
+     {
+      "shot": "wide",
+      "do": {
+       "boy": {
+        "x": 1000,
+        "hold": "bag",
+        "pose": "hold"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "Meryem, yardım eder misin? Çanta çok ağır.",
+     {}
+    ],
+    [
+     "girl",
+     "Tabii! Sen benim kardeşimsin.",
+     {
+      "do": {
+       "girl": {
+        "x": 860,
+        "pose": "hold",
+        "hold": "bag"
+       },
+       "boy": {
+        "hold": null,
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada erkek kardeşe {w} denir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}... Ali benim {w}.",
+     {}
+    ],
+    [
+     "boy",
+     "Sen de benim kız kardeşimsin. Seni seviyorum.",
+     {
+      "do": {
+       "boy": {
+        "pose": "heart"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "akh",
+   "word": "أَخٌ",
+   "day": 2,
+   "distract": [
+    "وَلَدٌ",
+    "بِنْتٌ"
+   ]
+  },
+  {
+   "id": "bayt",
+   "meaning": "ev",
+   "scene": "land",
+   "cast": {
+    "gpa": {
+     "x": 1650,
+     "dir": -1
+    },
+    "girl": {
+     "x": 1780,
+     "dir": -1
+    }
+   },
+   "q": "Dede ile Meryem nereye döndü?",
+   "lines": [
+    [
+     "nar",
+     "Dede ile Meryem pazardan dönüyor.",
+     {
+      "shot": "wide",
+      "do": {
+       "gpa": {
+        "x": 1150
+       },
+       "girl": {
+        "x": 1300
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, çok yoruldum.",
+     {}
+    ],
+    [
+     "gpa",
+     "Az kaldı kızım. Bak, işte evimiz!",
+     {
+      "do": {
+       "gpa": {
+        "pose": "point",
+        "face": -1
+       }
+      },
+      "shot": "wide"
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada eve {w} denir.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}! Bu bizim {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": -1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Evet kızım. Bu bizim {w}. Hadi içeri girelim.",
+     {
+      "do": {
+       "gpa": {
+        "x": 560
+       },
+       "girl": {
+        "x": 700,
+        "pose": "down"
+       }
+      },
+      "shot": "wide"
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "house",
+     "x": 380,
+     "y": 800
+    }
+   ],
+   "icon": "house",
+   "word": "بَيْتٌ",
+   "day": 3,
+   "distract": [
+    "بَابٌ",
+    "سَرِيرٌ"
+   ]
+  },
+  {
+   "id": "bab",
+   "meaning": "kapı",
+   "scene": "hotel",
+   "cast": {
+    "gpa": {
+     "x": 1000,
+     "dir": -1
+    },
+    "girl": {
+     "x": 1180,
+     "dir": -1
+    },
+    "clerk": {
+     "x": 480,
+     "dir": 1
+    }
+   },
+   "q": "Dede anahtarla neyi açtı?",
+   "lines": [
+    [
+     "nar",
+     "Dede ile Meryem bir otele geldi.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "clerk",
+     "Hoş geldiniz! Buyurun, anahtarınız.",
+     {
+      "do": {
+       "clerk": {
+        "pose": "give",
+        "hold": "key"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Teşekkürler. Odamız nerede?",
+     {
+      "do": {
+       "clerk": {
+        "pose": "down",
+        "hold": null
+       },
+       "gpa": {
+        "pose": "hold",
+        "hold": "key"
+       }
+      }
+     }
+    ],
+    [
+     "clerk",
+     "Şu {w}. On iki numara.",
+     {
+      "do": {
+       "clerk": {
+        "pose": "point",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w} mı? Ne demek?",
+     {
+      "do": {
+       "clerk": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada kapıya {w} denir. Hadi açalım.",
+     {
+      "do": {
+       "gpa": {
+        "x": 1330,
+        "face": 1
+       },
+       "girl": {
+        "x": 1180
+       }
+      },
+      "shot": "wide"
+     }
+    ],
+    [
+     "girl",
+     "{w}!",
+     {
+      "do": {
+       "gpa": {
+        "pose": "point"
+       },
+       "door": {
+        "open": 1
+       }
+      },
+      "shot": "prop"
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "door",
+     "x": 1450,
+     "y": 800,
+     "num": "12"
+    }
+   ],
+   "icon": "door",
+   "word": "بَابٌ",
+   "day": 3,
+   "distract": [
+    "بَيْتٌ",
+    "سَرِيرٌ"
+   ]
+  },
+  {
+   "id": "sarir",
+   "meaning": "yatak",
+   "scene": "room",
+   "cast": {
+    "gpa": {
+     "x": 1350,
+     "dir": -1
+    },
+    "girl": {
+     "x": 950,
+     "dir": -1
+    }
+   },
+   "q": "Dede yorulunca nereye yattı?",
+   "lines": [
+    [
+     "nar",
+     "Gece oldu. Dede çok yorgun.",
+     {
+      "shot": "wide",
+      "do": {
+       "gpa": {
+        "x": 1150
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Ah, uykum geldi.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "wipe"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, yatağın hazır. Gel, yat.",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": -1
+       },
+       "gpa": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Sağ ol kızım. Arapçada yatağa {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Yumuşak bir {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": -1
+       }
+      },
+      "shot": "prop"
+     }
+    ],
+    [
+     "gpa",
+     "İyi geceler.",
+     {
+      "do": {
+       "gpa": {
+        "lie": 1
+       },
+       "girl": {
+        "pose": "wave",
+        "face": -1
+       }
+      },
+      "shot": "prop"
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "bed",
+     "x": 420,
+     "y": 800
+    }
+   ],
+   "icon": "bed",
+   "word": "سَرِيرٌ",
+   "day": 3,
+   "distract": [
+    "بَيْتٌ",
+    "بَابٌ"
+   ]
+  },
+  {
+   "id": "maa",
+   "meaning": "su",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1330,
+     "dir": -1
+    },
+    "girl": {
+     "x": 620,
+     "dir": 1
+    }
+   },
+   "q": "Dede susayınca ne istedi?",
+   "lines": [
+    [
+     "nar",
+     "Bir yaz günü. Hava çok sıcak.",
+     {
+      "shot": "wide",
+      "do": {
+       "gpa": {
+        "x": 1010
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Of of... Çok susadım.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "wipe"
+       },
+       "sweat": {
+        "on": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, geldin mi? Ne istiyorsun?",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down"
+       }
+      },
+      "shot": "two"
+     }
+    ],
+    [
+     "gpa",
+     "Kızım, bana {w} getirir misin?",
+     {}
+    ],
+    [
+     "girl",
+     "{w} mı? Bu ne demek, dede?",
+     {}
+    ],
+    [
+     "gpa",
+     "Arapçada suya {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "x": 400,
+        "after": "jug"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Buyur dede. Soğuk {w}.",
+     {
+      "pre": 1.6,
+      "do": {
+       "girl": {
+        "x": 840,
+        "pose": "give",
+        "hold": "glass"
+       }
+      },
+      "shot": "two"
+     }
+    ],
+    [
+     "gpa",
+     "Elhamdülillah! Sağ ol kızım. Hadi, sen de söyle.",
+     {
+      "pre": 1.2,
+      "do": {
+       "girl": {
+        "pose": "down",
+        "hold": null
+       },
+       "gpa": {
+        "pose": "drink",
+        "hold": "glass"
+       },
+       "sweat": {
+        "on": 0
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}!",
+     {
+      "do": {
+       "gpa": {
+        "pose": "hold"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "jug",
+     "x": 330,
+     "y": 650
+    }
+   ],
+   "icon": "glass",
+   "word": "مَاءٌ",
+   "day": 4,
+   "distract": [
+    "خُبْزٌ",
+    "اَلطَّعَامُ"
+   ]
+  },
+  {
+   "id": "khubz",
+   "meaning": "ekmek",
+   "scene": "courtyard",
+   "cast": {
+    "nine": {
+     "x": 380,
+     "dir": 1
+    },
+    "girl": {
+     "x": 900,
+     "dir": -1
+    },
+    "gpa": {
+     "x": 1250,
+     "dir": -1
+    }
+   },
+   "q": "Nine tandırda ne pişirdi?",
+   "lines": [
+    [
+     "nar",
+     "Nine tandırda ekmek pişiriyor.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "girl",
+     "Mmm! Çok güzel kokuyor!",
+     {
+      "do": {
+       "girl": {
+        "x": 640
+       }
+      }
+     }
+    ],
+    [
+     "nine",
+     "Buyur kızım. Sıcak sıcak ekmek.",
+     {
+      "do": {
+       "nine": {
+        "pose": "give",
+        "hold": "bread"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada ekmeğe {w} denir.",
+     {
+      "do": {
+       "nine": {
+        "pose": "down",
+        "hold": null
+       },
+       "girl": {
+        "pose": "hold",
+        "hold": "bread"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}! Sıcak {w}!",
+     {}
+    ],
+    [
+     "nine",
+     "Afiyet olsun!",
+     {}
+    ],
+    [
+     "girl",
+     "Bismillah. Çok lezzetli bir {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "eat"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "tonur",
+     "x": 190,
+     "y": 790
+    }
+   ],
+   "icon": "bread",
+   "word": "خُبْزٌ",
+   "day": 4,
+   "distract": [
+    "مَاءٌ",
+    "اَلطَّعَامُ"
+   ]
+  },
+  {
+   "id": "taam",
+   "meaning": "yemek",
+   "scene": "courtyard",
+   "cast": {
+    "mom": {
+     "x": 200,
+     "dir": 1
+    },
+    "boy": {
+     "x": 1100,
+     "dir": -1
+    },
+    "gpa": {
+     "x": 1350,
+     "dir": -1
+    }
+   },
+   "q": "Anne herkese ne hazırladı?",
+   "lines": [
+    [
+     "mom",
+     "Herkes gelsin! Yemek hazır!",
+     {
+      "shot": "wide",
+      "do": {
+       "mom": {
+        "x": 520,
+        "hold": "plov",
+        "pose": "hold"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "Ne yemeği, anne?",
+     {
+      "do": {
+       "boy": {
+        "x": 840
+       }
+      }
+     }
+    ],
+    [
+     "mom",
+     "Pilav yaptım. Arapçada yemeğe {w} denir.",
+     {}
+    ],
+    [
+     "boy",
+     "{w}... Ben {w} çok severim!",
+     {
+      "do": {
+       "boy": {
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Bismillah. Afiyet olsun.",
+     {
+      "do": {
+       "gpa": {
+        "x": 1080
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "{w}!",
+     {
+      "do": {
+       "boy": {
+        "pose": "eat"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "plov",
+   "word": "اَلطَّعَامُ",
+   "day": 4,
+   "distract": [
+    "مَاءٌ",
+    "خُبْزٌ"
+   ]
+  },
+  {
+   "id": "shams",
+   "meaning": "güneş",
+   "scene": "land",
+   "cast": {
+    "gpa": {
+     "x": 700,
+     "dir": 1
+    },
+    "girl": {
+     "x": 950,
+     "dir": -1
+    }
+   },
+   "q": "Sabah gökyüzünde ne doğdu?",
+   "lines": [
+    [
+     "nar",
+     "Sabah oldu. Gökyüzünde güneş doğdu.",
+     {
+      "shot": "sky"
+     }
+    ],
+    [
+     "girl",
+     "Dede, çok sıcak! Gözüm kamaşıyor.",
+     {
+      "do": {
+       "girl": {
+        "pose": "eye"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Bak, güneş. Arapçada güneşe {w} denir.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "raise"
+       },
+       "girl": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}! Büyük, sarı bir {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "raise"
+       }
+      },
+      "shot": "sky"
+     }
+    ],
+    [
+     "gpa",
+     "Evet. {w} bize ışık verir.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "sun",
+   "word": "شَمْسٌ",
+   "day": 5,
+   "distract": [
+    "قَمَرٌ",
+    "مَطَرٌ"
+   ]
+  },
+  {
+   "id": "qamar",
+   "meaning": "ay",
+   "scene": "land",
+   "cast": {
+    "gpa": {
+     "x": 700,
+     "dir": 1
+    },
+    "girl": {
+     "x": 950,
+     "dir": -1
+    }
+   },
+   "q": "Gece gökyüzünde ne parlıyordu?",
+   "lines": [
+    [
+     "nar",
+     "Gece oldu. Gökyüzünde ay parlıyor.",
+     {
+      "shot": "sky"
+     }
+    ],
+    [
+     "girl",
+     "Dede, bak! Ne güzel parlıyor!",
+     {
+      "do": {
+       "girl": {
+        "pose": "raise"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "O ay. Arapçada aya {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Gümüş gibi bir {w}.",
+     {
+      "shot": "sky"
+     }
+    ],
+    [
+     "gpa",
+     "Evet kızım. {w} geceyi aydınlatır.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "raise"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "moon",
+   "word": "قَمَرٌ",
+   "day": 5,
+   "distract": [
+    "شَمْسٌ",
+    "مَطَرٌ"
+   ]
+  },
+  {
+   "id": "matar",
+   "meaning": "yağmur",
+   "scene": "land",
+   "cast": {
+    "gpa": {
+     "x": 700,
+     "dir": 1
+    },
+    "girl": {
+     "x": 950,
+     "dir": -1
+    }
+   },
+   "q": "Gökyüzünden ne yağdı?",
+   "lines": [
+    [
+     "nar",
+     "Birden hava bulutlandı.",
+     {
+      "shot": "wide",
+      "do": {
+       "rain": {
+        "on": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, damla damla su düşüyor!",
+     {
+      "do": {
+       "girl": {
+        "pose": "give"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Yağmur yağıyor. Arapçada yağmura {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}! Çok güzel bir {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "raise"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "{w} rahmettir. Elhamdülillah.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "give"
+       }
+      },
+      "shot": "wide"
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "rain",
+   "word": "مَطَرٌ",
+   "day": 5,
+   "distract": [
+    "شَمْسٌ",
+    "قَمَرٌ"
+   ]
+  },
+  {
+   "id": "shajara",
+   "meaning": "ağaç",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1150,
+     "dir": -1
+    },
+    "girl": {
+     "x": 850,
+     "dir": -1
+    }
+   },
+   "q": "Bahçede büyük ne vardı?",
+   "lines": [
+    [
+     "nar",
+     "Bahçede büyük bir elma ağacı var.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "girl",
+     "Dede, bu ağaç çok büyük!",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": -1
+       }
+      },
+      "shot": "prop"
+     }
+    ],
+    [
+     "gpa",
+     "Evet. Arapçada ağaca {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Elma {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "raise",
+        "face": -1
+       }
+      },
+      "shot": "prop"
+     }
+    ],
+    [
+     "gpa",
+     "Bu {w} meyve verir. Al, bir elma ye.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "give",
+        "hold": "apple"
+       },
+       "girl": {
+        "face": 1,
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}!",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down",
+        "hold": null
+       },
+       "girl": {
+        "pose": "hold",
+        "hold": "apple"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "tree",
+     "x": 480,
+     "y": 790
+    }
+   ],
+   "icon": "tree",
+   "word": "شَجَرَةٌ",
+   "day": 6,
+   "distract": [
+    "نَهْرٌ",
+    "جَبَلٌ"
+   ]
+  },
+  {
+   "id": "nahr",
+   "meaning": "nehir",
+   "scene": "land",
+   "cast": {
+    "gpa": {
+     "x": 500,
+     "dir": 1
+    },
+    "boy": {
+     "x": 760,
+     "dir": -1
+    }
+   },
+   "q": "Dede ile Ali neyin kenarına gitti?",
+   "lines": [
+    [
+     "nar",
+     "Dede ile Ali nehir kenarına geldi.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "boy",
+     "Dede, ne kadar çok su! Akıp gidiyor.",
+     {
+      "do": {
+       "boy": {
+        "pose": "point",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Bu bir nehir. Arapçada nehre {w} denir.",
+     {
+      "do": {
+       "boy": {
+        "pose": "down",
+        "face": -1
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "{w}! Uzun bir {w}.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "gpa",
+     "Evet. Balıklar {w} içinde yaşar.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "point",
+        "face": 1
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "river",
+   "word": "نَهْرٌ",
+   "day": 6,
+   "distract": [
+    "شَجَرَةٌ",
+    "جَبَلٌ"
+   ]
+  },
+  {
+   "id": "jabal",
+   "meaning": "dağ",
+   "scene": "land",
+   "cast": {
+    "gpa": {
+     "x": 700,
+     "dir": 1
+    },
+    "girl": {
+     "x": 950,
+     "dir": -1
+    }
+   },
+   "q": "Uzakta yüksek ne vardı?",
+   "lines": [
+    [
+     "nar",
+     "Uzakta büyük dağlar görünüyor.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "girl",
+     "Dede, şu yüksek yer ne?",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "O bir dağ. Arapçada dağa {w} denir.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": -1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Çok yüksek bir {w}.",
+     {
+      "shot": "wide"
+     }
+    ],
+    [
+     "gpa",
+     "Tepesinde kar var. Ne güzel bir {w}.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "raise"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "mountain",
+   "word": "جَبَلٌ",
+   "day": 6,
+   "distract": [
+    "شَجَرَةٌ",
+    "نَهْرٌ"
+   ]
+  },
+  {
+   "id": "yad",
+   "meaning": "el",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1200,
+     "dir": -1
+    },
+    "boy": {
+     "x": 800,
+     "dir": 1
+    }
+   },
+   "q": "Ali yemekten önce neyini yıkadı?",
+   "lines": [
+    [
+     "gpa",
+     "Ali, yemekten önce ellerini yıka.",
+     {
+      "shot": "two"
+     }
+    ],
+    [
+     "boy",
+     "Tamam dede.",
+     {
+      "do": {
+       "boy": {
+        "x": 650,
+        "pose": "wash"
+       }
+      },
+      "shot": "two"
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada ele {w} denir.",
+     {}
+    ],
+    [
+     "boy",
+     "{w}! Bu benim {w}.",
+     {
+      "do": {
+       "boy": {
+        "pose": "raise",
+        "x": 800
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Aferin. Temiz bir {w}. Şimdi yemeğe gel.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "wave"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "basin",
+     "x": 560,
+     "y": 790
+    }
+   ],
+   "icon": "hand",
+   "word": "يَدٌ",
+   "day": 7,
+   "distract": [
+    "عَيْنٌ",
+    "رَأْسٌ"
+   ]
+  },
+  {
+   "id": "ayn",
+   "meaning": "göz",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1100,
+     "dir": -1
+    },
+    "girl": {
+     "x": 600,
+     "dir": 1
+    }
+   },
+   "q": "Dedenin neyi yaşlanmıştı?",
+   "lines": [
+    [
+     "gpa",
+     "Meryem, gözlüğüm nerede? İyi göremiyorum.",
+     {
+      "shot": "two",
+      "do": {
+       "gpa": {
+        "pose": "eye"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Buyur dede, gözlüğün burada.",
+     {
+      "do": {
+       "girl": {
+        "x": 850,
+        "pose": "give",
+        "hold": "specs"
+       },
+       "gpa": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Sağ ol. Gözlerim yaşlandı.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "hold": null
+       },
+       "gpa": {
+        "specs": 1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada göze {w} denir.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "eye"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Bu benim {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "eye"
+       },
+       "gpa": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Evet. Allah gözlerimizi korusun.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "give"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "eye",
+   "word": "عَيْنٌ",
+   "day": 7,
+   "distract": [
+    "يَدٌ",
+    "رَأْسٌ"
+   ]
+  },
+  {
+   "id": "ras",
+   "meaning": "baş",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1000,
+     "dir": -1
+    },
+    "nine": {
+     "x": 1300,
+     "dir": -1
+    },
+    "girl": {
+     "x": 700,
+     "dir": 1
+    }
+   },
+   "q": "Dedenin neresi ağrıyordu?",
+   "lines": [
+    [
+     "gpa",
+     "Ah, başım ağrıyor.",
+     {
+      "shot": "two",
+      "do": {
+       "gpa": {
+        "pose": "head"
+       }
+      }
+     }
+    ],
+    [
+     "nine",
+     "Geçmiş olsun. Al, sıcak çay iç.",
+     {
+      "do": {
+       "nine": {
+        "x": 1160,
+        "pose": "give",
+        "hold": "tea"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, neren ağrıyor?",
+     {
+      "do": {
+       "nine": {
+        "pose": "down",
+        "hold": null
+       },
+       "gpa": {
+        "pose": "hold",
+        "hold": "tea"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Başım. Arapçada başa {w} denir.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "head",
+        "hold": null
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "{w}... Dedemin {w} ağrıyor.",
+     {
+      "do": {
+       "girl": {
+        "pose": "head"
+       }
+      }
+     }
+    ],
+    [
+     "nine",
+     "Biraz dinlen. {w} ağrısı geçer.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down"
+       },
+       "gpa": {
+        "pose": "down"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "head",
+   "word": "رَأْسٌ",
+   "day": 7,
+   "distract": [
+    "يَدٌ",
+    "عَيْنٌ"
+   ]
+  },
+  {
+   "id": "qalb",
+   "meaning": "kalp",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1050,
+     "dir": -1
+    },
+    "girl": {
+     "x": 750,
+     "dir": 1
+    }
+   },
+   "q": "Dede, Meryem'i neyle seviyordu?",
+   "lines": [
+    [
+     "girl",
+     "Dede, beni seviyor musun?",
+     {
+      "shot": "two"
+     }
+    ],
+    [
+     "gpa",
+     "Seni bütün kalbimle seviyorum.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada kalbe {w} denir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}... Benim {w} de seni seviyor!",
+     {
+      "do": {
+       "girl": {
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Temiz bir {w} en güzel hazinedir.",
+     {
+      "shot": "two"
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "heart",
+   "word": "قَلْبٌ",
+   "day": 8,
+   "distract": [
+    "سَلَامٌ",
+    "شُكْرًا"
+   ]
+  },
+  {
+   "id": "salam",
+   "meaning": "selam, barış",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 800,
+     "dir": 1
+    },
+    "girl": {
+     "x": 560,
+     "dir": 1
+    },
+    "nb": {
+     "x": 1450,
+     "dir": -1
+    }
+   },
+   "q": "Komşular karşılaşınca ne dedi?",
+   "lines": [
+    [
+     "nar",
+     "Komşu kapıya geldi.",
+     {
+      "shot": "wide",
+      "do": {
+       "nb": {
+        "x": 1080
+       }
+      }
+     }
+    ],
+    [
+     "nb",
+     "Esselamu aleyküm!",
+     {
+      "do": {
+       "nb": {
+        "pose": "heart"
+       }
+      },
+      "shot": "two"
+     }
+    ],
+    [
+     "gpa",
+     "Ve aleyküm selam! Hoş geldin.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "heart"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, ne dediniz?",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down",
+        "face": -1
+       },
+       "nb": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Selam verdik. Arapçada selama {w} denir. Yani barış.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}! Size {w} olsun.",
+     {
+      "do": {
+       "girl": {
+        "pose": "wave"
+       }
+      },
+      "shot": "two"
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "salam",
+   "word": "سَلَامٌ",
+   "day": 8,
+   "distract": [
+    "قَلْبٌ",
+    "شُكْرًا"
+   ]
+  },
+  {
+   "id": "shukran",
+   "meaning": "teşekkürler",
+   "scene": "hotel",
+   "cast": {
+    "gpa": {
+     "x": 900,
+     "dir": 1
+    },
+    "girl": {
+     "x": 680,
+     "dir": 1
+    },
+    "clerk": {
+     "x": 1400,
+     "dir": -1
+    }
+   },
+   "q": "Biri bize yardım edince Arapçada ne deriz?",
+   "lines": [
+    [
+     "nar",
+     "Otelde bir görevli çantamızı taşıdı.",
+     {
+      "shot": "wide",
+      "do": {
+       "clerk": {
+        "x": 1150,
+        "hold": "bag",
+        "pose": "hold"
+       }
+      }
+     }
+    ],
+    [
+     "clerk",
+     "Buyurun, çantanız burada.",
+     {
+      "do": {
+       "clerk": {
+        "hold": null,
+        "pose": "give"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "{w}!",
+     {
+      "do": {
+       "gpa": {
+        "pose": "heart"
+       },
+       "clerk": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, ne dedin?",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down",
+        "face": -1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada teşekkür ederim, {w} demektir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}!",
+     {
+      "do": {
+       "girl": {
+        "pose": "heart",
+        "face": 1
+       }
+      },
+      "shot": "two"
+     }
+    ],
+    [
+     "clerk",
+     "Rica ederim. İyi tatiller!",
+     {
+      "do": {
+       "clerk": {
+        "pose": "wave"
+       }
+      }
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "bagfloor",
+     "x": 1080,
+     "y": 800
+    }
+   ],
+   "icon": "thanks",
+   "word": "شُكْرًا",
+   "day": 8,
+   "distract": [
+    "قَلْبٌ",
+    "سَلَامٌ"
+   ]
+  },
+  {
+   "id": "akala",
+   "meaning": "yedi",
+   "scene": "courtyard",
+   "cast": {
+    "boy": {
+     "x": 700,
+     "dir": 1
+    },
+    "girl": {
+     "x": 1000,
+     "dir": -1
+    },
+    "gpa": {
+     "x": 1300,
+     "dir": -1
+    }
+   },
+   "q": "Ali elmayı ne yaptı?",
+   "lines": [
+    [
+     "nar",
+     "Ali çok acıkmıştı. Bir elma aldı.",
+     {
+      "shot": "wide",
+      "do": {
+       "boy": {
+        "pose": "hold",
+        "hold": "apple"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "Mmm! Elmayı yedim!",
+     {
+      "do": {
+       "boy": {
+        "pose": "eat"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, Ali ne yaptı?",
+     {
+      "do": {
+       "boy": {
+        "pose": "down",
+        "hold": null
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Ali elmayı yedi. Arapçada 'yedi' {w} demektir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}... Ali elmayı {w}!",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": -1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Evet. Ali {w}. Elhamdülillah.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": -1
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "eat",
+   "word": "أَكَلَ",
+   "day": 9,
+   "distract": [
+    "شَرِبَ",
+    "نَامَ"
+   ]
+  },
+  {
+   "id": "shariba",
+   "meaning": "içti",
+   "scene": "courtyard",
+   "cast": {
+    "gpa": {
+     "x": 1100,
+     "dir": -1
+    },
+    "boy": {
+     "x": 750,
+     "dir": 1
+    }
+   },
+   "q": "Dede çayı ne yaptı?",
+   "lines": [
+    [
+     "nar",
+     "Dede bir bardak çay aldı.",
+     {
+      "shot": "two",
+      "do": {
+       "gpa": {
+        "pose": "hold",
+        "hold": "tea"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Oh, çok güzel bir çay.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "drink"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "Dede çayı içti!",
+     {
+      "do": {
+       "gpa": {
+        "pose": "hold"
+       },
+       "boy": {
+        "pose": "point"
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Arapçada 'içti' {w} demektir.",
+     {
+      "do": {
+       "boy": {
+        "pose": "down"
+       }
+      }
+     }
+    ],
+    [
+     "boy",
+     "{w}... Dede çayı {w}.",
+     {}
+    ],
+    [
+     "gpa",
+     "Aferin. Sen de sütünü iç.",
+     {
+      "do": {
+       "gpa": {
+        "pose": "down",
+        "hold": null
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "drink",
+   "word": "شَرِبَ",
+   "day": 9,
+   "distract": [
+    "أَكَلَ",
+    "نَامَ"
+   ]
+  },
+  {
+   "id": "nama",
+   "meaning": "uyudu",
+   "scene": "room",
+   "cast": {
+    "boy": {
+     "x": 760,
+     "dir": -1
+    },
+    "girl": {
+     "x": 1050,
+     "dir": -1
+    },
+    "gpa": {
+     "x": 1300,
+     "dir": -1
+    }
+   },
+   "q": "Gece Ali ne yaptı?",
+   "lines": [
+    [
+     "nar",
+     "Gece oldu. Ali yatağa yattı.",
+     {
+      "shot": "wide",
+      "do": {
+       "boy": {
+        "lie": 1
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, Ali çok sessiz. Ne yapıyor?",
+     {
+      "do": {
+       "girl": {
+        "face": 1
+       }
+      },
+      "shot": "two2"
+     }
+    ],
+    [
+     "gpa",
+     "Ali uyudu. Arapçada 'uyudu' {w} demektir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}... Ali {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": -1
+       }
+      },
+      "shot": "prop"
+     }
+    ],
+    [
+     "gpa",
+     "Şşş... Ali {w}. İyi geceler.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": 1
+       }
+      }
+     }
+    ]
+   ],
+   "props": [
+    {
+     "t": "bed",
+     "x": 420,
+     "y": 800
+    }
+   ],
+   "icon": "sleep",
+   "word": "نَامَ",
+   "day": 9,
+   "distract": [
+    "أَكَلَ",
+    "شَرِبَ"
+   ]
+  },
+  {
+   "id": "dhahaba",
+   "meaning": "gitti",
+   "scene": "courtyard",
+   "cast": {
+    "dad": {
+     "x": 900,
+     "dir": 1
+    },
+    "girl": {
+     "x": 600,
+     "dir": 1
+    },
+    "gpa": {
+     "x": 330,
+     "dir": 1
+    }
+   },
+   "q": "Sabah baba ne yaptı?",
+   "lines": [
+    [
+     "dad",
+     "Hoşça kalın! Ben işe gidiyorum.",
+     {
+      "shot": "two",
+      "do": {
+       "dad": {
+        "pose": "wave",
+        "hold": "bag"
+       }
+      }
+     }
+    ],
+    [
+     "nar",
+     "Baba kapıdan çıktı.",
+     {
+      "shot": "wide",
+      "do": {
+       "dad": {
+        "x": 1800,
+        "pose": "hold"
+       },
+       "girl": {
+        "pose": "wave"
+       }
+      }
+     }
+    ],
+    [
+     "girl",
+     "Dede, babam nereye gitti?",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": -1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Baban işe gitti. Arapçada 'gitti' {w} demektir.",
+     {}
+    ],
+    [
+     "girl",
+     "{w}... Babam işe {w}.",
+     {
+      "do": {
+       "girl": {
+        "pose": "point",
+        "face": 1
+       }
+      }
+     }
+    ],
+    [
+     "gpa",
+     "Evet. Akşam yine gelecek inşallah.",
+     {
+      "do": {
+       "girl": {
+        "pose": "down",
+        "face": -1
+       }
+      }
+     }
+    ]
+   ],
+   "props": [],
+   "icon": "go",
+   "word": "ذَهَبَ",
+   "day": 10,
+   "distract": [
+    "أَبٌ",
+    "أُمٌّ"
+   ]
+  }
+ ]
+}
