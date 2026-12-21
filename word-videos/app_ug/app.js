@@ -30,7 +30,19 @@ const I={
  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
  quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'};
 const ic=(n,c="")=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-document.querySelectorAll("[data-i]").forEach(a=>a.insertAdjacentHTML("afterbegin",ic(a.dataset.i)));
+const F={
+ home:'<path d="M12 2.8 2 11.2h3V20.5h5.2v-5.4h3.6v5.4H19V11.2h3z"/>',
+ book:'<path d="M1.8 5.2c3.6-1.7 7.2-1.5 9.4 1.2v14c-2.2-2.1-5.8-2.3-9.4-.9zM22.2 5.2c-3.6-1.7-7.2-1.5-9.4 1.2v14c2.2-2.1 5.8-2.3 9.4-.9z"/>',
+ list:'<rect x="3" y="4" width="18" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="18" height="4" rx="2"/>',
+ repeat:'<path d="M5 12a7 7 0 0 1 12-4.9l2 2M19 3.8v5.4h-5.4M19 12a7 7 0 0 1-12 4.9l-2-2M5 20.2v-5.4h5.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ sliders:'<rect x="3" y="5.6" width="18" height="2.8" rx="1.4"/><rect x="3" y="15.6" width="18" height="2.8" rx="1.4"/><circle cx="15.5" cy="7" r="3.2"/><circle cx="8.5" cy="17" r="3.2"/>',
+ pen:'<path fill-rule="evenodd" d="M12 2 18.5 10.8 12 22 5.5 10.8zM12 9a1.9 1.9 0 1 0 0 3.8A1.9 1.9 0 0 0 12 9z"/>',
+ marks:'<rect x="3" y="17" width="18" height="3" rx="1.5"/><rect x="5.5" y="8" width="7.5" height="2.8" rx="1.4" transform="rotate(-25 9 9.4)"/><circle cx="17" cy="9" r="3"/><circle cx="8" cy="14" r="1.4"/><circle cx="12.5" cy="14" r="1.4"/>',
+ pic:'<path fill-rule="evenodd" d="M5.5 3.5h13a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3zM5 17.5h14l-4.5-5.5-3 3.5-2.2-2.2zM8.5 7.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
+ chat:'<path d="M3 4h18v12.5H10.5L5 21v-4.5H3z"/>',
+ mosque:'<path d="M4 20.5v-6.5a8 8 0 0 1 16 0v6.5z"/><rect x="11" y="1.8" width="2" height="5" rx="1"/><rect x="2" y="19.5" width="20" height="2.5" rx="1"/>'};
+const icf=n=>`<svg class="ico icf" viewBox="0 0 24 24" aria-hidden="true">${F[n]}</svg>`;
+document.querySelectorAll("[data-i]").forEach(a=>a.insertAdjacentHTML("afterbegin",`<span class="tile">${icf(a.dataset.i)}</span>`));
 document.querySelectorAll("[data-guide]").forEach(b=>b.innerHTML=ic("speaker"));
 
 /* ---------- progress ---------- */
@@ -274,7 +286,7 @@ function render(){
   const c=contTarget(),S=STAGES[c.s];
   $("cont").innerHTML=`<span class="pic">${c.pic}<span class="tag">${c.s+1}-باسقۇچ · ${esc(S.t)}</span></span><span class="txt"><b>${esc(c.t)}</b><small>بۇ يەردىن داۋاملاشتۇرۇڭ</small><span class="btn wide" style="margin-top:12px">${ic("play")} داۋاملاشتۇرۇش</span></span>`;
   $("cont").onclick=c.go;
-  $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="med8">${ic(s.i)}</span><span><span class="t">${i+1}. ${esc(s.t)}<small>${esc(s.d)}</small></span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span></span><span class="s"><span dir="ltr">${a} / ${b}</span><small>${a>=b?"تامام":a?"داۋام قىلىۋاتىدۇ":"باشلانمىدى"}</small></span></a>`}).join("");
+  $("path").innerHTML=STAGES.map((s,i)=>{const[a,b]=s.prog();return`<a class="stage" href="#${s.k}" style="--c:${s.c}"><span class="med8">${icf(s.i)}</span><span><span class="t">${i+1}. ${esc(s.t)}<small>${esc(s.d)}</small></span><span class="p"><i style="width:${Math.round(a/b*100)}%"></i></span></span><span class="s"><span dir="ltr">${a} / ${b}</span><small>${a>=b?"تامام":a?"داۋام قىلىۋاتىدۇ":"باشلانمىدى"}</small></span></a>`}).join("");
   renderStages();renderLetters();renderHar();renderLessons();renderPhr();renderSal();renderRev();renderList()}
 const ck=on=>`<span class="ck ${on?"on":""}">${on?ic("check"):""}</span>`;
 function renderStages(){const L=g=>LET.filter(l=>l.group===g),done=g=>L(g).every(l=>P.letters[l.ch]);
@@ -284,7 +296,7 @@ function renderStages(){const L=g=>LET.filter(l=>l.group===g),done=g=>L(g).every
    [STAGES[2],G.map(g=>{const n=inG(g).filter(w=>st(w.id)).length,l=P.lessons[g]||{};return{on:l.done,b:`${g}-دەرس: ${TH[g]}`,s:`${n} / 10 سۆز كۆرۈلدى${l.best!=null?` · سىناق: ${l.best} / 10`:""}`,a:`<button class="btn" data-lesson="${g}">${ic("video")} كۆرۈش</button><button class="btn teal" data-lquiz="${g}">${ic("quiz")} سىناق</button>`}})],
    [STAGES[3],[{on:PHR.every((p,i)=>P.phr["d"+i]),b:"كۈندىلىك جۈملىلەر",s:`${PHR.length} جۈملە: ${PHR.slice(0,4).map(p=>p.read).join("، ")} ...`,a:`<a class="btn" href="#ibare">${ic("play")} ئېچىش</a>`}]],
    [STAGES[4],[{on:FAT.every(f=>P.fat[f.n]),b:"فاتىھە سۈرىسى",s:"7 ئايەت، سۆزمۇ سۆز مەنىسى",a:`<a class="btn" href="#namaz">${ic("play")} ئېچىش</a>`},{on:SAL.every((p,i)=>P.phr["s"+i]),b:"نامازدىكى سۆزلەر",s:SAL.map(p=>p.read).slice(0,3).join("، ")+" ...",a:`<a class="btn" href="#namaz">${ic("play")} ئېچىش</a>`}]]];
-  $("stages").innerHTML=rows.map(([S,rs],i)=>`<div class="stg" style="--c:${S.c}"><header>${ic(S.i)}<b>${i+1}-باسقۇچ · ${esc(S.t)}<small>${esc(S.d)}</small></b></header>${rs.map(r=>`<div class="row">${ck(r.on)}<div class="tx"><b>${esc(r.b)}</b><small>${esc(r.s)}</small></div><div class="acts">${r.a}</div></div>`).join("")}</div>`).join("")}
+  $("stages").innerHTML=rows.map(([S,rs],i)=>`<div class="stg" style="--c:${S.c}"><header><span class="tile">${icf(S.i)}</span><b>${i+1}-باسقۇچ · ${esc(S.t)}<small>${esc(S.d)}</small></b></header>${rs.map(r=>`<div class="row">${ck(r.on)}<div class="tx"><b>${esc(r.b)}</b><small>${esc(r.s)}</small></div><div class="acts">${r.a}</div></div>`).join("")}</div>`).join("")}
 function renderLetters(){$("letters").innerHTML=["same","same2","new"].map(g=>`<div class="gh"><span class="dot" style="background:${GRPC[g]}"></span><div><b>${esc(C.lgroups[g].title)}</b><span>${esc(C.lgroups[g].text)}</span></div></div>
   <div class="lgrid">${LET.map((l,i)=>l.group!==g?"":`<button class="lt ${g}" data-letter="${i}">${P.letters[l.ch]&&P.letters[l.ch].st?ic("star","st"):""}<span class="ar">${esc(l.ch)}</span><small>${esc(l.name)}</small><span class="eq">${g==="same"?"=":"≈"} ${esc(l.ug)}</span></button>`).join("")}</div>`).join("")}
 function renderHar(){$("hintro").textContent=C.hintro;$("hgrid").innerHTML=HAR.map((h,i)=>`<button class="hc" data-har="${i}"><span class="ar">${esc(h.mark)}</span><span><b>${esc(h.name)}</b><small>= ${esc(h.ug)} · ${esc(h.where)}</small></span>${P.har[h.k]?ic("check","st"):""}</button>`).join("")}

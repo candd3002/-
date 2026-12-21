@@ -346,6 +346,28 @@ video{width:100%;border-radius:18px;background:#000;display:block;aspect-ratio:1
 footer{background:var(--lapis);color:#9fb0b4;font-size:.85rem;padding-block:16px;text-align:center}
 footer .atlas{margin:-16px calc(-1*max(5vw,16px)) 14px}
 
+
+/* filled icon tiles */
+.icf{fill:currentColor;stroke:none}
+.tile{display:inline-grid;place-items:center;flex:none;border-radius:12px;transition:background .3s,color .3s,transform .35s var(--ease)}
+.topnav .tile{width:34px;height:34px;background:#ffffff14;color:#e9cd85;border-radius:10px}
+.topnav .tile .ico{width:20px;height:20px}
+.topnav a[aria-current] .tile{background:#e9cd85;color:var(--lapis)}
+.topnav a::after{display:none}
+.tabs .tile{width:42px;height:34px;background:light-dark(#0f2f400f,#ffffff12);color:light-dark(var(--lapis),#e9cd85);border-radius:11px}
+.tabs .tile .ico{width:22px;height:22px}
+.tabs a[aria-current] .tile{background:var(--lapis);color:#e9cd85;transform:translateY(-2px)}
+:root[data-theme=dark] .tabs a[aria-current] .tile{background:#e9cd85;color:var(--lapis)}
+.tabs a::before{display:none}
+.tabs a[aria-current]{color:light-dark(var(--lapis),#e9cd85)}
+.med8{width:3.5rem;height:3.5rem;border-radius:16px;background:var(--c);color:#f6e3a8;box-shadow:0 6px 14px -8px var(--c)}
+.med8::before,.med8::after{display:none}
+.med8 .ico{width:1.7rem;height:1.7rem}
+.stage:hover .med8{transform:scale(1.06) rotate(-4deg)}
+.med8{transition:transform .4s var(--ease)}
+.stg>header .tile{width:2.7rem;height:2.7rem;background:#ffffff1f;color:#f6e3a8;position:relative;z-index:1}
+.stg>header .tile .ico{width:1.5rem;height:1.5rem;color:#f6e3a8}
+
 /* motion */
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.85)}60%{transform:scale(1.04)}100%{opacity:1;transform:none}}
