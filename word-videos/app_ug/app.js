@@ -452,9 +452,12 @@ function renderPray(){const L0=nLoc(),now=new Date(),T=prayTimes(now,L0.lat,L0.l
   $("nPray").innerHTML=`<div class="n-prl">${nic("pin")}<span>${esc(L0.name)}${L0.guess?" (تەخمىنىي)":""}</span><button id="nGeo">${L0.guess?"ئورنىمنى ئېنىقلاش":"يېڭىلاش"}</button><button id="nAdh" class="${adhOn()?"on":""}" aria-pressed="${adhOn()}">${adhOn()?"🔔 ئەزان ئەسكەرتىشى ئوچۇق":"🔕 ئەزان ئەسكەرتىشى"}</button></div><p class="n-pmsg" id="nPmsg" hidden></p>
    <div class="n-p2h"><span class="ar n-gold">${PN[ni][2]}</span><b id="nCd" dir="ltr"></b><em>قالدى</em></div>
    <div class="n-p2r">${PN.map((p,i)=>{const c=i===ni?"c":(T[p[0]]&&T[p[0]]<now&&ni>0||false)?"d":"";const w=c==="c"?"76 126":"64 96";const [aw,ah]=w.split(" ").map(Number);
-     return`<div class="n-p2a ${c}"><svg viewBox="0 0 ${w}" preserveAspectRatio="none" aria-hidden="true"><path d="${archPath(aw,ah)}" class="af"/></svg><span>${nic(p[3],"")}<b>${p[1]}</b><small dir="ltr">${hm(T[p[0]])}</small></span></div>`}).join("")}</div>`;
+     return`<div class="n-p2a ${c}"><svg viewBox="0 0 ${w}" preserveAspectRatio="none" aria-hidden="true"><path d="${archPath(aw,ah)}" class="af"/></svg><span>${nic(p[3],"")}<b>${p[1]}</b><small dir="ltr">${hm(T[p[0]])}</small></span></div>`}).join("")}</div>
+   ${adhOn()?`<div class="n-adr">${PN.map((p,i)=>`<button data-adp="${i}" class="${adhSet()[i]?"on":""}${i===ni?" c":""}" aria-pressed="${!!adhSet()[i]}" aria-label="${p[1]} ئەزانى">${adhSet()[i]?"🔔":"🔕"}<small>${adhSet()[i]?"ئوچۇق":"ئاۋازسىز"}</small></button>`).join("")}</div>`:""}`;
   renderPray.next=nt;tickPray();
   $("nAdh").onclick=()=>adhOn()?adhOff():adhStart();
+  $("nPray").querySelectorAll("[data-adp]").forEach(b=>b.onclick=()=>{const a=adhSet();a[+b.dataset.adp]=a[+b.dataset.adp]?0:1;try{localStorage.setItem(ADS,JSON.stringify(a))}catch(e){}renderPray();adhStart(1);
+    pmsg(`${PN[+b.dataset.adp][1]} ئەزانى ${a[+b.dataset.adp]?"ئوچۇق":"تاقاق (ئاۋازسىز)"}.`)});
   $("nGeo").onclick=()=>{if(!navigator.geolocation){toast("بۇ تېلېفوندا ئورۇن ئېنىقلاش يوق");return}
     $("nGeo").textContent="ئىزدەۋاتىدۇ...";
     navigator.geolocation.getCurrentPosition(p=>{const lat=+p.coords.latitude.toFixed(3),lng=+p.coords.longitude.toFixed(3),put=n=>{try{localStorage.setItem(LOCK,JSON.stringify({name:n,lat,lng}))}catch(e){}renderPray()};put("ئورنىڭىز");if(adhOn())adhStart(1);
@@ -465,6 +468,7 @@ function tickPray(){const e=$("nCd");if(!e||!renderPray.next)return;let s=Math.m
   e.textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}
 setInterval(()=>{if(!$("v-home").hidden)tickPray()},1000);
 /* adhan notifications: the server (Cloudflare cron) sends a push at each prayer time */
+const ADS="momin_adhan_on",adhSet=()=>{try{const a=JSON.parse(localStorage.getItem(ADS));if(Array.isArray(a)&&a.length===5)return a}catch(e){}return[1,1,1,1,1]};
 const VPUB="BMvC-0vaq4fw9dG3znNnihvYHVthj-5sccE5zlIm-RPb_d8lL7cY27QvGVxGuPkLocIL6aWe-2PV1H9sOqb-NWw",ADK="momin_adhan";
 const adhOn=()=>{try{return localStorage.getItem(ADK)==="1"}catch(e){return false}};
 const pmsg=m=>{const e=$("nPmsg");if(!e)return;e.textContent=m;e.hidden=!m};
@@ -474,18 +478,30 @@ async function adhStart(quiet){
   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){pmsg(ios&&!inst?"iPhone دا ئەسكەرتىش ئۈچۈن: Safari نىڭ «ھەمبەھىرلەش» (Share) كۇنۇپكىسىنى بېسىپ «Add to Home Screen» نى تاللاڭ، ئاندىن ئېكراندىكى مۆمىن بەلگىسىدىن ئېچىپ، بۇ كۇنۇپكىنى قايتا بېسىڭ.":"بۇ توركۆرگۈچتە ئەسكەرتىش ئىشلىمەيدۇ. Chrome ياكى Safari دا سىناپ بېقىڭ.");return}
   try{
     if(!quiet)pmsg("ئىجازەت سورالماقتا...");
+    if(quiet&&Notification.permission!=="granted")return;
     const perm=await Notification.requestPermission();if(perm!=="granted"){pmsg("ئەسكەرتىشكە ئىجازەت بېرىلمىدى. تېلېفون تەڭشىكىدىن بۇ بەتكە ئەسكەرتىش ئىجازىتى بېرىڭ.");return}
     const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
     const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VPUB)});
     const L0=nLoc();
-    const r=await fetch("api/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),lat:L0.lat,lng:L0.lng})});
+    const r=await fetch("api/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),lat:L0.lat,lng:L0.lng,on:adhSet()})});
     if(!r.ok)throw new Error("server "+r.status);
     try{const c=await caches.open("momin-set");await c.put("/loc",new Response(JSON.stringify({lat:L0.lat,lng:L0.lng})))}catch(e){}
     localStorage.setItem(ADK,"1");renderPray();
-    pmsg(`ئەسكەرتىش ئوچۇق: ھەر ناماز ۋاقتى كىرگەندە (${L0.name}) تېلېفونىڭىزغا خەۋەر كېلىدۇ.`);
+    if(!quiet)pmsg(`ئەسكەرتىش ئوچۇق: ھەر ناماز ۋاقتى كىرگەندە (${L0.name}) تېلېفونىڭىزغا خەۋەر كېلىدۇ.`);
   }catch(e){pmsg("ئەسكەرتىشنى ئاچقىلى بولمىدى. سەل تۇرۇپ قايتا سىناڭ.")}}
 async function adhOff(){try{localStorage.setItem(ADK,"0");const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
   if(sub){fetch("api/sub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),off:1})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}renderPray();pmsg("ئەزان ئەسكەرتىشى تاقالدى.")}
+/* adhan sound: plays in the app at prayer time, and when the notification is opened */
+function playAdhan(k){const p=PN.find(x=>x[0]===k)||PN[0];stopAudio();
+  let ov=$("nAdOv");if(!ov){document.body.insertAdjacentHTML("beforeend",`<div id="nAdOv" class="n-adov" role="dialog" aria-modal="true"><div class="n-adin">${nIdkah}<small class="n-lbl">ناماز ۋاقتى كىردى</small><b class="ar n-gold" id="nAdT"></b><p>ئاللاھۇ ئەكبەر، ئاللاھۇ ئەكبەر</p><button class="btn" id="nAdPlay">${ic("play")} ئەزاننى ئاڭلاش</button><button class="btn soft" id="nAdStop">توختىتىش</button></div></div>`);ov=$("nAdOv");
+    $("nAdStop").onclick=()=>{au.pause();ov.classList.remove("on")};$("nAdPlay").onclick=()=>{au.src="adhan.mp3";au.play().catch(()=>{})}}
+  $("nAdT").textContent=p[1];ov.classList.add("on");au.src="adhan.mp3";au.play().then(()=>$("nAdPlay").hidden=true).catch(()=>$("nAdPlay").hidden=false);
+  au.onended=null}
+const ADDONE=new Set();
+setInterval(()=>{if(!adhOn())return;const L0=nLoc(),now=new Date(),T=prayTimes(now,L0.lat,L0.lng),on=adhSet();
+  PN.forEach((p,i)=>{const t=T[p[0]];if(!on[i]||!t)return;const d=now-t,key=now.toDateString()+p[0];if(d>=0&&d<90000&&!ADDONE.has(key)){ADDONE.add(key);playAdhan(p[0])}})},15000);
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.adhan)playAdhan(e.data.adhan)});
+{const m=/[?&]adhan=(\w+)/.exec(location.search);if(m)setTimeout(()=>playAdhan(m[1]),600)}
 /* hadith carousel */
 const HDS=L.hadith.filter(h=>h.ar.length<=64&&h.mn.length<=110).slice(0,7);let hk=0,hHold=0;
 function renderHad(){if(!HDS.length){$("nHad").hidden=true;return}
