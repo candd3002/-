@@ -99,6 +99,26 @@ h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transpare
 .mini .bb{flex:1}
 .wave{display:flex;gap:3px;align-items:center;height:26px}.wave i{width:3px;border-radius:2px;background:var(--foil)}
 .nxt{margin:22px 20px 0;height:56px;border-radius:18px;--cb:#14214a;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:17px;color:var(--g1)}
+.sc{inset:378px 0 0 0!important}h3{margin:14px 4px 8px!important}.cta,.t2btn{height:40px!important;margin-top:10px!important}.t1{padding:12px 16px!important}
+.lbl{color:var(--g2);font-weight:700;font-size:12.5px;letter-spacing:.3px}
+.t1{--cb:#0f1a3a;border-radius:26px;padding:14px 16px 14px;box-shadow:0 20px 40px -18px rgba(0,0,0,.9),0 0 40px -22px rgba(220,180,104,.5);background:linear-gradient(160deg,#18264f,#0d1633) padding-box,var(--foil) border-box}
+.t1h{display:flex;justify-content:space-between;align-items:center}.pc{font-weight:700;font-size:13px;color:var(--g1)}
+.t1b{display:flex;gap:14px;align-items:center;margin-top:8px}
+.al{position:relative;flex:none}.al svg{position:absolute;inset:0}.al span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-top:12px}
+.t1t b{font-size:21px;display:block}.t1t small{color:var(--mut);font-size:12.5px}
+.steps{display:flex;gap:5px;margin-top:8px}.steps i{width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.1)}.steps i.d{background:#9a7430}.steps i.c{background:var(--foil);box-shadow:0 0 8px #dcb468}
+.cta{margin-top:12px;height:44px;border-radius:14px;background:var(--foil);color:#17122a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 20px -8px rgba(220,180,104,.6)}.cta svg{fill:#17122a}
+.t2{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#f7e2a6,#d4a656 35%,#fbecc0 55%,#b98a3d 80%,#e9c97f);padding:16px 18px 14px;color:#1a1430;box-shadow:0 24px 40px -18px rgba(220,180,104,.55),0 0 0 1px rgba(255,255,255,.25) inset}
+.t2p{position:absolute;inset:0;opacity:.6;mix-blend-mode:multiply}.t2p .pat{opacity:.16!important;filter:brightness(.2)}
+.t2in{position:relative;display:flex;justify-content:space-between;align-items:center}
+.lbl2{font-size:12.5px;font-weight:700;color:#5a4214}.t2 b{display:block;font-size:22px;color:#14102a}.t2 small{font-size:12.5px;color:#4c3a16}
+.bar2{width:150px;height:4px;border-radius:2px;background:rgba(26,20,48,.18);margin-top:8px;overflow:hidden}.bar2 i{display:block;width:38%;height:100%;background:#14102a;float:right}
+.t2l{font:700 64px/1 Amiri;color:#14102a;width:82px;height:82px;border-radius:50%;display:grid;place-items:center;padding-bottom:12px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.5px rgba(26,20,48,.35)}
+.t2btn{position:relative;margin-top:12px;height:42px;border-radius:14px;background:#0e1736;color:var(--g1);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}.t2btn svg{fill:var(--g1)}
+.t3{--cb:#101b3d;border-radius:26px;padding:14px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 20px 40px -18px rgba(0,0,0,.9)}
+.ring3{width:88px;height:88px;position:relative;flex:none}.ring3 svg{position:absolute;inset:0}.ring3 span{position:absolute;inset:0;display:grid;place-items:center;font:700 40px Amiri;padding-bottom:8px}
+.t3t{flex:1}.t3t b{display:block;font-size:21px;margin:1px 0}.t3t small{color:var(--mut);font-size:12.5px}
+.pill{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:10px;color:var(--g1);background:rgba(220,180,104,.14);border:1px solid rgba(220,180,104,.35)}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <linearGradient id="foilS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b7"/><stop offset=".3" stop-color="#c99a48"/><stop offset=".5" stop-color="#fff3cf"/><stop offset=".75" stop-color="#b8893c"/><stop offset="1" stop-color="#f2d792"/></linearGradient>
@@ -154,10 +174,20 @@ const star8=(n)=>`<span class="num"><svg viewBox="0 0 32 32"><g fill="none" stro
 const tb=on=>`<nav class="tb">${[["home","باش بەت"],["book","دەرسلەر"],["quran","قۇرئان"],["lib","كۈتۈپخانا"],["set","تەڭشەك"]].map(([k,t])=>`<a class="${k==on?"on":""}">${s(k)}${t}</a>`).join("")}</nav>`;
 const sb=`<div class="sb"><span>9:41</span><span>●●● ▮</span></div>`;
 const ornament=`<svg class="orn" viewBox="0 0 96 10"><path d="M0 5h38M58 5h38" stroke="url(#foilS)" stroke-width="1"/><path d="M48 0l5 5-5 5-5-5z" fill="url(#foilS)"/><circle cx="40" cy="5" r="1.5" fill="#dcb468"/><circle cx="56" cy="5" r="1.5" fill="#dcb468"/></svg>`;
+const V=+(new URLSearchParams(location.search).get("v")||0);
+const archL=(w,h,txt,cls="")=>`<div class="al ${cls}" style="width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}"><path d="${archPath(w,h)}" fill="url(#archF)" stroke="url(#foilS)" stroke-width="1.3"/><path d="${archPath(w-10,h-10)}" transform="translate(5 5)" fill="none" stroke="#dcb468" stroke-opacity=".3" stroke-width=".8"/></svg><span class="ar gold">${txt}</span></div>`;
+const steps=n=>`<div class="steps">${[...Array(7)].map((_,i)=>`<i class="${i<2?"d":i==2?"c":""}"></i>`).join("")}</div>`;
+const TODAY=[
+`<div class="t1 fb"><div class="t1h"><span class="lbl">✦ بۈگۈنكى دەرس</span><span class="pc">38%</span></div>
+<div class="t1b">${archL(64,80,"ب")}<div class="t1t"><b>ھەرپ: با</b><small>ئۇيغۇرچە «ب» غا ئوخشاش · 3 مىنۇت</small>${steps()}</div></div>
+<div class="cta">${s("play",'width="18" height="18"')} داۋاملاشتۇرۇش</div></div>`,
+`<div class="t2"><div class="t2p">${pat("p9")}</div><div class="t2in"><div><span class="lbl2">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>38% تاماملاندى · 3 مىنۇت</small><div class="bar2"><i></i></div></div><div class="t2l ar">ب</div></div><div class="t2btn">${s("play",'width="16" height="16"')} باشلاش</div></div>`,
+`<div class="t3 fbs"><div class="ring3"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/><circle cx="50" cy="50" r="45" fill="none" stroke="url(#foilS)" stroke-width="4" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="${282.7*.62}" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="37" fill="#0b1534" stroke="#dcb468" stroke-opacity=".25"/></svg><span class="ar gold">ب</span></div>
+<div class="t3t"><span class="lbl">بۈگۈنكى دەرس</span><b>ھەرپ: با</b><small>ھەرپلەر · 2 / 28</small><span class="pill">38%</span></div><div class="play">${s("play",'width="22" height="22"')}</div></div>`];
 const home=`<div class="ph"><div class="hero">${pat("p1")}<div class="stars">${stars}</div><div class="moon"></div>${lantern(112,22,.85)}${lantern(168,0,.62)}${mosque}<div class="haze"></div></div>${sb}
 <div class="hd"><div><small>ئەسسالامۇ ئەلەيكۇم</small><h1 class="gold">مۆمىن</h1>${ornament}</div><div class="av fbs">${s("user",'width="21" height="21" style="stroke:url(#foilS);fill:none;stroke-width:1.5"')}</div></div>
 <div class="bism ar gold">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
-<div class="sc"><div class="today"><div class="medal">${medal}<span class="ar gold">ب</span></div><div class="tx"><small>بۈگۈنكى دەرس</small><b>ھەرپ: با</b><div class="bar"><i></i></div><em>38% تاماملاندى · 3 مىنۇت</em></div><div class="play">${s("play",'width="22" height="22"')}</div></div>
+<div class="sc">%%T%%
 <h3>بۆلۈملەر</h3>
 <div class="arches">${arch("pen","دەرسلەر")}${arch("quran","قۇرئان")}${arch("scroll","ھەدىس")}${arch("lamp","قىسسەلەر")}</div>
 </div>${tb("home")}</div>`;
@@ -187,5 +217,5 @@ const quran=`<div class="ph">${sb}<div class="top"><span class="ib fbs">${s("bac
 ${W.map((w,i)=>`<div class="ay ${i==0?"on fb":"fbs"}"><div class="ayt">${w.map(([a,b])=>`<span class="w"><span class="ar">${a}</span><small>${b}</small></span>`).join("")}</div><div class="mn">${star8(i+1)}<span>${M[i]}</span></div></div>`).join("")}
 <div class="mini fbs"><div class="play">${s("play",'width="19" height="19"')}</div><div class="bb"><b>مىشارى ئەلئەفاسى</b><small>ئايەت 1 · ئەرەبچە + ئۇيغۇرچە</small></div><div class="wave">${[8,16,22,12,26,18,10,20,14,24,9,16].map(h=>`<i style="height:${h}px"></i>`).join("")}</div></div>
 ${tb("quran")}</div>`;
-document.body.insertAdjacentHTML("beforeend",home+lesson+quran);
+document.body.insertAdjacentHTML("beforeend",new URLSearchParams(location.search).has("v")?[0,1,2].map(v=>home.replace("%%T%%",TODAY[v])).join(""):home.replace("%%T%%",TODAY[0])+lesson+quran);
 </script></body></html>
