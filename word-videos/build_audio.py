@@ -1,21 +1,19 @@
-import json,sys,subprocess,os,numpy as np,scipy.io.wavfile as wav,torch
-torch.jit.script=lambda f=None,*a,**k:f
-from transformers import AutoTokenizer
-from transformers.models.vits.modeling_vits import VitsModel
+import json,sys,subprocess,os,numpy as np,scipy.io.wavfile as wav
+import translit
 S=json.load(open(sys.argv[1]));B="build/"+S["id"];os.makedirs(B,exist_ok=True)
 SR=44100
-MID="binbin123/mms-tts-uig-script_arabic-ug20"
-tok=AutoTokenizer.from_pretrained(MID);m=VitsModel.from_pretrained(MID)
-def sh(*a):subprocess.run(a,check=True,capture_output=True)
-def ug(text,f):
-    torch.manual_seed(1)
-    with torch.no_grad():x=m(**tok(text,return_tensors="pt")).waveform[0].numpy()
-    wav.write(f+".raw.wav",m.config.sampling_rate,x)
+def sh(*a):subprocess.run(a,check=True,capture_output=True,stdin=subprocess.DEVNULL)
+# Uyghur lines are read by Turkish neural voices from a Turkish-alphabet transliteration
+UGV={"nar":("tr-TR-AhmetNeural","-8%","+0Hz"),"gpa":("tr-TR-AhmetNeural","-18%","-14Hz"),"girl":("tr-TR-EmelNeural","-6%","+22Hz")}
+def ug(text,f,who):
+    v,r,p=UGV[who]
+    sh("edge-tts","--proxy",os.environ["HTTPS_PROXY"],"--voice",v,"--rate="+r,"--pitch="+p,"--text",translit.tr(text),"--write-media",f+".mp3")
+    sh("ffmpeg","-y","-i",f+".mp3",f+".raw.wav")
 def arab(text,voice,f):
     text=S.get("say_m",text) if "Hamed" in voice else S.get("say_f",text)
     sh("edge-tts","--proxy",os.environ["HTTPS_PROXY"],"--voice",voice,"--rate=-10%","--text",text,"--write-media",f+".mp3")
     sh("ffmpeg","-y","-i",f+".mp3",f+".raw.wav")
-FX={"nar":"","gpa":"rubberband=tempo=0.9:pitch=0.94,","girl":"rubberband=pitch=1.42,"}
+
 ARV={"nar":"ar-SA-ZariyahNeural","girl":"ar-SA-ZariyahNeural","gpa":"ar-SA-HamedNeural"}
 def load(f):
     sr,x=wav.read(f);x=x.astype(np.float32);
@@ -28,7 +26,7 @@ for li,L in enumerate(S["lines"]):
     for si,(kind,text) in enumerate(L["seg"]):
         f=f"{B}/l{li}s{si}"
         if kind=="ug":
-            ug(text,f);fx=FX[L["who"]]
+            ug(text,f,L["who"]);fx=""
         else:
             arab(text,ARV[L["who"]],f);fx=""
         sh("ffmpeg","-y","-i",f+".raw.wav","-af",fx+f"aresample={SR},silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_threshold=-45dB:stop_duration=0.25,loudnorm=I=-18:TP=-2,aresample={SR}","-ac","1",f+".wav")
