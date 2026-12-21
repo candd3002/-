@@ -25,4 +25,7 @@ for h in L["hadith"]:tts(clean(h["ar"]),f"{A}/la/{h['id']}.mp3")
 for d in L["dua"]:tts(clean(d["ar"]),f"{A}/la/{d['id']}.mp3")
 for n in L["names"]:tts(n["ar"],f"{A}/la/n{n['n']}.mp3","-25%")
 for p in L["prophets"]:tts(p["ar"].replace("ﷺ","صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ"),f"{A}/la/p{p['n']}.mp3","-20%")
+for m in L.get("teach",[]):
+  for st in m["steps"]:
+    if st["ar"]:tts(st["ar"],f"{A}/la/{st['id']}.mp3","-25%")
 print("done")

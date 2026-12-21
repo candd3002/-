@@ -28,6 +28,7 @@ const I={
  video:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3z"/>',
  eraser:'<path d="M4 15.5 13.5 6l5 5-7.5 7.5H7z"/><path d="M11 18.5h9"/>',
  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+ drop:'<path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
  quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>'};
 const ic=(n,c="")=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const F={
@@ -45,6 +46,7 @@ const F={
  kitab:'<rect x="4" y="4" width="3.6" height="16" rx=".8"/><rect x="9.6" y="6" width="3.6" height="14" rx=".8"/><path d="m15.4 6.6 3-.8 3.4 13.6-3 .8z"/><path d="M4 8h3.6M9.6 9.5h3.6"/>',
  scroll:'<path d="M7.5 3.5h10a2 2 0 0 1 2 2V7h-3"/><path d="M7.5 3.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2"/><path d="M7.5 3.5a2 2 0 0 0-2 2V7h4"/><path d="M7.5 20.5h9a2 2 0 0 0 2-2V7"/><path d="M12 10h4M12 13h4M12 16h2.5"/>',
  moon:'<path d="M15.8 3.6A8.6 8.6 0 1 0 20.4 17a7 7 0 0 1-4.6-13.4z"/><path d="m17.6 7 .7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/>',
+ drop:'<path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
  star8:'<path d="M12 2.8l2.7 2.7h3.8v3.8l2.7 2.7-2.7 2.7v3.8h-3.8L12 21.2l-2.7-2.7H5.5v-3.8L2.8 12l2.7-2.7V5.5h3.8z"/><path d="M12 7.6l1.3 3.1 3.1 1.3-3.1 1.3L12 16.4l-1.3-3.1L7.6 12l3.1-1.3z"/>',
  lamp:'<path d="M12 2v2.2"/><path d="M9 4.2h6l1.2 2.6H7.8z"/><path d="M7.8 6.8c-1.3 3.4-1.3 7.2 0 10.4h8.4c1.3-3.2 1.3-7 0-10.4"/><path d="M8.8 17.2 7.8 21h8.4l-1-3.8"/><path d="M12 9.4c1.4 1.3 1.4 3.6 0 5-1.4-1.4-1.4-3.7 0-5z"/>',
  camel:'<path d="M12 2v2.2"/><path d="M9 4.2h6l1.2 2.6H7.8z"/><path d="M7.8 6.8c-1.3 3.4-1.3 7.2 0 10.4h8.4c1.3-3.2 1.3-7 0-10.4"/><path d="M8.8 17.2 7.8 21h8.4l-1-3.8"/><path d="M12 9.4c1.4 1.3 1.4 3.6 0 5-1.4-1.4-1.4-3.7 0-5z"/>',
@@ -57,10 +59,10 @@ document.querySelectorAll("[data-guide]").forEach(b=>b.innerHTML=ic("speaker"));
 const IV=[1,3,7,14,30],KEY="resimlik-arabche-ug";
 const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),today=()=>ymd(new Date());
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
-const fresh=()=>({v:2,words:{},lessons:{},letters:{},har:{},hq:0,phr:{},fat:{},lib:{q:{},h:{},d:{},n:{},p:{}},set:{z:1,sp:1,gd:1}});
+const fresh=()=>({v:2,words:{},lessons:{},letters:{},har:{},hq:0,phr:{},fat:{},lib:{q:{},h:{},d:{},n:{},p:{},t:{}},set:{z:1,sp:1,gd:1}});
 let P=fresh(),docRef=null;
 try{const s=localStorage.getItem(KEY);if(s)P=Object.assign(fresh(),JSON.parse(s))}catch(e){}
-P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});P.lib=Object.assign({q:{},h:{},d:{},n:{},p:{}},P.lib||{});
+P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});P.lib=Object.assign({q:{},h:{},d:{},n:{},p:{},t:{}},P.lib||{});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(docRef)docRef.set(JSON.parse(JSON.stringify(P))).catch(()=>{})}
 const st=id=>P.words[id],learned=()=>W.filter(w=>st(w.id)),due=()=>W.filter(w=>st(w.id)&&st(w.id).due<=today());
 function seen(id){if(!P.words[id]){P.words[id]={lv:0,due:addDays(1)};save();render()}}
@@ -74,6 +76,7 @@ function playSeq(list,done){SEQ={list:list.filter(Boolean),i:0,done};next1()}
 function next1(){if(!SEQ)return;if(SEQ.i>=SEQ.list.length){const d=SEQ.done;SEQ=null;d&&d();return}
   au.src=SEQ.list[SEQ.i++]+".mp3";au.playbackRate=P.set.sp;au.defaultPlaybackRate=P.set.sp;const p=au.play();if(p)p.catch(()=>{SEQ=null})}
 au.addEventListener("ended",()=>setTimeout(next1,350));
+au.addEventListener("error",()=>{const m=/\/rec\/(\d{6})\.mp3/.exec(au.src);if(m&&SEQ){au.src=`https://everyayah.com/data/Alafasy_64kbps/${m[1]}.mp3`;au.play().catch(()=>{})}else if(SEQ)setTimeout(next1,200)});
 const stopAudio=()=>{SEQ=null;au.pause()};
 const say=id=>playSeq(["audio/"+id]);
 const GD=C.guides,heard={};
@@ -377,13 +380,15 @@ const LIBS=[
 const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><span class="med8">${icf(x.i)}</span><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
 let HF="";
 function renderLib(){
+  if($("tmods"))$("tmods").innerHTML=TM.map((m,i)=>`<a class="lt2" href="#teach-${m.k}" style="--c:${TC[i%5]}"><span class="med8">${icf(m.i)}</span><b>${esc(m.t)}<small>${esc(m.d)}</small></b><span class="cnt" dir="ltr">${m.steps.filter(x=>P.lib.t[x.id]).length} / ${m.steps.length}</span></a>`).join("");
   $("libHub").innerHTML=LIBS.filter(x=>x.k!=="quran").map(ltile).join("");
-  document.querySelectorAll(".libt.two .med8").forEach((m,i)=>m.innerHTML=icf(i?"repeat":"list"));
+  document.querySelectorAll(".libt.two:not(#tmods) .med8").forEach((m,i)=>m.innerHTML=icf(i?"repeat":"list"));
   const qn=QS.find(s=>!P.lib.q[s.id])||QS[0];
   $("nQc").innerHTML=qn?`<a class="n-qc fb" href="#sura-${qn.id}"><span class="cpan">${nAtlas("q4","translate(0 -16) scale(.6)")}</span><span class="ctx"><small class="n-lbl">داۋاملاشتۇرۇش</small><b>${esc(qn.ug)} سۈرىسى</b><small>${esc(qn.mug)}${qn.id==="kursi"?"":` · ${qn.ayahs.length} ئايەت`}</small></span><span class="n-play">${ic("play")}</span></a>`:"";
   const row=(href,n,ar,ug,sub,done)=>`<a class="n-sr" href="${href}">${nStar8(n)}<span class="n-st"><b>${ug}</b><small>${sub}</small></span>${done?`<span class="n-ok">${ic("check")}</span>`:""}<span class="ar n-gold n-sa">${ar}</span></a>`;
-  $("suras").innerHTML=row("#namaz",1,"الفاتحة","فاتىھە","ئېچىلىش · 7 ئايەت",FAT.every(f=>P.fat[f.n]))+
-    QS.map(s=>row(`#sura-${s.id}`,s.n,esc(s.ar),esc(s.ug),esc(s.mug)+(s.id==="kursi"?"":` · ${s.ayahs.length} ئايەت`),P.lib.q[s.id])).join("");
+  const qh=t=>`<h3 class="n-h3">${t}</h3>`;let jz=0;
+  $("suras").innerHTML=qh("نامازدا كۆپ ئوقۇلىدىغان سۈرىلەر")+row("#namaz",1,"الفاتحة","فاتىھە","ئېچىلىش · 7 ئايەت",FAT.every(f=>P.fat[f.n]))+
+    QS.map(s=>(s.n<105&&!jz++?qh(`جۈز ئەمما · ${QS.filter(x=>x.n<105).length} سۈرە`):"")+row(`#sura-${s.id}`,s.n,esc(s.ar),esc(s.ug),esc(s.mug)+(s.id==="kursi"?"":` · ${s.ayahs.length} ئايەت`),P.lib.q[s.id])).join("");
   const tps=[...new Set(L.hadith.map(h=>h.tp))];
   if($("hf"))$("hf").innerHTML=[`<button class="chip" data-hf="" aria-pressed="${!HF}">ھەممىسى</button>`,...tps.map(t=>`<button class="chip" data-hf="${esc(t)}" aria-pressed="${HF===t}">${esc(t)}</button>`)].join("");
   $("hadis").innerHTML=L.hadith.filter(h=>!HF||h.tp===HF).map(h=>`<div class="hdc ${P.lib.h[h.id]?"done":""}"><div class="tp"><span>${esc(h.tp)}</span><i>${esc(h.src)}</i></div>
@@ -397,6 +402,18 @@ function renderLib(){
   $("peyghember").innerHTML=L.prophets.map(p=>`<details class="pr ${P.lib.p[p.n]?"done":""}" data-p="${p.n}" ${op.includes(String(p.n))?"open":""}><summary><span class="med8"><b>${p.n}</b></span><span class="t">${esc(p.ug)} ${p.n===25?"":"ئەلەيھىسسالام"}<small>${esc(p.ref)}</small></span><span class="ar">${esc(p.ar)}</span></summary>
     <div class="body">${p.st.map(s=>`<p>${esc(s)}</p>`).join("")}<div class="ib"><b>ئىبرەت:</b> ${esc(p.ib)}</div><div class="rf">قۇرئاندا: ${esc(p.ref)}</div>
     <div class="acts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${p.ua?`<button class="btn gold" data-ps="${p.n}">${ic("speaker")} قىسسىنى ئاڭلاش</button>`:`<span class="note">قىسسىنىڭ ئاۋازى تەييارلىنىۋاتىدۇ...</span>`}<button class="btn soft" data-la="p${p.n}" data-lk="">${ic("speaker")} ئىسمىنى ئەرەبچە ئاڭلاش</button></div></div></details>`).join("")}
+const TM=L.teach||[],TC=["#16616a","#7a1830","#9a7430","#1d2f6b","#0f3a33"];
+function renderTeach(k){const m=TM.find(x=>x.k===k);if(!m){location.hash="darslar";return}
+  $("teach").innerHTML=`<div class="ph"><h2>${esc(m.t)}<small>${esc(m.d)} · ${m.steps.length} قەدەم</small></h2></div>
+   <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" id="tAll">${ic("play")} ھەممىسىنى ئاڭلاش</button><button class="btn soft" id="tStop">توختىتىش</button></div>
+   ${m.steps.map((st,i)=>`<div class="n-tst fbs" id="ts${i}">${nStar8(i+1)}<div class="tx"><h4>${esc(st.t)} ${P.lib.t[st.id]?`<span class="ck">${ic("check")}</span>`:""}</h4><p>${esc(st.d)}</p>
+    ${st.ar?`<div class="tar n-gold">${esc(st.ar)}</div>${st.rd?`<div class="trd">${esc(st.rd)}</div>`:""}`:""}
+    <div class="acts">${st.ua?`<button class="btn soft" data-ts="${i}" data-k="ua">${ic("speaker")} چۈشەندۈرۈش</button>`:""}${st.ar?`<button class="btn" data-ts="${i}" data-k="ar">${ic("play")} ئەرەبچە ئاڭلاش</button>`:""}</div></div></div>`).join("")}`;
+  const hl=i=>document.querySelectorAll("#teach .n-tst").forEach((e,j)=>e.classList.toggle("now",j===i));
+  const seq=st=>[st.ua,st.ar?"la/"+st.id:""];
+  const pa=i=>{if(i>=m.steps.length){hl(-1);return}hl(i);$("ts"+i).scrollIntoView({behavior:"smooth",block:"center"});P.lib.t[m.steps[i].id]=1;save();playSeq(seq(m.steps[i]),()=>pa(i+1))};
+  $("tAll").onclick=()=>pa(0);$("tStop").onclick=()=>{stopAudio();hl(-1)};
+  $("teach").onclick=e=>{const b=e.target.closest("[data-ts]");if(!b)return;const i=+b.dataset.ts,st=m.steps[i];hl(i);playSeq([b.dataset.k==="ua"?st.ua:"la/"+st.id],()=>{hl(-1);mark("t",st.id)})}}
 function renderSura(id){const s=byS[id];if(!s){location.hash="quran";return}
   $("sura").innerHTML=`<div class="shead"><div class="n-cart"><svg viewBox="0 0 354 132" preserveAspectRatio="none" aria-hidden="true"><path d="M30 6H324Q348 6 348 30V40Q336 66 348 92V102Q348 126 324 126H30Q6 126 6 102V92Q18 66 6 40V30Q6 6 30 6Z" fill="#0e1736" stroke="url(#foilS)" stroke-width="1.5"/><path d="M36 14H318Q340 14 340 36V44Q330 66 340 88V96Q340 118 318 118H36Q14 118 14 96V88Q24 66 14 44V36Q14 14 36 14Z" fill="none" stroke="#dcb468" stroke-opacity=".3"/></svg><div class="cin"><span class="ar n-gold">${esc(s.ar)}</span><small>${esc(s.ug)} سۈرىسى · ${esc(s.mug)}${s.ayahs.length>1?` · ${s.ayahs.length} ئايەت`:""}</small></div></div><p>${esc(s.about)}</p>
     <div class="acts"><button class="btn gold" id="sPlay">${ic("play")} ${s.one?"ئايەتنى ئاڭلاش":"پۈتۈن سۈرىنى ئاڭلاش"}</button><button class="btn soft" id="sStop">توختىتىش</button></div></div>
@@ -421,7 +438,7 @@ $("nHero").innerHTML=`${nPat}<div class="n-stars">${nStars()}</div><div class="n
  <div class="n-top"><div><small>ئەسسالامۇ ئەلەيكۇم</small><h1 class="n-gold">مۆمىن</h1>${nOrn}</div><button class="n-av fbs" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش">${nic("user")}</button></div>
  <div class="n-bism ar n-gold">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
 $("nHero").querySelector("[data-guide]").innerHTML=nic("user");
-$("nRib").innerHTML=nAtlas("rb","translate(0 -24) scale(.25)");
+$("nRib").innerHTML=nAtlas("rb","translate(0 1) rotate(90) scale(.46)",1);
 const toast=m=>{const e=$("nPray").querySelector(".n-prl span");if(!e)return;e.textContent=m;clearTimeout(toast.t);toast.t=setTimeout(renderPray,6000)};
 /* prayer times */
 const PN=[["fajr","بامدات","بامداتقا","sunrise"],["dhuhr","پېشىن","پېشىنگە","sun"],["asr","ئەسىر","ئەسىرگە","cloudsun"],["maghrib","شام","شامغا","sunset"],["isha","خۇپتەن","خۇپتەنگە","moon2"]];
@@ -432,14 +449,15 @@ const hm=d=>d?`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).
 function renderPray(){const L0=nLoc(),now=new Date(),T=prayTimes(now,L0.lat,L0.lng);
   let ni=PN.findIndex(p=>T[p[0]]&&T[p[0]]>now),nt;
   if(ni<0){ni=0;const tm=new Date(now);tm.setDate(tm.getDate()+1);nt=prayTimes(tm,L0.lat,L0.lng).fajr}else nt=T[PN[ni][0]];
-  $("nPray").innerHTML=`<div class="n-prl">${nic("pin")}<span>${esc(L0.name)}</span><button id="nGeo">${L0.guess?"ئورنىمنى ئېنىقلاش":"يېڭىلاش"}</button></div>
+  $("nPray").innerHTML=`<div class="n-prl">${nic("pin")}<span>${esc(L0.name)}${L0.guess?" (تەخمىنىي)":""}</span><button id="nGeo">${L0.guess?"ئورنىمنى ئېنىقلاش":"يېڭىلاش"}</button></div>
    <div class="n-p2h"><span class="ar n-gold">${PN[ni][2]}</span><b id="nCd" dir="ltr"></b><em>قالدى</em></div>
    <div class="n-p2r">${PN.map((p,i)=>{const c=i===ni?"c":(T[p[0]]&&T[p[0]]<now&&ni>0||false)?"d":"";const w=c==="c"?"76 126":"64 96";const [aw,ah]=w.split(" ").map(Number);
      return`<div class="n-p2a ${c}"><svg viewBox="0 0 ${w}" preserveAspectRatio="none" aria-hidden="true"><path d="${archPath(aw,ah)}" class="af"/></svg><span>${nic(p[3],"")}<b>${p[1]}</b><small dir="ltr">${hm(T[p[0]])}</small></span></div>`}).join("")}</div>`;
   renderPray.next=nt;tickPray();
   $("nGeo").onclick=()=>{if(!navigator.geolocation){toast("بۇ تېلېفوندا ئورۇن ئېنىقلاش يوق");return}
     $("nGeo").textContent="ئىزدەۋاتىدۇ...";
-    navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem(LOCK,JSON.stringify({name:"ئورنىڭىز بويىچە",lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)}))}catch(e){}renderPray()},
+    navigator.geolocation.getCurrentPosition(p=>{const lat=+p.coords.latitude.toFixed(3),lng=+p.coords.longitude.toFixed(3),put=n=>{try{localStorage.setItem(LOCK,JSON.stringify({name:n,lat,lng}))}catch(e){}renderPray()};put("ئورنىڭىز");
+      fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&localityLanguage=ug`).then(r=>r.json()).then(d=>{const n=[d.city||d.locality||d.principalSubdivision,d.countryName].filter(Boolean).join("، ");if(n)put(n)}).catch(()=>{})},
       ()=>{$("nGeo").textContent="ئورنىمنى ئېنىقلاش";toast("ئورۇن ئېنىقلانمىدى. تېلېفون تەڭشىكىدە ئىجازەت بېرىڭ.")},{timeout:15000,maximumAge:36e5})}}
 function tickPray(){const e=$("nCd");if(!e||!renderPray.next)return;let s=Math.max(0,Math.round((renderPray.next-new Date())/1000));
   if(s===0){renderPray();return}
@@ -462,11 +480,11 @@ setInterval(()=>{if(!$("v-home").hidden&&Date.now()>hHold&&!document.hidden)hadG
 renderPray();renderHad();
 
 /* ---------- routing ---------- */
-const VIEWS=["home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek","quran","sura","kitab","hadis","dua","isim","peyghember"];
-const NAVOF={herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar",takrar:"darslar",tizimlik:"darslar",sura:"quran",hadis:"kitab",dua:"kitab",isim:"kitab",peyghember:"kitab"};
+const VIEWS=["home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek","quran","sura","kitab","hadis","dua","isim","peyghember","teach"];
+const NAVOF={teach:"darslar",herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar",takrar:"darslar",tizimlik:"darslar",sura:"quran",hadis:"kitab",dua:"kitab",isim:"kitab",peyghember:"kitab"};
 const GKEY={home:"home",darslar:"path",herpler:"letters",herikat:"harakat",sozler:"words",ibare:"phrases",namaz:"fatiha",takrar:"review",tizimlik:"list",tengshek:"settings"};
 let userActed=false;addEventListener("pointerdown",()=>userActed=true,{once:true,capture:true});
-function route(){let h=location.hash.slice(1);if(h.startsWith("sura-")){stopAudio();renderSura(h.slice(5));h="sura"}const v=VIEWS.includes(h)?h:"home";document.body.dataset.v=v;if(ov.classList.contains("on"))close();
+function route(){let h=location.hash.slice(1);if(h.startsWith("sura-")){stopAudio();renderSura(h.slice(5));h="sura"}if(h.startsWith("teach-")){stopAudio();renderTeach(h.slice(6));h="teach"}const v=VIEWS.includes(h)?h:"home";document.body.dataset.v=v;if(ov.classList.contains("on"))close();
   VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);const ve=$("v-"+v);ve.classList.remove("enter");void ve.offsetWidth;ve.classList.add("enter");clearTimeout(route._t);route._t=setTimeout(()=>ve.classList.remove("enter"),1600);const nv=NAVOF[v]||v;
   document.querySelectorAll("[data-v]").forEach(a=>a.dataset.v===nv?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   scrollTo(0,0);const g=GKEY[v];if(P.set.gd&&userActed&&!heard[g]){heard[g]=1;guide(g)}}

@@ -25,6 +25,8 @@ def items(L):
   for p in L["prophets"]:out.append((p,story(p)))
   for h in L["hadith"]:out.append((h,spk(h["mn"])))
   for d in L["dua"]:out.append((d,spk(d["mn"])))
+  for m in L.get("teach",[]):
+    for st in m["steps"]:out.append((st,spk(st["t"]+". "+st["d"])))
   return out
 def texts(L):
   seen=[];[seen.append(t) for _,t in items(L) if t not in seen];return seen

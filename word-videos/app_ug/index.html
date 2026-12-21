@@ -770,7 +770,7 @@ body[data-v=home] .hd{display:none}
 .n-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;--cb:rgba(20,32,70,.6);color:var(--g1);cursor:pointer}
 .n-av .ico{stroke:url(#foilS)}
 .n-bism{position:absolute;z-index:3;top:calc(128px + env(safe-area-inset-top,0px));width:100%;text-align:center;font:400 1.55rem/1.6 Amiri,serif;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
-.n-rib{height:12px;border-top:1px solid #dcb468;border-bottom:1px solid #dcb468;overflow:hidden;margin-top:-12px;position:relative;z-index:3}
+.n-rib{height:26px;border-top:1.5px solid #dcb468;border-bottom:1.5px solid #dcb468;box-shadow:0 0 18px -4px rgba(220,180,104,.55);overflow:hidden;margin-top:-26px;position:relative;z-index:3}
 .n-atl{display:block}
 .n-body{padding:16px 16px 30px}
 .n-lbl{color:var(--gold);font-weight:700;font-size:.8rem;letter-spacing:.3px}
@@ -869,6 +869,14 @@ body[data-v=home] .hd{display:none}
 #v-sura .shead p{color:#b4bbd0}
 #v-sura .ayah.now{--cb:#131f45;box-shadow:0 0 30px -10px rgba(220,180,104,.55)!important}
 #v-sura .ayah.now .aw:first-of-type .ar{color:#fbe9b7;text-shadow:0 0 14px rgba(251,233,183,.5)}
+.n-tst{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 12px;border-radius:22px;margin-bottom:12px;--cb:#0f1934}
+.n-tst.now{--cb:#131f45;box-shadow:0 0 30px -10px rgba(220,180,104,.55)!important}
+.n-tst .n-num{margin-top:2px}.n-tst .tx{flex:1;min-width:0}
+.n-tst h4{margin:0;font-size:1.08rem;color:var(--g1)}.n-tst p{margin:4px 0 0;color:#c9cfdf;line-height:1.75;font-size:.98rem}
+.n-tst .tar{font:400 1.7rem/1.8 Amiri,serif;margin:8px 0 2px;text-align:center}
+.n-tst .trd{color:var(--gold);font-size:.9rem;text-align:center;line-height:1.6}
+.n-tst .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.n-tst .ck{color:#7fbf8f}
 @media (prefers-reduced-motion: reduce){.n-hs{transition:none}.n-lan,.n-stars i,.n-stars b,.n-moon,.n-door,.n-step.cur .n-nd{animation:none!important}}
 </style>
 </head>
@@ -905,6 +913,9 @@ body[data-v=home] .hd{display:none}
   <div class="ph"><h2>دەرسلەر تىزىملىكى<small>بەش باسقۇچ، ھەر بىرىدە كىچىك دەرسلەر</small></h2><button class="round" data-guide="path" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
   <div class="n-sum fbs" id="nSum"></div>
   <div class="n-path" id="path"></div>
+  <h3 class="n-h3">دىن ئاساسلىرى · قەدەممۇ قەدەم</h3>
+  <div class="libt two" id="tmods"></div>
+  <h3 class="n-h3">ئەرەبچە دەرسلەر</h3>
   <div class="libt two"><a class="lt2" href="#tizimlik" style="--c:#16616a"><span class="med8"></span><b>سۆز تىزىملىكى<small>50 سۆزنىڭ ھەممىسى، ئىزدەش ۋە بېسىپ چىقىرىش</small></b></a><a class="lt2" href="#takrar" style="--c:#9e2f2b"><span class="med8"></span><b>تەكرار <span class="dueb" hidden></span><small>ئۆگەنگەن سۆزلەرنى ۋاقتىدا قايتىلاش</small></b></a></div>
   <div id="stages"></div>
 </div></section>
@@ -955,6 +966,11 @@ body[data-v=home] .hd{display:none}
   <div id="nQc"></div>
   <div class="n-sl" id="suras"></div>
   <p class="note credits" style="margin-top:14px">قىرائەت: شەيخ مىشارى رەشىد ئەففاسى (everyayah.com) · ئايەت تەرجىمىسى: مۇھەممەد سالىھ</p>
+</div></section>
+
+<section id="v-teach" class="vw band view pg" hidden><div class="in">
+  <a class="backl" href="#darslar"><span>&#8594;</span> دەرسلەر</a>
+  <div id="teach"></div>
 </div></section>
 
 <section id="v-sura" class="vw band view pg" style="--img:url(ph/mushaf.jpg)" hidden><div class="in">

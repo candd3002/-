@@ -75,7 +75,7 @@ ${[64,326].map(x=>`<path d="M${x} 37v-6" stroke="url(#foilS)" stroke-width="1.3"
 ${[[106,120],[106,168],[270,120],[270,168]].map(([x,y])=>`<path d="M${x} ${y+34}v-20a7 7 0 0 1 14 0v20z" fill="#f7c464" fill-opacity=".85" stroke="url(#foilS)" stroke-width=".7"/>`).join("")}
 ${[52,76,300,324].map(x=>`<path d="M${x-5} 230v-16a5 5 0 0 1 10 0v16z" fill="#f7c464" fill-opacity=".7"/>`).join("")}
 <path d="M-20 229h430" stroke="url(#foilS)" stroke-width=".8" opacity=".5"/></svg>`;
-const nAtlas=(id,tf)=>`<svg class="n-atl" width="100%" height="100%" aria-hidden="true">${atlas2(id,"gold").replace('patternUnits="userSpaceOnUse"',`patternUnits="userSpaceOnUse" patternTransform="${tf||""}"`)}<rect width="100%" height="100%" fill="url(#${id})" filter="url(#${id}F)"/></svg>`;
+const nAtlas=(id,tf,crisp)=>`<svg class="n-atl" width="100%" height="100%" aria-hidden="true">${atlas2(id,"gold").replace('patternUnits="userSpaceOnUse"',`patternUnits="userSpaceOnUse" patternTransform="${tf||""}"`)}<rect width="100%" height="100%" fill="url(#${id})"${crisp?"":` filter="url(#${id}F)"`}/></svg>`;
 
 /* ---------- prayer times (computed on the phone; MWL angles, Hanafi asr) ---------- */
 function prayTimes(date,lat,lng,o){o=Object.assign({fajr:18,isha:17,asr:2},o||{});

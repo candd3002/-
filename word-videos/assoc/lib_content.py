@@ -12,7 +12,7 @@ def ug_allah(t):
   for a,b in [("اﷲ قا","ئاللاھقا"),("اﷲ غا","ئاللاھقا"),("اﷲ نىڭ","ئاللاھنىڭ"),("اﷲ تىن","ئاللاھتىن"),("اﷲ دىن","ئاللاھتىن"),("اﷲ نى","ئاللاھنى"),("اﷲ تا","ئاللاھتا"),("اﷲ","ئاللاھ")]:
     t=t.replace(a,b)
   return t.strip()
-def toks(t):return [w for w in re.sub("[ۚۖۗۛۙۘ۞]"," ",t).split() if w]
+def toks(t):return [w for w in re.sub("[ۚۖۗۛۙۘ۞ۜ۩]"," ",t).split() if w]
 
 # ---------- QURAN ----------
 SUR={105:("فىل","پىل",["ئەسھابۇل فىل — كەئبىنى بۇزماقچى بولغان فىللىق قوشۇن. ئاللاھ ئۇلارغا توپ-توپ قۇشلارنى ئەۋەتىپ، ئۆيىنى قوغدىدى."]),
@@ -286,10 +286,16 @@ def prophets():
   return [{"n":i+1,"ar":a,"ug":u,"st":st,"ib":ib,"ref":rf} for i,(a,u,st,ib,rf) in enumerate(PR)]
 
 if __name__=="__main__":
-  L={"quran":[surah(n) for n in range(105,115)]+[kursi()],"hadith":hadith(),"dua":duas(),"dg":DG,"names":names(),"prophets":prophets()}
-  assert len(L["hadith"])==31 and len(L["prophets"])==25
+  L={"quran":[surah(n) for n in range(105,115)]+[kursi()]+[surah(n) for n in range(78,105)],"hadith":hadith(),"dua":duas(),"dg":DG,"names":names(),"prophets":prophets()}
+  import lib_teach
+  for m in lib_teach.T:
+    for i,st in enumerate(m["steps"]):st["id"]=f"t_{m['k']}{i+1}"
+  L["teach"]=lib_teach.T
+  assert len(L["quran"])==38 and len(L["hadith"])==31 and len(L["prophets"])==25
   import lib_ug
-  open(os.path.join(os.path.dirname(OUT),"..","assoc","build","ug3_texts.txt"),"w").write("\n".join(lib_ug.texts(L))+"\n")
+  tf=os.path.join(os.path.dirname(OUT),"..","assoc","build","ug3_texts.txt");cur=lib_ug.texts(L)
+  prev=[l.strip() for l in open(tf)] if os.path.exists(tf) else []
+  keep=[t for t in prev if t in cur];open(tf,"w").write("\n".join(keep+[t for t in cur if t not in keep])+"\n")
   print("uyghur clips ready:",lib_ug.attach(L))
   open(OUT,"w").write("const L="+json.dumps(L,ensure_ascii=False)+";\n")
   print("ok",{k:len(v) for k,v in L.items()},os.path.getsize(OUT))
