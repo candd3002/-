@@ -1,0 +1,10 @@
+
+.li{width:24px;height:24px}
+.w .ic,.sq{background:var(--medbg);color:var(--gold);box-shadow:0 0 0 1px var(--gold2),0 0 0 3px var(--bg2),0 0 0 4px var(--gold3);border-radius:50%}
+.w .ic{width:50px;height:50px;margin:3px 3px 12px}.w .ic .li{width:26px;height:26px}
+.sq{width:42px;height:42px;font:600 15px 'Noto Sans Arabic';margin:3px}
+.sq .li{width:22px;height:22px}
+.lg .sp .li{width:22px}
+.pb .li{width:22px;height:22px;stroke-width:1.8}.pb.s .li{width:18px;height:18px}
+.lk .li{width:18px;height:18px}
+.nav a{gap:4px}

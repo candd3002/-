@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="ug" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="../app_ug/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Noto Sans Arabic';background:#d9d4c8;padding:30px;display:flex;flex-direction:column;gap:26px;width:1500px}
+.p{border-radius:34px;padding:26px 30px}
+.p h2{font-size:26px;margin-bottom:6px}.p p{font-size:15px;opacity:.7;margin-bottom:18px}
+.dk{background:#000;color:#f4f1ea}.lt{background:#f6f3ec;color:#1a1712}
+.row{display:grid;grid-template-columns:repeat(10,1fr);gap:14px;text-align:center}
+.row span{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.li{width:34px;height:34px}
+/* style 1: medallion */
+.m{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;position:relative}
+.dk .m{background:radial-gradient(circle at 35% 25%,#2a2a2e,#0b0b0c 70%);color:#e6c47a;box-shadow:0 0 0 1px #d9b25e88,0 0 0 4px #000,0 0 0 5px #d9b25e40,0 8px 20px #000a}
+.lt .m{background:radial-gradient(circle at 35% 25%,#fff,#f3ede0 70%);color:#a07a2c;box-shadow:0 0 0 1px #c9a24eaa,0 0 0 4px #f6f3ec,0 0 0 5px #c9a24e55,0 8px 20px #8a6a2a22}
+/* style 2: gold coin */
+.c{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;color:#2a1d06;background:radial-gradient(circle at 30% 22%,#fff6d6 0%,#e9c977 30%,#c49a45 62%,#8f6620 100%);box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 3px #6d4b1555,0 6px 16px #8f662055}
+.c .li{stroke-width:1.8;filter:drop-shadow(0 1px 0 #fff6)}
+/* style 3: squircle glass */
+.s{width:70px;height:70px;border-radius:20px;display:grid;place-items:center}
+.dk .s{background:linear-gradient(160deg,#1f1f22,#111113);color:#e6c47a;border:1px solid #d9b25e33}
+.lt .s{background:#fff;color:#a07a2c;border:1px solid #c9a24e33;box-shadow:0 6px 16px #8a6a2a14}
+.s .li{width:36px;height:36px}
+.lab{font-size:20px;font-weight:800;margin:4px 0 14px;color:#b48a33}
+.dk .lab{color:#e6c47a}
+</style></head><body>
+<div class="p dk"><h2>يېڭى ئايكونلار — قارا</h2><p>ئىنچىكە ئالتۇن سىزىقلىق ئايكونلار (iPhone ئۇسلۇبى)</p>
+ <div class="lab">1 · مېدالىيون</div><div class="row" data-k="m"></div>
+ <div class="lab" style="margin-top:22px">2 · ئالتۇن تەڭگە</div><div class="row" data-k="c"></div>
+ <div class="lab" style="margin-top:22px">3 · ئەينەك چاسا</div><div class="row" data-k="s"></div></div>
+<div class="p lt"><h2>يېڭى ئايكونلار — ئاق</h2><p>ئوخشاش ئايكونلار ئاق تەگلىكتە</p>
+ <div class="lab">1 · مېدالىيون</div><div class="row" data-k="m"></div>
+ <div class="lab" style="margin-top:22px">2 · ئالتۇن تەڭگە</div><div class="row" data-k="c"></div>
+ <div class="lab" style="margin-top:22px">3 · ئەينەك چاسا</div><div class="row" data-k="s"></div></div>
+<script src="icons.js"></script>
+<script>
+const L=[["home","باش بەت"],["lessons","دەرسلەر"],["quran","قۇرئان"],["library","كۈتۈپخانا"],["settings","تەڭشەك"],["mosque","مەسچىت"],["hadith","ھەدىس"],["dua","دۇئا"],["names","99 ئىسىم"],["stories","قىسسەلەر"],["tasbih","زىكىر"],["review","تەكرار"],["words","سۆزلەر"],["speaker","ئاڭلاش"],["play","قويۇش"]];
+document.querySelectorAll('.row').forEach(r=>r.innerHTML=L.slice(0,10).map(([n,t])=>`<span><b class="${r.dataset.k}">${svg(n)}</b>${t}</span>`).join(''));
+</script></body></html>
