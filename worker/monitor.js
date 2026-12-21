@@ -1065,12 +1065,14 @@ const TFS = ["15m", "1h", "4h"];
 const PNAME = { balanced: "متوازن / balanced", sniper: "قناص / sniper", scalp: "مضاربة / scalp" };
 function fmt(inst, v) { return v == null || isNaN(v) ? "—" : v.toFixed(inst.digits); }
 function setupMsg(inst, tf, profile, sig, priceNow, movedR) {
-  const side = sig.dir === "LONG" ? "شراء / BUY" : "بيع / SELL";
-  const warn = movedR >= 0.5 ? "\nالسعر تحرك بعيداً عن الدخول: لا تطارد، انتظر عودته لمنطقة الدخول" : "";
-  const buy = sig.dir === "LONG";
-  return { title: (buy ? "🟢 فرصة شراء · " : "🔴 فرصة بيع · ") + inst.name + " · " + TFAR(tf),
-    body: (buy ? "ادخل شراء (BUY) عند " : "ادخل بيع (SELL) عند ") + fmt(inst, sig.entry) + "\nوقف الخسارة: " + fmt(inst, sig.sl) +
-      "\nالأهداف: " + fmt(inst, sig.tp1) + " · " + fmt(inst, sig.tp2) + " · " + fmt(inst, sig.tp3) + "\nالسعر الآن " + fmt(inst, priceNow) + warn };
+  const buy = sig.dir === "LONG", far = movedR >= 0.5;
+  // Price already ran half the stop or more away from the entry: it is a waiting order, not "enter now",
+  // and the warning goes first so it shows on the lock screen.
+  const lv = (buy ? "ادخل شراء (BUY) عند " : "ادخل بيع (SELL) عند ") + fmt(inst, sig.entry);
+  const head = far ? "⚠️ السعر ابتعد عن الدخول: لا تدخل الآن\n" + (buy ? "ضع أمر شراء معلّق (Buy Limit) عند " : "ضع أمر بيع معلّق (Sell Limit) عند ") + fmt(inst, sig.entry) : lv;
+  return { title: (far ? "⏳ أمر معلّق · " : "") + (buy ? "🟢 فرصة شراء · " : "🔴 فرصة بيع · ") + inst.name + " · " + TFAR(tf),
+    body: head + "\nوقف الخسارة: " + fmt(inst, sig.sl) +
+      "\nالأهداف: " + fmt(inst, sig.tp1) + " · " + fmt(inst, sig.tp2) + " · " + fmt(inst, sig.tp3) + "\nالسعر الآن " + fmt(inst, priceNow) };
 }
 const TFAR = tf => ({ "15m": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" })[tf] || tf;
 function fmtMove(inst, pts) {
