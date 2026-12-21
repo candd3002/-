@@ -4633,46 +4633,80 @@ document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target
     const n=mtDay(); n.used+=usd; n.ids.push(g.id); store.set('mtDay',n); b.classList.add('done'); b.textContent='✓ أُرسلت إلى MT5';
     toast(j.queued?'أُرسلت · تُنفّذ عند اتصال الحساب':(j.limit?'✅ وُضع الأمر المعلّق':'✅ فُتحت الصفقة'), (j.volume?'اللوت '+j.volume+' · ':'')+'المخاطرة '+(j.riskUsd||usd)+'$'); }
   catch(j){ b.disabled=false; b.textContent='أرسل إلى MT5'; toast('لم تُرسل إلى MT5', (j&&MT_ERR[j.error])||realErr(j)); } }, true);
-// Auto-execution of every app trade on the linked MT5 account (demo or real), switched on here by the customer.
-// The server (every minute) opens each new trade with its stop and target, places and cancels waiting orders and moves the stop.
+// Link page for a direct MetaTrader link: account, auto-execution switch, recent trades, settings folded at the bottom.
+// The server (every minute) opens each new app trade with its stop and target, places and cancels waiting orders and moves the stop.
+(function(){ const css=document.createElement('style'); css.textContent=`
+.lk2 .card{background:linear-gradient(180deg,#15110a,#0d0a06);border:1px solid #2a2214;border-radius:22px;padding:16px;margin:0 0 12px}
+.lk2 .hd{display:flex;align-items:center;gap:12px}.lk2 .hd b{font-size:16px;display:block}.lk2 .hd small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.lk2 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:20px;background:#211b10;color:var(--muted);white-space:nowrap}
+.lk2 .pill i{width:8px;height:8px;border-radius:50%;background:currentColor}.lk2 .pill.ok{background:rgba(46,204,113,.14);color:#2ecc71}.lk2 .pill.bad{background:rgba(255,90,95,.14);color:#ff5a5f}.lk2 .pill.wait{color:#d4af37;background:rgba(212,175,55,.12)}.lk2 .pill.wait i{animation:lkp 1.2s infinite}
+@keyframes lkp{50%{opacity:.25}}
+.lk2 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.lk2 .kp div{background:#0a0805;border:1px solid #211b10;border-radius:16px;padding:10px 6px;text-align:center}
+.lk2 .kp svg{color:#d4af37}.lk2 .kp b{display:block;font-size:17px;margin-top:4px}.lk2 .kp span{font-size:11px;color:var(--muted)}
+.lk2 .stp{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:13px;color:var(--muted)}.lk2 .stp+.stp{border-top:1px solid #1d170d}
+.lk2 .stp em{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#211b10;font-size:12px;font-weight:700;flex:none}
+.lk2 .stp.done em{background:rgba(46,204,113,.15);color:#2ecc71}.lk2 .stp.now{color:#f3e6c0;font-weight:700}.lk2 .stp.now em{background:rgba(212,175,55,.18);color:#d4af37}
+.lk2 .sw{position:relative;width:54px;height:32px;border-radius:20px;background:#2a2418;border:0;flex:none;transition:.2s;padding:0}.lk2 .sw::after{content:"";position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#8b8170;transition:.2s}
+.lk2 .sw.on{background:linear-gradient(90deg,#b8902a,#e6c45a)}.lk2 .sw.on::after{right:25px;background:#fff}
+.lk2 .st{margin:12px 0 0;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.6;background:#0a0805;border:1px solid #211b10}.lk2 .st.ok{color:#2ecc71}.lk2 .st.bad{color:#ff5a5f}.lk2 .st.off{color:var(--muted)}
+.lk2 .amt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.lk2 .amt label{background:#0a0805;border:1px solid #211b10;border-radius:16px;padding:10px;display:block;text-align:center}
+.lk2 .amt span{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;color:var(--muted)}.lk2 .amt svg{color:#d4af37}
+.lk2 .amt input{width:100%;background:transparent;border:0;color:#f3e6c0;font-size:22px;font-weight:800;text-align:center;margin-top:4px;outline:none;font-family:inherit}
+.lk2 .sv{width:100%;margin-top:10px;min-height:44px;border-radius:14px;border:1px solid #d4af37;background:rgba(212,175,55,.12);color:#d4af37;font-weight:700;font-family:inherit;font-size:14px}
+.lk2 .nt{display:flex;gap:8px;font-size:11.5px;color:var(--muted);line-height:1.7;margin:12px 0 0}.lk2 .nt svg{color:#d4af37;flex:none;margin-top:2px}
+.lk2 .tr{display:flex;align-items:center;gap:10px;padding:11px 0}.lk2 .tr+.tr{border-top:1px solid #1d170d}
+.lk2 .tr .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:none}.lk2 .tr .ic.ok{background:rgba(46,204,113,.13);color:#2ecc71}.lk2 .tr .ic.bad{background:rgba(255,90,95,.13);color:#ff5a5f}
+.lk2 .tr p{margin:0;flex:1;font-size:13px;line-height:1.5}.lk2 .tr p small{display:block;color:var(--muted);font-size:11.5px}
+.lk2 details summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px}.lk2 details summary::-webkit-details-marker{display:none}.lk2 details summary .ar{margin-inline-start:auto;color:var(--muted);transition:.2s}.lk2 details[open] summary .ar{transform:rotate(180deg)}
+`; document.head.appendChild(css); })();
+function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^auto /,''); let r, ok=null;
+  const SIDE={BUY:'شراء',SELL:'بيع','BUY LIMIT':'شراء معلّق','SELL LIMIT':'بيع معلّق',BUYL:'شراء معلّق',SELLL:'بيع معلّق'};
+  if((r=m.match(/^(BUY LIMIT|SELL LIMIT|BUYL|SELLL|BUY|SELL) (\S+) ([\d.]+) @([\d.]+)/))) return {t:SIDE[r[1]]+' '+r[2], d:'لوت '+r[3]+' · السعر '+r[4], au};
+  if((r=m.match(/^(?:CLOSE|close) (\S+)/))) return {t:'إغلاق '+r[1], d:'', au};
+  if((r=m.match(/^stop ([\d.]+) (\S+)/))) return {t:'تحريك الوقف · '+r[2], d:'إلى '+r[1], au};
+  const nm=m.split(':')[0].replace(/^(\S+)/,x=>SIDE[x]||x);
+  if(/symbol not offered/.test(m)) return {t:nm, d:'الرمز غير متوفر عند الوسيط', au};
+  if(/already past stop\/target/.test(m)) return {t:nm, d:'لم تُفتح: السعر تجاوز الوقف أو الهدف', au};
+  if(/market closed/.test(m)) return {t:nm, d:'لم تُفتح: السوق مغلق', au};
+  return {t:m, d:'', au}; }
+const LKA={day:null, per:null};
 VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
-  if(!isMT() || !br || br.via!=='cloud' || !st) return h;
-  const cl=br.via==='cloud', au=Object.assign({on:false,dayUsd:70,riskUsd:23},st.autoEa||{}), v2=cl||(st.hb&&st.hb.v>=2);
-  const warn=!st.connected?'الحساب غير متصل الآن':!v2?'حمّل نسخة الروبوت الجديدة (2.00) وضعها مكان القديمة ثم أعد تشغيله':st.autoNote==='daily_lock'?'توقف الدخول الجديد اليوم: الحساب نزل بمقدار حد اليوم':st.autoNote==='day_budget'?'استُخدم مبلغ المخاطرة لليوم · يكمل غداً':'';
-  const card=`<div class="rb-card mtc" id="eaAuCard"><div class="rb-row"><b style="font-size:16px">تنفيذ كل الصفقات تلقائياً</b><span class="rb-badge ${au.on&&!warn?'up':''}">${au.on?(warn&&!/يكمل غداً/.test(warn)?'متوقف':'يعمل'):'مطفأ'}</span></div>
-   <p class="rb-mu" style="font-size:12.5px;margin:8px 0">كل صفقة يرسلها التطبيق (المدارس، مؤشر باقر، M9) تُفتح على حسابك وحدها مع الوقف والهدف، حتى وأنت نائم. الأوامر المعلّقة تُوضع وتُلغى، والوقف يتحرك مع التطبيق.</p>
-   <label class="rb-row" style="gap:8px;margin:6px 0"><span style="font-size:13px">المخاطرة باليوم ($)</span><input id="auDay" type="number" inputmode="decimal" min="5" value="${au.dayUsd}" style="width:90px;padding:8px;border-radius:10px;border:1px solid #3a3320;background:#14110a;color:#f3e6c0;text-align:center"></label>
-   <label class="rb-row" style="gap:8px;margin:6px 0"><span style="font-size:13px">المخاطرة لكل صفقة ($)</span><input id="auPer" type="number" inputmode="decimal" min="1" value="${au.riskUsd}" style="width:90px;padding:8px;border-radius:10px;border:1px solid #3a3320;background:#14110a;color:#f3e6c0;text-align:center"></label>
-   <button class="btn ${au.on?'ghost':'rb-go'}" id="eaAuTog" style="margin-top:10px;width:100%">${au.on?'إيقاف التنفيذ التلقائي':'تشغيل التنفيذ التلقائي'}</button>
-   ${au.on?`<button class="btn ghost" id="eaAuSave" style="margin-top:8px;width:100%">حفظ المبالغ</button>`:''}
-   ${au.on&&warn?`<p style="color:#ff5a5f;font-size:13px;margin:8px 0 0">${warn}</p>`:''}
-   <p class="rb-note">${rbI('shield',16)}<span>يتوقف الدخول الجديد إذا وصلت مخاطرة اليوم للحد، أو إذا نزل الحساب بمقدار حد اليوم. ${st.demo?'حساب ديمو.':'<b>حساب حقيقي: الصفقات بمال حقيقي.</b>'} لا يوجد ربح مضمون.</span></p></div>`;
-  const i=h.indexOf('<div class="rb-sec"><h2>تغيير الحساب</h2></div>'); return i>-1? h.slice(0,i)+card+h.slice(i) : h+card; }; })(VIEWS.link);
+  if(!isMT() || !br || br.via!=='cloud') return h; const e3=v=>String(v||'').replace(/[<>&"]/g,'');
+  const mk='<div class="rb-sec"><h2>تغيير الحساب</h2></div>', i=h.indexOf(mk), j=h.lastIndexOf('</section>'), hz=h.indexOf('<div class="rb-hero">');
+  if(i<0||j<i||hz<0) return h;
+  const top=h.slice(0,hz), change=h.slice(i+mk.length,j);
+  const ok=!!(st&&st.connected), err=st&&st.error, P2={mt5:'MetaTrader 5',mt4:'MetaTrader 4'};
+  const pill=ok?'<span class="pill ok"><i></i>متصل</span>':err?'<span class="pill bad"><i></i>فشل الربط</span>':'<span class="pill wait"><i></i>جارٍ الاتصال</span>';
+  const stp=String((st&&st.state)||'linking').split('/')[0], step=({linking:1,DEPLOYING:2,starting:2,installing:2,DEPLOYED:3,launched:3})[stp]||1;
+  const steps=['تسجيل الحساب','تشغيل MT5 في السحابة','الدخول لحسابك'].map((t,k)=>`<div class="stp ${k+1<step?'done':k+1===step?'now':''}"><em>${k+1<step?'✓':k+1}</em>${t}${k+1===step?' …':''}</div>`).join('');
+  const acct=`<div class="card"><div class="hd">${rbTile('globe',46,24)}<div style="flex:1;min-width:0"><b>${br.mode==='real'?'حسابك الحقيقي':'حسابك'}</b><small>${P2[br.provider]||e3(br.provider)} · <span class="num">${e3(br.login)}</span></small><small class="ltr" style="text-align:right">${e3(br.server)}</small></div>${pill}</div>
+    ${err?`<div class="st bad">${({bad_credentials:'رقم الحساب أو كلمة المرور غير صحيحة.',bad_server:'اسم السيرفر غير صحيح، اكتبه كما في إيميل الوسيط.',metaapi_slow:'الوسيط تأخر في التحقق.'})[err]||'تعذّر الاتصال بالحساب.'} أعد الربط من «إعدادات الحساب» بالأسفل.</div>`
+     :ok&&st.hb?`<div class="kp"><div>${rbI('wallet',18)}<b class="num ltr">${fmt(st.hb.bal,2)}</b><span>الرصيد ${e3(st.hb.cur)}</span></div><div>${rbI('chart',18)}<b class="num ltr">${fmt(st.hb.eq,2)}</b><span>القيمة الآن</span></div><div>${rbI('candles',18)}<b class="num">${st.hb.pos??0}</b><span>صفقات مفتوحة</span></div></div>`
+     :`<div class="st off" style="margin-bottom:4px">يتم تشغيل حسابك لأول مرة، يأخذ حتى دقيقتين. لا تحتاج تسوي شي.</div>${steps}`}</div>`;
+  const au=Object.assign({on:false,dayUsd:70,riskUsd:23},(st&&st.autoEa)||{}), day=LKA.day??au.dayUsd, per=LKA.per??au.riskUsd, dirty=au.on&&(+day!==+au.dayUsd||+per!==+au.riskUsd);
+  const note=st&&st.autoNote==='daily_lock'?['bad','متوقف لليوم: الحساب نزل بمقدار حد اليوم. يرجع غداً.']:st&&st.autoNote==='day_budget'?['off','استُخدم مبلغ مخاطرة اليوم. يكمل غداً وحده.']:null;
+  const ast=!au.on?['off','مطفأ: الصفقات تظهر بالتطبيق بس، وما تُفتح على حسابك.']:note?note:ok?['ok','يعمل: كل صفقة جديدة من التطبيق تُفتح على حسابك وحدها مع الوقف والهدف.']:['off','مفعّل، ويبدأ وحده أول ما يتصل الحساب.'];
+  const auto=`<div class="card" id="eaAuCard"><div class="hd">${rbTile('bolt',46,24)}<div style="flex:1"><b>التنفيذ التلقائي</b><small>حتى وأنت نائم أو خارج البيت</small></div><span style="font-size:12.5px;font-weight:700;color:${au.on?'#d4af37':'var(--muted)'}">${au.on?'مفعّل':'مطفأ'}</span><button class="sw ${au.on?'on':''}" id="eaAuTog" role="switch" aria-checked="${au.on}" aria-label="التنفيذ التلقائي"></button></div>
+    <div class="st ${ast[0]}">${ast[1]}</div>
+    <div class="amt"><label><span>${rbI('shield',14)}حد اليوم $</span><input id="auDay" type="number" inputmode="decimal" min="5" value="${e3(day)}"></label><label><span>${rbI('target',14)}لكل صفقة $</span><input id="auPer" type="number" inputmode="decimal" min="1" value="${e3(per)}"></label></div>
+    ${dirty?'<button class="sv" id="eaAuSave">حفظ المبالغ</button>':''}
+    <p class="nt">${rbI('lock',14)}<span>ما يدخل صفقات جديدة إذا خلص حد اليوم أو نزل الحساب بمقداره. ${st&&st.demo?'حساب ديمو.':'حساب حقيقي بمال حقيقي.'} ما في ربح مضمون.</span></p></div>`;
+  const reps=((st&&st.reports)||[]).filter(x=>(x.t||0)>=(br.linkedAt||0)).slice(0,6);
+  const list=`<div class="card"><div class="hd">${rbTile('chart',46,24)}<div style="flex:1"><b>آخر الصفقات على حسابك</b><small>ما فتحه أو أغلقه التطبيق</small></div></div>
+    ${reps.length?reps.map(x=>{ const r=repAr(x.msg); return `<div class="tr"><span class="ic ${x.ok?'ok':'bad'}">${rbI(x.ok?'check':'dn',18)}</span><p>${r.au?'⚡ ':''}${e3(r.t)}${r.d?`<small>${e3(r.d)}</small>`:''}</p><small class="rb-mu num">${hhmm(x.t)}</small></div>`; }).join('')
+      :'<div class="st off">ما في صفقات بعد. أول صفقة تُفتح على حسابك تظهر هنا.</div>'}</div>`;
+  const un='<button class="rb-ch" id="lkUnlink" style="width:100%;min-height:44px;margin-top:10px;color:#ff5a5f;border-color:#3a1f22">إلغاء ربط الحساب</button>';
+  const more=`<details class="card"><summary>${rbTile('gear',46,24)}<div><b style="font-size:16px">إعدادات الحساب</b><small style="display:block;color:var(--muted);font-size:12px">تغيير الحساب أو إلغاء الربط</small></div><span class="ar">▾</span></summary><div style="margin-top:12px">${change.split(un).join('')}${un}</div></details>`;
+  return top+`<div class="lk2">`+acct+auto+list+more+'</div></section>'+h.slice(j+'</section>'.length); }; })(VIEWS.link);
 AFTER.link = (function(prev){ return function(){ prev(); const c=$('eaAuCard'); if(!c) return;
   const vals=()=>{ const d=Math.max(5,+$('auDay').value||70), p=Math.max(1,Math.min(d,+$('auPer').value||Math.round(d/3))); return {dayUsd:Math.round(d), riskUsd:Math.round(p)}; };
   const save=async au=>{ try{ const r=await fetch('/api/trade/ea',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({autoEa:au})}); const j=await r.json();
-      if(r.ok&&MT.st){ MT.st.autoEa=j.autoEa; render(); island(au.on?'⚡ التنفيذ التلقائي يعمل':'التنفيذ التلقائي متوقف', au.on?('كل صفقة جديدة تُفتح وحدها · '+j.autoEa.riskUsd+'$ للصفقة · '+j.autoEa.dayUsd+'$ باليوم'):'لن تُفتح صفقات جديدة وحدها', au.on?'buy':''); } else toast('تعذّر الحفظ'); }catch(e){ toast('تحقق من الإنترنت'); } };
+      if(r.ok&&MT.st){ MT.st.autoEa=j.autoEa; LKA.day=LKA.per=null; render(); island(au.on?'⚡ التنفيذ التلقائي يعمل':'التنفيذ التلقائي مطفأ', au.on?(j.autoEa.riskUsd+'$ لكل صفقة · '+j.autoEa.dayUsd+'$ حد اليوم'):'الصفقات ما تُفتح على حسابك وحدها', au.on?'buy':''); } else toast('تعذّر الحفظ'); }catch(e){ toast('تحقق من الإنترنت'); } };
   const cur=()=>Object.assign({on:false},MT.st&&MT.st.autoEa);
-  $('eaAuTog').onclick=()=>{ const a=cur(), v=vals(); if(!a.on && !(MT.st&&MT.st.demo) && !confirm('حساب حقيقي: كل صفقة من التطبيق ستُفتح وحدها بمال حقيقي.\nالمخاطرة '+v.riskUsd+'$ لكل صفقة وحتى '+v.dayUsd+'$ باليوم.\nمتأكد؟')) return; save(Object.assign({on:!a.on},v)); };
+  const keep=()=>{ LKA.day=$('auDay').value; LKA.per=$('auPer').value; const a=cur(), v=vals(); if(a.on && (v.dayUsd!==+a.dayUsd||v.riskUsd!==+a.riskUsd) && !$('eaAuSave')){ const b=document.createElement('button'); b.className='sv'; b.id='eaAuSave'; b.textContent='حفظ المبالغ'; b.onclick=()=>save(Object.assign({on:true},vals())); $('auPer').closest('.amt').after(b); } };
+  $('auDay').oninput=keep; $('auPer').oninput=keep;
+  $('eaAuTog').onclick=()=>{ const a=cur(), v=vals(); if(!a.on && !(MT.st&&MT.st.demo) && !confirm('حساب حقيقي: كل صفقة من التطبيق تُفتح وحدها بمال حقيقي.\n'+v.riskUsd+'$ لكل صفقة، وحتى '+v.dayUsd+'$ باليوم.\nمتأكد؟')) return; save(Object.assign({on:!a.on},v)); };
   const sv=$('eaAuSave'); if(sv) sv.onclick=()=>save(Object.assign({on:true},vals())); }; })(AFTER.link);
-// direct MetaTrader link: recent trades in Arabic under the auto card, account change and unlink folded at the bottom
-function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^auto /,''); let r;
-  const SIDE={BUY:'شراء',SELL:'بيع','BUY LIMIT':'شراء معلّق','SELL LIMIT':'بيع معلّق',BUYL:'شراء معلّق',SELLL:'بيع معلّق'};
-  if((r=m.match(/^(BUY LIMIT|SELL LIMIT|BUYL|SELLL|BUY|SELL) (\S+) ([\d.]+) @([\d.]+)/))) m=SIDE[r[1]]+' '+r[2]+' · لوت '+r[3]+' · عند '+r[4];
-  else if((r=m.match(/^(?:CLOSE|close) (\S+)/))) m='إغلاق '+r[1];
-  else if((r=m.match(/^stop ([\d.]+) (\S+)/))) m='تحريك الوقف '+r[2]+' إلى '+r[1];
-  else if(/symbol not offered/.test(m)) m=m.split(':')[0]+' · الرمز غير متوفر عند الوسيط';
-  else if(/already past stop\/target/.test(m)) m=m.split(':')[0].replace(/^(\S+)/,x=>SIDE[x]||x)+' · السعر تجاوز الوقف أو الهدف، لم تُفتح';
-  else if(/market closed/.test(m)) m=m.split(':')[0]+' · السوق مغلق';
-  return (au?'⚡ ':'')+m; }
-VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&&RB.acct.broker, st=MT.st;
-  if(!isMT() || !br || br.via!=='cloud') return h; const e3=v=>String(v||'').replace(/[<>&"]/g,'');
-  const reps=((st&&st.reports)||[]).filter(x=>(x.t||0)>=(br.linkedAt||0)).slice(0,6);
-  const list=`<div class="rb-card"><b style="font-size:15px">آخر الصفقات على حسابك</b>${reps.length?reps.map(x=>`<div class="rb-hrow"><span class="rb-badge ${x.ok?'up':'dn'}">${x.ok?'تمّت':'لم تتم'}</span><span style="flex:1;font-size:12.5px">${e3(repAr(x.msg))}</span><small class="rb-mu num">${hhmm(x.t)}</small></div>`).join(''):'<p class="rb-mu" style="font-size:12.5px;margin:8px 0 0">لا توجد صفقات بعد. أول صفقة يرسلها التطبيق تظهر هنا.</p>'}</div>`;
-  const un='<button class="rb-ch" id="lkUnlink" style="width:100%;min-height:44px;margin-top:4px;color:#ff5a5f;border-color:#3a1f22">إلغاء ربط الحساب الحقيقي</button>';
-  h=h.replace(un,''); const mk='<div class="rb-sec"><h2>تغيير الحساب</h2></div>', i=h.indexOf(mk), j=h.lastIndexOf('</section>');
-  if(i<0||j<i) return h;
-  return h.slice(0,i)+list+`<details class="rb-card" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:700;font-size:14px">تغيير الحساب أو إلغاء الربط</summary><div style="margin-top:10px">`+h.slice(i+mk.length,j)+un+'</div></details>'+h.slice(j); }; })(VIEWS.link);
 // the home cards need to know if auto-execution is on (to show it instead of the send button)
 setInterval(()=>{ try{ if(isMT() && !document.hidden && (!MT.st || Date.now()-MT.at>60000)) mtStatus(true); }catch(e){} }, 20000);
 // tapping a Baqer indicator trade opens the indicator page on that market (gold, US30 ...)
