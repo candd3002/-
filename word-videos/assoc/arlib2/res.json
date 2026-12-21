@@ -1,0 +1,490 @@
+{
+ "n_6985712ad9d5": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-10%",
+  "heard": "الف",
+  "want": "الف",
+  "text": "ألف",
+  "carrier": 1
+ },
+ "n_2fa015013f81": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "با",
+  "want": "با"
+ },
+ "n_b42066b9157e": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-10%",
+  "heard": "تاب",
+  "want": "تا",
+  "text": "تاء",
+  "carrier": 1
+ },
+ "n_ac7617cd9d40": {
+  "ok": false,
+  "r": 0.4,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-10%",
+  "heard": "ايا",
+  "want": "ثا",
+  "text": "ثَاءْ",
+  "carrier": 1
+ },
+ "n_15f8660c1c25": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "جيم",
+  "want": "جيم"
+ },
+ "n_80fdcbc12594": {
+  "ok": false,
+  "r": 0.67,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-10%",
+  "heard": "ح",
+  "want": "حا",
+  "text": "حَاءْ",
+  "carrier": 1
+ },
+ "n_04c5b2fa01da": {
+  "ok": false,
+  "r": 0.5,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-15%",
+  "heard": "خن",
+  "want": "خا"
+ },
+ "n_0b1979e08f75": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "دل",
+  "want": "دال"
+ },
+ "n_0048de2375ab": {
+  "ok": true,
+  "r": 0.86,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ذالن",
+  "want": "ذال"
+ },
+ "n_767b39aebbe9": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ارا",
+  "want": "را"
+ },
+ "n_a20630dfc233": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "زي",
+  "want": "زاي"
+ },
+ "n_a870ddb82a1b": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "سين",
+  "want": "سين"
+ },
+ "n_f072e3e72ad8": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "شين",
+  "want": "شين"
+ },
+ "n_ead1779e4d23": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-15%",
+  "heard": "صاد",
+  "want": "صاد"
+ },
+ "n_3b3cd11eabc7": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ضد",
+  "want": "ضاد"
+ },
+ "n_3255f2230c97": {
+  "ok": false,
+  "r": 0.5,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "طب",
+  "want": "طا"
+ },
+ "n_096d40a7ec64": {
+  "ok": false,
+  "r": 0.5,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ذا",
+  "want": "ظا"
+ },
+ "n_be3893eedcee": {
+  "ok": true,
+  "r": 0.86,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-30%",
+  "heard": "اعين",
+  "want": "عين"
+ },
+ "n_080f550b2a58": {
+  "ok": true,
+  "r": 0.86,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "غاين",
+  "want": "غين"
+ },
+ "n_33f4517b7b4d": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "فا",
+  "want": "فا"
+ },
+ "n_0efce1aff486": {
+  "ok": false,
+  "r": 0.67,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "خاف",
+  "want": "قاف"
+ },
+ "n_edb302b7ad84": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "كاف",
+  "want": "كاف"
+ },
+ "n_f281e965d121": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "لم",
+  "want": "لام"
+ },
+ "n_6b093bfe4b80": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ميم",
+  "want": "ميم"
+ },
+ "n_830f6204b4ac": {
+  "ok": false,
+  "r": 0.8,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-15%",
+  "heard": "نن",
+  "want": "نون"
+ },
+ "n_619733696e44": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ها",
+  "want": "ها"
+ },
+ "n_91235d606c3d": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "واو",
+  "want": "واو"
+ },
+ "n_29fdc8ea496d": {
+  "ok": false,
+  "r": 0.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "نعم",
+  "want": "يا"
+ },
+ "n_fcb08e01e045": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "همزه",
+  "want": "همزه"
+ },
+ "n_412a022d5de2": {
+  "ok": true,
+  "r": 0.93,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-15%",
+  "heard": "تامربوط",
+  "want": "تامربوطه"
+ },
+ "x_2b0ecedc03d5": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "خير",
+  "want": "خير"
+ },
+ "x_d788cda3d282": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-15%",
+  "heard": "ذهب",
+  "want": "ذهب"
+ },
+ "x_b5d80faa6c3b": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-30%",
+  "heard": "ارض",
+  "want": "ارض"
+ },
+ "x_7ae31d64c46a": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-30%",
+  "heard": "عظيم",
+  "want": "عظيم"
+ },
+ "x_d905734e2bf2": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "غفور",
+  "want": "غفور"
+ },
+ "p_2b4ea5b140a4": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "السلامعليكم",
+  "want": "السلامعليكم"
+ },
+ "p_cd331450b078": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "وعليكمالسلام",
+  "want": "وعليكمالسلام"
+ },
+ "p_7c3e683d51e1": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "بسمالله",
+  "want": "بسمالله"
+ },
+ "p_db707ab7171e": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "الحمدلله",
+  "want": "الحمدلله"
+ },
+ "p_2334b7542632": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "انشاالله",
+  "want": "انشاالله"
+ },
+ "p_dc4f19dbfd05": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ماشاالله",
+  "want": "ماشاالله"
+ },
+ "p_d9cf00a9458b": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "سبحانالله",
+  "want": "سبحانالله"
+ },
+ "p_2059c3fcd1b7": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "استغفرالله",
+  "want": "استغفرالله"
+ },
+ "p_9ab97c213dc1": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "جزاكاللهخيرا",
+  "want": "جزاكاللهخيرا"
+ },
+ "p_dd05b4618b18": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "شكرا",
+  "want": "شكرا"
+ },
+ "p_037eab9af439": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-HamedNeural",
+  "rate": "-15%",
+  "heard": "نعم",
+  "want": "نعم"
+ },
+ "p_434a1ca37462": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-30%",
+  "heard": "لا",
+  "want": "لا"
+ },
+ "p_aad8e41dc221": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "اهلاوسهلا",
+  "want": "اهلاوسهلا"
+ },
+ "p_2d97e62fcb25": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "صباحالخير",
+  "want": "صباحالخير"
+ },
+ "p_7293669583e4": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "مساالخير",
+  "want": "مساالخير"
+ },
+ "p_67ef2f0506b1": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "كيفحالك",
+  "want": "كيفحالك"
+ },
+ "p_524073a8c948": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "بخيروالحمدلله",
+  "want": "بخيروالحمدلله"
+ },
+ "p_1a6bfaab0faa": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "معالسلامه",
+  "want": "معالسلامه"
+ },
+ "p_f3836a07dbe8": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "لاالهالاالله",
+  "want": "لاالهالاالله"
+ },
+ "p_0dacf4b45d4f": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "اللهاكبر",
+  "want": "اللهاكبر"
+ },
+ "p_f371409be955": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "سبحانربيالعظيم",
+  "want": "سبحانربيالعظيم"
+ },
+ "p_afad27617ed8": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "سمعاللهلمنحمده",
+  "want": "سمعاللهلمنحمده"
+ },
+ "p_53781a383032": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "ربناولكالحمد",
+  "want": "ربناولكالحمد"
+ },
+ "p_86feb20c16f9": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "سبحانربيالاعلي",
+  "want": "سبحانربيالاعلي"
+ },
+ "p_12eb788a10ab": {
+  "ok": true,
+  "r": 1.0,
+  "voice": "ar-SA-ZariyahNeural",
+  "rate": "-15%",
+  "heard": "السلامعليكمورحمهالله",
+  "want": "السلامعليكمورحمهالله"
+ }
+}
