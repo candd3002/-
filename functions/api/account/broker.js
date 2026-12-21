@@ -9,8 +9,8 @@
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, ensureAccount, saveAccount, makeBroker, status } from "../../../lib/account.js";
 import { verifyBinance, saveKeys, dropKeys, cleanKey, keyOk } from "../../../lib/broker-real.js";
-import { newEaToken } from "../../../lib/ea-bridge.js";
-import { maReady, maCreate, maDelete, maInfo, maFind } from "../../../lib/metaapi.js";
+import { newEaToken, eaSaveRep } from "../../../lib/ea-bridge.js";
+import { maReady, maCreate, maDelete, maInfo, maFind, maFindAll } from "../../../lib/metaapi.js";
 import { oandaVerify, oandaTokenOk } from "../../../lib/oanda.js";
 import { hostPub, hostQueue } from "../../../lib/host.js";
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -59,6 +59,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (old && old.maId && old.maId !== m.id) await maDelete(env, old.maId);
     a.broker = Object.assign(r.broker, { via: "cloud", status: "connecting", maId: m.id, region: m.region });
     await saveAccount(env, a);
+    // a fresh link starts with an empty trade list, and duplicate MetaApi accounts for the same login are removed (each one is billed)
+    try { await eaSaveRep(env, s.email, []); } catch (x) {}
+    try { for (const id of await maFindAll(env, r.broker.login, r.broker.server)) if (id && id !== m.id) await maDelete(env, id); } catch (x) {}
     const out = status(a, s.owner);
     return json({ ok: true, ...out });
   }
