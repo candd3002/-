@@ -40,3 +40,16 @@ console.log("lots tests passed");
   au = Object.assign({ dayUsd: 50 }, setDayLimit(au, 50, t)); assert.strictEqual(dayLimit(au, t), 50, "lowered: at once");
   au = Object.assign({ dayUsd: 200 }, setDayLimit(au, 200, t)); assert.strictEqual(dayLimit(au, t), 50, "raise again: still the lowest of today");
   console.log("day limit rule ok"); }
+// a filled trade without its stop or target on the broker: set again, and closed at once if that fails
+{ const { ensureStops } = await import("../lib/cloud-trade.js"); const T = [];
+  let modOk = false;
+  globalThis.fetch = async (u, o) => { u = String(u); const J = x => new Response(JSON.stringify(x));
+    if (u.endsWith("/positions")) return J([{ id: "p9", clientId: "BS_x1", stopLoss: 0, takeProfit: 2700 }]);
+    if (u.endsWith("/trade")) { const b = JSON.parse(o.body); T.push(b.actionType); return J(b.actionType === "POSITION_MODIFY" && !modOk ? { stringCode: "TRADE_RETCODE_INVALID_STOPS", numericCode: 10016 } : { stringCode: "TRADE_RETCODE_DONE", numericCode: 10009 }); }
+    throw new Error(u); };
+  assert.strictEqual(await ensureStops({ METAAPI_TOKEN: "x" }, { maId: "m" }, "BS_x1", 2645, 2700), 1);
+  assert.deepStrictEqual(T, ["POSITION_MODIFY", "POSITION_CLOSE_ID"], "stop could not be set -> closed");
+  T.length = 0; modOk = true;
+  assert.strictEqual(await ensureStops({ METAAPI_TOKEN: "x" }, { maId: "m" }, "BS_x1", 2645, 2700), 0);
+  assert.deepStrictEqual(T, ["POSITION_MODIFY"], "stop set again -> kept");
+  console.log("stops guard ok"); }
