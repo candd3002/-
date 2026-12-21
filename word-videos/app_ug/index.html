@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>رەسىملىك ئەرەبچە</title>
-<meta name="claude:search" content="Mömin (مۆمىن): a complete Arabic course for older Uyghur speakers in a Uyghur-styled app with a Uyghur look built on atlas (ikat) silk in red, yellow and green, with deep lapis and gold panels, arch-framed calligraphy and girih star patterns, with gentle animations. It walks a learning path: Arabic letters compared with the Uyghur letters learners already read, vowel marks compared with Uyghur vowels, 50 Quran words taught with funny association videos, spelling and finger-tracing practice, daily and religious phrases with word-by-word meaning, and Al-Fatiha and prayer phrases explained word by word. Spoken Uyghur guidance on every screen, larger text and slower audio settings, spaced review, a lesson list and a printable word list.">
+<meta name="claude:search" content="Mömin (مۆمىن): a complete Arabic course for older Uyghur speakers in a Uyghur-styled app with a Uyghur look built on real photographs of a Bactrian camel caravan and Khotan atlas (ikat) silks, with deep lapis and gold panels, arch-framed calligraphy and girih star patterns, with gentle animations. It walks a learning path: Arabic letters compared with the Uyghur letters learners already read, vowel marks compared with Uyghur vowels, 50 Quran words taught with funny association videos, spelling and finger-tracing practice, daily and religious phrases with word-by-word meaning, and Al-Fatiha and prayer phrases explained word by word. Spoken Uyghur guidance on every screen, larger text and slower audio settings, spaced review, a lesson list and a printable word list.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
@@ -417,6 +417,43 @@ footer{background:#0f2f40}
 #splash .tg{font-size:1rem;color:#c8d3d3;animation:rise .8s .85s var(--ease) both}
 #splash .ln{width:160px;height:8px;margin-top:14px;border-radius:4px;background:url(atlas.jpg) center/240px auto;transform-origin:center;animation:grow 1.2s .9s var(--ease) both}
 
+
+
+
+/* real photos */
+.atlas{background:url(atlas.jpg) center/auto 64px repeat-x!important}
+.hero{background:#2a1a0e url(caravan.jpg) 30% 62%/cover no-repeat}
+.hero::before{background:linear-gradient(180deg,#0b1f2a66 0%,#0b1f2a22 40%,#0b1f2a88 100%);opacity:1}
+.hero::after{display:none}
+.crest{background:#0f2f40d6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.crest::before{content:"";position:absolute;inset:0;background:url(girih.svg);opacity:.6;pointer-events:none}
+.cont .pic{background:linear-gradient(#0f2f40b3,#0f2f40b3),url(silks.jpg) center/cover}
+#splash{background:#2a1a0e url(caravan.jpg) 22% 60%/cover no-repeat}
+#splash::before{background:linear-gradient(180deg,#0f2f40f0 0%,#0f2f40d9 45%,#0f2f4066 75%,#0f2f4022 100%)}
+#splash .sp{margin-bottom:22vh}
+.stage::before{background:url(atlas.jpg) center/auto 110px}
+h3.sec::before{background:url(atlas.jpg) 40% 50%/auto 60px}
+.ph::after{background:url(atlas.jpg) center/auto 50px repeat-x}
+.stg>header{background:linear-gradient(90deg,#0b1f2aeb,#0b1f2a99),url(silks.jpg) center 30%/cover}
+.credits{font-size:.82rem;color:var(--soft);line-height:1.7}
+.credits a{color:inherit}
+.hero .cap{position:absolute;bottom:6px;inset-inline-end:10px;font-size:.66rem;color:#ffffffb3;z-index:1}
+
+
+.hero{background:var(--lapis) url(girih.svg);padding-top:0}
+.hero::before{display:none}
+.banner{height:clamp(220px,40vw,460px);margin-inline:calc(-1*max(5vw,16px));background:url(caravan.jpg) 28% 46%/cover no-repeat;position:relative;animation:kenburns 26s ease-in-out infinite alternate}
+.banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0f2f4000 55%,#0f2f40 100%)}
+@keyframes kenburns{from{background-size:auto 100%;background-size:cover}to{background-position:34% 50%}}
+.hero .in{margin-top:clamp(-120px,-8vw,-50px)}
+.crest{background:#0f2f40f2}
+#splash::before{background:linear-gradient(180deg,#0f2f40f5 0%,#0f2f40e6 42%,#0f2f4040 70%,#0f2f4000 100%)}
+#splash{background-position:18% 44%}
+#splash::before{background:linear-gradient(180deg,#0f2f4033 0%,#0f2f4000 30%,#0f2f40d9 56%,#0f2f40f7 100%)!important}
+#splash .sp{margin:44vh 0 0!important}
+#splash img{width:96px;height:96px;border-radius:24px}
+#splash .ac{font-size:2.8rem}
+
 /* motion */
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.85)}60%{transform:scale(1.04)}100%{opacity:1;transform:none}}
@@ -455,7 +492,7 @@ footer{background:#0f2f40}
 
 <main id="main">
 <section id="v-home" class="vw">
-  <div class="hero band"><div class="in">
+  <div class="hero band"><div class="banner" role="img" aria-label="تۆگە كارۋىنى"></div><div class="in">
     <div class="crest">
       <span class="ros" aria-hidden="true"></span>
       <div class="archf"><svg viewBox="0 0 300 230" preserveAspectRatio="none" aria-hidden="true"><path d="M14 230V118C14 70 92 44 150 6c58 38 136 64 136 112v112" fill="none" stroke="#c9a554" stroke-width="2"/><path d="M28 230V122c0-40 70-64 122-98 52 34 122 58 122 98v108" fill="none" stroke="#c9a554" stroke-width="1" opacity=".6"/></svg>
@@ -470,7 +507,7 @@ footer{background:#0f2f40}
       <div class="greet"><button class="round" data-guide="home" aria-label="چۈشەندۈرۈشنى ئاڭلاش"></button></div>
     </div>
     <button class="cont" id="cont"></button>
-  </div></div>
+  </div><span class="cap">رەسىم: David Stanley · CC BY 2.0</span></div>
   <div class="atlas" style="background-color:var(--lapis)"></div>
   <div class="band view"><div class="in">
     <h3 class="sec" style="margin-top:0">ئۆگىنىش يولى</h3>
@@ -550,6 +587,9 @@ footer{background:#0f2f40}
     <div class="box"><b>خەتنىڭ چوڭلۇقى</b><div class="seg" id="sz"><button data-v="1">نورمال</button><button data-v="1.15">چوڭ</button><button data-v="1.3">ناھايىتى چوڭ</button></div></div>
     <div class="box"><b>ئاۋاز ۋە ۋىدىيو تېزلىكى</b><div class="seg" id="sp"><button data-v="1">نورمال</button><button data-v="0.85">ئاستا</button><button data-v="0.7">ناھايىتى ئاستا</button></div></div>
     <div class="box"><b>ھەر بەتتە چۈشەندۈرۈشنى ئۆزى ئوقۇسۇن</b><div class="seg" id="gd"><button data-v="1">ھەئە</button><button data-v="0">ياق</button></div></div>
+    <div class="box"><b>رەسىملەر</b><p class="credits">ھەممە رەسىملەر ھەقىقىي سۈرەتلەر، Wikimedia Commons دىن ئېلىندى:<br>
+تۆگە كارۋىنى — David Stanley (<a href="https://commons.wikimedia.org/wiki/File:Bactrian_Camel_Chain_(28435151728).jpg" target="_blank" rel="noopener">CC BY 2.0</a>)<br>
+خوتەن ئەتلەسلىرى — John Hill (<a href="https://commons.wikimedia.org/wiki/File:Khotanese_silks.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</p></div>
     <div class="box"><b>ئىلگىرىلەشنى ئۆچۈرۈش</b><p class="note" style="margin-bottom:8px">ھەممە ئۆگەنگەنلىرىڭىز ئۆچۈرۈلىدۇ. پەقەت يېڭىدىن باشلىماقچى بولسىڭىز بېسىڭ.</p><button class="btn soft" id="reset">يېڭىدىن باشلاش</button></div>
   </div>
 </div></section>
