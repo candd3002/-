@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Association video renderer</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#13314e}
+#v{position:absolute;inset:0;width:1280px;height:720px}
+svg text{font-family:"Nunito",sans-serif}
+#sub{position:absolute;left:60px;right:60px;bottom:18px;display:flex;justify-content:center}
+#sub .box{background:rgba(6,14,24,.82);color:#fff;border-radius:16px;padding:8px 24px 10px;font:800 32px/1.4 "Nunito",sans-serif;text-align:center}
+#sub .w{unicode-bidi:isolate;direction:rtl;font:700 42px/1.1 "Amiri",serif;color:#ffd166;padding:0 6px}
+#fade{position:absolute;inset:0;background:#000;pointer-events:none}
+</style>
+</head>
+<body>
+<svg id="v" viewBox="0 0 1280 720"></svg>
+<div id="sub"></div>
+<div id="fade"></div>
+<script src="kit.js"></script>
+<script src="scenes.js"></script>
+<script>
+var ST={};TL=null;
+const BG=`<rect width="1280" height="720" fill="#13314e"/><rect width="34" height="720" fill="url(#atlas)"/><rect x="1246" width="34" height="720" fill="url(#atlas)"/>`;
+const speaking=t=>TL.ar.some(([a,d])=>t>=a&&t<=a+d);
+const at=(k,t)=>{const s=TL.steps.filter(x=>x.k===k);return s.length?s[0].t:1e9};
+function stepAt(t){let s=TL.steps[0];for(const x of TL.steps)if(t>=x.t-0.15)s=x;return s}
+function ring(x,y,r,t){return speaking(t)?`<circle cx="${x}" cy="${y}" r="${r+Math.sin(t*14)*5}" fill="none" stroke="#ffd166" stroke-width="5" opacity=".8"/>`:""}
+function frame(inner){return`<g transform="translate(60 70)"><rect x="-10" y="-10" width="780" height="552" rx="26" fill="#ffd166"/><clipPath id="fr"><rect width="760" height="532" rx="18"/></clipPath><g clip-path="url(#fr)"><g transform="scale(.95)">${inner}</g></g></g>`}
+function wordClip(t){
+  const W=TL.w,s=stepAt(t),k=s.k;let o=BG;
+  if(k==="title"){
+    const a=ease((t-0.2)/0.5);
+    o+=`<g opacity="${a}">${ring(640,300,170,t)}${AR(640,360,230,"#fff",W.word)}<text x="640" y="500" text-anchor="middle" font-size="56" font-weight="800" fill="#cfe3f5">${esc(W.read)}</text></g>`;
+    return o;
+  }
+  // right panel: Arabic word, reading, link and (later) meaning
+  const tl=at("link",t),ts=at("scene",t),tm=at("meaning",t);
+  o+=`<rect x="860" y="40" width="356" height="610" rx="28" fill="#1b4268"/>`;
+  o+=ring(1038,190,120,t)+AR(1038,240,150,"#fff",W.word);
+  o+=`<text x="1038" y="330" text-anchor="middle" font-size="44" font-weight="800" fill="#cfe3f5">${esc(W.read)}</text>`;
+  const la=ease((t-tl-0.3)/0.5);
+  o+=`<g opacity="${la}"><text x="1038" y="398" text-anchor="middle" font-size="36" font-weight="900" fill="#9fbad6">≈</text><text x="1038" y="456" text-anchor="middle" font-size="${W.link.length>8?40:50}" font-weight="900" fill="#ffd166">${esc(W.link)}</text></g>`;
+  if(t>=tm-0.15){const ma=ease((t-tm)/0.5);o+=`<g opacity="${ma}" transform="translate(1038 ${560-10*(1-ma)})"><rect x="-150" y="-46" width="300" height="80" rx="40" fill="#1d7a46"/><text y="10" text-anchor="middle" font-size="${W.meaning.length>9?34:44}" font-weight="900" fill="#fff">= ${esc(W.meaning)}</text></g>`}
+  // left: the link word card, then the picture
+  if(t<ts-0.15){
+    const a=ease((t-tl)/0.5);
+    o+=`<g opacity="${a}"><rect x="60" y="70" width="760" height="532" rx="26" fill="#1b4268"/><text x="440" y="250" text-anchor="middle" font-size="44" font-weight="800" fill="#cfe3f5">Türkçede neye benziyor?</text><text x="440" y="${400+8*(1-a)}" text-anchor="middle" font-size="${W.link.length>8?92:120}" font-weight="900" fill="#ffd166">${esc(W.link)}</text><text x="440" y="490" text-anchor="middle" font-size="40" font-weight="800" fill="#fff">${esc(W.read)} ≈ ${esc(W.link.toLocaleLowerCase("tr"))}</text></g>`;
+  }else{
+    const a=ease((t-ts+0.15)/0.5);
+    o+=`<g opacity="${a}">${frame(SC[W.id](Math.max(0,t-ts)))}</g>`;
+  }
+  if(k==="repeat"){const n=TL.ar.filter(([a])=>a>=s.t).length,done=TL.ar.filter(([a])=>a>=s.t&&t>=a).length;
+    o+=`<text x="1038" y="700" text-anchor="middle" font-size="34" font-weight="900" fill="#ffd166">Tekrar edin</text>`+[...Array(n)].map((_,i)=>`<circle cx="${1038-(n-1)*24+i*48}" cy="620" r="12" fill="${i<done?"#ffd166":"none"}" stroke="#ffd166" stroke-width="4"/>`).join("")}
+  return o;
+}
+function introClip(t){
+  const a=ease(t/0.6);
+  return BG+`<g opacity="${a}"><text x="640" y="130" text-anchor="middle" font-size="44" font-weight="800" fill="#cfe3f5">${TL.group}. ders</text><text x="640" y="215" text-anchor="middle" font-size="64" font-weight="900" fill="#fff">${esc(TL.theme)}</text>`+
+  TL.words.map((w,i)=>{const x=250+(i%5)*195,y=380+Math.floor(i/5)*170,b=ease((t-0.8-i*.15)/0.4);return`<g opacity="${b}"><rect x="${x-85}" y="${y-80}" width="170" height="140" rx="20" fill="#1b4268"/>${AR(x,y+10,70,"#fff",w.word)}<text x="${x}" y="${y+48}" text-anchor="middle" font-size="24" font-weight="800" fill="#ffd166">${esc(w.read)}</text></g>`}).join("")+`</g>`;
+}
+function testClip(t){
+  let o=BG;const Q=TL.qs;let q=Q[0];for(const x of Q)if(t>=x.t-0.2)q=x;
+  if(t<Q[0].t-0.2){return o+`<text x="640" y="330" text-anchor="middle" font-size="72" font-weight="900" fill="#fff">Test zamanı!</text><text x="640" y="420" text-anchor="middle" font-size="40" font-weight="800" fill="#ffd166">${Q.length} soru</text>`}
+  const qi=Q.indexOf(q),rev=t>=q.tr;
+  o+=`<text x="640" y="80" text-anchor="middle" font-size="30" font-weight="800" fill="#9fbad6">Soru ${qi+1} / ${Q.length}</text>`;
+  if(q.dir==="ar2tr"){o+=ring(640,200,95,t)+AR(640,250,130,"#fff",q.w.word)+`<text x="640" y="350" text-anchor="middle" font-size="40" font-weight="800" fill="#cfe3f5">Bu kelimenin anlamı ne?</text>`}
+  else o+=`<text x="640" y="200" text-anchor="middle" font-size="76" font-weight="900" fill="#ffd166">${esc(q.w.meaning)}</text><text x="640" y="300" text-anchor="middle" font-size="40" font-weight="800" fill="#cfe3f5">Arapçası hangisi?</text>`;
+  q.opts.forEach((op,i)=>{const x=300+i*340,ok=i===q.ans;const f=rev&&ok?"#1d7a46":"#1b4268";
+    o+=`<g transform="translate(${x} 500)" opacity="${rev&&!ok?.35:1}"><rect x="-150" y="-80" width="300" height="160" rx="24" fill="${f}" stroke="${rev&&ok?"#7fe0a6":"#3d6a94"}" stroke-width="5"/><text x="-120" y="-44" font-size="28" font-weight="900" fill="#9fbad6">${"ABC"[i]}</text>${q.dir==="ar2tr"?`<text y="16" text-anchor="middle" font-size="${op.length>9?34:44}" font-weight="900" fill="#fff">${esc(op)}</text>`:AR(0,30,84,"#fff",op)}</g>`});
+  if(!rev&&t>q.tc){const p=clamp((t-q.tc)/(q.tr-q.tc)),n=Math.ceil((1-p)*5);o+=`<g transform="translate(640 650)"><circle r="40" fill="#ffffff14"/><circle r="40" fill="none" stroke="#ffd166" stroke-width="8" stroke-dasharray="${251*(1-p)} 300" transform="rotate(-90)"/><text y="14" text-anchor="middle" font-size="40" font-weight="900" fill="#ffd166">${n}</text></g>`}
+  return o;
+}
+function subtitle(t){
+  const s=TL.subs.find(x=>t>=x.t-0.1&&t<=x.t+x.d+0.4);if(!s)return"";
+  return`<div class="box">${esc(s.text).replace("{w}",`<span class="w">${esc(TL.w?TL.w.word:"")}</span>`)}</div>`;
+}
+function renderAt(t){
+  const body=TL.type==="word"?wordClip(t):TL.type==="intro"?introClip(t):testClip(t);
+  document.getElementById("v").innerHTML=DEFS+body;
+  document.getElementById("sub").innerHTML=TL.type==="word"&&stepAt(t).k!=="title"?subtitle(t):"";
+  document.getElementById("fade").style.opacity=Math.max(clamp(1-t/0.35),clamp((t-(TL.T-0.35))/0.35));
+}
+async function boot(tl){TL=tl;await document.fonts.ready;window.READY=true}
+</script>
+</body>
+</html>

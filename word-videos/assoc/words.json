@@ -1,0 +1,750 @@
+[
+ {
+  "id": "shams",
+  "word": "شَمْسٌ",
+  "cands": [
+   "شَمْسْ",
+   "شَمْس"
+  ],
+  "target": "شمس",
+  "read": "Şems",
+  "link": "ŞEMSİYE",
+  "meaning": "güneş",
+  "sentence": "Güneş çok yakıcı. Hemen şemsiyeni aç!",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "qamar",
+  "word": "قَمَرٌ",
+  "cands": [
+   "قَمَر",
+   "قَمَرْ"
+  ],
+  "target": "قمر",
+  "read": "Kamer",
+  "link": "KAMERA",
+  "meaning": "ay",
+  "sentence": "Dede kamerasıyla ayı çekiyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "layl",
+  "word": "لَيْلٌ",
+  "cands": [
+   "لَيْل",
+   "لَيْلْ"
+  ],
+  "target": "ليل",
+  "read": "Leyl",
+  "link": "LEYLA",
+  "meaning": "gece",
+  "sentence": "Küçük Leyla gece yıldızların altında uyuyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "sama",
+  "word": "سَمَاءٌ",
+  "cands": [
+   "سَمَاء",
+   "السَّمَاء"
+  ],
+  "target": "سماء",
+  "read": "Semâ",
+  "link": "SEMA",
+  "meaning": "gök",
+  "sentence": "Sema gökyüzünde uçurtma uçuruyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "kawkab",
+  "word": "كَوْكَبٌ",
+  "cands": [
+   "كَوْكَب",
+   "كَوْكَبْ"
+  ],
+  "target": "كوكب",
+  "read": "Kevkeb",
+  "link": "KEVGİR",
+  "meaning": "yıldız",
+  "sentence": "Kevgirin deliklerinden yıldızlar parlıyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "nar",
+  "word": "نَارٌ",
+  "cands": [
+   "نَار",
+   "نَارْ"
+  ],
+  "target": "نار",
+  "read": "Nâr",
+  "link": "NAR",
+  "meaning": "ateş",
+  "sentence": "Bu nar o kadar kırmızı ki ateş gibi yanıyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "maa",
+  "word": "مَاءٌ",
+  "cands": [
+   "مَاء",
+   "مَااء"
+  ],
+  "target": "ماء",
+  "read": "Mâ",
+  "link": "MAVİ",
+  "meaning": "su",
+  "sentence": "Bardaktaki su masmavi.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "bahr",
+  "word": "بَحْرٌ",
+  "cands": [
+   "بَحْر",
+   "بَحْرْ"
+  ],
+  "target": "بحر",
+  "read": "Bahr",
+  "link": "BAHRİYE",
+  "meaning": "deniz",
+  "sentence": "Bahriyeli denizci, gemisiyle denizde gidiyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "jabal",
+  "word": "جَبَلٌ",
+  "cands": [
+   "جَبَلْ",
+   "جَبَل"
+  ],
+  "target": "جبل",
+  "read": "Cebel",
+  "link": "CEP",
+  "meaning": "dağ",
+  "sentence": "Dede cebinden kocaman bir dağ çıkardı!",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "shajara",
+  "word": "شَجَرَةٌ",
+  "cands": [
+   "شَجَرَةْ",
+   "شَجَرَة"
+  ],
+  "target": "شجرة",
+  "read": "Şecere",
+  "link": "ŞECERE",
+  "meaning": "ağaç",
+  "sentence": "Ailemizin şeceresi bir ağaca benziyor.",
+  "group": 1,
+  "theme": "Gökyüzü ve doğa"
+ },
+ {
+  "id": "ayn",
+  "word": "عَيْنٌ",
+  "cands": [
+   "عَيْنْ",
+   "عَيْن"
+  ],
+  "target": "عين",
+  "read": "Ayn",
+  "link": "AYNA",
+  "meaning": "göz",
+  "sentence": "Göz, aynaya bakıyor.",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "yad",
+  "word": "يَدٌ",
+  "cands": [
+   "يَدْ",
+   "يَد"
+  ],
+  "target": "يد",
+  "read": "Yed",
+  "link": "YEDİ",
+  "meaning": "el",
+  "sentence": "Bu elin tam yedi parmağı var!",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "ras",
+  "word": "رَأْسٌ",
+  "cands": [
+   "رَأْس",
+   "رَأْسْ"
+  ],
+  "target": "رأس",
+  "read": "Re's",
+  "link": "REİS",
+  "meaning": "baş",
+  "sentence": "Reis başını gösteriyor: Burası baş!",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "qalb",
+  "word": "قَلْبٌ",
+  "cands": [
+   "قلب",
+   "قَلْب"
+  ],
+  "target": "قلب",
+  "read": "Kalb",
+  "link": "KALP",
+  "meaning": "kalp",
+  "sentence": "Kalp, Türkçede de kalp. Ne kolay!",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "nafs",
+  "word": "نَفْسٌ",
+  "cands": [
+   "نَفْس",
+   "نَفْسْ"
+  ],
+  "target": "نفس",
+  "read": "Nefs",
+  "link": "NEFES",
+  "meaning": "can",
+  "sentence": "Derin bir nefes al. Nefes almak, can demektir.",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "lisan",
+  "word": "لِسَانٌ",
+  "cands": [
+   "لِسَان",
+   "لِسَانْ"
+  ],
+  "target": "لسان",
+  "read": "Lisân",
+  "link": "LİSAN",
+  "meaning": "dil",
+  "sentence": "Lisan öğrenmek için dilimizi kullanırız.",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "walad",
+  "word": "وَلَدٌ",
+  "cands": [
+   "وَلَدْ",
+   "وَلَد"
+  ],
+  "target": "ولد",
+  "read": "Veled",
+  "link": "VELET",
+  "meaning": "çocuk",
+  "sentence": "Bu velet çok yaramaz bir çocuk!",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "abd",
+  "word": "عَبْدٌ",
+  "cands": [
+   "عَبْد",
+   "عَبْدْ"
+  ],
+  "target": "عبد",
+  "read": "Abd",
+  "link": "ABDULLAH",
+  "meaning": "kul",
+  "sentence": "Abdullah, Allah'ın kulu demektir.",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "qawm",
+  "word": "قَوْمٌ",
+  "cands": [
+   "قَوْم",
+   "قَوْمْ"
+  ],
+  "target": "قوم",
+  "read": "Kavm",
+  "link": "KAVİM",
+  "meaning": "halk",
+  "sentence": "Bütün kavim bir araya toplandı.",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "bab",
+  "word": "بَابٌ",
+  "cands": [
+   "بَابْ",
+   "بَاب"
+  ],
+  "target": "باب",
+  "read": "Bâb",
+  "link": "BABA",
+  "meaning": "kapı",
+  "sentence": "Baba, kapıda bekliyor.",
+  "group": 2,
+  "theme": "İnsan ve vücut"
+ },
+ {
+  "id": "baqara",
+  "word": "بَقَرَةٌ",
+  "cands": [
+   "بَقَرَة",
+   "بَقَرَةْ"
+  ],
+  "target": "بقرة",
+  "read": "Bakara",
+  "link": "BAKAR",
+  "meaning": "inek",
+  "sentence": "İnek bize bakar bakar durur.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "kalb",
+  "word": "كَلْبٌ",
+  "cands": [
+   "كَلْب",
+   "كَلْبْ"
+  ],
+  "target": "كلب",
+  "read": "Kelb",
+  "link": "KEL",
+  "meaning": "köpek",
+  "sentence": "Bu köpeğin kafası kel!",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "tayr",
+  "word": "طَيْرٌ",
+  "cands": [
+   "طَيْر",
+   "طَيْرْ"
+  ],
+  "target": "طير",
+  "read": "Tayr",
+  "link": "TAYYARE",
+  "meaning": "kuş",
+  "sentence": "Kuş, tayyareyle yarışıyor.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "fil",
+  "word": "الْفِيلُ",
+  "cands": [
+   "الْفِيلُ"
+  ],
+  "target": "الفيل",
+  "read": "el-Fîl",
+  "link": "FİL",
+  "meaning": "fil",
+  "sentence": "Fil, Türkçede de fil.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "thamar",
+  "word": "ثَمَرٌ",
+  "cands": [
+   "ثَمَر",
+   "ثَمَرْ"
+  ],
+  "target": "ثمر",
+  "read": "Semer",
+  "link": "SEMER",
+  "meaning": "meyve",
+  "sentence": "Eşeğin semeri meyve dolu.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "qala",
+  "word": "قَالَ",
+  "cands": [
+   "قَالَ",
+   "قال"
+  ],
+  "target": "قال",
+  "read": "Kâle",
+  "link": "KALE",
+  "meaning": "dedi",
+  "sentence": "Kral kalenin üstünden bağırdı ve dedi ki: Merhaba!",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "shariba",
+  "word": "شَرِبَ",
+  "cands": [
+   "شَرِبَ",
+   "شرب"
+  ],
+  "target": "شرب",
+  "read": "Şeribe",
+  "link": "ŞERBET",
+  "meaning": "içti",
+  "sentence": "Dede soğuk şerbeti içti.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "akala",
+  "word": "أَكَلَ",
+  "cands": [
+   "أَكَلَ",
+   "أكل"
+  ],
+  "target": "أكل",
+  "read": "Ekele",
+  "link": "EKLER",
+  "meaning": "yedi",
+  "sentence": "Ali bütün ekleri yedi.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "yawm",
+  "word": "يَوْمٌ",
+  "cands": [
+   "يَوْم",
+   "يَوْمْ"
+  ],
+  "target": "يوم",
+  "read": "Yevm",
+  "link": "YEVMİYE",
+  "meaning": "gün",
+  "sentence": "İşçi her gün yevmiyesini alır.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "kitab",
+  "word": "كِتَابٌ",
+  "cands": [
+   "كِتَاب",
+   "كِتَابْ"
+  ],
+  "target": "كتاب",
+  "read": "Kitâb",
+  "link": "KİTAP",
+  "meaning": "kitap",
+  "sentence": "Kitap, Türkçede de kitap.",
+  "group": 3,
+  "theme": "Hayvanlar ve fiiller"
+ },
+ {
+  "id": "ilm",
+  "word": "عِلْمٌ",
+  "cands": [
+   "عِلْم",
+   "عِلْمْ"
+  ],
+  "target": "علم",
+  "read": "İlm",
+  "link": "İLİM",
+  "meaning": "bilgi",
+  "sentence": "Âlim, kitap okuyarak ilim öğrenir.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "nur",
+  "word": "نُورٌ",
+  "cands": [
+   "نُور",
+   "نُورْ"
+  ],
+  "target": "نور",
+  "read": "Nûr",
+  "link": "NUR",
+  "meaning": "ışık",
+  "sentence": "Kandilden nur gibi ışık saçılıyor.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "hayat",
+  "word": "حَيَاةٌ",
+  "cands": [
+   "حَيَاة",
+   "الحَيَاة"
+  ],
+  "target": "حياة",
+  "read": "Hayât",
+  "link": "HAYAT",
+  "meaning": "hayat",
+  "sentence": "Hayat, Türkçede de hayat. Tohum filizlendi, hayat başladı.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "sabr",
+  "word": "صَبْرٌ",
+  "cands": [
+   "صَبْر",
+   "صَبْرْ"
+  ],
+  "target": "صبر",
+  "read": "Sabr",
+  "link": "SABIR",
+  "meaning": "sabır",
+  "sentence": "Dede, sabırla balık bekliyor.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "shukr",
+  "word": "شُكْرٌ",
+  "cands": [
+   "شُكْر",
+   "شُكْرْ"
+  ],
+  "target": "شكر",
+  "read": "Şükr",
+  "link": "ŞÜKÜR",
+  "meaning": "şükür",
+  "sentence": "Yemekten sonra şükrederiz: Elhamdülillah.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "rizq",
+  "word": "رِزْقٌ",
+  "cands": [
+   "رِزْق",
+   "رِزْقْ"
+  ],
+  "target": "رزق",
+  "read": "Rızk",
+  "link": "RIZIK",
+  "meaning": "rızık",
+  "sentence": "Allah herkese rızkını verir.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "qalam",
+  "word": "الْقَلَمُ",
+  "cands": [
+   "الْقَلَمُ"
+  ],
+  "target": "القلم",
+  "read": "el-Kalem",
+  "link": "KALEM",
+  "meaning": "kalem",
+  "sentence": "Kalem, Türkçede de kalem.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "dunya",
+  "word": "دُنْيَا",
+  "cands": [
+   "دُنْيَا",
+   "الدُّنْيَا"
+  ],
+  "target": "دنيا",
+  "read": "Dünyâ",
+  "link": "DÜNYA",
+  "meaning": "dünya",
+  "sentence": "Dünya, Türkçede de dünya.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "haqq",
+  "word": "حَقٌّ",
+  "cands": [
+   "حَقّ",
+   "الحَقّ"
+  ],
+  "target": "حق",
+  "read": "Hakk",
+  "link": "HAK",
+  "meaning": "gerçek",
+  "sentence": "Terazi doğruyu gösterir. Hak, gerçek demektir.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "ism",
+  "word": "اِسْمٌ",
+  "cands": [
+   "اِسْم",
+   "اسم"
+  ],
+  "target": "اسم",
+  "read": "İsm",
+  "link": "İSİM",
+  "meaning": "ad",
+  "sentence": "Herkesin bir ismi var. Benim adım Ali.",
+  "group": 4,
+  "theme": "Bilgi ve hayat"
+ },
+ {
+  "id": "janna",
+  "word": "جَنَّةٌ",
+  "cands": [
+   "جَنَّة",
+   "الجَنَّة"
+  ],
+  "target": "جنة",
+  "read": "Cennet",
+  "link": "CENNET",
+  "meaning": "cennet",
+  "sentence": "Cennet, çok güzel bir bahçe gibidir.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "malak",
+  "word": "مَلَكٌ",
+  "cands": [
+   "مَلَك",
+   "مَلَكْ"
+  ],
+  "target": "ملك",
+  "read": "Melek",
+  "link": "MELEK",
+  "meaning": "melek",
+  "sentence": "Melek, Türkçede de melek.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "rahma",
+  "word": "رَحْمَةٌ",
+  "cands": [
+   "رَحْمَة",
+   "الرَّحْمَة"
+  ],
+  "target": "رحمة",
+  "read": "Rahmet",
+  "link": "RAHMET",
+  "meaning": "merhamet",
+  "sentence": "Yağmur yağınca, rahmet yağıyor deriz.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "iman",
+  "word": "إِيمَانٌ",
+  "cands": [
+   "إِيمَان",
+   "الإِيمَان"
+  ],
+  "target": "ايمان",
+  "read": "Îmân",
+  "link": "İMAN",
+  "meaning": "inanç",
+  "sentence": "İman, kalpten inanmaktır.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "dua",
+  "word": "دُعَاءٌ",
+  "cands": [
+   "دُعَاء",
+   "الدُّعَاء"
+  ],
+  "target": "دعاء",
+  "read": "Duâ",
+  "link": "DUA",
+  "meaning": "dua",
+  "sentence": "Dede ellerini açıp dua ediyor.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "masjid",
+  "word": "مَسْجِدٌ",
+  "cands": [
+   "مَسْجِد",
+   "المَسْجِد"
+  ],
+  "target": "مسجد",
+  "read": "Mescid",
+  "link": "MESCİT",
+  "meaning": "cami",
+  "sentence": "Cemaat, namaz için mescide gidiyor.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "ahl",
+  "word": "أَهْلٌ",
+  "cands": [
+   "أَهْل",
+   "أَهْلْ"
+  ],
+  "target": "اهل",
+  "read": "Ehl",
+  "link": "AHALİ",
+  "meaning": "aile",
+  "sentence": "Bütün aile, bütün ahali bir araya geldi.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "bayt",
+  "word": "بَيْتٌ",
+  "cands": [
+   "بَيْت",
+   "بَيْتْ"
+  ],
+  "target": "بيت",
+  "read": "Beyt",
+  "link": "BEYTULLAH",
+  "meaning": "ev",
+  "sentence": "Kâbe'ye Beytullah, yani Allah'ın evi deriz.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "mal",
+  "word": "مَالٌ",
+  "cands": [
+   "مَال",
+   "مَالْ"
+  ],
+  "target": "مال",
+  "read": "Mâl",
+  "link": "MAL",
+  "meaning": "mal",
+  "sentence": "Mal, Türkçede de mal: altınlar, paralar.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ },
+ {
+  "id": "sabah",
+  "word": "صَبَاحٌ",
+  "cands": [
+   "صَبَاح",
+   "الصَّبَاح"
+  ],
+  "target": "صباح",
+  "read": "Sabâh",
+  "link": "SABAH",
+  "meaning": "sabah",
+  "sentence": "Sabah oldu, horoz ötüyor.",
+  "group": 5,
+  "theme": "İman ve ibadet"
+ }
+]

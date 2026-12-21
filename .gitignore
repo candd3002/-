@@ -1,2 +1,6 @@
 alerts-state.json
 m9-history.json
+assoc/build/
+assoc/out/
+assoc/arlib/tmp/
+assoc/render.log
