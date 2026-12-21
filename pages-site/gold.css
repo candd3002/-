@@ -188,6 +188,9 @@ html[dir=rtl] .ghero-px{justify-content:flex-end}
 .g3bar .c{position:absolute;left:var(--e,50%);top:-4px;width:2px;height:14px;margin-left:-1px;border-radius:2px;background:var(--ivory)}
 .g3bar .m{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--a1),var(--a2));box-shadow:0 0 0 4px rgba(var(--argb),.25),0 0 16px rgba(var(--argb),.8);transition:left 1s cubic-bezier(.2,.8,.2,1)}
 .g3txt{font-size:13px;color:#cdbf9a;line-height:1.6}
+.g3send{display:block;width:100%;margin-top:12px;padding:12px;border:0;border-radius:14px;font:700 15px inherit;font-family:inherit;color:#1e1503;background:linear-gradient(145deg,#f6e3a1,#d4af37 55%,#9c7a2b);cursor:pointer}
+.g3send.done{background:#1f2a1f;color:#8fd9a8}
+.g3send:disabled{opacity:.85}
 .g3row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:22px;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(28,22,13,.7),rgba(12,9,5,.85));border:1px solid rgba(var(--argb),.18);animation:gs-in .6s .35s both}
 .g3row .gs-t b{font-size:15px;font-weight:800}
 .g3row .gchev{color:var(--muted)}

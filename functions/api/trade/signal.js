@@ -37,10 +37,19 @@ async function handle({ request, env }) {
     o.t = nextT(st); st.q = (st.q || []).concat([o]).slice(-30);
     await eaSave(env, s.email, st); return json({ ok: true, id });
   }
-  if (b.side !== "BUY" && b.side !== "SELL") return json({ error: "bad_side" }, 400);
-  const sl = +b.sl, tp = +b.tp, risk = Math.max(0.1, Math.min(parseFloat(env.MAX_RISK_PCT) || 2, +b.risk || 1));
+  if (!["BUY", "SELL", "BUYL", "SELLL"].includes(b.side)) return json({ error: "bad_side" }, 400);
+  const sl = +b.sl, tp = +b.tp;
   if (!(sl > 0) || !(tp > 0)) return json({ error: "bad_levels" }, 400);
   const st = await eaState(env, s.email);
+  // a fixed dollar risk becomes a % of the balance the EA last reported (the EA still applies its own MaxRiskPct cap)
+  const bal = +(st.hb && st.hb.bal) || 0, riskUsd = Math.max(0, Math.min(parseFloat(env.MAX_RISK_USD) || 300, +b.riskUsd || 0));
+  const risk = riskUsd && bal > 0 ? Math.max(0.1, Math.min(20, riskUsd / bal * 100)) : Math.max(0.1, Math.min(parseFloat(env.MAX_RISK_PCT) || 2, +b.risk || 1));
+  if (b.side === "BUYL" || b.side === "SELLL") {
+    const px = +b.px; if (!(px > 0)) return json({ error: "bad_price" }, 400);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), exp = Math.max(600, Math.min(24 * 3600, +b.exp || 6 * 3600));
+    st.q = (st.q || []).concat([{ id, sym, side: b.side, risk: +risk.toFixed(2), sl, tp, px, exp, t: nextT(st) }]).slice(-30);
+    await eaSave(env, s.email, st); return json({ ok: true, id, limit: true, queued: st.q.length });
+  }
   const usd = Math.max(0, Math.min(parseFloat(env.MAX_NOTIONAL_USD) || 50000, +b.usd || 0));
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   st.q = (st.q || []).concat([{ id, sym, side: b.side, risk: +risk.toFixed(2), sl, tp, usd: usd ? Math.round(usd) : 0, t: nextT(st) }]).slice(-30);
