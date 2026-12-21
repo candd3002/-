@@ -4619,7 +4619,7 @@ const MTS={XAUUSD:'XAU',EURUSD:'EUR',GBPUSD:'GBP',BTCUSD:'BTC'};
 const mtDay=()=>{ const k=new Date().toDateString(), d=store.get('mtDay',null); return d&&d.k===k?d:{k,used:0,ids:[]}; };
 function mtBtn(g){ if(!MTS[g.sym]||!g.id) return ''; if(MT.st&&MT.st.autoEa&&MT.st.autoEa.on&&isMT()) return '<span class="g3send done" style="text-align:center">⚡ تُنفّذ تلقائياً على MT5</span>'; const sent=mtDay().ids.includes(g.id);
   return `<button type="button" class="g3send${sent?' done':''}" data-mtsend="${esc(String(g.id))}"${sent?' disabled':''}>${sent?'✓ أُرسلت إلى MT5':'أرسل إلى MT5'}</button>`; }
-const MT_ERR={signed_out:'سجّل الدخول من جديد', no_mt_account:'اربط حساب MT5 أولاً', levels_passed:'السعر تجاوز الوقف أو الهدف · الصفقة فاتت', trade_rejected:'الوسيط رفض الأمر', no_symbol:'هذا السوق غير متوفر في حسابك', metaapi_error:'تعذّر الاتصال بحسابك الآن', bad_levels:'أسعار غير صحيحة'};
+const MT_ERR={day_limit:'تعدّي أقصى خسارة اليوم · ما انفتحت', min_lot_risk:'أصغر لوت مخاطرته أكبر من المبلغ · ما انفتحت', no_tick_value:'ما نعرف قيمة اللوت لهذا الرمز · ما انفتحت', signed_out:'سجّل الدخول من جديد', no_mt_account:'اربط حساب MT5 أولاً', levels_passed:'السعر تجاوز الوقف أو الهدف · الصفقة فاتت', trade_rejected:'الوسيط رفض الأمر', no_symbol:'هذا السوق غير متوفر في حسابك', metaapi_error:'تعذّر الاتصال بحسابك الآن', bad_levels:'أسعار غير صحيحة'};
 document.addEventListener('click', async e=>{ const b=e.target.closest&&e.target.closest('[data-mtsend]'); if(!b) return; e.preventDefault(); e.stopPropagation();
   const g=(HS.sig||[]).find(x=>String(x.id)===b.dataset.mtsend); if(!g||b.disabled) return;
   if(!isMT()){ toast('اربط حساب MT5 أولاً','الإعدادات ← ربط حساب MT5'); location.hash='#link'; return; }
@@ -4668,6 +4668,8 @@ function repAr(m){ m=String(m||''); const au=/^auto /.test(m); m=m.replace(/^aut
   if(/symbol not offered/.test(m)) return {t:nm, d:'الرمز غير متوفر عند الوسيط', au};
   if(/already past stop\/target/.test(m)) return {t:nm, d:'لم تُفتح: السعر تجاوز الوقف أو الهدف', au};
   if(/market closed/.test(m)) return {t:nm, d:'لم تُفتح: السوق مغلق', au};
+  if((r=m.match(/day limit (\d+)\$ > ([\d.]+)\$/))) return {t:nm, d:'لم تُفتح: كانت ستعدّي أقصى خسارة اليوم ('+r[2]+'$)', au};
+  if(/no tick value/.test(m)) return {t:nm, d:'لم تُفتح: قيمة اللوت غير معروفة', au};
   if((r=m.match(/min lot risk (\d+)\$ > ([\d.]+)\$/))) return {t:nm, d:'لم تُفتح: أصغر لوت مخاطرته '+r[1]+'$ أكبر من '+r[2]+'$', au};
   return {t:m, d:'', au}; }
 const LKA={day:null, per:null};
@@ -4691,7 +4693,8 @@ VIEWS.link = (function(prev){ return function(){ let h=prev(); const br=RB.acct&
     <div class="st ${ast[0]}">${ast[1]}</div>
     <div class="amt"><label><span>${rbI('shield',14)}أقصى خسارة باليوم $</span><input id="auDay" type="number" inputmode="decimal" min="5" value="${e3(day)}"></label><label><span>${rbI('target',14)}خسارة الصفقة إذا ضرب الوقف $</span><input id="auPer" type="number" inputmode="decimal" min="1" value="${e3(per)}"></label></div>
     ${dirty?'<button class="sv" id="eaAuSave">حفظ المبالغ</button>':''}
-    <p class="nt">${rbI('lock',14)}<span>اللوت يُحسب لكل صفقة من مسافة الوقف. ما يفتح صفقة إلا إذا خسارة اليوم + خسارة كل الصفقات المفتوحة لو ضربت وقفها + الصفقة الجديدة تبقى ضمن أقصى خسارة باليوم. فجوات السعر الكبيرة بالافتتاح ممكن تزيد شوية. ${st&&st.demo?'حساب ديمو.':'حساب حقيقي بمال حقيقي.'} ما في ربح مضمون.</span></p></div>`;
+    ${au.today&&+au.today<+au.dayUsd?`<div class="st off">اليوم يبقى الحد ${e3(au.today)}$. الزيادة إلى ${e3(au.dayUsd)}$ تبدأ من بكرة.</div>`:''}
+    <p class="nt">${rbI('lock',14)}<span>اللوت يُحسب لكل صفقة من مسافة الوقف وقيمة الرمز عند الوسيط (الذهب غير اليورو). ما يفتح صفقة إلا إذا خسارة اليوم + خسارة كل الصفقات المفتوحة بحسابك لو ضربت وقفها + الصفقة الجديدة تبقى ضمن أقصى خسارة باليوم. فجوات السعر الكبيرة بالافتتاح ممكن تزيد شوية. ${st&&st.demo?'حساب ديمو.':'حساب حقيقي بمال حقيقي.'} ما في ربح مضمون.</span></p></div>`;
   const reps=((st&&st.reports)||[]).filter(x=>(x.t||0)>=(br.linkedAt||0)).slice(0,6);
   const list=`<div class="card"><div class="hd">${rbTile('chart',46,24)}<div style="flex:1"><b>آخر الصفقات على حسابك</b><small>ما فتحه أو أغلقه التطبيق</small></div></div>
     ${reps.length?reps.map(x=>{ const r=repAr(x.msg); return `<div class="tr"><span class="ic ${x.ok?'ok':'bad'}">${rbI(x.ok?'check':'dn',18)}</span><p>${r.au?'⚡ ':''}${e3(r.t)}${r.d?`<small>${e3(r.d)}</small>`:''}</p><small class="rb-mu num">${hhmm(x.t)}</small></div>`; }).join('')

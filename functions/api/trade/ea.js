@@ -8,6 +8,7 @@ import { oandaInfo } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
 import { getJSON } from "../../../lib/app-store.js";
 import { autoList } from "../../../lib/cloud-auto.js";
+import { dayLimit, setDayLimit } from "../../../lib/ea-auto.js";
 export async function onRequest({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
@@ -20,8 +21,8 @@ export async function onRequest({ request, env }) {
     const risk = [0.5, 1, 2].includes(+b.autoEa.risk) ? +b.autoEa.risk : 1;
     const cap = parseFloat(env.MAX_RISK_USD) || 300, dayUsd = Math.round(Math.max(5, Math.min(cap * 3, +b.autoEa.dayUsd || 70)));
     const riskUsd = Math.round(Math.max(1, Math.min(cap, dayUsd, +b.autoEa.riskUsd || dayUsd / 3)));
-    a.autoEa = { on: !!b.autoEa.on, risk, dayUsd, riskUsd, at: Date.now() }; await saveAccount(env, a); await autoList(env, s.email, a.autoEa.on);
-    return json({ ok: true, autoEa: a.autoEa });
+    a.autoEa = Object.assign({ on: !!b.autoEa.on, risk, dayUsd, riskUsd, at: Date.now() }, setDayLimit(a.autoEa, dayUsd)); await saveAccount(env, a); await autoList(env, s.email, a.autoEa.on);
+    return json({ ok: true, autoEa: Object.assign({}, a.autoEa, { today: dayLimit(a.autoEa) }) });
   }
   if (a && a.broker && a.broker.via === "oanda") {
     const st = await eaState(env, s.email), k = await loadKeys(env, s.email);
@@ -37,30 +38,30 @@ export async function onRequest({ request, env }) {
       let m = null; try { m = await maFind(env, a.broker.login, a.broker.server); } catch (e) {}
       if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; a.broker.status = "connecting"; delete a.broker.error; await saveAccount(env, a); }
     }
-    if (a.broker.status === "failed") return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, error: a.broker.error || "metaapi_error", reports: (st.rep || []).slice(0, 10), token: null });
+    if (a.broker.status === "failed") return json({ ok: true, cloud: true, autoEa: Object.assign({ on: false }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), connected: false, error: a.broker.error || "metaapi_error", reports: (st.rep || []).slice(0, 10), token: null });
     if (!a.broker.maId) {
       // the background setup may have been cut short: pick the account up from MetaApi by login + server
       let m = null; try { m = await maFind(env, a.broker.login, a.broker.server); } catch (e) {}
       if (m && m.id) { a.broker.maId = m.id; a.broker.region = m.region; await saveAccount(env, a); }
       else {
         const since = Date.now() - (parseInt(a.broker.linkId, 36) || a.broker.linkedAt || Date.now());
-        if (since > 10 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
-        return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
+        if (since > 10 * 60000) { a.broker.status = "failed"; a.broker.error = "metaapi_slow"; await saveAccount(env, a); return json({ ok: true, cloud: true, autoEa: Object.assign({ on: false }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), connected: false, error: "metaapi_slow", reports: (st.rep || []).slice(0, 10), token: null }); }
+        return json({ ok: true, cloud: true, autoEa: Object.assign({ on: false }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), connected: false, state: "linking", queued: (st.cq || []).length, reports: (st.rep || []).slice(0, 10), token: null });
       }
     }
     try {
       const [i, p] = await Promise.all([maInfo(env, a.broker), maPositions(env, a.broker)]);
       if (a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
       if ((st.cq || []).length) { await flushCloud(env, s.email, a); st = await eaState(env, s.email); }
-      return json({ ok: true, cloud: true, connected: true, autoEa: a.autoEa || { on: false, risk: 1 }, demo: /demo/i.test(a.broker.server || ""), autoNote: (st.auto && st.auto.note) || "", hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
+      return json({ ok: true, cloud: true, connected: true, autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), autoNote: (st.auto && st.auto.note) || "", hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
     } catch (e) {
       let state = "", m = {}; try { m = await maState(env, a.broker.maId); state = (m.state || "") + "/" + (m.connectionStatus || ""); } catch (x) {}
       if (m.state === "UNDEPLOYED") await maDeploy(env, a.broker.maId);
       if (/E_AUTH|E_SRV_NOT_FOUND/.test(JSON.stringify(m.error || m.lastError || "")) || m.connectionStatus === "DISCONNECTED_FROM_BROKER" && Date.now() - (a.broker.linkedAt || 0) > 5 * 60000) {
         a.broker.status = "failed"; a.broker.error = /SRV/.test(JSON.stringify(m)) ? "bad_server" : "bad_credentials"; await saveAccount(env, a);
-        return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, error: a.broker.error, state, reports: (st.rep || []).slice(0, 10), token: null });
+        return json({ ok: true, cloud: true, autoEa: Object.assign({ on: false }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), connected: false, error: a.broker.error, state, reports: (st.rep || []).slice(0, 10), token: null });
       }
-      return json({ ok: true, cloud: true, autoEa: a.autoEa || { on: false }, demo: /demo/i.test(a.broker.server || ""), connected: false, state, reports: (st.rep || []).slice(0, 10), token: null });
+      return json({ ok: true, cloud: true, autoEa: Object.assign({ on: false }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), connected: false, state, reports: (st.rep || []).slice(0, 10), token: null });
     }
   }
   // accounts linked before the free link existed have no token yet
@@ -72,5 +73,5 @@ export async function onRequest({ request, env }) {
     if (conn && a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
     return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
   }
-  return json({ ok: true, connected: eaConnected(st), hb: st.hb, autoEa: a.autoEa || { on: false, risk: 1 }, demo: !!(st.hb && /demo/i.test(st.hb.srv || "")), autoNote: (st.auto && st.auto.note) || "", queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
+  return json({ ok: true, connected: eaConnected(st), hb: st.hb, autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: !!(st.hb && /demo/i.test(st.hb.srv || "")), autoNote: (st.auto && st.auto.note) || "", queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
 }
