@@ -84,16 +84,17 @@ function ivHtml(){
   if(P.all&&ob&&!(ob.entT&&!ob.entry)){ const sell=ob.d<0, edge=sell?ob.zL:ob.zH, stop=sell?ob.zH+0.3*ob.atr:ob.zL-0.3*ob.atr, tp=edge+(edge-stop)*2;
     sig=`<div class="ix-sig go ${sell?'s':'b'}"><div class="ix-row"><span class="ix-dir">${sell?'▼':'▲'}</span><b>${sell?'بيع':'شراء'} الذهب</b><span class="ix-chip live"><i></i>${ob.entry?'ادخل الآن':'ننتظر الدخول'}</span></div>
       <div class="ix-lv"><div><small>الوقف</small><b class="num dn2">${f2(stop)}</b></div><div class="en"><small>الدخول</small><b class="num">${f2(edge)}</b></div><div><small>الهدف</small><b class="num up2">${f2(tp)}</b></div></div></div>`; }
-  else sig=`<div class="ix-sig"><div class="ix-row"><span class="ix-rad"><i></i></span><b>${P.all&&ob?'الدخول صار · ننتظر الفرصة القادمة':'ننتظر الفرصة'}</b><span class="ix-cnt num">${n}<small>/${P.C.length}</small></span></div>
-      <div class="ix-steps">${P.C.map((c,i)=>`<i class="${c.ok?'on':''}" style="--i:${i}"></i>`).join('')}</div></div>`;
-  const grid=`<div class="ix-card"><div class="ix-h">الشروط</div><div class="ix-grid">${P.C.map((c,i)=>`<div class="ix-c ${c.ok?'ok':'no'}" style="--i:${i}" title="${c.d}"><span>${c.ok?ICO_OK:ICO_NO}</span><b>${SH[i]}</b><small>${c.d}</small></div>`).join('')}</div></div>`;
+  else { const miss=P.C.map((c,i)=>c.ok?null:SH[i]).filter(Boolean), L=2*Math.PI*20;
+    sig=`<div class="ix-sig"><div class="ix-ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" class="bg"/><circle cx="24" cy="24" r="20" class="fg" style="--L:${L.toFixed(1)};--o:${(L*(1-n/P.C.length)).toFixed(1)}"/></svg><b class="num" dir="ltr">${n}<small>/${P.C.length}</small></b></div>
+      <div class="ix-st"><b>${P.all&&ob?'الدخول صار · ننتظر الفرصة القادمة':'لا دخول الآن'}</b><small>${miss.length?'باقي: '+miss.join(' · '):'كل الشروط تحققت'}</small></div></div>`; }
+  const grid=`<div class="ix-card"><div class="ix-h">الشروط</div><div class="ix-cl">${P.C.map((c,i)=>`<div class="ix-ci ${c.ok?'ok':'no'}" style="--i:${i}"><span>${c.ok?ICO_OK:ICO_NO}</span><div><b>${SH[i]}</b><small>${c.d}</small></div></div>`).join('')}</div></div>`;
   let out='';
   if(O){ const ev=O.ev, sell=O.bias<0, buy=O.bias>0, pp=O.S1&&O.R1?Math.max(3,Math.min(97,(O.px-O.S1)/(O.R1-O.S1)*100)):50;
     out=`<div class="ix-card"><div class="ix-h">قراءتي للذهب <span class="ix-chip ${sell?'d':buy?'u':''}">${sell?'▼ نزول':buy?'▲ صعود':'محايد'} · ${Math.abs(O.score)===2?'قوي':'متوسط'}</span></div>
       <div class="ix-why">الدولار <b class="${O.usd>0?'up2':O.usd<0?'dn2':''}">${O.usd>0?'صاعد':O.usd<0?'نازل':'محايد'}</b> · ترند الذهب اليومي <b class="${O.gold>0?'up2':O.gold<0?'dn2':''}">${O.gold>0?'صاعد':O.gold<0?'نازل':'محايد'}</b></div>
       <div class="ix-rng"><span class="num dn2">${f2(O.S1)}</span><div><i style="--p:${pp.toFixed(1)}%"></i></div><span class="num up2">${f2(O.R1)}</span></div>
       ${ev?`<div class="ix-ev"><b>${AR[ev.title]||ev.title}</b><small>${hm(ev.t)} · المتوقع ${ev.forecast||'—'} · السابق ${ev.previous||'—'}</small></div>
-      <div class="ix-sc"><div class="d"><small>أعلى من المتوقع</small><b>ذهب ▼</b><em class="num">${f2(O.S1)}</em></div><div><small>مثل المتوقع</small><b>${sell?'نزول هادئ':buy?'صعود هادئ':'تذبذب'}</b><em>—</em></div><div class="u"><small>أقل من المتوقع</small><b>ذهب ▲</b><em class="num">${f2(O.R1)}</em></div></div>`:''}</div>`; }
+      <div class="ix-tb"><div class="d"><span>▼</span><b>أعلى من المتوقع</b><em class="num">${f2(O.S1)}</em></div><div><span>◆</span><b>مثل المتوقع · ${sell?'نزول هادئ':buy?'صعود هادئ':'تذبذب'}</b><em>—</em></div><div class="u"><span>▲</span><b>أقل من المتوقع</b><em class="num">${f2(O.R1)}</em></div></div>`:''}</div>`; }
   return sig+grid+out;
 }
 
@@ -119,14 +120,17 @@ const PL=[['قبل السعر','الأخبار أولاً: أعلى من الم�
  ['ممنوع','جلسة آسيا · 24 ساعة قبل خبر أمريكي قوي · العطل والسوق الخفيف · سحب السيولة لحاله ما يكفي.'],
  ['الوقف والهدف','الوقف خلف الأوردر · الهدف ضعفين الوقف · المخاطرة ثابتة واللوت حسب الوقف · التعزيز بس بعد خبر يأكد الاتجاه والوقف على الدخول.']];
 const PLAN=`<div class="ix-card"><details><summary class="ix-h">الخطة <span>⌄</span></summary>${PL.map((x,i)=>`<div class="ix-pl"><span class="num">${i+1}</span><div><b>${x[0]}</b> ${x[1]}</div></div>`).join('')}</details></div>`;
-function spark(){ const B=IV.H.slice(-24); if(B.length<5) return ''; const c=B.map(b=>b.c), lo=Math.min(...c), hi=Math.max(...c), r=hi-lo||1;
-  const pts=c.map((v,i)=>`${(i/(c.length-1)*200).toFixed(1)},${(38-(v-lo)/r*34).toFixed(1)}`).join(' '), up=c[c.length-1]>=c[0];
-  return `<svg class="iv-spark ${up?'u':'d'}" viewBox="0 0 200 40" preserveAspectRatio="none"><defs><linearGradient id="ivsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="0,40 ${pts} 200,40" fill="url(#ivsg)"/><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" class="ln"/></svg>`; }
+function spark(){ const B=IV.H.slice(-48); if(B.length<5) return ''; const c=B.map(b=>b.c), lo=Math.min(...B.map(b=>b.l)), hi=Math.max(...B.map(b=>b.h)), r=hi-lo||1;
+  const X=i=>(i/(c.length-1)*300).toFixed(1), Y=v=>(6+(hi-v)/r*78).toFixed(1);
+  const pts=c.map((v,i)=>X(i)+','+Y(v)).join(' '), up=c[c.length-1]>=c[0], lx=X(c.length-1), ly=Y(c[c.length-1]);
+  return `<svg class="ix-chart ${up?'u':'d'}" viewBox="0 0 300 90" preserveAspectRatio="none"><defs><linearGradient id="ixg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c468" stop-opacity=".35"/><stop offset="1" stop-color="#e8c468" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" x2="300" y1="${Y(hi)}" y2="${Y(hi)}" class="gl"/><line x1="0" x2="300" y1="${Y(lo)}" y2="${Y(lo)}" class="gl"/>
+    <polygon points="0,90 ${pts} 300,90" fill="url(#ixg)" class="ar"/><polyline points="${pts}" class="ln" vector-effect="non-scaling-stroke"/><circle cx="${lx}" cy="${ly}" r="3" class="dt"/></svg>`; }
 VIEWS.invest=function(){ const px=(S.price&&+S.price.XAU)||(IV.H.length?IV.H[IV.H.length-1].c:null);
-  const B=IV.H.slice(-24), chp=px&&B.length?(px-B[0].o)/B[0].o*100:null;
+  const B=IV.H.slice(-48), chp=px&&B.length?(px-B[0].o)/B[0].o*100:null;
   return `<section class="ix">
-    <div class="ix-hero">${spark()}<span class="ix-ic">${ICON.replace(/width="48" height="48"/,'width="40" height="40"')}</span><div class="ix-tt"><b>تداول استثمار</b><small><span class="hm-live"></span> الذهب · H1</small></div>
-      <div class="ix-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b>${chp!=null?`<small class="${chp>=0?'up2':'dn2'}" dir="ltr">${chp>=0?'▲':'▼'} ${Math.abs(chp).toFixed(2)}%</small>`:''}</div></div>
+    <div class="ix-hero"><div class="ix-top"><span class="ix-ic">${ICON.replace(/width="48" height="48"/,'width="34" height="34"')}</span><div class="ix-tt"><b>تداول استثمار</b><small><span class="hm-live"></span> XAU/USD · H1</small></div>
+      <div class="ix-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b>${chp!=null?`<small class="ix-ch ${chp>=0?'u':'d'}" dir="ltr">${chp>=0?'▲':'▼'} ${Math.abs(chp).toFixed(2)}%</small>`:''}</div></div>${spark()}</div>
     ${ivHtml()}${newsHtml()}${PLAN}<p class="ix-note">تحليل من الشموع المغلقة والأخبار، وليس ضماناً للربح.</p></section>`; };
 AFTER.invest=function(){ if(!IV.H.length||Date.now()-IV.at>60000) ivLoad(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='invest') ivLoad(); },60000);
