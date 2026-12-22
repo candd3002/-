@@ -44,7 +44,7 @@ export async function onRequest({ request, env }) {
   if (au && au.on && ver >= 2) {
     try {
       const orders = await fetchSignals(null, env);
-      st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1, riskUsd: au.riskUsd || 0, dayUsd: dayLimit(au) });
+      st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1, riskUsd: au.riskUsd || 0, lot: +au.lot || 0, dayUsd: dayLimit(au) });
       const r = autoStep(st.auto, hb, orders, Date.now());
       if (r.cmds.length) st.q = (st.q || []).concat(r.cmds).slice(-30);
       if (r.note !== (st.auto.note || "")) { st.auto.note = r.note; r.changed = true; }
@@ -57,6 +57,6 @@ export async function onRequest({ request, env }) {
   if (last) await eaSaveCur(env, email, last);
   const qt = Math.max(0, ...(st.q || []).map(o => o.t || 0));
   await Promise.all([edgePut("p/" + email, { r: st.r, at: Date.now(), cur: Math.max(st.cur || 0, last || 0), act: true }), edgePut("q/" + email, { qt })]);
-  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].concat(o.side === "STRAD" ? [o.usd, o.ms] : o.side === "BUYL" || o.side === "SELLL" ? [o.px, o.exp] : o.usd ? [o.usd] : []).join(";"))).join("\n"));
+  return text(["OK"].concat(out.map(o => [o.id, o.sym, o.side, o.risk, o.sl, o.tp].concat(o.side === "STRAD" ? [o.usd, o.ms] : o.side === "BUYL" || o.side === "SELLL" ? [o.px, o.exp].concat(o.lot ? [o.lot] : []) : o.lot ? [o.usd || 0, o.lot] : o.usd ? [o.usd] : []).join(";"))).join("\n"));
 }
 }
