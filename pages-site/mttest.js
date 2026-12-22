@@ -13,7 +13,8 @@
       if(!confirm('سيفتح التطبيق صفقة شراء ذهب حقيقية على حسابك في MT5 (الوقف والهدف 5$). متابعة؟')) return;
       T.busy=true; T.msg=''; app.render();
       try{ const r=await fetch('/api/trade/ea',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({test:'XAU'})}); const j=await r.json();
-        if(!r.ok) T.msg='❌ '+(ERR[j.error]||j.error||'خطأ')+(j.minRisk?` (أقل مخاطرة ممكنة: ${j.minRisk}$)`:'');
+        if(!r.ok){ const D={TRADE_RETCODE_MARKET_CLOSED:'السوق مغلق عند الوسيط', TRADE_RETCODE_CLIENT_DISABLES_AT:'التداول الآلي مقفل بالحساب', TRADE_RETCODE_TRADE_DISABLED:'التداول على الذهب مقفل بهذا الحساب', TRADE_RETCODE_INVALID_STOPS:'الوسيط رفض مكان الوقف أو الهدف', TRADE_RETCODE_INVALID_VOLUME:'الوسيط رفض اللوت', TRADE_RETCODE_NO_MONEY:'الرصيد لا يكفي', TRADE_RETCODE_INVALID_FILL:'نوع التنفيذ غير مقبول عند الوسيط', TRADE_RETCODE_INVALID:'طلب غير مقبول عند الوسيط'};
+          T.msg='❌ '+(ERR[j.error]||j.error||'خطأ')+(j.minRisk?` (أقل مخاطرة ممكنة: ${j.minRisk}$)`:'')+(j.detail?`\n${D[j.detail]||''}\n${j.detail}${j.code?' ('+j.code+')':''}`:'')+(j.volume?`\nاللوت: ${j.volume} · ${j.sym||''} @${j.price||''}`:''); }
         else if(j.queued) T.msg=`✅ أُرسلت للـ EA. المخاطرة المطلوبة: ${j.riskAsked}$\nالـ EA يحسب اللوت بنفسه؛ شوف اللوت في MT5 والتقرير هنا خلال ثوانٍ.`;
         else T.msg=`✅ فُتحت الصفقة\nاللوت: ${j.volume}\nالسعر: ${j.price}\nالمخاطرة المطلوبة: ${j.riskAsked}$ · المخاطرة الحقيقية: ${j.riskUsd}$`;
       }catch(e){ T.msg='❌ خطأ في الاتصال'; }
