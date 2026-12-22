@@ -532,7 +532,7 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:2
       if(k-i>=P.mb){ g.st=(x.c-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.c; break; } }
     busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
   if(zone) out.zone=zone; return out; }
-hsSignals = asiaSignals;
+hsSignals = B=>{ const s=asiaSignals(B), o=[]; if(s.zone) o.zone=Object.assign({},s.zone,{ok:false}); return o; };   // Baqer gold off (owner, 2026-12-23): the box shows, no trades
 
 /* ===== Indicator page v2: clean live chart for US30 / US500 / US100 / gold ===== */
 const H2A={US30:{sym:'US30',name:'داو جونز',dec:1}, US500:{sym:'US500',name:'إس آند بي 500',dec:1}, US100:{sym:'USTEC',name:'ناسداك 100',dec:1}, XAU:{sym:'XAUUSD',name:'الذهب',dec:2}};
