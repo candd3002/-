@@ -62,22 +62,69 @@ function evalPlan(){
   return {C,all,dir,ob,last,first:ob?ob.touches===0:false};
 }
 
+// ---- professional dashboard view ----
+const SH=['الدولار','الأخبار','شمعة الكسر','الفراغ السعري','الأوردر','الجلسة'];
+function chartSvg(P,O){
+  const B=IV.H.slice(-60); if(B.length<10) return '';
+  const W=360,Hh=180,pad=4; let lo=Math.min(...B.map(b=>b.l)), hi=Math.max(...B.map(b=>b.h));
+  const ob=P.ob&&!P.ob.broken?P.ob:null; if(ob){ lo=Math.min(lo,ob.zL); hi=Math.max(hi,ob.zH); }
+  const r=hi-lo||1; lo-=r*.06; hi+=r*.06;
+  const y=v=>pad+(hi-v)/(hi-lo)*(Hh-2*pad), cw=(W-44)/B.length;
+  let g='';
+  for(let k=1;k<4;k++){ const v=lo+(hi-lo)*k/4; g+=`<line x1="0" x2="${W-44}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="gl"/><text x="${W-2}" y="${(y(v)+3).toFixed(1)}" class="ax">${v.toFixed(0)}</text>`; }
+  if(ob){ const i0=Math.max(0,B.findIndex(b=>b.t>=ob.t)); g+=`<rect x="${(i0*cw).toFixed(1)}" y="${y(ob.zH).toFixed(1)}" width="${(W-44-i0*cw).toFixed(1)}" height="${Math.max(2,y(ob.zL)-y(ob.zH)).toFixed(1)}" class="obz ${ob.d<0?'s':'b'}"/>`; }
+  B.forEach((b,i)=>{ const x=i*cw+cw/2, up=b.c>=b.o, c=up?'u':'d'; g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(b.h).toFixed(1)}" y2="${y(b.l).toFixed(1)}" class="wk ${c}"/><rect x="${(x-cw*.35).toFixed(1)}" y="${y(Math.max(b.o,b.c)).toFixed(1)}" width="${(cw*.7).toFixed(1)}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c))).toFixed(1)}" class="bd ${c}" style="--k:${i}"/>`; });
+  const px=(S.price&&+S.price.XAU)||B[B.length-1].c;
+  if(px>lo&&px<hi) g+=`<line x1="0" x2="${W-44}" y1="${y(px).toFixed(1)}" y2="${y(px).toFixed(1)}" class="pl"/><rect x="${W-43}" y="${(y(px)-8).toFixed(1)}" width="42" height="16" rx="3" class="pt"/><text x="${W-22}" y="${(y(px)+4).toFixed(1)}" class="ptx">${px.toFixed(1)}</text>`;
+  return `<svg class="iv-ch" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${g}</svg>`;
+}
+function outlookData(){
+  const D=IV.D||[], E=IV.E||[]; if(D.length<60||E.length<60) return null;
+  const c=D.map(b=>b.c), g20=ema(c,20), g50=ema(c,50), i=D.length-1, px=(S.price&&+S.price.XAU)||c[i];
+  const gold=c[i]<g50[i]&&g20[i]<g20[i-5]?-1:c[i]>g50[i]&&g20[i]>g20[i-5]?1:0;
+  const ec=E.map(b=>b.c), e20=ema(ec,20), e50=ema(ec,50), j=E.length-1, usd=ec[j]<e50[j]&&e20[j]<e20[j-5]?1:ec[j]>e50[j]&&e20[j]>e20[j-5]?-1:0;
+  const score=gold-usd, last5=D.slice(-5), last20=D.slice(-20), lv=a=>a.filter(v=>v>0).sort((x,y)=>x-y);
+  const sup=lv([Math.min(...last5.map(b=>b.l)),Math.min(...last20.map(b=>b.l))]).filter(v=>v<px).reverse();
+  const res=lv([Math.max(...last5.map(b=>b.h)),Math.max(...last20.map(b=>b.h))]).filter(v=>v>px);
+  const BIG=/Federal Funds|FOMC|Non-?Farm Employment Change|Nonfarm Payrolls|CPI|PCE|PPI/i, now=Date.now();
+  const ev=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||'')&&x.t>now).sort((a,b)=>a.t-b.t)[0];
+  return {gold,usd,score,bias:score<=-1?-1:score>=1?1:0,px,dayOpen:c[i],S1:sup[0],S2:sup[1],R1:res[0],R2:res[1],ev};
+}
 function ivHtml(){
-  if(!IV.H.length) return `<div class="iv-card"><p class="iv-muted">${IV.err||'جارٍ التحميل…'}</p></div>`;
-  const P=evalPlan(), ob=P.ob, n=P.C.filter(c=>c.ok).length;
-  let st;
-  if(P.all&&ob&&ob.entT&&!ob.entry) st=`<div class="iv-st wait"><b>الدخول صار</b><span>السعر رجع للأوردر وانرفض ساعة ${hm(ob.entT)} · ننتظر كسر جديد</span></div>`;
-  else if(P.all&&ob){ const sell=ob.d<0, edge=sell?ob.zL:ob.zH, stop=sell?ob.zH+0.3*ob.atr:ob.zL-0.3*ob.atr;
-    st=`<div class="iv-st go"><b>${ob.entry?'✅ تحققت شروط الدخول الآن':'⏳ ننتظر الدخول'}</b>
-      <span>${sell?'بيع':'شراء'} عند رجوع السعر لـ <b class="num">${f2(edge)}</b> وإغلاق شمعة ساعة ${sell?'تحته':'فوقه'}</span>
-      <span>الوقف ${sell?'فوق':'تحت'} الأوردر: <b class="num">${f2(stop)}</b> · الهدف ضعفين الوقف</span>
-      <span class="iv-muted">${P.first?'أول لمسة للأوردر':'السعر لمس الأوردر '+ob.touches+' مرة قبل · أضعف'}</span></div>`; }
-  else st=`<div class="iv-st wait"><b>لا دخول الآن</b><span>تحقق ${n} من ${P.C.length} شروط</span></div>`;
-  const rows=P.C.map((c,i)=>`<li class="${c.ok?'ok':'no'}" style="--i:${i}"><i>${c.ok?'✓':'✗'}</i><div><b>${c.k}</b><small>${c.d}</small></div></li>`).join('');
-  const pc=n/P.C.length, R=34, L=2*Math.PI*R;
-  const ring=`<div class="iv-ring ${P.all?'full':''}"><svg viewBox="0 0 80 80"><defs><linearGradient id="ivg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e39b"/><stop offset="1" stop-color="#b8892b"/></linearGradient></defs><circle cx="40" cy="40" r="${R}" class="bg"/><circle cx="40" cy="40" r="${R}" class="fg" style="--L:${L.toFixed(1)};--off:${(L*(1-pc)).toFixed(1)}"/></svg><span><b class="num">${n}</b><small>من ${P.C.length}</small></span></div>`;
-  const last=P.last?`<p class="iv-muted">آخر خبر أمريكي قوي: ${AR[P.last.title]||P.last.title} · الفعلي ${P.last.actual} · المتوقع ${P.last.forecast||'—'}</p>`:'';
-  return `<div class="iv-top">${ring}${st}</div><div class="iv-card iv-in" style="--d:.15s"><h3>الشروط</h3><ul class="iv-list">${rows}</ul>${last}</div>`;
+  if(!IV.H.length) return `<div class="iv-pn"><p class="iv-muted">${IV.err||'جارٍ التحميل…'}</p></div>`;
+  const P=evalPlan(), O=outlookData(), ob=P.ob, n=P.C.filter(c=>c.ok).length;
+  const px=(S.price&&+S.price.XAU)||IV.H[IV.H.length-1].c, ref=O?O.dayOpen:IV.H[IV.H.length-25].c, ch=px-ref, chp=ch/ref*100;
+  // price + chart
+  const top=`<div class="iv-pn iv-in"><div class="iv-px"><div><small>XAUUSD · H1</small><b class="num">${px.toFixed(2)}</b></div>
+    <span class="iv-chg ${ch>=0?'u':'d'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)} (${Math.abs(chp).toFixed(2)}%)</span></div>${chartSvg(P,O)}
+    ${ob&&!ob.broken?`<div class="iv-leg"><i class="${ob.d<0?'s':'b'}"></i> الأوردر ${f2(ob.zL)} – ${f2(ob.zH)}</div>`:''}</div>`;
+  // signal
+  let sig;
+  if(P.all&&ob&&ob.entT&&!ob.entry) sig=`<div class="iv-sig done"><div class="iv-sh"><span class="iv-tag">تم</span><b>الدخول صار</b></div><p>رجع السعر للأوردر وانرفض ${hm(ob.entT)} · ننتظر كسر جديد</p></div>`;
+  else if(P.all&&ob){ const sell=ob.d<0, edge=sell?ob.zL:ob.zH, stop=sell?ob.zH+0.3*ob.atr:ob.zL-0.3*ob.atr, tp=edge+(edge-stop)*2;
+    sig=`<div class="iv-sig go ${sell?'s':'b'}"><div class="iv-sh"><span class="iv-tag">${sell?'SELL':'BUY'}</span><b>${ob.entry?'تحققت شروط الدخول الآن':'ننتظر الدخول'}</b><i class="iv-pulse"></i></div>
+      <div class="iv-lv"><div><small>الدخول</small><b class="num">${f2(edge)}</b></div><div><small>الوقف</small><b class="num d">${f2(stop)}</b></div><div><small>الهدف 2R</small><b class="num u">${f2(tp)}</b></div></div>
+      <p>${sell?'بيع':'شراء'} عند الحافة مع إغلاق شمعة ساعة ${sell?'تحتها':'فوقها'} · ${P.first?'أول لمسة':'لمس '+ob.touches+' مرة قبل'}</p></div>`; }
+  else sig=`<div class="iv-sig wait"><div class="iv-sh"><span class="iv-tag">انتظار</span><b>لا دخول الآن</b><span class="iv-cnt num">${n}/${P.C.length}</span></div>
+    <div class="iv-bar"><span style="--w:${(n/P.C.length*100).toFixed(0)}%"></span></div></div>`;
+  // conditions grid
+  const grid=`<div class="iv-pn iv-in" style="--d:.1s"><div class="iv-pt">شروط الخطة</div><div class="iv-grid">${P.C.map((c,i)=>`<div class="iv-cd ${c.ok?'ok':'no'}" style="--i:${i}"><div class="iv-ct"><span>${SH[i]}</span><i>${c.ok?'✓':'✕'}</i></div><small>${c.d}</small></div>`).join('')}</div></div>`;
+  // outlook
+  let out='';
+  if(O){ const bw=((O.score+2)/4*100).toFixed(0), ev=O.ev, f=num(ev&&ev.forecast), pv=num(ev&&ev.previous);
+    const exp=ev&&f!=null&&pv!=null?(f>pv?'المتوقع أعلى من السابق':f<pv?'المتوقع أقل من السابق':'المتوقع = السابق'):'';
+    out=`<div class="iv-pn iv-in" style="--d:.16s"><div class="iv-pt">قراءتي للذهب</div>
+    <div class="iv-bias2"><b class="${O.bias<0?'d':O.bias>0?'u':''}">${O.bias<0?'▼ الأرجح نزول':O.bias>0?'▲ الأرجح صعود':'◆ محايد'}</b><small>${Math.abs(O.score)===2?'قوة عالية':'قوة متوسطة'}</small></div>
+    <div class="iv-meter"><span class="d">بيع</span><div><i style="--p:${bw}%"></i></div><span class="u">شراء</span></div>
+    <div class="iv-kv"><div><small>الدولار</small><b class="${O.usd>0?'u':O.usd<0?'d':''}">${O.usd>0?'صاعد':O.usd<0?'نازل':'محايد'}</b></div><div><small>ترند الذهب اليومي</small><b class="${O.gold>0?'u':O.gold<0?'d':''}">${O.gold>0?'صاعد':O.gold<0?'نازل':'محايد'}</b></div>
+      <div><small>دعم</small><b class="num" dir="ltr">${f2(O.S1)}${O.S2?' / '+f2(O.S2):''}</b></div><div><small>مقاومة</small><b class="num" dir="ltr">${f2(O.R1)}${O.R2?' / '+f2(O.R2):''}</b></div></div>
+    ${ev?`<div class="iv-ev"><small>الخبر القادم · ${hm(ev.t)}</small><b>${AR[ev.title]||ev.title}</b><span>المتوقع ${ev.forecast||'—'} · السابق ${ev.previous||'—'} · ${exp}</span></div>
+    <table class="iv-tb"><tr><th>النتيجة</th><th>الدولار</th><th>الذهب</th></tr>
+      <tr><td>أعلى من المتوقع</td><td class="u">▲</td><td class="d"><span dir="ltr">▼ ${O.S1?f2(O.S1):''}${O.S2?' → '+f2(O.S2):''}</span></td></tr>
+      <tr><td>مثل المتوقع</td><td>—</td><td>${O.bias<0?'نزول هادئ':O.bias>0?'صعود هادئ':'تذبذب'}</td></tr>
+      <tr><td>أقل من المتوقع</td><td class="d">▼</td><td class="u"><span dir="ltr">▲ ${O.R1?f2(O.R1):''}${O.R2?' → '+f2(O.R2):''}</span></td></tr></table>`:''}
+    <p class="iv-muted">توقع من البيانات، مو ضمان.</p></div>`; }
+  return top+sig+grid+out;
 }
 
 // the news: big US events (coming and released) with what the result means for the dollar and gold
@@ -95,51 +142,20 @@ function newsHtml(){
   const left=t=>{ const h=(t-now)/36e5; return h<1?'بعد '+Math.max(1,Math.round(h*60))+' دقيقة':h<24?'بعد '+Math.round(h)+' ساعة':'بعد '+Math.round(h/24)+' يوم'; };
   const row=(x,i)=>`<li style="--i:${i}"><span class="iv-nt"><b class="num">${new Date(x.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>${hm(x.t).split(' ')[0]}</small></span><div><b>${nm(x)}</b><small>المتوقع ${x.forecast||'—'} · السابق ${x.previous||'—'}</small></div><em class="iv-left">${left(x.t)}</em></li>`;
   const prow=(x,i)=>{ const e=effect(x); return `<li style="--i:${i}"><span class="iv-nt"><b class="num">${x.actual}</b><small>الفعلي</small></span><div><b>${nm(x)}</b><small>المتوقع ${x.forecast||'—'} · ${hm(x.t)}</small></div><em class="iv-eff ${e>0?'dn':e<0?'up':''}">${e>0?'دولار ↑ · ذهب ↓':e<0?'دولار ↓ · ذهب ↑':'مثل المتوقع'}</em></li>`; };
-  return `<div class="iv-card iv-in iv-news" style="--d:.22s"><h3>📰 الأخبار</h3>
+  return `<div class="iv-pn iv-in" style="--d:.22s"><div class="iv-pt">الأخبار الأمريكية</div>
     ${up.length?`<p class="iv-sub">القادمة</p><ul class="iv-nl">${up.map(row).join('')}</ul>`:''}
     ${past.length?`<p class="iv-sub">آخر النتائج</p><ul class="iv-nl">${past.map(prow).join('')}</ul>`:''}
     <p class="iv-muted">أعلى من المتوقع بالتضخم أو الوظائف = الدولار يقوى والذهب يضعف · ما في دخول قبل الخبر بـ 24 ساعة</p></div>`;
 }
 
-// my reading: dollar + gold daily trend + the next big US release -> the likely direction and the levels for each result
-function outlookHtml(){
-  const D=IV.D||[], E=IV.E||[]; if(D.length<60||E.length<60) return '';
-  const c=D.map(b=>b.c), g20=ema(c,20), g50=ema(c,50), i=D.length-1, px=(S.price&&+S.price.XAU)||c[i];
-  const gold=c[i]<g50[i]&&g20[i]<g20[i-5]?-1:c[i]>g50[i]&&g20[i]>g20[i-5]?1:0;
-  const ec=E.map(b=>b.c), e20=ema(ec,20), e50=ema(ec,50), j=E.length-1, usd=ec[j]<e50[j]&&e20[j]<e20[j-5]?1:ec[j]>e50[j]&&e20[j]>e20[j-5]?-1:0;
-  const score=gold-usd, bias=score<=-1?-1:score>=1?1:0, strong=Math.abs(score)===2;
-  const last5=D.slice(-5), last20=D.slice(-20);
-  const lv=a=>a.filter(v=>v>0).sort((x,y)=>x-y);
-  const sup=lv([Math.min(...last5.map(b=>b.l)),Math.min(...last20.map(b=>b.l))]).filter(v=>v<px).reverse();
-  const res=lv([Math.max(...last5.map(b=>b.h)),Math.max(...last20.map(b=>b.h))]).filter(v=>v>px);
-  const BIG=/Federal Funds|FOMC|Non-?Farm Employment Change|Nonfarm Payrolls|CPI|PCE|PPI/i, now=Date.now();
-  const ev=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||'')&&x.t>now).sort((a,b)=>a.t-b.t)[0];
-  const f=num(ev&&ev.forecast), pv=num(ev&&ev.previous);
-  const exp=ev&&f!=null&&pv!=null?(f>pv?'السوق يتوقع رقم أعلى من السابق ← ضغط على الذهب':f<pv?'السوق يتوقع رقم أقل من السابق ← دعم للذهب':'السوق يتوقع نفس الرقم السابق'):'';
-  const S1=sup[0], S2=sup[1], R1=res[0], R2=res[1];
-  const head=bias<0?`<b class="dn2">↓ الأرجح نزول</b>`:bias>0?`<b class="up2">↑ الأرجح صعود</b>`:`<b>↔ بدون اتجاه واضح</b>`;
-  const why=[usd>0?'الدولار صاعد':usd<0?'الدولار نازل':'الدولار محايد', gold<0?'الذهب تحت متوسط 50 يوم ونازل':gold>0?'الذهب فوق متوسط 50 يوم وصاعد':'الذهب بدون اتجاه يومي'];
-  const hl=(IV.news||[]).filter(x=>/gold|xau|\bfed\b|fomc|pce|cpi|treasury|yields|us dollar|greenback/i.test(x.title||'')).slice(0,2);
-  return `<div class="iv-card iv-in iv-out" style="--d:.18s"><h3>🔮 قراءتي للذهب</h3>
-    <div class="iv-bias ${bias<0?'dn':bias>0?'up':''}">${head}<small>${strong?'قوة: عالية':'قوة: متوسطة'} · ${why.join(' · ')}</small></div>
-    ${ev?`<p class="iv-sub">الخبر القادم: ${AR[ev.title]||ev.title} · ${hm(ev.t)}</p><p class="iv-exp">${exp} (المتوقع ${ev.forecast||'—'} · السابق ${ev.previous||'—'})</p>
-    <ul class="iv-sc">
-      <li class="dn"><b>أعلى من المتوقع</b><span>الدولار يقوى ← الذهب ينزل${S1?' نحو <b class="num">'+f2(S1)+'</b>':''}${S2?' ثم <b class="num">'+f2(S2)+'</b>':''}${bias<0?' · فرصة بيع بعد الخبر':''}</span></li>
-      <li class="eq"><b>مثل المتوقع</b><span>الاتجاه الحالي يكمل ${bias<0?'نزول':bias>0?'صعود':'بتذبذب'} بهدوء</span></li>
-      <li class="up"><b>أقل من المتوقع</b><span>الدولار يضعف ← الذهب يرتد${R1?' نحو <b class="num">'+f2(R1)+'</b>':''}${R2?' ثم <b class="num">'+f2(R2)+'</b>':''}${bias<0?' · نوقف البيع':''}</span></li>
-    </ul>`:''}
-    <p class="iv-muted">المستويات: دعم ${S1?f2(S1):'—'}${S2?' / '+f2(S2):''} · مقاومة ${R1?f2(R1):'—'}${R2?' / '+f2(R2):''} · السعر ${f2(px)}</p>
-    ${hl.length?`<p class="iv-sub">عناوين</p>${hl.map(x=>`<p class="iv-hl">• ${x.title}</p>`).join('')}`:''}
-    <p class="iv-muted">توقع من البيانات، مو ضمان.</p></div>`;
-}
-const PLAN=`<div class="iv-card iv-in" style="--d:.3s"><details><summary><b>الخطة</b></summary><ol class="iv-plan">
+const PLAN=`<div class="iv-pn iv-in" style="--d:.28s"><details><summary class="iv-pt">الخطة</summary><ol class="iv-plan">
  <li><b>قبل السعر:</b> الأخبار أولاً، إذا طلعت أعلى من المتوقع يقوى الدولار. بعدها اتجاه الدولار: صاعد = بيع الذهب بس، نازل = شراء بس. ممنوع عكس الدولار.</li>
  <li><b>الدخول:</b> شمعة كسر قوية (جسمها ضعفين الحركة المعتادة أو أكثر) تسكّر بعد قاع/قمة آخر 20 ساعة وتخلّي فراغ سعري. الشمعة اللي بعدها هي الأوردر. السعر يرجع لحافة الأوردر وينرفض ويسكّر برّاها، ويفضّل أول لمسة.</li>
  <li><b>ممنوع:</b> جلسة آسيا · 24 ساعة قبل خبر أمريكي قوي · العطل والسوق الخفيف · سحب السيولة لحاله ما يكفي.</li>
  <li><b>الوقف والهدف:</b> الوقف فوق/تحت الأوردر · الهدف ضعفين الوقف · اللوت حسب الوقف والمخاطرة ثابتة · التعزيز بس بعد خبر يأكد الاتجاه والوقف على الدخول.</li>
 </ol></details></div>`;
-VIEWS.invest=function(){ return `<section class="screen iv-page"><div class="iv-head iv-in"><span class="iv-hic">${ICON}</span><div><h2>تداول استثمار</h2><small>الذهب · فريم الساعة · <i class="iv-dot"></i> مباشر</small></div></div><div id="ivBody">${ivHtml()}</div>${outlookHtml()}${newsHtml()}${PLAN}
-  <p class="iv-muted">تحليل من الشموع المغلقة والتقويم الاقتصادي. ما في ربح مضمون.</p></section>`; };
+VIEWS.invest=function(){ return `<section class="screen iv-page"><div class="iv-head"><h2>تداول استثمار</h2><span class="iv-live"><i class="iv-dot"></i> LIVE</span></div><div id="ivBody">${ivHtml()}</div>${newsHtml()}${PLAN}
+  <p class="iv-muted iv-foot">تحليل من الشموع المغلقة والتقويم الاقتصادي · ما في ربح مضمون</p></section>`; };
 AFTER.invest=function(){ if(!IV.H.length||Date.now()-IV.at>60000) ivLoad(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='invest') ivLoad(); },60000);
 ROUTES.push({id:'invest',name:'تداول استثمار',icon:'',hidden:true});
