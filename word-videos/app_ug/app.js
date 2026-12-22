@@ -1,6 +1,6 @@
 {
 const W=DATA.words,TH=DATA.themes,byId=Object.fromEntries(W.map(w=>[w.id,w]));
-const G=[1,2,3,4,5],inG=g=>W.filter(w=>w.group===g);
+const G=Object.keys(TH).map(Number).sort((a,b)=>a-b),inG=g=>W.filter(w=>w.group===g);
 const LET=C.letters,HAR=C.harakat,PHR=C.phrases.filter(p=>p.kind==="day"),SAL=C.phrases.filter(p=>p.kind==="salah"),FAT=C.fatiha;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -281,7 +281,7 @@ function hQuiz(){const fam=LET.filter(l=>l.group==="same"&&l.ch!=="ه");const T=
 const STAGES=[
  {k:"herpler",t:"ھەرپلەر",i:"pen",c:"#b8142f",d:"28 ھەرپ، ئۇيغۇرچە بىلەن سېلىشتۇرۇپ",prog:()=>[LET.filter(l=>P.letters[l.ch]).length,LET.length]},
  {k:"herikat",t:"ھەرىكەتلەر",i:"marks",c:"#1f4fa0",d:"كىچىك بەلگىلەر — سوزۇق تاۋۇشلار",prog:()=>[HAR.filter(h=>P.har[h.k]).length,HAR.length]},
- {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#14804a",d:"5 دەرس، 50 سۆز، ۋىدىيو",prog:()=>[learned().length,W.length]},
+ {k:"sozler",t:"رەسىملىك سۆزلەر",i:"pic",c:"#14804a",d:`${G.length} دەرس، ${W.length} سۆز، ۋىدىيو`,prog:()=>[learned().length,W.length]},
  {k:"ibare",t:"كۈندىلىك سۆزلەر",i:"chat",c:"#c98f00",d:"سالام، شۈكۈر، دۇئا جۈملىلىرى",prog:()=>[PHR.filter((p,i)=>P.phr["d"+i]).length,PHR.length]},
  {k:"namaz",t:"فاتىھە ۋە ناماز",i:"mosque",c:"#1a1414",d:"سۆزمۇ سۆز چۈشىنىش",prog:()=>[FAT.filter(f=>P.fat[f.n]).length+SAL.filter((p,i)=>P.phr["s"+i]).length,FAT.length+SAL.length]}];
 function nextLesson(){return G.find(g=>!(P.lessons[g]&&P.lessons[g].done))||1}
@@ -291,7 +291,7 @@ function contTarget(){const s=STAGES.findIndex(x=>{const[a,b]=x.prog();return a<
   if(s===2){const g=nextLesson(),w=inG(g).find(x=>!st(x.id))||inG(g)[0];return{s,go:()=>playLesson(g),pic:`<img src="thumbs/${esc(w.id)}.jpg" alt="">`,t:`${g}-دەرس: ${TH[g]}`}}
   if(s===3){const p=PHR.find((x,i)=>!P.phr["d"+i]);return{s,go:()=>location.hash="ibare",pic:`<span class="glyph ar" style="font-size:3.4rem">${esc(p.ar)}</span>`,t:p.meaning}}
   return{s:4,go:()=>location.hash="namaz",pic:`<span class="glyph ar" style="font-size:3rem">${esc(FAT[0].ar)}</span>`,t:"فاتىھە سۈرىسى"}}
-function render(){
+function render(){document.querySelectorAll(".wn").forEach(e=>e.textContent=W.length);
   const D=due().length,nL=LET.filter(l=>P.letters[l.ch]).length,nW=learned().length;
   document.querySelectorAll(".dueb").forEach(b=>{b.hidden=!D;b.textContent=D});
   const c=contTarget(),S=STAGES[c.s];
