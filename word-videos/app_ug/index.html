@@ -891,6 +891,32 @@ body[data-v=home] .hd{display:none}
 .n-adin b{font:700 3.2rem/1.3 Amiri,serif}.n-adin p{color:#cfd5e6;font-size:1.1rem;margin:0}
 .n-adin .btn{min-width:220px;justify-content:center}
 @media (prefers-reduced-motion: reduce){.n-hs{transition:none}.n-lan,.n-stars i,.n-stars b,.n-moon,.n-door,.n-step.cur .n-nd{animation:none!important}}
+
+/* word treasury */
+.n-vg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.n-vt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px 10px;border-radius:20px;background:linear-gradient(160deg,#152349,#0c1530);border:1px solid rgba(220,180,104,.28);color:var(--ink);text-decoration:none;text-align:center;position:relative;transition:transform .3s,border-color .3s}
+.n-vt:active{transform:scale(.96)}.n-vt:hover{border-color:var(--gold)}
+.n-vt .em{font-size:2rem;line-height:1.1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.n-vt b{font-size:.92rem;color:var(--g1);line-height:1.3}
+.n-vt small{font-size:.75rem;opacity:.7}
+.n-vt .bar{width:70%;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
+.n-vt .bar i{display:block;height:100%;background:linear-gradient(90deg,#b8893a,#f3d690)}
+.n-vw{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.n-wc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 10px;border-radius:22px;background:linear-gradient(165deg,#16244b,#0d1632);border:1px solid rgba(220,180,104,.25);cursor:pointer;position:relative;text-align:center;transition:transform .25s,box-shadow .3s}
+.n-wc.now{box-shadow:0 0 0 2px var(--gold),0 0 30px -6px rgba(220,180,104,.6)}
+.n-wc .em{font-size:2.6rem;line-height:1.15}
+.n-wc .ar{font-family:var(--arf,serif);font-size:1.9rem;color:#f3d690;direction:rtl;line-height:1.5}
+.n-wc .rd{font-size:.85rem;opacity:.7}
+.n-wc .mn{font-size:1.08rem;font-weight:700;color:#fff}
+.n-wc .u{position:absolute;top:8px;inset-inline-start:8px;font-size:.62rem;padding:2px 7px;border-radius:9px;background:rgba(122,200,160,.18);color:#9fe0bd}
+.n-wc .ok{position:absolute;top:8px;inset-inline-end:8px;color:#9fe0bd;font-size:.9rem}
+.n-qz{padding:18px 14px;border-radius:24px;background:linear-gradient(165deg,#16244b,#0b132c);border:1px solid rgba(220,180,104,.35);text-align:center;margin-bottom:16px}
+.n-qz .em{font-size:3.4rem}.n-qz .ar{font-size:2.4rem;color:#f3d690;line-height:1.6}
+.n-qz .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.n-qz .opts button{font:inherit;font-size:1.1rem;padding:14px 8px;border-radius:16px;border:1px solid rgba(220,180,104,.35);background:#0f1a3a;color:#fff;cursor:pointer}
+.n-qz .opts button.y{background:#1d5a45;border-color:#5fd0a0}.n-qz .opts button.n{background:#5a1d2a;border-color:#e0707f}
+.n-qz .qsc{font-size:.9rem;opacity:.8;margin-bottom:6px}
+.n-vtabs{display:flex;gap:8px;margin-bottom:14px}.n-vtabs .btn{flex:1;justify-content:center}
 </style>
 </head>
 <body>
@@ -928,6 +954,8 @@ body[data-v=home] .hd{display:none}
   <div class="n-path" id="path"></div>
   <h3 class="n-h3">دىن ئاساسلىرى · قەدەممۇ قەدەم</h3>
   <div class="libt two" id="tmods"></div>
+  <h3 class="n-h3">سۆز خەزىنىسى · <span id="vcount"></span> سۆز</h3>
+  <div class="n-vg" id="vgroups"></div>
   <h3 class="n-h3">ئەرەبچە دەرسلەر</h3>
   <div class="libt two"><a class="lt2" href="#tizimlik" style="--c:#16616a"><span class="med8"></span><b>سۆز تىزىملىكى<small>50 سۆزنىڭ ھەممىسى، ئىزدەش ۋە بېسىپ چىقىرىش</small></b></a><a class="lt2" href="#takrar" style="--c:#9e2f2b"><span class="med8"></span><b>تەكرار <span class="dueb" hidden></span><small>ئۆگەنگەن سۆزلەرنى ۋاقتىدا قايتىلاش</small></b></a></div>
   <div id="stages"></div>
@@ -979,6 +1007,11 @@ body[data-v=home] .hd{display:none}
   <div id="nQc"></div>
   <div class="n-sl" id="suras"></div>
   <p class="note credits" style="margin-top:14px">قىرائەت: شەيخ مىشارى رەشىد ئەففاسى (everyayah.com) · ئايەت تەرجىمىسى: مۇھەممەد سالىھ</p>
+</div></section>
+
+<section id="v-vocab" class="vw band view pg" hidden><div class="in">
+  <a class="backl" href="#darslar"><span>&#8594;</span> دەرسلەر</a>
+  <div id="vocab"></div>
 </div></section>
 
 <section id="v-teach" class="vw band view pg" hidden><div class="in">

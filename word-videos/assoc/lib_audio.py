@@ -28,4 +28,6 @@ for p in L["prophets"]:tts(p["ar"].replace("ﷺ","صَلَّى اللَّهُ ع
 for m in L.get("teach",[]):
   for st in m["steps"]:
     if st["ar"]:tts(st["ar"],f"{A}/la/{st['id']}.mp3","-25%")
+for g in L.get("words",[]):
+  for w in g["w"]:tts(w["ar"],f"{A}/la/{w['id']}.mp3","-30%")
 print("done")

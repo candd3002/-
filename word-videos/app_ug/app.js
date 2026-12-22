@@ -62,7 +62,7 @@ const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const fresh=()=>({v:2,words:{},lessons:{},letters:{},har:{},hq:0,phr:{},fat:{},lib:{q:{},h:{},d:{},n:{},p:{},t:{}},set:{z:1,sp:1,gd:1}});
 let P=fresh(),docRef=null;
 try{const s=localStorage.getItem(KEY);if(s)P=Object.assign(fresh(),JSON.parse(s))}catch(e){}
-P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});P.lib=Object.assign({q:{},h:{},d:{},n:{},p:{},t:{}},P.lib||{});
+P.set=Object.assign({z:1,sp:1,gd:1},P.set||{});P.lib=Object.assign({q:{},h:{},d:{},n:{},p:{},t:{},v:{}},P.lib||{});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(docRef)docRef.set(JSON.parse(JSON.stringify(P))).catch(()=>{})}
 const st=id=>P.words[id],learned=()=>W.filter(w=>st(w.id)),due=()=>W.filter(w=>st(w.id)&&st(w.id).due<=today());
 function seen(id){if(!P.words[id]){P.words[id]={lv:0,due:addDays(1)};save();render()}}
@@ -379,7 +379,7 @@ const LIBS=[
  {k:"peyghember",im:"sunset",t:"پەيغەمبەرلەر قىسسىسى",d:"25 پەيغەمبەر",i:"camel",c:"#24507e",n:()=>[Object.keys(P.lib.p).length,L.prophets.length]}];
 const ltile=x=>{const[a,b]=x.n();return`<a class="lt2" href="#${x.k}" style="--c:${x.c}"><span class="med8">${icf(x.i)}</span><b>${esc(x.t)}<small>${esc(x.d)}</small></b><span class="cnt" dir="ltr">${a} / ${b}</span></a>`};
 let HF="";
-function renderLib(){
+function renderLib(){renderVG();
   if($("tmods"))$("tmods").innerHTML=TM.map((m,i)=>`<a class="lt2" href="#teach-${m.k}" style="--c:${TC[i%5]}"><span class="med8">${icf(m.i)}</span><b>${esc(m.t)}<small>${esc(m.d)}</small></b><span class="cnt" dir="ltr">${m.steps.filter(x=>P.lib.t[x.id]).length} / ${m.steps.length}</span></a>`).join("");
   $("libHub").innerHTML=LIBS.filter(x=>x.k!=="quran").map(ltile).join("");
   document.querySelectorAll(".libt.two:not(#tmods) .med8").forEach((m,i)=>m.innerHTML=icf(i?"repeat":"list"));
@@ -403,6 +403,37 @@ function renderLib(){
     <div class="body">${p.st.map(s=>`<p>${esc(s)}</p>`).join("")}<div class="ib"><b>ئىبرەت:</b> ${esc(p.ib)}</div><div class="rf">قۇرئاندا: ${esc(p.ref)}</div>
     <div class="acts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${p.ua?`<button class="btn gold" data-ps="${p.n}">${ic("speaker")} قىسسىنى ئاڭلاش</button>`:`<span class="note">قىسسىنىڭ ئاۋازى تەييارلىنىۋاتىدۇ...</span>`}<button class="btn soft" data-la="p${p.n}" data-lk="">${ic("speaker")} ئىسمىنى ئەرەبچە ئاڭلاش</button></div></div></details>`).join("")}
 const TM=L.teach||[],TC=["#16616a","#7a1830","#9a7430","#1d2f6b","#0f3a33"];
+
+/* ---------- word treasury ---------- */
+const VG=L.words||[];
+function renderVG(){if(!$("vgroups"))return;$("vcount").textContent=VG.reduce((a,g)=>a+g.w.length,0);
+  $("vgroups").innerHTML=VG.map(g=>{const d=g.w.filter(w=>P.lib.v[w.id]).length;return `<a class="n-vt" href="#vocab-${g.k}"><span class="em">${g.e}</span><b>${esc(g.t)}</b><small dir="ltr">${d} / ${g.w.length}</small><span class="bar"><i style="width:${100*d/g.w.length}%"></i></span></a>`}).join("")}
+function renderVocab(k,mode){const g=VG.find(x=>x.k===k);if(!g){location.hash="darslar";return}
+  const ws=g.w,wa=w=>[`la/${w.id}`,w.ua];
+  const head=`<div class="ph"><h2>${g.e} ${esc(g.t)}<small>${ws.length} سۆز · سۆزنى بېسىپ ئاڭلاڭ</small></h2></div>
+   <div class="n-vtabs"><button class="btn ${mode?"soft":"gold"}" id="vLearn">${ic("book")} ئۆگىنىش</button><button class="btn ${mode?"gold":"soft"}" id="vQuiz">${ic("check")} سىناق</button></div>`;
+  if(!mode){
+    $("vocab").innerHTML=head+`<div class="acts" style="display:flex;gap:10px;margin-bottom:14px"><button class="btn" id="vAll">${ic("play")} ھەممىسى</button><button class="btn soft" id="vStop">توختىتىش</button></div>
+     <div class="n-vw">${ws.map((w,i)=>`<div class="n-wc" id="wc${i}" data-i="${i}">${w.u?`<span class="u">ئۇيغۇرچىدىمۇ بار</span>`:""}${P.lib.v[w.id]?`<span class="ok">✓</span>`:""}<span class="em">${w.e}</span><span class="ar">${esc(w.ar)}</span><span class="rd">${esc(w.rd)}</span><span class="mn">${esc(w.mn)}</span></div>`).join("")}</div>`;
+    const hl=i=>document.querySelectorAll("#vocab .n-wc").forEach((e,j)=>e.classList.toggle("now",j===i));
+    const one=(i,done)=>{hl(i);P.lib.v[ws[i].id]=1;save();playSeq(wa(ws[i]),done)};
+    const all=i=>{if(i>=ws.length){hl(-1);return}$("wc"+i).scrollIntoView({behavior:"smooth",block:"center"});one(i,()=>setTimeout(()=>all(i+1),500))};
+    $("vAll").onclick=()=>all(0);$("vStop").onclick=()=>{stopAudio();hl(-1)};
+    document.querySelectorAll("#vocab .n-wc").forEach(e=>e.onclick=()=>one(+e.dataset.i,()=>hl(-1)));
+  }else{
+    const order=ws.map((_,i)=>i).sort(()=>Math.random()-.5);let q=0,score=0;
+    const pool=VG.flatMap(x=>x.w);
+    const ask=()=>{if(q>=order.length){$("vocab").innerHTML=head+`<div class="n-qz"><div class="em">${score>=order.length*.8?"🌟":"💪"}</div><h3>${score} / ${order.length}</h3><p>${score>=order.length*.8?"ناھايىتى ياخشى! ماشائاللاھ":"يەنە بىر قېتىم سىناپ بېقىڭ"}</p><button class="btn gold" id="vAgain">قايتا سىناش</button></div>`;bind();$("vAgain").onclick=()=>renderVocab(k,1);return}
+      const w=ws[order[q]];const opts=[w];while(opts.length<4){const c=pool[Math.floor(Math.random()*pool.length)];if(!opts.some(o=>o.mn===c.mn))opts.push(c)}opts.sort(()=>Math.random()-.5);
+      $("vocab").innerHTML=head+`<div class="n-qz"><div class="qsc" dir="ltr">${q+1} / ${order.length} · ✓ ${score}</div><div class="em">${w.e}</div><div class="ar">${esc(w.ar)}</div><button class="btn soft" id="vSay">${ic("play")} ئاڭلاش</button><div class="opts">${opts.map(o=>`<button data-m="${esc(o.mn)}">${esc(o.mn)}</button>`).join("")}</div></div>`;bind();
+      $("vSay").onclick=()=>playSeq([`la/${w.id}`]);playSeq([`la/${w.id}`]);
+      document.querySelectorAll("#vocab .opts button").forEach(b=>b.onclick=()=>{if(document.querySelector("#vocab .opts .y"))return;const ok=b.dataset.m===w.mn;
+        b.classList.add(ok?"y":"n");document.querySelectorAll("#vocab .opts button").forEach(x=>{if(x.dataset.m===w.mn)x.classList.add("y")});
+        if(ok){score++;P.lib.v[w.id]=1;save()}playSeq(ok?[w.ua]:[`la/${w.id}`,w.ua]);setTimeout(()=>{q++;ask()},ok?1300:2400)})};
+    ask();
+  }
+  function bind(){$("vLearn").onclick=()=>{stopAudio();renderVocab(k)};$("vQuiz").onclick=()=>{stopAudio();renderVocab(k,1)}}
+  bind()}
 function renderTeach(k){const m=TM.find(x=>x.k===k);if(!m){location.hash="darslar";return}
   $("teach").innerHTML=`<div class="ph"><h2>${esc(m.t)}<small>${esc(m.d)} · ${m.steps.length} قەدەم</small></h2></div>
    <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" id="tAll">${ic("play")} ھەممىسىنى ئاڭلاش</button><button class="btn soft" id="tStop">توختىتىش</button></div>
@@ -519,11 +550,11 @@ setInterval(()=>{if(!$("v-home").hidden&&Date.now()>hHold&&!document.hidden)hadG
 renderPray();renderHad();
 
 /* ---------- routing ---------- */
-const VIEWS=["home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek","quran","sura","kitab","hadis","dua","isim","peyghember","teach"];
-const NAVOF={teach:"darslar",herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar",takrar:"darslar",tizimlik:"darslar",sura:"quran",hadis:"kitab",dua:"kitab",isim:"kitab",peyghember:"kitab"};
+const VIEWS=["vocab","home","darslar","herpler","herikat","sozler","ibare","namaz","takrar","tizimlik","tengshek","quran","sura","kitab","hadis","dua","isim","peyghember","teach"];
+const NAVOF={vocab:"darslar",teach:"darslar",herpler:"darslar",herikat:"darslar",sozler:"darslar",ibare:"darslar",namaz:"darslar",takrar:"darslar",tizimlik:"darslar",sura:"quran",hadis:"kitab",dua:"kitab",isim:"kitab",peyghember:"kitab"};
 const GKEY={home:"home",darslar:"path",herpler:"letters",herikat:"harakat",sozler:"words",ibare:"phrases",namaz:"fatiha",takrar:"review",tizimlik:"list",tengshek:"settings"};
 let userActed=false;addEventListener("pointerdown",()=>userActed=true,{once:true,capture:true});
-function route(){let h=location.hash.slice(1);if(h.startsWith("sura-")){stopAudio();renderSura(h.slice(5));h="sura"}if(h.startsWith("teach-")){stopAudio();renderTeach(h.slice(6));h="teach"}const v=VIEWS.includes(h)?h:"home";document.body.dataset.v=v;if(ov.classList.contains("on"))close();
+function route(){let h=location.hash.slice(1);if(h.startsWith("sura-")){stopAudio();renderSura(h.slice(5));h="sura"}if(h.startsWith("vocab-")){stopAudio();renderVocab(h.slice(6));h="vocab"}if(h.startsWith("teach-")){stopAudio();renderTeach(h.slice(6));h="teach"}const v=VIEWS.includes(h)?h:"home";document.body.dataset.v=v;if(ov.classList.contains("on"))close();
   VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);const ve=$("v-"+v);ve.classList.remove("enter");void ve.offsetWidth;ve.classList.add("enter");clearTimeout(route._t);route._t=setTimeout(()=>ve.classList.remove("enter"),1600);const nv=NAVOF[v]||v;
   document.querySelectorAll("[data-v]").forEach(a=>a.dataset.v===nv?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   scrollTo(0,0);const g=GKEY[v];if(P.set.gd&&userActed&&!heard[g]){heard[g]=1;guide(g)}}

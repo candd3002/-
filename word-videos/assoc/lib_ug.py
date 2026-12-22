@@ -27,6 +27,8 @@ def items(L):
   for d in L["dua"]:out.append((d,spk(d["mn"])))
   for m in L.get("teach",[]):
     for st in m["steps"]:out.append((st,spk(st["t"]+". "+st["d"])))
+  for g in L.get("words",[]):
+    for w in g["w"]:out.append((w,spk(w["mn"])))
   return out
 def texts(L):
   seen=[];[seen.append(t) for _,t in items(L) if t not in seen];return seen

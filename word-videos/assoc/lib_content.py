@@ -291,6 +291,8 @@ if __name__=="__main__":
   for m in lib_teach.T:
     for i,st in enumerate(m["steps"]):st["id"]=f"t_{m['k']}{i+1}"
   L["teach"]=lib_teach.T
+  import lib_words
+  L["words"]=lib_words.parse()
   assert len(L["quran"])==38 and len(L["hadith"])==31 and len(L["prophets"])==25
   import lib_ug
   tf=os.path.join(os.path.dirname(OUT),"..","assoc","build","ug3_texts.txt");cur=lib_ug.texts(L)
