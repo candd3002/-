@@ -3,7 +3,7 @@
    When every condition is met the page shows "ننتظر الدخول" with the entry zone. Not a guarantee of results. */
 (window.BS_PLUGINS=window.BS_PLUGINS||[]).push(function(app){
 const {VIEWS,AFTER,ROUTES,S,render}=app;
-const IV={H:[],E:[],cal:[],at:0,busy:false,err:''};
+const IV={H:[],E:[],D:[],cal:[],news:[],at:0,busy:false,err:''};
 const BQ='https://biquote.io/api/';
 async function bars(sym,iv,limit){ const r=await fetch(BQ+sym+'/ohlc?interval='+iv+'&limit='+limit,{cache:'no-store'}); if(!r.ok) throw new Error('bq');
   const j=await r.json(); return ((j&&j.bars)||[]).map(b=>({t:Date.parse(b.openTime),o:+b.open,h:+b.high,l:+b.low,c:+b.close,open:!!b.isOpen}))
@@ -11,10 +11,10 @@ async function bars(sym,iv,limit){ const r=await fetch(BQ+sym+'/ohlc?interval='+
 async function ivLoad(){
   if(IV.busy) return; IV.busy=true;
   try{
-    const [h,e]=await Promise.all([bars('XAUUSD','1h',400),bars('EURUSD','1d',150)]);
-    IV.H=h; IV.E=e; IV.err='';
+    const [h,e,g]=await Promise.all([bars('XAUUSD','1h',400),bars('EURUSD','1d',150),bars('XAUUSD','1d',150)]);
+    IV.H=h; IV.E=e; IV.D=g; IV.err='';
     try{ const w=(typeof PUSH_WORKER!=='undefined'&&PUSH_WORKER)||'https://alert.llemurmf.workers.dev';
-      const j=await (await fetch(w+'/news',{cache:'no-store'})).json(); IV.cal=(j&&j.calendar)||[]; }catch(x){}
+      const j=await (await fetch(w+'/news',{cache:'no-store'})).json(); IV.cal=(j&&j.calendar)||[]; IV.news=(j&&j.headlines)||[]; }catch(x){}
     IV.at=Date.now();
   }catch(x){ IV.err='تعذّر جلب الأسعار · حاول بعد قليل'; }
   IV.busy=false; if(S.route==='invest') render();
@@ -100,13 +100,45 @@ function newsHtml(){
     ${past.length?`<p class="iv-sub">آخر النتائج</p><ul class="iv-nl">${past.map(prow).join('')}</ul>`:''}
     <p class="iv-muted">أعلى من المتوقع بالتضخم أو الوظائف = الدولار يقوى والذهب يضعف · ما في دخول قبل الخبر بـ 24 ساعة</p></div>`;
 }
+
+// my reading: dollar + gold daily trend + the next big US release -> the likely direction and the levels for each result
+function outlookHtml(){
+  const D=IV.D||[], E=IV.E||[]; if(D.length<60||E.length<60) return '';
+  const c=D.map(b=>b.c), g20=ema(c,20), g50=ema(c,50), i=D.length-1, px=(S.price&&+S.price.XAU)||c[i];
+  const gold=c[i]<g50[i]&&g20[i]<g20[i-5]?-1:c[i]>g50[i]&&g20[i]>g20[i-5]?1:0;
+  const ec=E.map(b=>b.c), e20=ema(ec,20), e50=ema(ec,50), j=E.length-1, usd=ec[j]<e50[j]&&e20[j]<e20[j-5]?1:ec[j]>e50[j]&&e20[j]>e20[j-5]?-1:0;
+  const score=gold-usd, bias=score<=-1?-1:score>=1?1:0, strong=Math.abs(score)===2;
+  const last5=D.slice(-5), last20=D.slice(-20);
+  const lv=a=>a.filter(v=>v>0).sort((x,y)=>x-y);
+  const sup=lv([Math.min(...last5.map(b=>b.l)),Math.min(...last20.map(b=>b.l))]).filter(v=>v<px).reverse();
+  const res=lv([Math.max(...last5.map(b=>b.h)),Math.max(...last20.map(b=>b.h))]).filter(v=>v>px);
+  const BIG=/Federal Funds|FOMC|Non-?Farm Employment Change|Nonfarm Payrolls|CPI|PCE|PPI/i, now=Date.now();
+  const ev=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||'')&&x.t>now).sort((a,b)=>a.t-b.t)[0];
+  const f=num(ev&&ev.forecast), pv=num(ev&&ev.previous);
+  const exp=ev&&f!=null&&pv!=null?(f>pv?'السوق يتوقع رقم أعلى من السابق ← ضغط على الذهب':f<pv?'السوق يتوقع رقم أقل من السابق ← دعم للذهب':'السوق يتوقع نفس الرقم السابق'):'';
+  const S1=sup[0], S2=sup[1], R1=res[0], R2=res[1];
+  const head=bias<0?`<b class="dn2">↓ الأرجح نزول</b>`:bias>0?`<b class="up2">↑ الأرجح صعود</b>`:`<b>↔ بدون اتجاه واضح</b>`;
+  const why=[usd>0?'الدولار صاعد':usd<0?'الدولار نازل':'الدولار محايد', gold<0?'الذهب تحت متوسط 50 يوم ونازل':gold>0?'الذهب فوق متوسط 50 يوم وصاعد':'الذهب بدون اتجاه يومي'];
+  const hl=(IV.news||[]).filter(x=>/gold|xau|\bfed\b|fomc|pce|cpi|treasury|yields|us dollar|greenback/i.test(x.title||'')).slice(0,2);
+  return `<div class="iv-card iv-in iv-out" style="--d:.18s"><h3>🔮 قراءتي للذهب</h3>
+    <div class="iv-bias ${bias<0?'dn':bias>0?'up':''}">${head}<small>${strong?'قوة: عالية':'قوة: متوسطة'} · ${why.join(' · ')}</small></div>
+    ${ev?`<p class="iv-sub">الخبر القادم: ${AR[ev.title]||ev.title} · ${hm(ev.t)}</p><p class="iv-exp">${exp} (المتوقع ${ev.forecast||'—'} · السابق ${ev.previous||'—'})</p>
+    <ul class="iv-sc">
+      <li class="dn"><b>أعلى من المتوقع</b><span>الدولار يقوى ← الذهب ينزل${S1?' نحو <b class="num">'+f2(S1)+'</b>':''}${S2?' ثم <b class="num">'+f2(S2)+'</b>':''}${bias<0?' · فرصة بيع بعد الخبر':''}</span></li>
+      <li class="eq"><b>مثل المتوقع</b><span>الاتجاه الحالي يكمل ${bias<0?'نزول':bias>0?'صعود':'بتذبذب'} بهدوء</span></li>
+      <li class="up"><b>أقل من المتوقع</b><span>الدولار يضعف ← الذهب يرتد${R1?' نحو <b class="num">'+f2(R1)+'</b>':''}${R2?' ثم <b class="num">'+f2(R2)+'</b>':''}${bias<0?' · نوقف البيع':''}</span></li>
+    </ul>`:''}
+    <p class="iv-muted">المستويات: دعم ${S1?f2(S1):'—'}${S2?' / '+f2(S2):''} · مقاومة ${R1?f2(R1):'—'}${R2?' / '+f2(R2):''} · السعر ${f2(px)}</p>
+    ${hl.length?`<p class="iv-sub">عناوين</p>${hl.map(x=>`<p class="iv-hl">• ${x.title}</p>`).join('')}`:''}
+    <p class="iv-muted">توقع من البيانات، مو ضمان.</p></div>`;
+}
 const PLAN=`<div class="iv-card iv-in" style="--d:.3s"><details><summary><b>الخطة</b></summary><ol class="iv-plan">
  <li><b>قبل السعر:</b> الأخبار أولاً، إذا طلعت أعلى من المتوقع يقوى الدولار. بعدها اتجاه الدولار: صاعد = بيع الذهب بس، نازل = شراء بس. ممنوع عكس الدولار.</li>
  <li><b>الدخول:</b> شمعة كسر قوية (جسمها ضعفين الحركة المعتادة أو أكثر) تسكّر بعد قاع/قمة آخر 20 ساعة وتخلّي فراغ سعري. الشمعة اللي بعدها هي الأوردر. السعر يرجع لحافة الأوردر وينرفض ويسكّر برّاها، ويفضّل أول لمسة.</li>
  <li><b>ممنوع:</b> جلسة آسيا · 24 ساعة قبل خبر أمريكي قوي · العطل والسوق الخفيف · سحب السيولة لحاله ما يكفي.</li>
  <li><b>الوقف والهدف:</b> الوقف فوق/تحت الأوردر · الهدف ضعفين الوقف · اللوت حسب الوقف والمخاطرة ثابتة · التعزيز بس بعد خبر يأكد الاتجاه والوقف على الدخول.</li>
 </ol></details></div>`;
-VIEWS.invest=function(){ return `<section class="screen iv-page"><div class="iv-head iv-in"><span class="iv-hic">${ICON}</span><div><h2>تداول استثمار</h2><small>الذهب · فريم الساعة · <i class="iv-dot"></i> مباشر</small></div></div><div id="ivBody">${ivHtml()}</div>${newsHtml()}${PLAN}
+VIEWS.invest=function(){ return `<section class="screen iv-page"><div class="iv-head iv-in"><span class="iv-hic">${ICON}</span><div><h2>تداول استثمار</h2><small>الذهب · فريم الساعة · <i class="iv-dot"></i> مباشر</small></div></div><div id="ivBody">${ivHtml()}</div>${outlookHtml()}${newsHtml()}${PLAN}
   <p class="iv-muted">تحليل من الشموع المغلقة والتقويم الاقتصادي. ما في ربح مضمون.</p></section>`; };
 AFTER.invest=function(){ if(!IV.H.length||Date.now()-IV.at>60000) ivLoad(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='invest') ivLoad(); },60000);
