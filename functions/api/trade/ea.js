@@ -1,9 +1,9 @@
 // GET /api/trade/ea  -> MT5 expert-advisor link status for the app: connected, account figures, last reports.
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, saveAccount } from "../../../lib/account.js";
-import { eaState, eaConnected, newEaToken } from "../../../lib/ea-bridge.js";
+import { eaState, eaSave, eaConnected, newEaToken } from "../../../lib/ea-bridge.js";
 import { maInfo, maPositions, maState, maFind, maDeploy } from "../../../lib/metaapi.js";
-import { flushCloud } from "../../../lib/cloud-trade.js";
+import { flushCloud, cloudSignal, report } from "../../../lib/cloud-trade.js";
 import { oandaInfo } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
 import { getJSON } from "../../../lib/app-store.js";
@@ -17,6 +17,7 @@ export async function onRequest({ request, env }) {
   // POST {autoEa:{on,dayUsd,riskUsd}}: auto-trading of every app trade on the linked MT5 account (cloud link or expert advisor v2)
   if (request.method === "POST") {
     let b = {}; try { b = await request.json(); } catch (e) {}
+    if (a && b.test === "XAU") return testTrade(env, s.email, a);
     if (!a || !b.autoEa) return json({ error: "bad_request" }, 400);
     const risk = [0.5, 1, 2].includes(+b.autoEa.risk) ? +b.autoEa.risk : 1;
     const cap = parseFloat(env.MAX_RISK_USD) || 300, dayUsd = Math.round(Math.max(5, Math.min(cap * 3, +b.autoEa.dayUsd || 70)));
@@ -74,4 +75,23 @@ export async function onRequest({ request, env }) {
     return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
   }
   return json({ ok: true, connected: eaConnected(st), hb: st.hb, autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: !!(st.hb && /demo/i.test(st.hb.srv || "")), autoNote: (st.auto && st.auto.note) || "", queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
+}
+
+// POST {test:"XAU"}: one gold test trade on the linked MT5 account, through the same lot code as auto-trading:
+// market buy, stop and target 5$ away, the customer's own auto-trading risk per trade. Checks the lot before real trades.
+async function testTrade(env, email, a) {
+  if (!a.broker || !["mt5", "mt4"].includes(a.broker.provider)) return json({ error: "no_mt_account" }, 400);
+  const riskUsd = Math.max(1, Math.min(parseFloat(env.MAX_RISK_USD) || 300, +(a.autoEa && a.autoEa.riskUsd) || 5));
+  let px = 0; try { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=1m&limit=2", { cache: "no-store" }); const j = await r.json(); px = +((j.bars || [])[0] || {}).close || 0; } catch (e) {}
+  if (!(px > 0)) return json({ error: "no_price" }, 503);
+  const sl = +(px - 5).toFixed(2), tp = +(px + 5).toFixed(2);
+  if (a.broker.via === "cloud") { const r = await cloudSignal(env, email, a, "XAUUSD", { side: "BUY", sl, tp, riskUsd }); const j = await r.json(); return json(Object.assign({ test: true, riskAsked: riskUsd, stopUsd: 5 }, j), r.status); }
+  const st = await eaState(env, email), bal = +(st.hb && st.hb.bal) || 0;
+  if (!eaConnected(st) || !(bal > 0)) return json({ error: "ea_offline" }, 400);
+  const risk = +Math.max(0.1, Math.min(20, riskUsd / bal * 100)).toFixed(2), id = "T" + Date.now().toString(36);
+  const t = Math.max(Date.now(), ...(st.q || []).map(o => (o.t || 0) + 1), (st.cur || 0) + 1);
+  st.q = (st.q || []).concat([{ id, sym: "XAUUSD", side: "BUY", risk, sl, tp, usd: 0, t }]).slice(-30);
+  await eaSave(env, email, st);
+  await report(env, email, true, "TEST BUY XAUUSD queued, risk " + riskUsd + "$ stop 5$");
+  return json({ ok: true, test: true, queued: true, id, riskAsked: riskUsd, stopUsd: 5 });
 }
