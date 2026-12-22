@@ -6,7 +6,7 @@
     <p class="rb-note">يرسل التطبيق صفقة شراء ذهب واحدة لحسابك في MT5، بنفس طريقة التداول التلقائي: الوقف والهدف 5$ عن السعر، والمخاطرة نفس مخاطرة التداول التلقائي عندك. تتأكد منها من اللوت قبل الصفقات الحقيقية.</p>
     <button class="btn" id="mtTestBtn" ${T.busy?'disabled':''} style="width:100%;margin-top:8px">${T.busy?'جاري الإرسال…':'أرسل صفقة تجريبية'}</button>
     ${T.msg?`<p class="rb-note" style="margin-top:8px;white-space:pre-line">${T.msg}</p>`:''}</div>`;
-  const ERR={no_mt_account:'لا يوجد حساب MT5 مربوط', ea_offline:'الـ EA غير متصل الآن', no_price:'تعذّر جلب سعر الذهب', min_lot_risk:'أصغر لوت (0.01) يخاطر أكثر من مبلغك، فلم تُفتح الصفقة', no_symbol:'الذهب غير متاح عند الوسيط', trade_rejected:'الوسيط رفض الصفقة', day_limit:'وصلت حد الخسارة اليومي', signed_out:'سجّل الدخول أولاً'};
+  const ERR={no_mt_account:'لا يوجد حساب MT5 مربوط', ea_offline:'الـ EA غير متصل الآن', no_price:'تعذّر جلب سعر الذهب', min_lot_risk:'أصغر لوت (0.01) يخاطر أكثر من مبلغك، فلم تُفتح الصفقة', no_symbol:'الذهب غير متاح عند الوسيط', trade_rejected:'الوسيط رفض الصفقة', day_limit:'وصلت حد الخسارة اليومي', signed_out:'سجّل الدخول أولاً', levels_passed:'سعر الوسيط تحرّك عن سعر الإرسال، جرّب مرة ثانية', no_tick_value:'الوسيط لم يعطِ قيمة الذهب، لم تُفتح الصفقة'};
   VIEWS.link = (function(prev){ return function(){ const h=prev.apply(this, arguments), M=window.__rx&&window.__rx.MT; return M&&M.st&&M.st.connected ? h+card() : h; }; })(VIEWS.link);   // only with a connected MT5 account
   AFTER.link = (function(prev){ return function(){ if(prev) prev.apply(this, arguments); const b=document.getElementById('mtTestBtn'); if(!b) return;
     b.onclick = async ()=>{ if(T.busy) return;

@@ -2,8 +2,8 @@
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, saveAccount } from "../../../lib/account.js";
 import { eaState, eaSave, eaConnected, newEaToken } from "../../../lib/ea-bridge.js";
-import { maInfo, maPositions, maState, maFind, maDeploy } from "../../../lib/metaapi.js";
-import { flushCloud, cloudSignal, report } from "../../../lib/cloud-trade.js";
+import { maInfo, maPositions, maState, maFind, maDeploy, maPrice } from "../../../lib/metaapi.js";
+import { flushCloud, cloudSignal, report, brokerSymbol } from "../../../lib/cloud-trade.js";
 import { oandaInfo } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
 import { getJSON } from "../../../lib/app-store.js";
@@ -82,7 +82,10 @@ export async function onRequest({ request, env }) {
 async function testTrade(env, email, a) {
   if (!a.broker || !["mt5", "mt4"].includes(a.broker.provider)) return json({ error: "no_mt_account" }, 400);
   const riskUsd = Math.max(1, Math.min(parseFloat(env.MAX_RISK_USD) || 300, +(a.autoEa && a.autoEa.riskUsd) || 5));
-  let px = 0; try { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=1m&limit=2", { cache: "no-store" }); const j = await r.json(); px = +((j.bars || [])[0] || {}).close || 0; } catch (e) {}
+  let px = 0;
+  // the broker's own price on the cloud link (another feed can be a few dollars apart), else the market feed
+  if (a.broker.via === "cloud") { try { const sym = await brokerSymbol(env, a, "XAUUSD"); const q = sym && await maPrice(env, a.broker, sym); px = +(q && q.ask) || 0; } catch (e) {} }
+  if (!(px > 0)) { try { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=1m&limit=2", { cache: "no-store" }); const j = await r.json(); px = +((j.bars || [])[0] || {}).close || 0; } catch (e) {} }
   if (!(px > 0)) return json({ error: "no_price" }, 503);
   const sl = +(px - 5).toFixed(2), tp = +(px + 5).toFixed(2);
   if (a.broker.via === "cloud") { const r = await cloudSignal(env, email, a, "XAUUSD", { side: "BUY", sl, tp, riskUsd }); const j = await r.json(); return json(Object.assign({ test: true, riskAsked: riskUsd, stopUsd: 5 }, j), r.status); }
