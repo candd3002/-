@@ -1548,7 +1548,7 @@ async function hamoodyTick(state, out, now, firstRun) {
   X5 = { now: now, bars: live5 };
   const bars = await keep5m(CAL_ENV, "XAUUSD", live5, now);
   if (bars.length < 260) return;
-  const all = asiaSignals(bars), gN = all[all.length - 1], HK = state.hmSkip = state.hmSkip || {};
+  const all = [] /* Baqer gold off (owner, 2026-12-23); candles are still saved for M9 */, gN = all[all.length - 1], HK = state.hmSkip = state.hmSkip || {};
   for (const k of Object.keys(HK)) if (now - HK[k] > 3 * 864e5) delete HK[k];
   if (gN && gN.t > (state.hmLast || 0) && !firstRun && now - (gN.t + 5 * 60e3) <= 10 * 60e3 && goldAgainst(state, gN.d > 0 ? 1 : -1)) HK["XAU|" + gN.t] = now;
   hmFollow(state, out, now, firstRun, "XAU", "الذهب", all, 2);
