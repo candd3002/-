@@ -340,5 +340,43 @@
   "unit": "R after cost",
   "verdict": "applied: better on both parts, lower drawdown, 98% of trades kept",
   "also_tested": "dollar filter, 1h/4h/daily trend, box size, TP 1.5/2.5/3, wider stops, entry depth, break buffer, window 10/14 UTC: none better on both parts. Not against daily trend: PF 1.82 and PAXG turns positive but less total profit on real gold"
+ },
+ {
+  "date": "2026-12-23",
+  "strategy": "Baqer indicator indices",
+  "cause": "set B (17:00 Helsinki limit) losing long term; news spikes hit its stop",
+  "fix": "set B only when box <= 0.3 daily ATR (was 0.5), target 2R (was 1.5R); one trade a day per index (set B skipped when set A traded); US30 Baqer trades stopped",
+  "old_value": "B bw:0.5 tp:1.5, two trades a day, US30 on",
+  "before": {
+   "US500": {
+    "old": 3.9,
+    "last180d": 33.4,
+    "dd180": 6.4
+   },
+   "US100": {
+    "old": 48.9,
+    "last180d": 11.2,
+    "dd180": 8.8
+   },
+   "US30": {
+    "old": -53.1,
+    "last180d": 2.5
+   }
+  },
+  "after": {
+   "US500": {
+    "old": 32.3,
+    "last180d": 29.4,
+    "dd180": 4.1
+   },
+   "US100": {
+    "old": 70.7,
+    "last180d": 15.8,
+    "dd180": 4.7
+   },
+   "US30": "off"
+  },
+  "unit": "R after cost, OANDA 5m 2021-2026",
+  "verdict": "applied on the owner's request (2026-12-23)"
  }
 ]
