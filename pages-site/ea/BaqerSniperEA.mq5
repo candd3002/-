@@ -9,7 +9,7 @@
 //|     orders, stop moves and closes come from the app.             |
 //+------------------------------------------------------------------+
 #property copyright "Baqer Sniper"
-#property version   "2.00"
+#property version   "2.10"
 #property strict
 #include <Trade/Trade.mqh>
 
@@ -196,12 +196,21 @@ double LotsFor(string sym, double entry, double sl, double riskPct)
    double risk = bal * MathMin(riskPct, MaxRiskPct) / 100.0;
    double tv = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE), ts = SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE);
    double dist = MathAbs(entry - sl);
-   if(tv <= 0 || ts <= 0 || dist <= 0) return 0;
-   double lots = risk / (dist / ts * tv);
+   if(dist <= 0) return 0;
+   // loss for 1 lot, both ways, and the larger one wins: a wrong tick value from the broker must never make the lot bigger
+   // (known lowest contract sizes: gold 100 oz, silver 5000 oz, forex 100000)
+   string nm = sym; StringToUpper(nm);
+   double floorCs = StringFind(nm, "XAU") == 0 ? 100 : StringFind(nm, "XAG") == 0 ? 5000 : (StringFind(nm, "EURUSD") == 0 || StringFind(nm, "GBPUSD") == 0 || StringFind(nm, "AUDUSD") == 0 || StringFind(nm, "NZDUSD") == 0) ? 100000 : 0;
+   double cs = MathMax(SymbolInfoDouble(sym, SYMBOL_TRADE_CONTRACT_SIZE), floorCs);
+   double byTick = (tv > 0 && ts > 0) ? dist / ts * tv : 0;
+   double bySize = (SymbolInfoString(sym, SYMBOL_CURRENCY_PROFIT) == "USD" && cs > 0) ? dist * cs : 0;
+   double perLot = MathMax(byTick, bySize);
+   if(perLot <= 0) return 0;
+   double lots = risk * 0.95 / perLot;
    double step = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP), mn = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN), mx = SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX);
    if(step <= 0) step = 0.01;
    lots = MathFloor(lots / step) * step;
-   if(lots < mn) lots = mn;   // smallest size the broker allows
+   if(lots < mn - 1e-9) return 0;   // even the smallest lot would lose more than the risk: no trade (never rounded up)
    if(lots > mx) lots = mx;
    return NormalizeDouble(lots, 2);
 }
@@ -236,7 +245,9 @@ void CloseRef(string id, string sym)
 // Lot size for a notional amount in USD (all symbols are XXXUSD)
 double LotsForUsd(string sym, double price, double usd)
 {
-   double cs = SymbolInfoDouble(sym, SYMBOL_TRADE_CONTRACT_SIZE);
+   string nm = sym; StringToUpper(nm);
+   double floorCs = StringFind(nm, "XAU") == 0 ? 100 : StringFind(nm, "XAG") == 0 ? 5000 : 0;   // a broker value under these is never trusted
+   double cs = MathMax(SymbolInfoDouble(sym, SYMBOL_TRADE_CONTRACT_SIZE), floorCs);
    if(cs <= 0 || price <= 0) return 0;
    double lots = usd / (price * cs);
    double step = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP), mn = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN), mx = SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX);
