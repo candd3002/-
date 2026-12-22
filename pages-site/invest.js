@@ -24,45 +24,7 @@ function atrs(B){ const out=[]; let A=0; B.forEach((b,i)=>{ const tr=i?Math.max(
 const f2=v=>v==null||isNaN(v)?'—':(+v).toFixed(2);
 const hm=t=>new Date(t).toLocaleString('ar-u-nu-latn',{weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false});
 
-// the whole plan, evaluated now
-function evalPlan(){
-  const H=IV.H, E=IV.E, now=Date.now(), C=[];
-  // 1) dollar direction (daily EURUSD, inverse of the dollar)
-  let dir=0; if(E.length>60){ const c=E.map(b=>b.c), e20=ema(c,20), e50=ema(c,50), i=E.length-1;
-    const usd=c[i]<e50[i]&&e20[i]<e20[i-5]?1:c[i]>e50[i]&&e20[i]>e20[i-5]?-1:0; dir=-usd; }
-  C.push({ok:dir!==0, k:'اتجاه الدولار يحدد الصفقة', d: dir<0?'الدولار صاعد ← بيع الذهب بس':dir>0?'الدولار نازل ← شراء الذهب بس':'الدولار بدون اتجاه واضح ← لا صفقات'});
-  // 2) no strong US news in the next 24 h
-  const BIG=/Federal Funds|FOMC|Fed Chair|Non-?Farm Employment Change|Nonfarm Payrolls|CPI|PCE|PPI/i;
-  const usd=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||''));
-  const next=usd.filter(x=>x.t>now).sort((a,b)=>a.t-b.t)[0], soon=next&&next.t-now<24*36e5;
-  C.push({ok:!soon, k:'ما في خبر أمريكي قوي خلال 24 ساعة', d: next?(soon?'قريب: ':'القادم: ')+(AR[next.title]||next.title)+' · '+hm(next.t):'ما في أخبار قوية بالجدول'});
-  const last=usd.filter(x=>x.t<=now&&x.actual).sort((a,b)=>b.t-a.t)[0];
-  // 3) a strong break candle in that direction, 4) a fair value gap, 5) the order block not broken
-  let ob=null;
-  if(H.length>60&&dir){ const A=atrs(H);
-    for(let m=H.length-3;m>=Math.max(25,H.length-120);m--){ const b=H[m], am=A[m-1], body=Math.abs(b.c-b.o); if(body<2*am) continue;
-      const pr=H.slice(m-20,m), lo=Math.min(...pr.map(x=>x.l)), hi=Math.max(...pr.map(x=>x.h));
-      const d=b.c<b.o&&b.c<lo?-1:b.c>b.o&&b.c>hi?1:0; if(d!==dir) continue;
-      const bos=(d<0?lo-b.c:b.c-hi)/am; if(bos<1) continue;
-      const o=H[m+1], zH=o.h, zL=o.l, fvg=d<0?H[m-1].l>zH:H[m-1].h<zL;
-      let broken=false, touches=0, entry=false, entT=0;
-      for(let i=m+2;i<H.length;i++){ const x=H[i], a=A[i-1];
-        if(d<0?x.c>zH:x.c<zL){ broken=true; break; }
-        const tch=d<0?x.h>=zL-0.3*a:x.l<=zH+0.3*a, rej=d<0?x.c<zL:x.c>zH;
-        if(tch&&rej){ entT=x.t; entry=i===H.length-1; break; }
-        if(tch) touches++; }
-      ob={m,t:b.t,d,zH,zL,fvg,broken,touches,entry,entT,atr:A[H.length-1]}; break; } }
-  C.push({ok:!!ob, k:'شمعة كسر قوية بنفس الاتجاه', d: ob?'ساعة '+hm(ob.t)+' · كسرت '+(ob.d<0?'القاع':'القمة'):'ما صارت شمعة كسر قوية بعد'});
-  C.push({ok:!!(ob&&ob.fvg), k:'الكسر خلّى فراغ سعري', d: ob?(ob.fvg?'موجود':'ما في فراغ'):'—'});
-  C.push({ok:!!(ob&&!ob.broken), k:'الأوردر سليم (ما انكسر)', d: ob?'الأوردر '+f2(ob.zL)+' – '+f2(ob.zH)+(ob.broken?' · انكسر':''):'—'});
-  // 6) not the Asian session
-  const uh=new Date().getUTCHours(), wd=new Date().getUTCDay();
-  C.push({ok:uh>=7&&wd!==6&&wd!==0, k:'مو جلسة آسيا', d: uh<7?'آسيا الآن · الدخول بعد افتتاح لندن':'لندن / نيويورك'});
-  const all=C.every(c=>c.ok);
-  return {C,all,dir,ob,last,first:ob?ob.touches===0:false};
-}
-
-// ---- professional dashboard view ----
+const evalPlan=()=>IVE.evalPlan(IV.H,IV.E,IV.cal,Date.now(),hm);
 
 // ---------- view (aurora glass) ----------
 const I={
@@ -120,7 +82,7 @@ function outlookData(){
   const ev=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||'')&&x.t>now).sort((a,b)=>a.t-b.t)[0];
   return {gold,usd,score,bias:score<=-1?-1:score>=1?1:0,px,dayOpen:c[i],S1:sup[0],S2:sup[1],R1:res[0],R2:res[1],ev};
 }
-const AR={'Core PCE Price Index m/m':'التضخم الأساسي PCE (شهري)','Core PCE Price Index y/y':'التضخم الأساسي PCE (سنوي)','CPI m/m':'التضخم CPI (شهري)','CPI y/y':'التضخم CPI (سنوي)','Core CPI m/m':'التضخم الأساسي CPI (شهري)',
+const AR=IVE.AR, AR_OLD={'Core PCE Price Index m/m':'التضخم الأساسي PCE (شهري)','Core PCE Price Index y/y':'التضخم الأساسي PCE (سنوي)','CPI m/m':'التضخم CPI (شهري)','CPI y/y':'التضخم CPI (سنوي)','Core CPI m/m':'التضخم الأساسي CPI (شهري)',
   'PPI m/m':'أسعار المنتجين PPI (شهري)','Core PPI m/m':'أسعار المنتجين الأساسي PPI','Non-Farm Employment Change':'الوظائف الأمريكية NFP','Nonfarm Payrolls':'الوظائف الأمريكية NFP','Federal Funds Rate':'قرار الفائدة الأمريكية','FOMC Statement':'بيان الفدرالي','FOMC Press Conference':'مؤتمر رئيس الفدرالي','Unemployment Rate':'نسبة البطالة'};
 const num=v=>{ const x=parseFloat(String(v||'').replace(/[^0-9.\-]/g,'')); return isFinite(x)?x:null; };
 // +1 = the dollar gets stronger (gold down), -1 = weaker (gold up), 0 = as expected
@@ -132,21 +94,27 @@ function newsHtml(){
   if(!up.length&&!past.length) return '';
   const nm=x=>AR[x.title]||x.title;
   const left=t=>{ const h=(t-now)/36e5; return h<1?Math.max(1,Math.round(h*60))+' د':h<24?Math.round(h)+' س':Math.round(h/24)+' يوم'; };
-  const row=(x,i)=>`<div class="ax-n" style="--i:${i}"><div class="ax-nt"><b class="num">${new Date(x.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>${hm(x.t).split(' ')[0]}</small></div><div class="ax-nb"><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'} · سابق ${x.previous||'—'}</small></div><span class="ax-cd">${left(x.t)}</span></div>`;
-  const prow=(x,i)=>{ const e=effect(x); return `<div class="ax-n" style="--i:${i}"><div class="ax-nt done"><b class="num">${x.actual}</b><small>فعلي</small></div><div class="ax-nb"><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'}</small></div><span class="ax-cd ${e>0?'s':e<0?'b':''}">${e>0?'ذهب ↘':e<0?'ذهب ↗':'—'}</span></div>`; };
-  return `<div class="ax-sec"><h4>${I.news}<span>الأخبار الأمريكية</span></h4><div class="ax-g ax-nl">${up.map(row).join('')}${past.map(prow).join('')}</div></div>`;
+  const ex=x=>{ const o=window.NEWSX?NEWSX.explain(x):null; return o?`<div class="ax-x"><p>${o.what}</p><p class="s">↘ ${o.higher}</p>${o.lower?`<p class="b">↗ ${o.lower}</p>`:''}${o.result?`<p class="r">📌 ${o.result}</p>`:''}</div>`:''; };
+  const row=(x,i)=>`<details class="ax-n" style="--i:${i}"><summary><div class="ax-nt"><b class="num">${new Date(x.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>${hm(x.t).split(' ')[0]}</small></div><div class="ax-nb"><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'} · سابق ${x.previous||'—'}</small></div><span class="ax-cd">${left(x.t)}</span></summary>${ex(x)}</details>`;
+  const prow=(x,i)=>{ const e=effect(x); return `<details class="ax-n" style="--i:${i}"><summary><div class="ax-nt done"><b class="num">${x.actual}</b><small>فعلي</small></div><div class="ax-nb"><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'} · سابق ${x.previous||'—'}</small></div><span class="ax-cd ${e>0?'s':e<0?'b':''}">${e>0?'ذهب ↘':e<0?'ذهب ↗':'—'}</span></summary>${ex(x)}</details>`; };
+  return `<div class="ax-sec"><h4>${I.news}<span>الأخبار الأمريكية</span></h4><div class="ax-g ax-nl">${up.map(row).join('')}${past.map(prow).join('')}<p class="ax-tap">اضغط على الخبر حتى تعرف شنو يعني وشلون يأثر</p></div></div>`;
 }
 const PL=[['قبل السعر','الأخبار أولاً: أعلى من المتوقع يعني دولار أقوى. بعدها اتجاه الدولار: صاعد = بيع الذهب بس، نازل = شراء بس.'],
  ['الدخول','شمعة كسر قوية تسكّر بعد قاع/قمة آخر 20 ساعة وتخلّي فراغ سعري. الشمعة اللي بعدها هي الأوردر. ننتظر رجوع السعر لحافته وانرفاضه، والأفضل أول لمسة.'],
  ['ممنوع','جلسة آسيا · 24 ساعة قبل خبر أمريكي قوي · العطل والسوق الخفيف · سحب السيولة لحاله ما يكفي.'],
  ['الوقف والهدف','الوقف خلف الأوردر · الهدف ضعفين الوقف · المخاطرة ثابتة واللوت حسب الوقف · التعزيز بس بعد خبر يأكد الاتجاه والوقف على الدخول.']];
+const GL=[['الفعلي','الرقم الحقيقي اللي ينزل وقت الخبر. هو اللي يحرك السوق.'],['المتوقع','الرقم اللي ينتظره المحللين. السوق يسعّره قبل الخبر، فالحركة تصير من الفرق بين الفعلي والمتوقع.'],['السابق','رقم الشهر أو الفترة اللي قبل. يبيّن الاتجاه: يتحسن لو يسوء.'],
+ ['أعلى من المتوقع','بالتضخم والوظائف والفائدة: الدولار يقوى والذهب ينزل غالباً. بالبطالة وطلبات الإعانة: العكس.'],['أقل من المتوقع','بالتضخم والوظائف: الدولار يضعف والذهب يصعد غالباً.'],
+ ['مثل المتوقع','تأثير محدود، والسوق يكمل اتجاهه.'],['التضخم (CPI · PCE · PPI)','كم ارتفعت الأسعار. تضخم عالي = الفدرالي يرفع الفائدة أو يأخرها = دولار أقوى.'],['الوظائف (NFP) والبطالة','قوة سوق العمل. وظائف كثيرة = اقتصاد قوي = دولار أقوى.'],
+ ['الفائدة والفدرالي','أهم خبر. رفع أو لهجة متشددة = دولار أقوى وذهب أضعف. خفض أو لهجة لينة = العكس.'],['ليش ما ندخل قبل الخبر','قبل الخبر بساعات السوق يتذبذب والسبريد يتسع، والخبر ممكن يقلب الاتجاه بدقيقة.']];
+const GLOSS=`<div class="ax-sec"><details class="ax-g ax-pl"><summary><span>${I.news}</span><b>مفاهيم الأخبار</b><i>⌄</i></summary>${GL.map((x,i)=>`<div class="ax-ps" style="--i:${i}"><span class="num">${i+1}</span><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}</details></div>`;
 const PLAN=`<div class="ax-sec"><details class="ax-g ax-pl"><summary><span>${I.block}</span><b>الخطة كاملة</b><i>⌄</i></summary>${PL.map((x,i)=>`<div class="ax-ps" style="--i:${i}"><span class="num">${i+1}</span><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}</details></div>`;
 VIEWS.invest=function(){ const px=(S.price&&+S.price.XAU)||(IV.H.length?IV.H[IV.H.length-1].c:null);
   const B=IV.H.slice(-48), chp=px&&B.length?(px-B[0].o)/B[0].o*100:null;
   return `<section class="ax"><span class="ax-bl a"></span><span class="ax-bl b"></span><span class="ax-bl c"></span>
     <div class="ax-g ax-hero"><div class="ax-ht"><span class="ax-logo">${LOGO}</span><div class="ax-tt"><b>تداول استثمار</b><small><i class="ax-live"></i>XAU/USD · H1</small></div>
       <div class="ax-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b>${chp!=null?`<small class="${chp>=0?'b':'s'}" dir="ltr">${chp>=0?'▲':'▼'} ${Math.abs(chp).toFixed(2)}% · 48h</small>`:''}</div></div>${chart()}</div>
-    ${ivHtml()}${newsHtml()}${PLAN}<p class="ax-note">تحليل من الشموع المغلقة والأخبار، وليس ضماناً للربح.</p></section>`; };
+    ${ivHtml()}${newsHtml()}${GLOSS}${PLAN}<p class="ax-note">تحليل من الشموع المغلقة والأخبار، وليس ضماناً للربح.</p></section>`; };
 AFTER.invest=function(){ if(!IV.H.length||Date.now()-IV.at>60000) ivLoad(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='invest') ivLoad(); },60000);
 ROUTES.push({id:'invest',name:'تداول استثمار',icon:'',hidden:true});

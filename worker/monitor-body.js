@@ -709,6 +709,27 @@ async function broadcastRoute(req, env) {
   const res = await pushText(env, { id: "bc|" + m.id, title: m.title, body: m.body, url: m.url || "/" });
   return json(Object.assign({ ok: true }, res));
 }
+
+// ---------------- تداول استثمار: notify when every plan condition is met, and again on the entry candle ----------------
+let IVC = null, IVE_EU = null;
+async function investTick(state, out, now, firstRun) {
+  const get = async (sym, iv, n) => { const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=" + iv + "&limit=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("biquote " + r.status); return toBars((await r.json()).bars || []); };
+  const hourStart = Math.floor(now / 3600e3) * 3600e3;
+  if (!IVC || (IVC.hour < hourStart && now - hourStart > 60e3) ) IVC = { hour: hourStart, bars: A.closedBars(await get("XAUUSD", "1h", 400), 3600e3, now) };
+  if (!IVE_EU || now - IVE_EU.at > 6 * 3600e3) IVE_EU = { at: now, bars: A.closedBars(await get("EURUSD", "1d", 150), 864e5, now) };
+  let cal = []; try { cal = await getCalendar(); } catch (e) {}
+  const hm = t => new Date(t).toLocaleString("ar-u-nu-latn", { timeZone: NEWS_TZ, weekday: "long", hour: "2-digit", minute: "2-digit", hour12: false });
+  const P = IVE.evalPlan(IVC.bars, IVE_EU.bars, cal, now, hm), ob = P.ob, S = state.ivSent = state.ivSent || {};
+  for (const k of Object.keys(S)) if (now - S[k] > 7 * 864e5) delete S[k];
+  if (!P.all || !ob || ob.broken) return;
+  const sell = ob.d < 0, edge = sell ? ob.zL : ob.zH, stop = sell ? ob.zH + 0.3 * ob.atr : ob.zL - 0.3 * ob.atr, tp = edge + (edge - stop) * 2, f = v => (+v).toFixed(2);
+  const k1 = "iv|" + ob.t + "|wait", k2 = "iv|" + ob.t + "|in", side = sell ? "بيع" : "شراء";
+  if (ob.entry && !S[k2]) { S[k2] = now; S[k1] = S[k1] || now; if (firstRun) return;
+    out.push({ id: k2, url: "/#invest", title: (sell ? "🔴 " : "🟢 ") + "تداول استثمار · " + side + " الآن", body: "📈 خطة الذهب · كل الشروط تحققت والسعر انرفض من الأوردر\nالدخول: " + f(edge) + "\nالوقف: " + f(stop) + "\nالهدف: " + f(tp) }); return; }
+  if (!ob.entT && !S[k1]) { S[k1] = now; if (firstRun) return;
+    out.push({ id: k1, url: "/#invest", title: "⏳ تداول استثمار · ننتظر الدخول", body: "📈 خطة الذهب · كل الشروط تحققت\n" + side + " عند رجوع السعر لـ " + f(edge) + " وإغلاق شمعة ساعة " + (sell ? "تحته" : "فوقه") + "\nالوقف: " + f(stop) + " · الهدف: " + f(tp) }); }
+}
+
 async function run(env) {
   CAL_ENV = env;
   const skipped = [];
@@ -790,6 +811,7 @@ async function run(env) {
   try { await indexTick(state, out, now, firstRun); } catch (e) { skipped.push("index: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await m9Tick(env, state, out, now, firstRun); } catch (e) { skipped.push("m9: " + e.message); }
+  try { await investTick(state, out, now, firstRun); } catch (e) { skipped.push("invest: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   for (const id of Object.keys(state.open)) { const tr = state.open[id], inst = INSTR.find(x => x.id === tr.inst); if (!inst) continue;
     ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, "open", "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0)); }

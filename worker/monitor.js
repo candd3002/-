@@ -907,6 +907,62 @@ module.exports = {};
 })(typeof self !== "undefined" ? self : this);
 
 const NEWSX = module.exports;
+module.exports = {};
+/* تداول استثمار engine: the gold 1h plan checked on closed candles + the US calendar.
+   Shared by the app page and the alert worker (notifications). Not a guarantee of results. */
+(function(root){
+const ema=(a,n)=>{ const k=2/(n+1); let e=a[0]; return a.map(x=>e=e+k*(x-e)); };
+function atrs(B){ const out=[]; let A=0; B.forEach((b,i)=>{ const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; A=i<14?(A*i+tr)/(i+1):A+(tr-A)/14; out.push(A); }); return out; }
+const f2=v=>v==null||isNaN(v)?'—':(+v).toFixed(2);
+const AR={'Core PCE Price Index m/m':'التضخم الأساسي PCE (شهري)','Core PCE Price Index y/y':'التضخم الأساسي PCE (سنوي)','CPI m/m':'التضخم CPI (شهري)','CPI y/y':'التضخم CPI (سنوي)','Core CPI m/m':'التضخم الأساسي CPI (شهري)',
+  'PPI m/m':'أسعار المنتجين PPI (شهري)','Core PPI m/m':'أسعار المنتجين الأساسي PPI','Non-Farm Employment Change':'الوظائف الأمريكية NFP','Nonfarm Payrolls':'الوظائف الأمريكية NFP','Federal Funds Rate':'قرار الفائدة الأمريكية','FOMC Statement':'بيان الفدرالي','FOMC Press Conference':'مؤتمر رئيس الفدرالي','Unemployment Rate':'نسبة البطالة'};
+// usd: +1 strong dollar, -1 weak, 0 none (daily EURUSD vs EMA50 and the EMA20 slope over 5 days)
+function usdDir(E){ if(!E||E.length<60) return 0; const c=E.map(b=>b.c), e20=ema(c,20), e50=ema(c,50), i=E.length-1;
+  return c[i]<e50[i]&&e20[i]<e20[i-5]?1:c[i]>e50[i]&&e20[i]>e20[i-5]?-1:0; }
+// the whole plan, evaluated at time now. hm(t) formats a time for the texts.
+function evalPlan(H,E,cal,now,hm){
+  H=H||[]; now=now||Date.now(); hm=hm||(t=>new Date(t).toISOString().slice(11,16)); const C=[];
+  // 1) dollar direction (daily EURUSD, inverse of the dollar)
+  const dir=-usdDir(E);
+  C.push({ok:dir!==0, k:'اتجاه الدولار يحدد الصفقة', d: dir<0?'الدولار صاعد ← بيع الذهب بس':dir>0?'الدولار نازل ← شراء الذهب بس':'الدولار بدون اتجاه واضح ← لا صفقات'});
+  // 2) no strong US news in the next 24 h
+  const BIG=/Federal Funds|FOMC|Fed Chair|Non-?Farm Employment Change|Nonfarm Payrolls|CPI|PCE|PPI/i;
+  const usd=(cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||''));
+  const next=usd.filter(x=>x.t>now).sort((a,b)=>a.t-b.t)[0], soon=next&&next.t-now<24*36e5;
+  C.push({ok:!soon, k:'ما في خبر أمريكي قوي خلال 24 ساعة', d: next?(soon?'قريب: ':'القادم: ')+(AR[next.title]||next.title)+' · '+hm(next.t):'ما في أخبار قوية بالجدول'});
+  const last=usd.filter(x=>x.t<=now&&x.actual).sort((a,b)=>b.t-a.t)[0];
+  // 3) a strong break candle in that direction, 4) a fair value gap, 5) the order block not broken
+  let ob=null;
+  if(H.length>60&&dir){ const A=atrs(H);
+    for(let m=H.length-3;m>=Math.max(25,H.length-120);m--){ const b=H[m], am=A[m-1], body=Math.abs(b.c-b.o); if(body<2*am) continue;
+      const pr=H.slice(m-20,m), lo=Math.min(...pr.map(x=>x.l)), hi=Math.max(...pr.map(x=>x.h));
+      const d=b.c<b.o&&b.c<lo?-1:b.c>b.o&&b.c>hi?1:0; if(d!==dir) continue;
+      const bos=(d<0?lo-b.c:b.c-hi)/am; if(bos<1) continue;
+      const o=H[m+1], zH=o.h, zL=o.l, fvg=d<0?H[m-1].l>zH:H[m-1].h<zL;
+      let broken=false, touches=0, entry=false, entT=0;
+      for(let i=m+2;i<H.length;i++){ const x=H[i], a=A[i-1];
+        if(d<0?x.c>zH:x.c<zL){ broken=true; break; }
+        const tch=d<0?x.h>=zL-0.3*a:x.l<=zH+0.3*a, rej=d<0?x.c<zL:x.c>zH;
+        if(tch&&rej){ entT=x.t; entry=i===H.length-1; break; }
+        if(tch) touches++; }
+      ob={m,t:b.t,d,zH,zL,fvg,broken,touches,entry,entT,atr:A[H.length-1]}; break; } }
+  C.push({ok:!!ob, k:'شمعة كسر قوية بنفس الاتجاه', d: ob?'ساعة '+hm(ob.t)+' · كسرت '+(ob.d<0?'القاع':'القمة'):'ما صارت شمعة كسر قوية بعد'});
+  C.push({ok:!!(ob&&ob.fvg), k:'الكسر خلّى فراغ سعري', d: ob?(ob.fvg?'موجود':'ما في فراغ'):'—'});
+  C.push({ok:!!(ob&&!ob.broken), k:'الأوردر سليم (ما انكسر)', d: ob?'الأوردر '+f2(ob.zL)+' – '+f2(ob.zH)+(ob.broken?' · انكسر':''):'—'});
+  // 6) not the Asian session
+  const uh=new Date(now).getUTCHours(), wd=new Date(now).getUTCDay();
+  C.push({ok:uh>=7&&wd!==6&&wd!==0, k:'مو جلسة آسيا', d: uh<7?'آسيا الآن · الدخول بعد افتتاح لندن':'لندن / نيويورك'});
+  const all=C.every(c=>c.ok);
+  return {C,all,dir,ob,last,first:ob?ob.touches===0:false};
+}
+
+// ---- professional dashboard view ----
+
+const api={evalPlan,usdDir,ema,atrs,AR};
+if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.IVE=api;
+})(typeof self!=='undefined'?self:this);
+
+const IVE = module.exports;
 const M9P = {"version":3,"updated":"2026-12-19","m5":{"lb":22,"md":12,"smax":15,"slPad":0.3,"beR":1,"trailFrom":3,"trailDist":1,"tpR":10,"hEnd":20,"dayFilter":1,"rStep":100,"rNear":3,"rBuf":0.6},"br":{"lb":10,"m":10,"doji":0.3,"near":6,"slPad":0.3,"retrace":0.5,"fill":30,"tpMin":2.5,"tpMax":10,"maxOpen":2,"smax":15}};
 // Phone-notification monitor (Cloudflare Worker "alert"). Deployed by Workers Builds from this folder.
 // ---- Free server monitor on Cloudflare Workers (cron) ----
@@ -1619,6 +1675,27 @@ async function broadcastRoute(req, env) {
   const res = await pushText(env, { id: "bc|" + m.id, title: m.title, body: m.body, url: m.url || "/" });
   return json(Object.assign({ ok: true }, res));
 }
+
+// ---------------- تداول استثمار: notify when every plan condition is met, and again on the entry candle ----------------
+let IVC = null, IVE_EU = null;
+async function investTick(state, out, now, firstRun) {
+  const get = async (sym, iv, n) => { const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=" + iv + "&limit=" + n, { cache: "no-store" }); if (!r.ok) throw new Error("biquote " + r.status); return toBars((await r.json()).bars || []); };
+  const hourStart = Math.floor(now / 3600e3) * 3600e3;
+  if (!IVC || (IVC.hour < hourStart && now - hourStart > 60e3) ) IVC = { hour: hourStart, bars: A.closedBars(await get("XAUUSD", "1h", 400), 3600e3, now) };
+  if (!IVE_EU || now - IVE_EU.at > 6 * 3600e3) IVE_EU = { at: now, bars: A.closedBars(await get("EURUSD", "1d", 150), 864e5, now) };
+  let cal = []; try { cal = await getCalendar(); } catch (e) {}
+  const hm = t => new Date(t).toLocaleString("ar-u-nu-latn", { timeZone: NEWS_TZ, weekday: "long", hour: "2-digit", minute: "2-digit", hour12: false });
+  const P = IVE.evalPlan(IVC.bars, IVE_EU.bars, cal, now, hm), ob = P.ob, S = state.ivSent = state.ivSent || {};
+  for (const k of Object.keys(S)) if (now - S[k] > 7 * 864e5) delete S[k];
+  if (!P.all || !ob || ob.broken) return;
+  const sell = ob.d < 0, edge = sell ? ob.zL : ob.zH, stop = sell ? ob.zH + 0.3 * ob.atr : ob.zL - 0.3 * ob.atr, tp = edge + (edge - stop) * 2, f = v => (+v).toFixed(2);
+  const k1 = "iv|" + ob.t + "|wait", k2 = "iv|" + ob.t + "|in", side = sell ? "بيع" : "شراء";
+  if (ob.entry && !S[k2]) { S[k2] = now; S[k1] = S[k1] || now; if (firstRun) return;
+    out.push({ id: k2, url: "/#invest", title: (sell ? "🔴 " : "🟢 ") + "تداول استثمار · " + side + " الآن", body: "📈 خطة الذهب · كل الشروط تحققت والسعر انرفض من الأوردر\nالدخول: " + f(edge) + "\nالوقف: " + f(stop) + "\nالهدف: " + f(tp) }); return; }
+  if (!ob.entT && !S[k1]) { S[k1] = now; if (firstRun) return;
+    out.push({ id: k1, url: "/#invest", title: "⏳ تداول استثمار · ننتظر الدخول", body: "📈 خطة الذهب · كل الشروط تحققت\n" + side + " عند رجوع السعر لـ " + f(edge) + " وإغلاق شمعة ساعة " + (sell ? "تحته" : "فوقه") + "\nالوقف: " + f(stop) + " · الهدف: " + f(tp) }); }
+}
+
 async function run(env) {
   CAL_ENV = env;
   const skipped = [];
@@ -1700,6 +1777,7 @@ async function run(env) {
   try { await indexTick(state, out, now, firstRun); } catch (e) { skipped.push("index: " + e.message); }
   try { await hamoodyTick(state, out, now, firstRun); } catch (e) { skipped.push("hamoody: " + e.message); }
   try { await m9Tick(env, state, out, now, firstRun); } catch (e) { skipped.push("m9: " + e.message); }
+  try { await investTick(state, out, now, firstRun); } catch (e) { skipped.push("invest: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   for (const id of Object.keys(state.open)) { const tr = state.open[id], inst = INSTR.find(x => x.id === tr.inst); if (!inst) continue;
     ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, "open", "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0)); }
