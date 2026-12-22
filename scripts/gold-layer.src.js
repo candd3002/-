@@ -540,16 +540,16 @@ const H2={a:store.get('h2a','US500'), tf:store.get('h2tf','5m'), B:[], sig:[], a
 
 /* US30 / US500 / US100: A = pre-market range (08:00-09:30 NY) breakout; B = opening range (09:30-10:00) breakout, limit retest of the edge; both only on the side of yesterday close */
 const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
-function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:1.5,lim:true,sl:'mid',bw:0.5}], exitM=955, out=[]; let a=0;
+function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:2,lim:true,sl:'mid',bw:0.3}], exitM=955, out=[]; let a=0;
   B.forEach((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); b.day=p.year+p.month+p.day; b.m=(+p.hour%24)*60+(+p.minute);
     const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; });
   const days=[]; let cur=null; B.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
   let prevClose=null, zone=null;
-  days.forEach(D=>{ let rthClose=null; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
+  days.forEach(D=>{ let rthClose=null, took=false; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
     SET.forEach(P=>{ let hi=-1e12,lo=1e12,n=0,zt=0; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=P.rs&&b.m<P.re){ if(!n) zt=b.t; hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); n++; } }
       const wide = dATR>0 && (hi-lo)>dATR*P.bw;
       if(n>=2&&(P.k==='A'||last.m<P.te)) zone={zt,zH:hi,zL:lo,ok: last.m<P.te && !wide, forming: last.m<P.re};
-      if(n<2||prevClose==null||wide) return;
+      if(n<2||prevClose==null||wide||took) return;   // one trade a day: set B only when set A gave none
       let sH=false, sL=false;
       for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m<P.ts) continue; if(b.m>=P.te) break;
         let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1;
@@ -561,7 +561,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
         for(let j=k+1;j<=D.i1;j++){ const x=B[j]; if(x.m>=exitM){ if(g.st==='active'){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; } else g.st='expired'; break; }
           if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; if(d>0?x.l<=g.sl:x.h>=g.sl){ g.st='lost'; break; } continue; } if(j-k>=12){ g.st='expired'; break; } continue; }
           if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} } }
-        if(g.st!=='expired') out.push(g); if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } });
+        if(g.st!=='expired'){ out.push(g); took=true; } if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } });
     if(rthClose!=null&&last.m>=955) prevClose=rthClose; else if(rthClose!=null&&D!==days[days.length-1]) prevClose=rthClose; });
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
 /* US100 false break of the pre-market box (08:00-09:30 NY): price pokes out of one side, comes back in, and a candle closes past the previous candle -> trade the other way (only with yesterday's close side). Stop beyond the false-break extreme, target = other side of the box, closed 15:55. */

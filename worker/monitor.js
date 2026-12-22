@@ -1398,17 +1398,17 @@ function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:2
     busy=k; out.push(g); zone=Object.assign({},zone,{ok:false}); }
   if(zone) out.zone=zone; return out; }
 const ETF = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
-function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:1.5,lim:true,sl:'mid',bw:0.5}], exitM=955, out=[]; let a=0;
+function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf:0.2,tp:4,lim:false,sl:'opp',bw:0.35},{k:'B',rs:570,re:600,ts:600,te:660,conf:0.5,tp:2,lim:true,sl:'mid',bw:0.3}], exitM=955, out=[]; let a=0;
   B.forEach((b,i)=>{ const p=Object.fromEntries(ETF.formatToParts(new Date(b.t)).map(x=>[x.type,x.value])); b.day=p.year+p.month+p.day; b.m=(+p.hour%24)*60+(+p.minute);
     const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a;
     const hc=(b.o+b.h+b.l+b.c)/4, ho=i&&B[i-1].ho!=null?(B[i-1].ho+B[i-1].hc)/2:(b.o+b.c)/2, hh=Math.max(b.h,ho,hc), hl=Math.min(b.l,ho,hc), tol=(hh-hl)*0.02; b.ho=ho; b.hc=hc; b.hs=hc>ho?(ho-hl<=tol?1:0):(hh-ho<=tol?-1:0); });
   const days=[]; let cur=null; B.forEach((b,k)=>{ if(!cur||cur.day!==b.day){ cur={day:b.day,i0:k,i1:k}; days.push(cur); } cur.i1=k; });
   let prevClose=null, zone=null;
-  days.forEach(D=>{ let rthClose=null; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
+  days.forEach(D=>{ let rthClose=null, took=false; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=570&&b.m<960) rthClose=b.c; } const last=B[D.i1];
     SET.forEach(P=>{ let hi=-1e12,lo=1e12,n=0,zt=0; for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m>=P.rs&&b.m<P.re){ if(!n) zt=b.t; hi=Math.max(hi,b.h); lo=Math.min(lo,b.l); n++; } }
       const wide = dATR>0 && (hi-lo)>dATR*P.bw;
       if(n>=2&&(P.k==='A'||last.m<P.te)) zone={zt,zH:hi,zL:lo,ok: last.m<P.te && !wide, forming: last.m<P.re};
-      if(n<2||prevClose==null||wide) return;
+      if(n<2||prevClose==null||wide||took) return;   // one trade a day: set B only when set A gave none
       let sH=false, sL=false;
       for(let k=D.i0;k<=D.i1;k++){ const b=B[k]; if(b.m<P.ts) continue; if(b.m>=P.te) break;
         let d=0; if(b.c>hi+b.atr*P.conf) d=1; else if(b.c<lo-b.atr*P.conf) d=-1;
@@ -1420,7 +1420,7 @@ function idxSignals(B, dATR){ const SET=[{k:'A',rs:480,re:570,ts:570,te:585,conf
         for(let j=k+1;j<=D.i1;j++){ const x=B[j]; if(x.m>=exitM){ if(g.st==='active'){ g.st=(x.o-en)*d>0?'won':'lost'; g.timeout=true; g.ex=x.o; } else g.st='expired'; break; }
           if(g.st==='pending'){ if(d>0?x.l<=en:x.h>=en){ g.st='active'; g.ft=x.t; if(d>0?x.l<=g.sl:x.h>=g.sl){ g.st='lost'; break; } continue; } if(j-k>=12){ g.st='expired'; break; } continue; }
           if(d>0){ if(x.l<=g.sl){g.st='lost';break;} if(x.h>=g.tp){g.st='won';break;} } else { if(x.h>=g.sl){g.st='lost';break;} if(x.l<=g.tp){g.st='won';break;} } }
-        if(g.st!=='expired') out.push(g); if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } });
+        if(g.st!=='expired'){ out.push(g); took=true; } if(zone&&zone.zt===zt) zone=Object.assign({},zone,{ok:false}); break; } });
     if(rthClose!=null&&last.m>=955) prevClose=rthClose; else if(rthClose!=null&&D!==days[days.length-1]) prevClose=rthClose; });
   out.sort((x,y)=>x.t-y.t); if(zone) out.zone=zone; return out; }
 /* US100 false break of the pre-market box (08:00-09:30 NY): price pokes out of one side, comes back in, and a candle closes past the previous candle -> trade the other way (only with yesterday's close side). Stop beyond the false-break extreme, target = other side of the box, closed 15:55. */
@@ -1472,7 +1472,7 @@ function ordMerge(state, now) {
     n.at = o ? o.at : now; n.u = o && o.st === n.st && o.sl === n.sl && o.tp === n.tp ? o.u : now; O[key] = n; }
   for (const key of Object.keys(O)) { const o = O[key];
     if (o.st === "pending" && now - (o.t || o.at || now) > 6 * 3600e3) { o.st = "done"; o.res = o.res || "cancel"; o.u = now; continue; }   // no limit order waits this long: it was missed
-    if (o.src === "h" && o.st === "open" && now - (o.t || o.at || now) > 16 * 3600e3) { o.st = "done"; o.res = o.res || "closed"; o.u = now; continue; }   // an indicator trade lasts 14 h at most: it was closed by its time limit
+    if (o.src === "h" && o.st === "open" && now - (o.t || o.at || now) > 28 * 3600e3) { o.st = "done"; o.res = o.res || "closed"; o.u = now; continue; }   // an indicator trade lasts 26 h at most: it was closed by its time limit
     if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now;   // the school's trade ended
       const h = (state.history || []).slice().reverse().find(e => (e.kind === "win" || e.kind === "loss" || e.kind === "expired") && e.dir === (o.d > 0 ? "LONG" : "SHORT") && Math.abs(e.entry - o.en) < 1e-6);
       if (h) { o.res = h.kind === "expired" ? "expired" : h.kind; o.pts = h.pts; o.et = h.t; o.tf = h.tf; } }
@@ -1516,7 +1516,7 @@ async function indexTick(state, out, now, firstRun) {
       if (bars.length < 60) continue;
       const dk = "datr_" + id;
       if (!state[dk] || now - (state[dk + "_t"] || 0) > 3600e3) { try { const rd = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1d&limit=40", { cache: "no-store" }); if (rd.ok) { state[dk] = dailyATR(toBars((await rd.json()).bars || []).filter(b => b.t < now - 864e5)); state[dk + "_t"] = now; } } catch (e) {} }
-      const all = idxSignals(bars, state[dk] || 0).concat(id === "US100" ? fbSignals(bars) : []).sort((x, y) => x.t - y.t); hmFollow(state, out, now, firstRun, id, id, all, 2);
+      const all = id === "US30" ? [] /* US30: no Baqer trades (losing 2021-2026), candles still saved */ : idxSignals(bars, state[dk] || 0).concat(id === "US100" ? fbSignals(bars) : []).sort((x, y) => x.t - y.t); hmFollow(state, out, now, firstRun, id, id, all, 2);
       SIG[id] = all;
     } catch (e) {}
   }
