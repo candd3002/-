@@ -315,5 +315,30 @@
   "cause": "wick / stop hunt, exhausted range, gave back profit",
   "fix": "none today: wick is the top repeated cause (26 of 37) but earlier stop-buffer tests cut profit",
   "verdict": "watch"
+ },
+ {
+  "date": "2026-12-23",
+  "strategy": "Baqer indicator gold",
+  "cause": "December losses: 3 stop hunts, 3 gave back profit; winners closed early by the 12 h time limit",
+  "fix": "time limit 24 h instead of 12 h (asiaSignals mb 144 -> 288)",
+  "old_value": "mb:144",
+  "before": {
+   "xau_old": 26.7,
+   "xau_last180d": 27.7,
+   "dd180": 5.8,
+   "trades": 203,
+   "paxg_2020_2026": -106.5
+  },
+  "after": {
+   "xau_old": 33.5,
+   "xau_last180d": 33.3,
+   "dd180": 5.3,
+   "trades": 199,
+   "paxg_2020_2026": -74.1
+  },
+  "quarters": "better in 4 of 5 (25Q4 5.5 vs 6.8)",
+  "unit": "R after cost",
+  "verdict": "applied: better on both parts, lower drawdown, 98% of trades kept",
+  "also_tested": "dollar filter, 1h/4h/daily trend, box size, TP 1.5/2.5/3, wider stops, entry depth, break buffer, window 10/14 UTC: none better on both parts. Not against daily trend: PF 1.82 and PAXG turns positive but less total profit on real gold"
  }
 ]

@@ -413,7 +413,7 @@ function hamoody(B) { const P = { zone: 30, tr: 0.3, sw: 5, body: 2, avg: 20, co
     const en = (b.c + b.o) / 2, dist = rng * P.slm + b.atr * P.buf;
     out.push({ t: b.t, d, en, sl: en - d * dist, tp: en + d * dist * P.rr }); }
   return out; }
-function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:144}; const out=[];
+function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:288}; const out=[];
   let a=0,e50=0,e200=0; const k50=2/51,k200=2/201;
   B.forEach((b,i)=>{ const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; e50=i?b.c*k50+e50*(1-k50):b.c; e200=i?b.c*k200+e200*(1-k200):b.c; b.e50=e50; b.e200=e200; });
   let day=null,hi=-1e9,lo=1e9,t0=0,done=false,busy=-1,zone=null;
@@ -518,7 +518,7 @@ function hmFollow(state, out, now, firstRun, id, name, list, dg) {
   const S = state.hmSt = state.hmSt || {};
   for (const k of Object.keys(S)) if (now - (+k.split("|")[1] || 0) > 864e5) delete S[k];
   for (const g of list) {
-    if (now - g.t > 3 * 864e5) continue;            // a gold trade can run 14 h (2 h wait + 12 h): keep following it so its result reaches the feed
+    if (now - g.t > 3 * 864e5) continue;            // a gold trade can run 26 h (2 h wait + 24 h): keep following it so its result reaches the feed
     const key = id + "|" + g.t, prev = now - g.t > 864e5 ? undefined : S[key]; if (now - g.t <= 864e5) S[key] = g.st;   // pushes only for the last 24 h
     if (state.hmSkip && state.hmSkip[key]) continue;   // not sent: it was against an open schools gold trade
     if (HM_SYM[id]) ordAdd("h|" + key, "h", HM_SYM[id], g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "active" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl, g.tp, g.t + 5 * 60e3,

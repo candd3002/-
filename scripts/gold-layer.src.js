@@ -514,7 +514,7 @@ VIEWS.home = (function(prev){ return function(){ return prev().replace(/<a class
 S.ch.show.lv=false;
 
 /* ===== Hamoody v3: Asia-session congestion box + London breakout, retest entry (best of the 1-year tests) ===== */
-function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:144}; const out=[];
+function asiaSignals(B){ const P={end:6,win:12,conf:0.2,eo:0.2,tp:2,wait:24,mb:288}; const out=[];
   let a=0,e50=0,e200=0; const k50=2/51,k200=2/201;
   B.forEach((b,i)=>{ const tr=i?Math.max(b.h-b.l,Math.abs(b.h-B[i-1].c),Math.abs(b.l-B[i-1].c)):b.h-b.l; a=i<14?(a*i+tr)/(i+1):(a*13+tr)/14; b.atr=a; e50=i?b.c*k50+e50*(1-k50):b.c; e200=i?b.c*k200+e200*(1-k200):b.c; b.e50=e50; b.e200=e200; });
   let day=null,hi=-1e9,lo=1e9,t0=0,done=false,busy=-1,zone=null;
