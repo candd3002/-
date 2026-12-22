@@ -17,9 +17,9 @@
     <div class="rb-chs" style="flex-wrap:wrap">${LOTS.map(v=>`<button class="rb-ch num ${lot===v?'on':''}" data-mtlot="${v}">${v}</button>`).join('')}<button class="rb-ch ${lot?'':'on'}" data-mtlot="0">حسب المخاطرة</button></div>
     <p class="rb-note" style="margin-top:6px">${lot?`كل الصفقات تفتح على ${lot} لوت بالضبط. حد الخسارة اليومي (${A.today||A.dayUsd||70}$) يبقى يحميك: إذا الصفقة تتجاوزه ما تنفتح.`:`اللوت يُحسب من مبلغ المخاطرة (${A.riskUsd||23}$ لكل صفقة).`}</p>
     ${T.amsg?`<p class="rb-note" style="margin-top:6px">${T.amsg}</p>`:''}</div>`; };
-  async function saveAuto(ch){ const A=Object.assign({}, st(), ch);
-    try{ const r=await fetch('/api/trade/ea',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({autoEa:{on:!!A.on, risk:A.risk||1, dayUsd:A.dayUsd||70, riskUsd:A.riskUsd||0, lot:+A.lot||0}})}); const j=await r.json();
-      if(r.ok && j.autoEa){ const M=window.__rx.MT; M.st=Object.assign({}, M.st, {autoEa:j.autoEa}); T.amsg='✅ حُفظ'; } else T.amsg='❌ '+(j.error||'خطأ'); }catch(e){ T.amsg='❌ خطأ في الاتصال'; }
+  async function saveAuto(ch){ const A=Object.assign({}, st(), ch); T.amsg='⏳ جاري الحفظ…'; app.render();
+    try{ const r=await fetch('/api/trade/ea',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({autoEa:{on:!!A.on, risk:A.risk||1, dayUsd:A.dayUsd||70, riskUsd:A.riskUsd||0, lot:+A.lot||0}})}); const tx=await r.text(); let j; try{ j=JSON.parse(tx); }catch(e){ j={error:'HTTP '+r.status+' '+tx.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,80)}; }
+      if(r.ok && j.autoEa){ const M=window.__rx.MT; M.st=Object.assign({}, M.st, {autoEa:j.autoEa}); T.amsg='✅ حُفظ'; } else T.amsg='❌ '+(j.error||'خطأ')+(j.detail?' · '+j.detail:''); }catch(e){ T.amsg='❌ خطأ في الاتصال · '+String(e&&e.message||e).slice(0,80); }
     app.render(); }
   VIEWS.link = (function(prev){ return function(){ const h=prev.apply(this, arguments), M=window.__rx&&window.__rx.MT; return M&&M.st&&M.st.connected ? h+auto()+card() : h; }; })(VIEWS.link);   // only with a connected MT5 account
   AFTER.link = (function(prev){ return function(){ if(prev) prev.apply(this, arguments); document.querySelectorAll('[data-mtauto]').forEach(x=>x.onclick=()=>{ const on=x.dataset.mtauto==='1'; if(on && !confirm('سيفتح التداول التلقائي صفقات حقيقية على حسابك في MT5. متابعة؟')) return; saveAuto({on}); });

@@ -9,7 +9,10 @@ import { loadKeys } from "../../../lib/broker-real.js";
 import { getJSON } from "../../../lib/app-store.js";
 import { autoList } from "../../../lib/cloud-auto.js";
 import { dayLimit, setDayLimit } from "../../../lib/ea-auto.js";
-export async function onRequest({ request, env }) {
+export async function onRequest(ctx) {
+  try { return await handle(ctx); } catch (e) { return json({ error: "server_error", detail: String(e && e.message || e).slice(0, 200) }, 500); }
+}
+async function handle({ request, env }) {
   const s = await readSession(request, env);
   if (!s) return json({ error: "signed_out" }, 401);
   if (!env.AUTH_KV) return json({ error: "no_kv" }, 503);
