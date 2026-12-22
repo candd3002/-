@@ -252,5 +252,68 @@
   "cause": "violent candle hit the stop at once",
   "fix": "not tested: 2 of 24 losses only",
   "verdict": "watch"
+ },
+ {
+  "date": "2026-12-22",
+  "strategy": "Baqer indicator indices (Set B limit)",
+  "cause": "news spike (CB Consumer Confidence) hit a mid-box stop, then target reached (US30, US500)",
+  "fix": "Set B stop at the opposite box side, target 2R (old: stop box middle, target 1.5R)",
+  "before": {
+   "US500": {
+    "old": 3.9,
+    "last180d": 33.4,
+    "dd180": 6.4
+   },
+   "US100": {
+    "old": 48.9,
+    "last180d": 11.2,
+    "dd180": 8.8
+   },
+   "US30": {
+    "old": -53.1,
+    "last180d": 2.5,
+    "dd180": 6.7
+   }
+  },
+  "after": {
+   "US500": {
+    "old": 59.9,
+    "last180d": 26.2,
+    "dd180": 7.2
+   },
+   "US100": {
+    "old": 112.8,
+    "last180d": 8.5,
+    "dd180": 6.2
+   },
+   "US30": {
+    "old": -55.0,
+    "last180d": 1.1,
+    "dd180": 8.1
+   }
+  },
+  "unit": "R after cost, OANDA 5m 2021-2026",
+  "verdict": "keep: much better on the older data but worse on the last 180 days for all three"
+ },
+ {
+  "date": "2026-12-22",
+  "strategy": "Baqer indicator gold",
+  "cause": "ADP news, trade was +1.45R then back to stop",
+  "fix": "not tested today (news history before 2025 not available)",
+  "verdict": "watch"
+ },
+ {
+  "date": "2026-12-22",
+  "strategy": "M9 M5",
+  "cause": "exhausted daily range + wick",
+  "fix": "daily range filter (tested 2026-12-20/21)",
+  "verdict": "keep: same test failed twice"
+ },
+ {
+  "date": "2026-12-22",
+  "strategy": "Schools BTC",
+  "cause": "wick / stop hunt, exhausted range, gave back profit",
+  "fix": "none today: wick is the top repeated cause (26 of 37) but earlier stop-buffer tests cut profit",
+  "verdict": "watch"
  }
 ]
