@@ -63,8 +63,51 @@ function evalPlan(){
 }
 
 // ---- professional dashboard view ----
-const ICO_OK='<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICO_NO='<svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+// ---------- view (aurora glass) ----------
+const I={
+ usd:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.5 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.7M12 6v1.6M12 16.4V18"/></svg>',
+ news:'<svg viewBox="0 0 24 24"><path d="M5 5h11v14H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z"/><path d="M16 9h3v8a2 2 0 0 1-2 2h-1M8 9h5M8 12.5h5M8 16h3"/></svg>',
+ candle:'<svg viewBox="0 0 24 24"><path d="M8 3v4M8 15v6M16 3v2M16 13v8"/><rect x="5.5" y="7" width="5" height="8" rx="1"/><rect x="13.5" y="5" width="5" height="8" rx="1"/></svg>',
+ gap:'<svg viewBox="0 0 24 24"><path d="M4 20V13M10 20V9M14 6v14M20 3v17" /><path d="M10 6.5l2 -2 2 2" stroke-dasharray="2 2"/></svg>',
+ block:'<svg viewBox="0 0 24 24"><path d="M12 3l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4M4 16.5l8 4 8-4"/></svg>',
+ clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+ compass:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></svg>',
+ cal:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+ map:'<svg viewBox="0 0 24 24"><path d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6l5-2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ ok:'<svg viewBox="0 0 24 24"><path class="dr" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ no:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l9-11h-6l1-7z"/></svg>'
+};
+const CI=[I.usd,I.news,I.candle,I.gap,I.block,I.clock];
 const SH=['الدولار','الأخبار','شمعة الكسر','الفراغ السعري','الأوردر','الجلسة'];
+const LOGO=`<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><defs><linearGradient id="axl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#f0b941"/><stop offset="1" stop-color="#b9771b"/></linearGradient></defs><path d="M14 40l6-14h24l6 14z" fill="url(#axl)"/><path d="M20 26l4-8h16l4 8z" fill="url(#axl)" opacity=".75"/><path d="M14 40h36" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/><path d="M8 50c8-6 14-2 20-6s10-10 16-8 8 4 12 2" fill="none" stroke="#7cf3ff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+function chart(){ const B=IV.H.slice(-48); if(B.length<5) return ''; const c=B.map(b=>b.c), lo=Math.min(...B.map(b=>b.l)), hi=Math.max(...B.map(b=>b.h)), r=hi-lo||1;
+  const X=i=>(i/(c.length-1)*300).toFixed(1), Y=v=>(8+(hi-v)/r*84).toFixed(1);
+  let d='M'+X(0)+','+Y(c[0]); for(let i=1;i<c.length;i++){ const x0=+X(i-1), x1=+X(i), y0=+Y(c[i-1]), y1=+Y(c[i]), mx=((x0+x1)/2).toFixed(1); d+=` C${mx},${y0} ${mx},${y1} ${x1},${y1}`; }
+  const lx=X(c.length-1), ly=Y(c[c.length-1]);
+  return `<svg class="ax-chart" viewBox="0 0 300 100" preserveAspectRatio="none"><defs><linearGradient id="axa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cf3ff" stop-opacity=".35"/><stop offset="1" stop-color="#7cf3ff" stop-opacity="0"/></linearGradient><linearGradient id="axs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#7cf3ff"/></linearGradient></defs>
+   <path d="${d} L300,100 L0,100 Z" fill="url(#axa)" class="ar"/><path d="${d}" class="ln" vector-effect="non-scaling-stroke"/><circle cx="${lx}" cy="${ly}" r="6" class="halo"/><circle cx="${lx}" cy="${ly}" r="3" class="dt"/></svg>`; }
+function ivHtml(){
+  if(!IV.H.length) return `<div class="ax-load"><i></i><i></i><i></i></div>`;
+  const P=evalPlan(), O=outlookData(), ob=P.ob, n=P.C.filter(c=>c.ok).length;
+  let sig;
+  if(P.all&&ob&&!(ob.entT&&!ob.entry)){ const sell=ob.d<0, edge=sell?ob.zL:ob.zH, stop=sell?ob.zH+0.3*ob.atr:ob.zL-0.3*ob.atr, tp=edge+(edge-stop)*2;
+    sig=`<div class="ax-g ax-sig go ${sell?'s':'b'}"><div class="ax-sr"><span class="ax-bolt">${I.bolt}</span><div><b>${sell?'بيع الذهب':'شراء الذهب'}</b><small>${ob.entry?'الشروط تحققت · ادخل الآن':'كل الشروط تحققت · ننتظر الدخول'}</small></div></div>
+      <div class="ax-lv"><div><small>الوقف</small><b class="num">${f2(stop)}</b></div><div class="en"><small>الدخول</small><b class="num">${f2(edge)}</b></div><div><small>الهدف</small><b class="num">${f2(tp)}</b></div></div></div>`; }
+  else { const pct=Math.round(n/P.C.length*100);
+    sig=`<div class="ax-g ax-sig"><div class="ax-orb" style="--p:${pct}"><span class="num" dir="ltr">${n}/${P.C.length}</span></div><div class="ax-st"><b>${P.all&&ob?'الدخول صار':'ننتظر الفرصة'}</b><small>${P.all&&ob?'ننتظر كسر جديد':'تحقق '+n+' من '+P.C.length+' شروط'}</small>
+      <div class="ax-dots">${P.C.map((c,i)=>`<i class="${c.ok?'on':''}" style="--i:${i}">${CI[i]}</i>`).join('')}</div></div></div>`; }
+  const conds=`<div class="ax-sec"><h4>${I.compass}<span>شروط الخطة</span></h4><div class="ax-cg">${P.C.map((c,i)=>`<div class="ax-g ax-c ${c.ok?'ok':'no'}" style="--i:${i}"><div class="ax-ci">${CI[i]}<em>${c.ok?I.ok:I.no}</em></div><b>${SH[i]}</b><small>${c.d}</small></div>`).join('')}</div></div>`;
+  let out='';
+  if(O){ const ev=O.ev, sell=O.bias<0, buy=O.bias>0, pp=O.S1&&O.R1?Math.max(4,Math.min(96,(O.px-O.S1)/(O.R1-O.S1)*100)):50;
+    out=`<div class="ax-sec"><h4>${I.map}<span>قراءتي للذهب</span></h4><div class="ax-g ax-out ${sell?'s':buy?'b':''}">
+      <div class="ax-bias"><span class="ax-arrow">${sell?'↘':buy?'↗':'→'}</span><div><b>${sell?'الأرجح نزول':buy?'الأرجح صعود':'بدون اتجاه'}</b><small>الدولار ${O.usd>0?'صاعد':O.usd<0?'نازل':'محايد'} · الترند اليومي ${O.gold>0?'صاعد':O.gold<0?'نازل':'محايد'}</small></div><span class="ax-pw">${Math.abs(O.score)===2?'قوي':'متوسط'}</span></div>
+      <div class="ax-track"><span class="num">${f2(O.S1)}<small>دعم</small></span><div><i style="--p:${pp.toFixed(1)}%"></i></div><span class="num">${f2(O.R1)}<small>مقاومة</small></span></div>
+      ${ev?`<div class="ax-ev">${I.cal}<div><b>${AR[ev.title]||ev.title}</b><small>${hm(ev.t)} · المتوقع ${ev.forecast||'—'} · السابق ${ev.previous||'—'}</small></div></div>
+      <div class="ax-sc"><div class="s" style="--i:0"><small>أعلى من المتوقع</small><b>↘ <span class="num">${f2(O.S1)}</span></b></div><div style="--i:1"><small>مثل المتوقع</small><b>${sell?'نزول هادئ':buy?'صعود هادئ':'تذبذب'}</b></div><div class="b" style="--i:2"><small>أقل من المتوقع</small><b>↗ <span class="num">${f2(O.R1)}</span></b></div></div>`:''}</div></div>`; }
+  return sig+conds+out;
+}
 function outlookData(){
   const D=IV.D||[], E=IV.E||[]; if(D.length<60||E.length<60) return null;
   const c=D.map(b=>b.c), g20=ema(c,20), g50=ema(c,50), i=D.length-1, px=(S.price&&+S.price.XAU)||c[i];
@@ -77,28 +120,6 @@ function outlookData(){
   const ev=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||'')&&x.t>now).sort((a,b)=>a.t-b.t)[0];
   return {gold,usd,score,bias:score<=-1?-1:score>=1?1:0,px,dayOpen:c[i],S1:sup[0],S2:sup[1],R1:res[0],R2:res[1],ev};
 }
-function ivHtml(){
-  if(!IV.H.length) return `<p class="m9-note">${IV.err||'جاري التحميل…'}</p>`;
-  const P=evalPlan(), O=outlookData(), ob=P.ob, n=P.C.filter(c=>c.ok).length;
-  let sig;
-  if(P.all&&ob&&!(ob.entT&&!ob.entry)){ const sell=ob.d<0, edge=sell?ob.zL:ob.zH, stop=sell?ob.zH+0.3*ob.atr:ob.zL-0.3*ob.atr, tp=edge+(edge-stop)*2;
-    sig=`<div class="ix-sig go ${sell?'s':'b'}"><div class="ix-row"><span class="ix-dir">${sell?'▼':'▲'}</span><b>${sell?'بيع':'شراء'} الذهب</b><span class="ix-chip live"><i></i>${ob.entry?'ادخل الآن':'ننتظر الدخول'}</span></div>
-      <div class="ix-lv"><div><small>الوقف</small><b class="num dn2">${f2(stop)}</b></div><div class="en"><small>الدخول</small><b class="num">${f2(edge)}</b></div><div><small>الهدف</small><b class="num up2">${f2(tp)}</b></div></div></div>`; }
-  else { const miss=P.C.map((c,i)=>c.ok?null:SH[i]).filter(Boolean), L=2*Math.PI*20;
-    sig=`<div class="ix-sig"><div class="ix-ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" class="bg"/><circle cx="24" cy="24" r="20" class="fg" style="--L:${L.toFixed(1)};--o:${(L*(1-n/P.C.length)).toFixed(1)}"/></svg><b class="num" dir="ltr">${n}<small>/${P.C.length}</small></b></div>
-      <div class="ix-st"><b>${P.all&&ob?'الدخول صار · ننتظر الفرصة القادمة':'لا دخول الآن'}</b><small>${miss.length?'باقي: '+miss.join(' · '):'كل الشروط تحققت'}</small></div></div>`; }
-  const grid=`<div class="ix-card"><div class="ix-h">الشروط</div><div class="ix-cl">${P.C.map((c,i)=>`<div class="ix-ci ${c.ok?'ok':'no'}" style="--i:${i}"><span>${c.ok?ICO_OK:ICO_NO}</span><div><b>${SH[i]}</b><small>${c.d}</small></div></div>`).join('')}</div></div>`;
-  let out='';
-  if(O){ const ev=O.ev, sell=O.bias<0, buy=O.bias>0, pp=O.S1&&O.R1?Math.max(3,Math.min(97,(O.px-O.S1)/(O.R1-O.S1)*100)):50;
-    out=`<div class="ix-card"><div class="ix-h">قراءتي للذهب <span class="ix-chip ${sell?'d':buy?'u':''}">${sell?'▼ نزول':buy?'▲ صعود':'محايد'} · ${Math.abs(O.score)===2?'قوي':'متوسط'}</span></div>
-      <div class="ix-why">الدولار <b class="${O.usd>0?'up2':O.usd<0?'dn2':''}">${O.usd>0?'صاعد':O.usd<0?'نازل':'محايد'}</b> · ترند الذهب اليومي <b class="${O.gold>0?'up2':O.gold<0?'dn2':''}">${O.gold>0?'صاعد':O.gold<0?'نازل':'محايد'}</b></div>
-      <div class="ix-rng"><span class="num dn2">${f2(O.S1)}</span><div><i style="--p:${pp.toFixed(1)}%"></i></div><span class="num up2">${f2(O.R1)}</span></div>
-      ${ev?`<div class="ix-ev"><b>${AR[ev.title]||ev.title}</b><small>${hm(ev.t)} · المتوقع ${ev.forecast||'—'} · السابق ${ev.previous||'—'}</small></div>
-      <div class="ix-tb"><div class="d"><span>▼</span><b>أعلى من المتوقع</b><em class="num">${f2(O.S1)}</em></div><div><span>◆</span><b>مثل المتوقع · ${sell?'نزول هادئ':buy?'صعود هادئ':'تذبذب'}</b><em>—</em></div><div class="u"><span>▲</span><b>أقل من المتوقع</b><em class="num">${f2(O.R1)}</em></div></div>`:''}</div>`; }
-  return sig+grid+out;
-}
-
-// the news: big US events (coming and released) with what the result means for the dollar and gold
 const AR={'Core PCE Price Index m/m':'التضخم الأساسي PCE (شهري)','Core PCE Price Index y/y':'التضخم الأساسي PCE (سنوي)','CPI m/m':'التضخم CPI (شهري)','CPI y/y':'التضخم CPI (سنوي)','Core CPI m/m':'التضخم الأساسي CPI (شهري)',
   'PPI m/m':'أسعار المنتجين PPI (شهري)','Core PPI m/m':'أسعار المنتجين الأساسي PPI','Non-Farm Employment Change':'الوظائف الأمريكية NFP','Nonfarm Payrolls':'الوظائف الأمريكية NFP','Federal Funds Rate':'قرار الفائدة الأمريكية','FOMC Statement':'بيان الفدرالي','FOMC Press Conference':'مؤتمر رئيس الفدرالي','Unemployment Rate':'نسبة البطالة'};
 const num=v=>{ const x=parseFloat(String(v||'').replace(/[^0-9.\-]/g,'')); return isFinite(x)?x:null; };
@@ -107,36 +128,29 @@ function effect(e){ const a=num(e.actual), f=num(e.forecast); if(a==null||f==nul
 function newsHtml(){
   const BIG=/Federal Funds|FOMC|Fed Chair|Non-?Farm Employment Change|Nonfarm Payrolls|CPI|PCE|PPI|Unemployment Rate/i, now=Date.now();
   const L=(IV.cal||[]).filter(x=>x.cur==='USD'&&+x.imp>=3&&BIG.test(x.title||'')&&!/ADP/i.test(x.title||''));
-  const up=L.filter(x=>x.t>now).sort((a,b)=>a.t-b.t).slice(0,5), past=L.filter(x=>x.t<=now&&x.actual).sort((a,b)=>b.t-a.t).slice(0,3);
+  const up=L.filter(x=>x.t>now).sort((a,b)=>a.t-b.t).slice(0,4), past=L.filter(x=>x.t<=now&&x.actual).sort((a,b)=>b.t-a.t).slice(0,2);
   if(!up.length&&!past.length) return '';
   const nm=x=>AR[x.title]||x.title;
-  const left=t=>{ const h=(t-now)/36e5; return h<1?'بعد '+Math.max(1,Math.round(h*60))+' دقيقة':h<24?'بعد '+Math.round(h)+' ساعة':'بعد '+Math.round(h/24)+' يوم'; };
-  const row=x=>`<div class="ix-nr"><span class="num">${new Date(x.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><div><b>${nm(x)}</b><small>${hm(x.t).split(' ')[0]} · متوقع ${x.forecast||'—'} · سابق ${x.previous||'—'}</small></div><em>${left(x.t).replace('بعد ','')}</em></div>`;
-  const prow=x=>{ const e=effect(x); return `<div class="ix-nr"><span class="num">${x.actual}</span><div><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'}</small></div><em class="${e>0?'dn2':e<0?'up2':''}">${e>0?'ذهب ▼':e<0?'ذهب ▲':'—'}</em></div>`; };
-  return `<div class="ix-card"><div class="ix-h">الأخبار</div>${up.map(row).join('')}${past.map(prow).join('')}</div>`;
+  const left=t=>{ const h=(t-now)/36e5; return h<1?Math.max(1,Math.round(h*60))+' د':h<24?Math.round(h)+' س':Math.round(h/24)+' يوم'; };
+  const row=(x,i)=>`<div class="ax-n" style="--i:${i}"><div class="ax-nt"><b class="num">${new Date(x.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</b><small>${hm(x.t).split(' ')[0]}</small></div><div class="ax-nb"><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'} · سابق ${x.previous||'—'}</small></div><span class="ax-cd">${left(x.t)}</span></div>`;
+  const prow=(x,i)=>{ const e=effect(x); return `<div class="ax-n" style="--i:${i}"><div class="ax-nt done"><b class="num">${x.actual}</b><small>فعلي</small></div><div class="ax-nb"><b>${nm(x)}</b><small>متوقع ${x.forecast||'—'}</small></div><span class="ax-cd ${e>0?'s':e<0?'b':''}">${e>0?'ذهب ↘':e<0?'ذهب ↗':'—'}</span></div>`; };
+  return `<div class="ax-sec"><h4>${I.news}<span>الأخبار الأمريكية</span></h4><div class="ax-g ax-nl">${up.map(row).join('')}${past.map(prow).join('')}</div></div>`;
 }
 const PL=[['قبل السعر','الأخبار أولاً: أعلى من المتوقع يعني دولار أقوى. بعدها اتجاه الدولار: صاعد = بيع الذهب بس، نازل = شراء بس.'],
  ['الدخول','شمعة كسر قوية تسكّر بعد قاع/قمة آخر 20 ساعة وتخلّي فراغ سعري. الشمعة اللي بعدها هي الأوردر. ننتظر رجوع السعر لحافته وانرفاضه، والأفضل أول لمسة.'],
  ['ممنوع','جلسة آسيا · 24 ساعة قبل خبر أمريكي قوي · العطل والسوق الخفيف · سحب السيولة لحاله ما يكفي.'],
  ['الوقف والهدف','الوقف خلف الأوردر · الهدف ضعفين الوقف · المخاطرة ثابتة واللوت حسب الوقف · التعزيز بس بعد خبر يأكد الاتجاه والوقف على الدخول.']];
-const PLAN=`<div class="ix-card"><details><summary class="ix-h">الخطة <span>⌄</span></summary>${PL.map((x,i)=>`<div class="ix-pl"><span class="num">${i+1}</span><div><b>${x[0]}</b> ${x[1]}</div></div>`).join('')}</details></div>`;
-function spark(){ const B=IV.H.slice(-48); if(B.length<5) return ''; const c=B.map(b=>b.c), lo=Math.min(...B.map(b=>b.l)), hi=Math.max(...B.map(b=>b.h)), r=hi-lo||1;
-  const X=i=>(i/(c.length-1)*300).toFixed(1), Y=v=>(6+(hi-v)/r*78).toFixed(1);
-  const pts=c.map((v,i)=>X(i)+','+Y(v)).join(' '), up=c[c.length-1]>=c[0], lx=X(c.length-1), ly=Y(c[c.length-1]);
-  return `<svg class="ix-chart ${up?'u':'d'}" viewBox="0 0 300 90" preserveAspectRatio="none"><defs><linearGradient id="ixg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c468" stop-opacity=".35"/><stop offset="1" stop-color="#e8c468" stop-opacity="0"/></linearGradient></defs>
-    <line x1="0" x2="300" y1="${Y(hi)}" y2="${Y(hi)}" class="gl"/><line x1="0" x2="300" y1="${Y(lo)}" y2="${Y(lo)}" class="gl"/>
-    <polygon points="0,90 ${pts} 300,90" fill="url(#ixg)" class="ar"/><polyline points="${pts}" class="ln" vector-effect="non-scaling-stroke"/><circle cx="${lx}" cy="${ly}" r="3" class="dt"/></svg>`; }
+const PLAN=`<div class="ax-sec"><details class="ax-g ax-pl"><summary><span>${I.block}</span><b>الخطة كاملة</b><i>⌄</i></summary>${PL.map((x,i)=>`<div class="ax-ps" style="--i:${i}"><span class="num">${i+1}</span><div><b>${x[0]}</b><p>${x[1]}</p></div></div>`).join('')}</details></div>`;
 VIEWS.invest=function(){ const px=(S.price&&+S.price.XAU)||(IV.H.length?IV.H[IV.H.length-1].c:null);
   const B=IV.H.slice(-48), chp=px&&B.length?(px-B[0].o)/B[0].o*100:null;
-  return `<section class="ix">
-    <div class="ix-hero"><div class="ix-top"><span class="ix-ic">${ICON.replace(/width="48" height="48"/,'width="34" height="34"')}</span><div class="ix-tt"><b>تداول استثمار</b><small><span class="hm-live"></span> XAU/USD · H1</small></div>
-      <div class="ix-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b>${chp!=null?`<small class="ix-ch ${chp>=0?'u':'d'}" dir="ltr">${chp>=0?'▲':'▼'} ${Math.abs(chp).toFixed(2)}%</small>`:''}</div></div>${spark()}</div>
-    ${ivHtml()}${newsHtml()}${PLAN}<p class="ix-note">تحليل من الشموع المغلقة والأخبار، وليس ضماناً للربح.</p></section>`; };
+  return `<section class="ax"><span class="ax-bl a"></span><span class="ax-bl b"></span><span class="ax-bl c"></span>
+    <div class="ax-g ax-hero"><div class="ax-ht"><span class="ax-logo">${LOGO}</span><div class="ax-tt"><b>تداول استثمار</b><small><i class="ax-live"></i>XAU/USD · H1</small></div>
+      <div class="ax-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b>${chp!=null?`<small class="${chp>=0?'b':'s'}" dir="ltr">${chp>=0?'▲':'▼'} ${Math.abs(chp).toFixed(2)}% · 48h</small>`:''}</div></div>${chart()}</div>
+    ${ivHtml()}${newsHtml()}${PLAN}<p class="ax-note">تحليل من الشموع المغلقة والأخبار، وليس ضماناً للربح.</p></section>`; };
 AFTER.invest=function(){ if(!IV.H.length||Date.now()-IV.at>60000) ivLoad(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='invest') ivLoad(); },60000);
 ROUTES.push({id:'invest',name:'تداول استثمار',icon:'',hidden:true});
-const ICON=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="14" fill="#14100a" stroke="#d4af37" stroke-width="1.5"/><path d="M12 32l7-7 5 4 11-12" fill="none" stroke="#d4af37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 17h5v5" fill="none" stroke="#d4af37" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 37h20" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" opacity=".5"/></svg>`;
-const tile=`<a class="hm-tile" href="#invest"><span class="hm-ic" style="display:grid;place-items:center;background:none">${ICON}</span><span class="hm-tx"><b>تداول استثمار</b><small>خطة الذهب · الشروط خطوة بخطوة</small></span></a>`;
+const tile=`<a class="hm-tile" href="#invest"><span class="hm-ic" style="display:grid;place-items:center;background:none">${LOGO.replace('width="44" height="44"','width="48" height="48"')}</span><span class="hm-tx"><b>تداول استثمار</b><small>خطة الذهب · الشروط خطوة بخطوة</small></span></a>`;
 VIEWS.home=(function(prev){ return function(){ const h=prev(); return h.includes('class="hm-tile"')? h.replace('<a class="hm-tile"', tile+'<a class="hm-tile"') : h.replace('<div class="screen">','<div class="screen">'+tile); }; })(VIEWS.home);
-VIEWS.more=(function(prev){ return function(){ const h=prev(); return h.replace('<div class="tilegrid">','<div class="tilegrid"><a class="mtile" href="#invest" style="--tc:#d4af37"><span class="mti">'+ICON.replace(/width="48" height="48"/,'width="26" height="26"')+'</span><b>تداول استثمار</b><span class="label">خطة الذهب</span></a>'); }; })(VIEWS.more);
+VIEWS.more=(function(prev){ return function(){ const h=prev(); return h.replace('<div class="tilegrid">','<div class="tilegrid"><a class="mtile" href="#invest" style="--tc:#7cf3ff"><span class="mti">'+LOGO.replace('width="44" height="44"','width="26" height="26"')+'</span><b>تداول استثمار</b><span class="label">خطة الذهب</span></a>'); }; })(VIEWS.more);
 });
