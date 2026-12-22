@@ -22,7 +22,8 @@ export async function onRequest({ request, env }) {
     const risk = [0.5, 1, 2].includes(+b.autoEa.risk) ? +b.autoEa.risk : 1;
     const cap = parseFloat(env.MAX_RISK_USD) || 300, dayUsd = Math.round(Math.max(5, Math.min(cap * 3, +b.autoEa.dayUsd || 70)));
     const riskUsd = Math.round(Math.max(1, Math.min(cap, dayUsd, +b.autoEa.riskUsd || dayUsd / 3)));
-    a.autoEa = Object.assign({ on: !!b.autoEa.on, risk, dayUsd, riskUsd, at: Date.now() }, setDayLimit(a.autoEa, dayUsd)); await saveAccount(env, a); await autoList(env, s.email, a.autoEa.on);
+    const lot = [0, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1].includes(+b.autoEa.lot) ? +b.autoEa.lot : (+(a.autoEa && a.autoEa.lot) || 0);
+    a.autoEa = Object.assign({ on: !!b.autoEa.on, risk, dayUsd, riskUsd, lot, at: Date.now() }, setDayLimit(a.autoEa, dayUsd)); await saveAccount(env, a); await autoList(env, s.email, a.autoEa.on);
     return json({ ok: true, autoEa: Object.assign({}, a.autoEa, { today: dayLimit(a.autoEa) }) });
   }
   if (a && a.broker && a.broker.via === "oanda") {
@@ -81,19 +82,19 @@ export async function onRequest({ request, env }) {
 // market buy, stop and target 5$ away, the customer's own auto-trading risk per trade. Checks the lot before real trades.
 async function testTrade(env, email, a) {
   if (!a.broker || !["mt5", "mt4"].includes(a.broker.provider)) return json({ error: "no_mt_account" }, 400);
-  const riskUsd = Math.max(1, Math.min(parseFloat(env.MAX_RISK_USD) || 300, +(a.autoEa && a.autoEa.riskUsd) || 5));
+  const riskUsd = Math.max(1, Math.min(parseFloat(env.MAX_RISK_USD) || 300, +(a.autoEa && a.autoEa.riskUsd) || 5)), lot = +(a.autoEa && a.autoEa.lot) || 0;
   let px = 0;
   // the broker's own price on the cloud link (another feed can be a few dollars apart), else the market feed
   if (a.broker.via === "cloud") { try { const sym = await brokerSymbol(env, a, "XAUUSD"); const q = sym && await maPrice(env, a.broker, sym); px = +(q && q.ask) || 0; } catch (e) {} }
   if (!(px > 0)) { try { const r = await fetch("https://biquote.io/api/XAUUSD/ohlc?interval=1m&limit=2", { cache: "no-store" }); const j = await r.json(); px = +((j.bars || [])[0] || {}).close || 0; } catch (e) {} }
   if (!(px > 0)) return json({ error: "no_price" }, 503);
   const sl = +(px - 5).toFixed(2), tp = +(px + 5).toFixed(2);
-  if (a.broker.via === "cloud") { const r = await cloudSignal(env, email, a, "XAUUSD", { side: "BUY", sl, tp, riskUsd }); const j = await r.json(); return json(Object.assign({ test: true, riskAsked: riskUsd, stopUsd: 5 }, j), r.status); }
+  if (a.broker.via === "cloud") { const r = await cloudSignal(env, email, a, "XAUUSD", { side: "BUY", sl, tp, riskUsd, lot }); const j = await r.json(); return json(Object.assign({ test: true, riskAsked: riskUsd, stopUsd: 5 }, j), r.status); }
   const st = await eaState(env, email), bal = +(st.hb && st.hb.bal) || 0;
   if (!eaConnected(st) || !(bal > 0)) return json({ error: "ea_offline" }, 400);
   const risk = +Math.max(0.1, Math.min(20, riskUsd / bal * 100)).toFixed(2), id = "T" + Date.now().toString(36);
   const t = Math.max(Date.now(), ...(st.q || []).map(o => (o.t || 0) + 1), (st.cur || 0) + 1);
-  st.q = (st.q || []).concat([{ id, sym: "XAUUSD", side: "BUY", risk, sl, tp, usd: 0, t }]).slice(-30);
+  st.q = (st.q || []).concat([Object.assign({ id, sym: "XAUUSD", side: "BUY", risk, sl, tp, usd: 0, t }, lot ? { lot } : {})]).slice(-30);
   await eaSave(env, email, st);
   await report(env, email, true, "TEST BUY XAUUSD queued, risk " + riskUsd + "$ stop 5$");
   return json({ ok: true, test: true, queued: true, id, riskAsked: riskUsd, stopUsd: 5 });

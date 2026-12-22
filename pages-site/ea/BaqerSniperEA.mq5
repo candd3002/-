@@ -9,7 +9,7 @@
 //|     orders, stop moves and closes come from the app.             |
 //+------------------------------------------------------------------+
 #property copyright "Baqer Sniper"
-#property version   "2.10"
+#property version   "2.20"
 #property strict
 #include <Trade/Trade.mqh>
 
@@ -259,14 +259,24 @@ double LotsForUsd(string sym, double price, double usd)
 }
 
 // Limit order (auto-trading): if the price is already past the limit, enter at market while stop and target are still valid
-void PlaceLimit(string id, string sym, bool buy, double risk, double sl, double tp, double px, int expSec)
+// the customer's own lot, to the symbol's step, inside its min/max (never above 50)
+double FixedLot(string sym, double lot)
+{
+   double step = SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP), mn = SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN), mx = MathMin(SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX), 50);
+   if(step <= 0) step = 0.01;
+   double v = MathFloor(lot / step + 1e-9) * step;
+   if(v < mn - 1e-9) v = mn;
+   if(mx > 0 && v > mx) v = mx;
+   return NormalizeDouble(v, 2);
+}
+void PlaceLimit(string id, string sym, bool buy, double risk, double sl, double tp, double px, int expSec, double fixLot = 0)
 {
    int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
    px = NormalizeDouble(px, digits);
    double ask = SymbolInfoDouble(sym, SYMBOL_ASK), bid = SymbolInfoDouble(sym, SYMBOL_BID);
    if(px <= 0 || ask <= 0) { Report(id, false, 0, 0, "no price"); return; }
    if((buy && (sl >= px || tp <= px)) || (!buy && (sl <= px || tp >= px))) { Report(id, false, 0, px, "bad stop/target"); return; }
-   double lots = LotsFor(sym, px, sl, risk);
+   double lots = fixLot > 0 ? FixedLot(sym, fixLot) : LotsFor(sym, px, sl, risk);
    if(lots <= 0) { Report(id, false, 0, px, "lot size error"); return; }
    string cm = "BaqerSniper " + id; bool ok;
    double minD = SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(sym, SYMBOL_POINT);
@@ -310,6 +320,7 @@ void ModifyRef(string id, double sl, double tp)
    if(n > 0 || !ok) Report(id + "-m", ok, 0, sl, ok ? "stop moved to " + DoubleToString(sl, 2) : trade.ResultRetcodeDescription());
 }
 
+// line: id;symbol;side;risk;sl;tp[;usd[;lot]]   limit: ...;price;expirySec[;lot]   (lot > 0: that exact lot)
 // line: id;symbol;side;risk;sl;tp[;usd]     side = BUY | SELL | CLOSE | BUYL | SELLL (;price;expirySec) | MOD
 // the broker's name for a symbol: XAUUSD, XAUUSD.raw, XAUUSDm, GOLD ...
 string FindSymbol(string base)
@@ -343,11 +354,12 @@ void Execute(string line)
    if(sym == "" || !SymbolSelect(sym, true)) { Report(id, false, 0, 0, "symbol " + f[1] + " not found - set SymbolSuffix"); return; }
    int digits = (int)SymbolInfoInteger(sym, SYMBOL_DIGITS);
    sl = NormalizeDouble(sl, digits); tp = NormalizeDouble(tp, digits);
-   if(side == "BUYL" || side == "SELLL") { PlaceLimit(id, sym, side == "BUYL", risk, sl, tp, nf > 6 ? StringToDouble(f[6]) : 0, nf > 7 ? (int)StringToInteger(f[7]) : 0); return; }
+   if(side == "BUYL" || side == "SELLL") { PlaceLimit(id, sym, side == "BUYL", risk, sl, tp, nf > 6 ? StringToDouble(f[6]) : 0, nf > 7 ? (int)StringToInteger(f[7]) : 0, nf > 8 ? StringToDouble(f[8]) : 0); return; }
    if(side != "BUY" && side != "SELL") { Report(id, false, 0, 0, "unknown order " + side); return; }
    double price = side == "BUY" ? SymbolInfoDouble(sym, SYMBOL_ASK) : SymbolInfoDouble(sym, SYMBOL_BID);
    if((side == "BUY" && (sl >= price || tp <= price)) || (side == "SELL" && (sl <= price || tp >= price))) { Report(id, false, 0, price, "price already past stop/target"); return; }
-   double lots = usd > 0 ? LotsForUsd(sym, price, usd) : LotsFor(sym, price, sl, risk);
+   double fixLot = nf > 7 ? StringToDouble(f[7]) : 0;   // the lot the customer chose in the app: every trade on exactly this lot
+   double lots = fixLot > 0 ? FixedLot(sym, fixLot) : usd > 0 ? LotsForUsd(sym, price, usd) : LotsFor(sym, price, sl, risk);
    if(lots <= 0) { Report(id, false, 0, price, "lot size error"); return; }
    bool ok = side == "BUY" ? trade.Buy(lots, sym, 0, sl, tp, "BaqerSniper " + id) : trade.Sell(lots, sym, 0, sl, tp, "BaqerSniper " + id);
    Report(id, ok, trade.ResultOrder(), trade.ResultPrice(), ok ? DoubleToString(lots, 2) + " lots" : trade.ResultRetcodeDescription());
