@@ -466,12 +466,7 @@ html.nr.nr.nr body :is(.card,.gs-card,.rb-card,.h3-card,.pg .lst,.grid3>a){backg
 @property --ed{syntax:"<angle>";inherits:false;initial-value:0deg}
 .nr .hero~.stk>.card:first-child,.nr #sLive>.card:first-child{position:relative}html.nr.nr.nr.nr #view:not(.g-calm) :is(#hTrade,#sLive)>.card:first-child::after{content:""!important;display:block!important;position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:conic-gradient(from var(--ed),transparent 72%,var(--a2) 88%,#fff 94%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;transform:none;animation:edg 1.5s .25s cubic-bezier(.5,0,.3,1) both}@keyframes edg{0%{--ed:0deg;opacity:0}15%,75%{opacity:1}100%{--ed:380deg;opacity:0}}
 .nr #ptop.tt b,#ptop.tt b{font:600 15px var(--f-body);padding:0 10px}.nr .crd{font-size:11.5px!important;opacity:.7}
-/* ===== live fire (fire.js) ===== */
-.fr{position:absolute;pointer-events:none;display:block}.fr.f-line{inset:0;width:100%;height:100%}.nr .hch>#hCv{position:relative}
-.fr.f-path{bottom:50%;height:46px}.nr .path-r .fr~*{z-index:1}.fr.f-cap{bottom:0;height:52px;z-index:0;opacity:.85}#pcap>:not(.fr):not(.cp){position:relative;z-index:1}
-.fr.f-map{left:0;bottom:0;width:100%;height:100%;border-radius:inherit}html.nr :is(.tm-r a,.heat>a):has(>.fr){position:relative;overflow:hidden}html.nr :is(.tm-r a,.heat>a)>.fr~*{position:relative;z-index:1}
-.nr .thp{position:relative}.nr .thp>.f-map~*,.nr .thp>:not(.fr){position:relative;z-index:1}
-.nin-c{position:relative}.fr.f-nin{left:0;bottom:auto;top:0;width:100%;height:100%}
-.fr.f-wall,.fr.f-spk{position:fixed;inset:0;width:100%;height:100%;z-index:100000}.fr.f-spk{z-index:9000}
+/* ===== the living home header (fx.js) ===== */
+.nr .hero{user-select:none;-webkit-user-select:none}.fx{position:absolute;z-index:-1;pointer-events:none;display:block;inset:0;width:100%;height:100%}.fx.fx-bar{inset:auto;left:0;top:84px;width:min(44%,190px);height:132px}.nr .hero:has(>.fx-bar) #hSess{display:none}
 html.nr[data-axmotion="off"] :is(*,*::before,*::after){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){html.nr :is(*,*::before,*::after){animation:none!important;transition:none!important}}
