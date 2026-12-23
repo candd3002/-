@@ -55,21 +55,30 @@ const ACCS = { gold:{a1:'#fff4c8',a2:'#d4af37',a3:'#9c7a2b',at:'#f6e3a1',rgb:'21
   sage:{a1:'#e9f1e1',a2:'#9cb58a',a3:'#5f7a4f',at:'#cfe0c2',rgb:'156,181,138',atr:'207,224,194'},
   emerald:{a1:'#d9fbe8',a2:'#34d399',a3:'#0f8a5f',at:'#a7f3d0',rgb:'52,211,153',atr:'167,243,208'},
   sapphire:{a1:'#e0eaff',a2:'#5b8cff',a3:'#2346b8',at:'#b9cdff',rgb:'91,140,255',atr:'185,205,255'},
-  pink:{a1:'#ffe0ec',a2:'#f472b6',a3:'#a3245f',at:'#fbc3dc',rgb:'244,114,182',atr:'251,195,220'},
+  pink:{a1:'#ffe3ed',a2:'#f08bb8',a3:'#8e2a57',at:'#fbc3d9',rgb:'240,139,184',atr:'251,195,217'},
   violet:{a1:'#efe6ff',a2:'#a78bfa',a3:'#5b3bb5',at:'#d6c8fe',rgb:'167,139,250',atr:'214,200,254'} };
 // the colour picker of the settings page (theme-ax.js) uses this; the glass theme follows R.dataset.axp
-try{ window.__gAcc = k=>{ if(!ACCS[k]) return; G.acc=k; gSave(); gApplyAccent(); navLinks(); render(); }; window.__gAccNow = ()=>G.acc; }catch(e){}
-function gSwap(s){ const A=ACCS[G.acc]; if(G.acc==='gold' || !s) return s;
+try{ window.__gAcc = k=>{ if(!ACCS[k]) return; G.acc=k; gSave(); gApplyAccent(); navLinks(); render(); }; window.__gAccNow = ()=>G.acc; window.__gPaint = ()=>gApplyAccent(); }catch(e){}
+// Noir design (html.nr, the default): the old khaki greys, ivory and brown blacks become neutrals that match the accent.
+const gNoir = ()=>document.documentElement.classList.contains('nr');
+const NEU=[[/#(?:cdbf9a|d9cfb3|e8dcc0|a99d80)\b/gi,'#d9bfcb'],[/#(?:a79f8c|9a8e72|8c826b|8a7f66|8a7f68|b3a78a|8f8469|6b5d3e|6b5a30)\b/gi,'#b597a4'],[/#f5efe0\b/gi,'#fdf1f5'],
+  [/#(?:211b10|2b2416|3a3020|2a2418|1a150c)\b/gi,'#2c1822'],[/#(?:17130b|16120b|14100a|161106|1a1407)\b/gi,'#1c0f16'],[/#(?:0e0b06|0b0905|080604|070503|050403|030304|080706|17140d)\b/gi,'#0b0508'],
+  [/#(?:1e1503|1a1306|2a1d05)\b/gi,'#2a0716'],[/#(?:f0c75e|e6c35c|ffe7a3)\b/gi,'#f6e3a1'],[/#(?:f0b941|ffc53d)\b/gi,'#d4af37'],[/#(?:b9771b|8a6a1e|8a6a1c|b8860b)\b/gi,'#9c7a2b'],[/#f7e39b\b/gi,'#fff4c8'],
+  [/rgba\((?:28,22,13|32,25,13|30,23,12|20,16,10|14,11,6),/g,'rgba(38,20,29,'],[/rgba\((?:12,9,5|10,8,5|9,7,4|8,7,6|5,4,3),/g,'rgba(17,8,13,'],[/rgba\(240,199,94,|rgba\(240,185,65,/g,'rgba(212,175,55,'],[/rgba\(205,191,154,/g,'rgba(217,191,203,'],[/#fff8e1\b/gi,'#ffffff']];
+function gSwap(s){ if(!s) return s; const nr=gNoir(), A=ACCS[G.acc]; if(nr) NEU.forEach(([a,b])=>{ s=s.replace(a,b); }); if(G.acc==='gold') return s;
   return s.replace(/#d4af37/gi,A.a2).replace(/#f6e3a1/gi,A.at).replace(/#9c7a2b/gi,A.a3).replace(/#fff4c8/gi,A.a1).replace(/#e8c766/gi,A.at).replace(/#c9a24a|#8a6a22/gi,A.a3)
     .replace(/rgba\(212,175,55,/g,'rgba('+A.rgb+',').replace(/rgba\(246,227,161,/g,'rgba('+A.atr+','); }
 const GORIG = {}; Object.keys(C).forEach(k=>GORIG[k]=C[k]);
 function gApplyAccent(){ const A=ACCS[G.acc]||ACCS.gold, R=document.documentElement;
   document.querySelectorAll('style').forEach(st=>{ if(st.dataset.gorig==null) st.dataset.gorig='1', st._g=st.textContent; st.textContent=gSwap(st._g); });
-  ['gold','buy'].forEach(k=>C[k]=gSwap(GORIG[k]));
+  ['gold','buy','ivory','muted','line','grid'].forEach(k=>C[k]=gSwap(GORIG[k]));
+  if(gNoir()){ C.buy='#6fe0b2'; C.sell='#ff7f74'; } else C.sell=GORIG.sell;
   R.style.setProperty('--a1',A.a1); R.style.setProperty('--a2',A.a2); R.style.setProperty('--a3',A.a3); R.style.setProperty('--at',A.at); R.style.setProperty('--argb',A.rgb);
   R.dataset.acc=G.acc; R.dataset.axp=G.acc; }
+const gCol=(()=>{ const m=new Map(); let k=''; return v=>{ const q=G.acc+gNoir(); if(q!==k){ m.clear(); k=q; } let r=m.get(v); if(r==null){ if(m.size>800) m.clear(); r=gSwap(v); m.set(v,r); } return r; }; })();   // canvas colours
 function gFix(root){ if(!root) return;
-  if(G.acc!=='gold') root.querySelectorAll('[style],[fill],[stroke],[stop-color]').forEach(e=>{ if(e.closest('[data-gkeep]')) return; ['style','fill','stroke','stop-color'].forEach(a=>{ const v=e.getAttribute(a); if(v){ const n=gSwap(v); if(n!==v) e.setAttribute(a,n); } }); });
+  root.querySelectorAll('style').forEach(t=>{ const n=gSwap(t.textContent); if(n!==t.textContent) t.textContent=n; });
+  if(G.acc!=='gold'||gNoir()) root.querySelectorAll('[style],[fill],[stroke],[stop-color]').forEach(e=>{ if(e.closest('[data-gkeep]')) return; ['style','fill','stroke','stop-color'].forEach(a=>{ const v=e.getAttribute(a); if(v){ const n=gSwap(v); if(n!==v) e.setAttribute(a,n); } }); });
   if(G.lang==='en'){ const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ const t=n.nodeValue.trim(); if(t && GEN[t]) n.nodeValue=n.nodeValue.replace(t, GEN[t]); } } }
 function gApplyLang(){ const R=document.documentElement; R.lang=G.lang; R.dir=G.lang==='ar'?'rtl':'ltr'; R.classList.toggle('g-en', G.lang!=='ar'); }
 function gApplyMotion(){ document.documentElement.classList.toggle('still', !!G.still); }
@@ -115,7 +124,8 @@ splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcom
 function gZoom(){ const w=window.innerWidth, z= w<640 ? Math.max(1, Math.min(1.2, w/370)) : 1; document.documentElement.style.setProperty('--gz', z.toFixed(3)); }
 gZoom(); window.addEventListener('resize', gZoom); window.addEventListener('orientationchange', ()=>setTimeout(gZoom,300));
 /* No "loading prices" screen: the home layout shows at once, filling in as prices arrive. */
-bootScreen = (function(prev){ return function(msg, err){ if(err) return prev(msg, err); const v=$('view'); if(!v) return; const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
+bootScreen = (function(prev){ return function(msg, err){ if(err) return prev(msg, err); const v=$('view'); if(!v) return;
+  if(gNoir()){ if(!v.querySelector('.nboot')) v.innerHTML='<div class="screen"><section class="nh1 nboot" aria-busy="true"><div class="nh-h"><i style="width:44px;height:44px;border-radius:50%"></i><i style="width:90px;height:16px;margin-inline-end:auto"></i><i style="width:46px;height:46px;border-radius:50%"></i></div><div class="nb-c"><i style="width:96px;height:14px"></i><i style="width:230px;height:52px;border-radius:18px"></i><i style="width:120px;height:14px"></i></div><svg viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 60C40 40 60 100 110 90S180 130 220 110S290 40 330 70S380 60 400 50" fill="none" stroke="var(--a2)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><p>'+(G.lang==='ar'?'نجهّز الأسعار الحية':'Loading live prices')+'</p></section></div>'; return; } const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
   v.innerHTML=`<div class="screen"><section class="g3home g3skel"><header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${new Date().getHours()<12?'صباح الخير':'مساء الخير'}</small><b>${nm||'&nbsp;'}</b></div></div><span class="g3bell">${gic('bell',24)}</span></header>
    <div class="ghero sk"></div><div class="g3qs">${['chart','temple','zap','mt5','news'].map(i=>`<span class="g3q"><span class="g3qi">${gic(i,28,1.7)}</span><span class="skl"></span></span>`).join('')}</div><div class="g3now sk" style="height:170px"></div><div class="g3row sk" style="height:78px"></div></section></div>`; }; })(bootScreen);
 /* Keep-screen-on request: only when the robot screens are opened, not on every app start. */
@@ -187,14 +197,13 @@ VIEWS.signals = function(){ const all=HS.sig.slice().reverse(), F={all:()=>true,
   return `<section class="g3home"><header class="gs-head"><h1 class="gs-title">الصفقات</h1><span class="gs-crest still1">${gic("target",22)}</span></header>
   <div class="g3stats"><div><small>صفقات مكتملة</small><b class="num">${done.length}</b></div><div><small>رابحة</small><b class="num up2">${w}</b></div><div><small>نسبة الربح</small><b class="num gold">${done.length?Math.round(w/done.length*100):0}%</b></div></div>
   <div class="gs-chips g3f">${chip('all','الكل')}${chip('live','النشطة')}${chip('won','الرابحة')}${chip('lost','المغلقة')}</div>
-  ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}
-  <p class="note gs-disc">مؤشر Hamoody على الذهب 5 دقائق: النسخة الجديدة: صندوق تجميع جلسة آسيا، ثم الكسر في جلسة لندن مع فلتر الاتجاه، والدخول عند إعادة اختبار الحافة. الوقف منتصف الصندوق والهدف ضعف الوقف.</p></section>`; };
+  ${L5.length?L5.map((g,i)=>`<a class="g3tr" href="#analysis" style="animation-delay:${Math.min(i,8)*.05}s"><div class="g3tr-top"><span class="gsn-d ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span><b class="num">${g.en.toFixed(2)}</b><small>${gWhen(g.t)}</small><span class="gsn-st ${GST[g.st][1]}">${GST[g.st][0]}</span></div><div class="g3tr-lv"><span>الوقف <b class="num dn2">${g.sl.toFixed(2)}</b></span><span>الهدف <b class="num up2">${g.tp.toFixed(2)}</b></span></div></a>`).join(''):`<div class="g3now g3empty"><span>${HS.at?'لا توجد صفقات هنا في آخر 3 أيام':'جارٍ التحميل…'}</span></div>`}</section>`; };
 AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{ S.gFilt=b.dataset.gf; render(); }); };
 AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
 
 /* Bottom bar = the v3 design: Home · Trades · Chart · Schools · Settings */
 const GNAV=[['home','home','الرئيسية','Home'],['signals','target','الصفقات','Trades'],['analysis','chart','الشارت','Chart'],['schools','temple','المدارس','Schools'],['prefs','gear','الإعدادات','Settings']];
-const GNAV_OF={set_:'prefs', trades:'signals', positions:'signals', alerts:'home'};
+const GNAV_OF={set_:'prefs', trades:'signals', positions:'signals', alerts:'home', m9:'signals', hamoody:'signals', robot:'signals', invest:'home', markets:'home', agenda:'home', scanner:'home', daily:'home', chart:'analysis', strategies:'schools', mt5:'prefs', link:'prefs', account:'prefs', more:'prefs', about:'prefs', admin:'prefs'};
 function gNavHtml(){ return `<div class="pill g3pill">${GNAV.map(([id,ic,ar,en])=>`<a href="#${id}" data-r="${id}">${gic(ic,23,1.7)}<span>${G.lang==='ar'?ar:en}</span></a>`).join('')}</div>`; }
 /* No blinking: a page is redrawn only when its content changed, and entry animations play only when a page is opened. */
 let gLastR=null, gLastH=null, gCalmT=0;
@@ -417,7 +426,7 @@ function hmInfo(){ const S2=HMx.sig, done=S2.filter(g=>g.st==='won'||g.st==='los
   const ST={pending:'⏳ بانتظار السعر',active:'🟢 مفتوحة',won:'✅ ربحت',lost:'❌ خسرت',expired:'⌛ انتهت'};
   return `${g?`<div class="hm-last ${g.d>0?'buy':'sell'}"><b>${g.d>0?'شراء':'بيع'} · ${ST[hmLive(g,S.price&&S.price.XAU)]||''}</b><span class="num">دخول ${g.en.toFixed(2)} · وقف ${g.sl.toFixed(2)} · هدف ${g.tp.toFixed(2)}</span><small>${gWhen(g.t)}</small></div>`:''}`; }
 function hmTile(){ const g=HMx.sig[HMx.sig.length-1]||HS.sig[HS.sig.length-1];
-  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>تجميع آسيا وكسر لندن · ذهب 5 دقائق</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
+  return `<a class="hm-tile" href="#hamoody"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><span class="hm-tx"><b>مؤشر باقر</b><small>الصفقات على الشارت · ذهب 5 دقائق</small></span>${g?`<span class="hm-tag ${g.d>0?'buy':'sell'}">${g.d>0?'شراء':'بيع'}</span>`:''}<span class="hm-live"></span></a>`; }
 VIEWS.hamoody = function(){ return `<section class="hm-page">
   <header class="hm-head"><span class="hm-ic big"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · XAU/USD · 5 دقائق · هايكن آشي</small></div></header>
   <div class="hm-chart"><canvas id="hmCv"></canvas></div>
@@ -629,7 +638,7 @@ function h2SigHtml(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zon
    <div class="h2-lv"><div><small>الدخول</small><b class="num">${f(g.en)}</b></div><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div></div>`; }
 VIEWS.hamoody = function(){ const chip=(k)=>`<button data-h2a="${k}" class="${H2.a===k?'on':''}">${k==='XAU'?'الذهب':k}</button>`;
   return `<section class="h2p">
-  <header class="h2-top"><div class="h2-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · تجميع وكسر</small></div></div>
+  <header class="h2-top"><div class="h2-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر</small></div></div>
     <button class="h2-bell" id="h2Push" aria-label="إشعارات">${gic('bell',22)}</button></header>
   <div class="h2-assets">${['US30','US500','US100','XAU'].map(chip).join('')}</div>
   <div class="h2-quote"><div><small>${H2A[H2.a].name} · ${H2.a==='XAU'?'XAU/USD':H2.a}</small><b class="num" id="h2Px">—</b></div><span class="h2-chg" id="h2Chg"></span>
@@ -720,22 +729,21 @@ function h3NyMin(now){ const p=Object.fromEntries(ETF.formatToParts(new Date(now
 function h3Local(nyMin){ const now=Date.now(), off=h3NyOff(now), m=h3NyMin(now); const t=now-(m-nyMin)*6e4; const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function h3Utc(h){ const d=new Date(); d.setUTCHours(h,0,0,0); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function h3Session(){ const gold=H2.a==='XAU'; let st, now, a, b;
-  if(gold){ const d=new Date(); now=d.getUTCHours()*60+d.getUTCMinutes(); a=0; b=1440; st=[['تجميع آسيا',0,360,h3Utc(0)],['الكسر والدخول',360,720,h3Utc(6)],['إدارة الصفقة',720,1440,h3Utc(12)]]; }
-  else { now=h3NyMin(Date.now()); a=480; b=960; st=[['تجميع ما قبل الافتتاح',480,570,h3Local(480)],['الكسر والدخول',570,660,h3Local(570)],['إدارة الصفقة',660,960,h3Local(660)]]; }
+  if(gold){ const d=new Date(); now=d.getUTCHours()*60+d.getUTCMinutes(); a=0; b=1440; st=[['قبل التداول',0,360,h3Utc(0)],['وقت الإشارات',360,720,h3Utc(6)],['إدارة الصفقة',720,1440,h3Utc(12)]]; }
+  else { now=h3NyMin(Date.now()); a=480; b=960; st=[['قبل الافتتاح',480,570,h3Local(480)],['وقت الإشارات',570,660,h3Local(570)],['إدارة الصفقة',660,960,h3Local(660)]]; }
   const pos=(now-a)/(b-a), inS=pos>=0&&pos<=1, cur=st.findIndex(s=>now>=s[1]&&now<s[2]);
   const seg=st.map((s,i)=>`<div class="h3-seg ${i===cur?'on':''} ${now>=s[2]?'done':''}" style="flex:${s[2]-s[1]}"><i></i><b>${s[0]}</b><small class="num">${s[3]}</small></div>`).join('');
   const note= inS? `<span class="h3-now-t">الآن: ${cur>=0?st[cur][0]:''}</span>` : `<span class="h3-now-t off">خارج وقت المؤشر · يبدأ ${st[0][3]}</span>`;
   return `<div class="h3-sess h3-in" style="--d:.12s"><div class="h3-sess-h"><b>جلسة اليوم</b>${note}</div><div class="h3-bar">${seg}${inS?`<span class="h3-mark" style="inset-inline-start:${(pos*100).toFixed(1)}%"></span>`:''}</div></div>`; }
 h2SigHtml = function(){ const g=H2.sig[H2.sig.length-1], A=H2A[H2.a], z=H2.sig.zone, f=v=>v.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec});
   if(H2.a==='US30') return `<div class="h3-card off h3-in" style="--d:.18s"><div class="h3-empty"><span class="h3-ico">⏸</span><b>المؤشر متوقف على US30</b><p>لم يكن رابحاً في الاختبار. استعمل US500 أو US100.</p></div></div>`;
-  const zt= z&&z.ok? `<div class="h3-zone"><span></span>${z.forming?'صندوق التجميع يتكوّن الآن':'الصندوق جاهز · ننتظر الكسر'}</div>`:'';
+  const zt= z&&z.ok? `<div class="h3-zone"><span></span>${z.forming?'المؤشر يحضّر جلسة اليوم':'المؤشر جاهز · ننتظر الإشارة'}</div>`:'';
   const live=g&&(g.st==='active'||g.st==='pending');
   if(!g||(!live&&Date.now()-g.t>18*3600e3)) return `<div class="h3-card h3-in" style="--d:.18s">${zt}<div class="h3-empty"><span class="h3-radar"><i></i><i></i><i></i></span><b>ننتظر الفرصة القادمة</b><p>يصلك إشعار فور ظهور صفقة على ${A.name}</p></div></div>`;
   const ST={pending:['أمر معلّق','wait'],active:['الصفقة مفتوحة','live'],won:['وصلت الهدف ✓','won'],lost:['ضربت الوقف','lost'],expired:['انتهت دون دخول','off']}, s=ST[g.st]||['',''], buy=g.d>0;
   const px=H2.B.length?H2.B[H2.B.length-1].c:g.en, pct=Math.max(0,Math.min(1,(px-g.sl)/(g.tp-g.sl))), pe=Math.max(0,Math.min(1,(g.en-g.sl)/(g.tp-g.sl)));
-  const plan=H2.a==='XAU'?'كسر صندوق آسيا':g.set==='B'?'إعادة اختبار نصف ساعة الافتتاح':g.set==='F'?'كسر كاذب لصندوق ما قبل الافتتاح':'كسر صندوق ما قبل الافتتاح';
   return `<div class="h3-card ${buy?'buy':'sell'} h3-in" style="--d:.18s">${zt}
-   <div class="h3-sh"><span class="h3-dir">${buy?'▲':'▼'}</span><div><b>${buy?'شراء':'بيع'} ${H2.a==='XAU'?'الذهب':H2.a}</b><small>${plan} · ${gWhen(g.t)}</small></div><span class="h3-st ${s[1]}">${live?'<i></i>':''}${s[0]}</span></div>
+   <div class="h3-sh"><span class="h3-dir">${buy?'▲':'▼'}</span><div><b>${buy?'شراء':'بيع'} ${H2.a==='XAU'?'الذهب':H2.a}</b><small>${gWhen(g.t)}</small></div><span class="h3-st ${s[1]}">${live?'<i></i>':''}${s[0]}</span></div>
    <div class="h3-lv"><div><small>الوقف</small><b class="num dn2">${f(g.sl)}</b></div><div class="en"><small>الدخول</small><b class="num">${f(g.en)}</b></div><div><small>الهدف</small><b class="num up2">${f(g.tp)}</b></div></div>
    ${live?`<div class="h3-prog"><div class="h3-track"><span class="h3-fill" style="width:${(pct*100).toFixed(1)}%"></span><em style="inset-inline-start:${(pe*100).toFixed(1)}%"></em><span class="h3-dot" style="inset-inline-start:${(pct*100).toFixed(1)}%"></span></div><div class="h3-pl"><small>الوقف</small><small>السعر الآن <b class="num">${f(px)}</b></small><small>الهدف</small></div></div>`:''}
   </div>`; };
@@ -745,7 +753,7 @@ h2Quote = function(){ const B=H2.B; if(!B.length) return; const A=H2A[H2.a], L0=
   if(cg){ cg.textContent=(ch>=0?'▲ +':'▼ ')+ch.toFixed(2)+'%'; cg.className='h3-chg '+(ch>=0?'up':'dn'); } };
 VIEWS.hamoody = function(){ const keys=['US500','US100','US30','XAU'], i=Math.max(0,keys.indexOf(H2.a));
   return `<section class="h3p">
-  <header class="h3-top h3-in"><div class="h3-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر · تجميع وكسر</small></div></div>
+  <header class="h3-top h3-in"><div class="h3-id"><span class="hm-ic"><img src="assets/me.jpg" alt=""><i>H</i></span><div><b>مؤشر باقر</b><small><span class="hm-live"></span> مباشر</small></div></div>
     <button class="h3-bell" id="h2Push" aria-label="إشعارات">${gic('bell',21)}</button></header>
   <div class="h3-seg-c h3-in" style="--d:.04s" id="h3Seg"><span class="h3-pill" id="h3Pill"></span>${keys.map(k=>`<button data-h2a="${k}" class="${H2.a===k?'on':''}">${k==='XAU'?'الذهب':k}${k==='US30'?'<i class="h3-pz"></i>':''}</button>`).join('')}</div>
   <div class="h3-quote h3-in" style="--d:.08s"><div><small>${H2A[H2.a].name}</small><b class="num" id="h2Px">—</b></div><span class="h3-chg" id="h2Chg"></span></div>
@@ -758,7 +766,7 @@ VIEWS.hamoody = function(){ const keys=['US500','US100','US30','XAU'], i=Math.ma
 h2Draw = function(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.devicePixelRatio||1, w=cvs.clientWidth, h=cvs.clientHeight; if(!w||!h) return;
   if(cvs.width!==Math.round(w*dpr)||cvs.height!==Math.round(h*dpr)){ cvs.width=Math.round(w*dpr); cvs.height=Math.round(h*dpr); }
   const x=cvs.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h); const A=H2A[H2.a], now=performance.now();
-  const raw=H2.B; if(raw.length<5){ const t=now/400; for(let k=0;k<3;k++){ x.fillStyle=`rgba(212,175,55,${.25+.5*Math.max(0,Math.sin(t-k*.6))})`; x.beginPath(); x.arc(w/2-16+k*16,h/2,4,0,7); x.fill(); } return; }
+  const raw=H2.B; if(raw.length<5){ const t=now/400; for(let k=0;k<3;k++){ x.fillStyle=gCol(`rgba(212,175,55,${.25+.5*Math.max(0,Math.sin(t-k*.6))})`); x.beginPath(); x.arc(w/2-16+k*16,h/2,4,0,7); x.fill(); } return; }
   const B=H2.ha?haOf(raw):raw, tH=20, pw=w-6, ph=h-tH-34, top=34, n=Math.max(12,Math.floor((pw-76)/H2.bw)); H2.off=Math.max(-6,Math.min(B.length-12,H2.off));
   const i1=B.length-1-Math.round(H2.off)+3, i0=Math.max(0,i1-n+1); let lo=1e12,hi=-1e12;
   for(let i=i0;i<=Math.min(i1,B.length-1);i++){ lo=Math.min(lo,B[i].l); hi=Math.max(hi,B[i].h); }
@@ -770,46 +778,46 @@ h2Draw = function(){ const cvs=$('h2Cv'); if(!cvs) return; const dpr=window.devi
   const gr=h3Ease((now-H3.t0)/700), XI=i=>pw-76-(i1-i)*H2.bw-H2.bw/2, YP=p=>top+(hi-p)/(hi-lo)*ph, mid=(lo+hi)/2, YG=p=>YP(mid+(p-mid)*gr);
   // grid
   const step=niceStep((hi-lo)/4); x.font='500 10px Inter, sans-serif'; x.textBaseline='middle'; x.textAlign='right';
-  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const y=Math.round(YP(v))+.5; if(y<top-2||y>top+ph) continue; x.strokeStyle='rgba(255,255,255,.04)'; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.fillStyle='rgba(205,191,154,.55)'; x.fillText(v.toLocaleString('en-US',{maximumFractionDigits:step<1?2:0}),w-6,y-7); }
-  x.textAlign='center'; x.fillStyle='rgba(205,191,154,.45)'; const ev=Math.max(1,Math.ceil(70/H2.bw)); for(let i=i0;i<=i1&&i<B.length;i++){ if(i%ev) continue; const d=new Date(B[i].t); x.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),XI(i),h-tH/2); }
+  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const y=Math.round(YP(v))+.5; if(y<top-2||y>top+ph) continue; x.strokeStyle='rgba(255,255,255,.04)'; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.fillStyle=gCol('rgba(205,191,154,.55)'); x.fillText(v.toLocaleString('en-US',{maximumFractionDigits:step<1?2:0}),w-6,y-7); }
+  x.textAlign='center'; x.fillStyle=gCol('rgba(205,191,154,.45)'); const ev=Math.max(1,Math.ceil(70/H2.bw)); for(let i=i0;i<=i1&&i<B.length;i++){ if(i%ev) continue; const d=new Date(B[i].t); x.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),XI(i),h-tH/2); }
   x.save(); x.beginPath(); x.rect(0,0,pw-72,h-tH); x.clip();
   // zone box
   if(z&&z.ok){ const xa=XI(Math.max(0,idx(z.zt))), xe=pw-76, y1=YG(z.zH), y2=YG(z.zL), p=.5+.5*Math.sin(now/600);
-    const g1=x.createLinearGradient(0,y1,0,y2); g1.addColorStop(0,'rgba(212,175,55,.16)'); g1.addColorStop(1,'rgba(212,175,55,.05)'); x.fillStyle=g1; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xe-xa,y2-y1,8):x.rect(xa,y1,xe-xa,y2-y1); x.fill();
-    x.strokeStyle=`rgba(212,175,55,${.45+.35*p})`; x.setLineDash([6,5]); x.lineDashOffset=-now/60; x.stroke(); x.setLineDash([]);
-    x.font='700 10px "Noto Sans Arabic", Inter'; const lb='صندوق التجميع', tw=x.measureText(lb).width+14; x.fillStyle='rgba(212,175,55,.92)'; x.beginPath(); x.roundRect?x.roundRect(xa+4,y1-18,tw,15,7):x.rect(xa+4,y1-18,tw,15); x.fill(); x.fillStyle='#1e1503'; x.textAlign='center'; x.fillText(lb,xa+4+tw/2,y1-10); }
+    const g1=x.createLinearGradient(0,y1,0,y2); g1.addColorStop(0,gCol('rgba(212,175,55,.16)')); g1.addColorStop(1,gCol('rgba(212,175,55,.05)')); x.fillStyle=g1; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xe-xa,y2-y1,8):x.rect(xa,y1,xe-xa,y2-y1); x.fill();
+    x.strokeStyle=gCol(`rgba(212,175,55,${.45+.35*p})`); x.setLineDash([6,5]); x.lineDashOffset=-now/60; x.stroke(); x.setLineDash([]);
+    x.font='700 10px "Noto Sans Arabic", Inter'; const lb='صندوق التجميع', tw=x.measureText(lb).width+14; x.fillStyle=gCol('rgba(212,175,55,.92)'); x.beginPath(); x.roundRect?x.roundRect(xa+4,y1-18,tw,15,7):x.rect(xa+4,y1-18,tw,15); x.fill(); x.fillStyle=gCol('#1e1503'); x.textAlign='center'; x.fillText(lb,xa+4+tw/2,y1-10); }
   vis.forEach(g=>{ const i=idx(g.bt), za=Math.max(0,idx(g.zt)); if(i<0) return; const xa=XI(za), xb=XI(i), y1=YG(g.zH), y2=YG(g.zL), buy=g.d>0;
     x.fillStyle=buy?'rgba(46,204,143,.08)':'rgba(255,95,109,.08)'; x.beginPath(); x.roundRect?x.roundRect(xa,y1,xb-xa,y2-y1,6):x.rect(xa,y1,xb-xa,y2-y1); x.fill(); });
   // price
   if(H3.ct==='line'){ const pts=[]; for(let i=i0;i<=i1&&i<B.length;i++) pts.push([XI(i),YG(raw[i].c)]);
-    const gA=x.createLinearGradient(0,top,0,top+ph); gA.addColorStop(0,'rgba(212,175,55,.32)'); gA.addColorStop(1,'rgba(212,175,55,0)');
+    const gA=x.createLinearGradient(0,top,0,top+ph); gA.addColorStop(0,gCol('rgba(212,175,55,.32)')); gA.addColorStop(1,gCol('rgba(212,175,55,0)'));
     x.beginPath(); pts.forEach((p,k)=>{ if(!k) x.moveTo(p[0],p[1]); else { const q=pts[k-1], cx=(q[0]+p[0])/2; x.bezierCurveTo(cx,q[1],cx,p[1],p[0],p[1]); } });
-    x.strokeStyle='#e8c766'; x.lineWidth=2; x.shadowColor='rgba(212,175,55,.6)'; x.shadowBlur=8; x.stroke(); x.shadowBlur=0;
+    x.strokeStyle=gCol('#e8c766'); x.lineWidth=2; x.shadowColor=gCol('rgba(212,175,55,.6)'); x.shadowBlur=8; x.stroke(); x.shadowBlur=0;
     x.lineTo(pts[pts.length-1][0],top+ph); x.lineTo(pts[0][0],top+ph); x.closePath(); x.fillStyle=gA; x.fill(); x.lineWidth=1; }
   else { const bw=Math.max(2,H2.bw*.62);
-    for(let i=i0;i<=i1&&i<B.length;i++){ const d=B[i], cx=XI(i), up=d.c>=d.o, last=i===B.length-1, col=up?'#2ecc8f':'#ff5f6d';
+    for(let i=i0;i<=i1&&i<B.length;i++){ const d=B[i], cx=XI(i), up=d.c>=d.o, last=i===B.length-1, col=up?gCol('#2ecc8f'):gCol('#ff5f6d');
       x.globalAlpha=gr; x.strokeStyle=col; x.lineWidth=1; x.beginPath(); x.moveTo(Math.round(cx)+.5,YG(d.h)); x.lineTo(Math.round(cx)+.5,YG(d.l)); x.stroke();
-      const y1=YG(Math.max(d.o,d.c)), y2=YG(Math.min(d.o,d.c)), hh=Math.max(1.5,y2-y1); const g2=x.createLinearGradient(0,y1,0,y1+hh); g2.addColorStop(0,up?'#5ff0b4':'#ff8a95'); g2.addColorStop(1,col);
+      const y1=YG(Math.max(d.o,d.c)), y2=YG(Math.min(d.o,d.c)), hh=Math.max(1.5,y2-y1); const g2=x.createLinearGradient(0,y1,0,y1+hh); g2.addColorStop(0,up?gCol('#5ff0b4'):gCol('#ff8a95')); g2.addColorStop(1,col);
       if(last){ x.shadowColor=col; x.shadowBlur=12; } x.fillStyle=g2; x.beginPath(); x.roundRect?x.roundRect(cx-bw/2,y1,bw,hh,Math.min(2,bw/3)):x.rect(cx-bw/2,y1,bw,hh); x.fill(); x.shadowBlur=0; }
     x.globalAlpha=1; }
   // trades
   vis.forEach(g=>{ const i=idx(g.bt); if(i<0) return; const cx=XI(i), buy=g.d>0, lv=g.st==='pending'||g.st==='active', xe=lv?pw-76:Math.min(pw-76,cx+H2.bw*14);
     if(lv){ x.fillStyle='rgba(46,204,143,.07)'; x.fillRect(cx,Math.min(YG(g.en),YG(g.tp)),xe-cx,Math.abs(YG(g.tp)-YG(g.en))); x.fillStyle='rgba(255,95,109,.07)'; x.fillRect(cx,Math.min(YG(g.en),YG(g.sl)),xe-cx,Math.abs(YG(g.sl)-YG(g.en))); }
-    [[g.tp,'#2ecc8f',[]],[g.en,'#e8c766',[5,4]],[g.sl,'#ff5f6d',[]]].forEach(([p,c,ds])=>{ const y=Math.round(YG(p))+.5; x.globalAlpha=lv?.95:.45; x.strokeStyle=c; x.setLineDash(ds); x.lineWidth=1.2; x.beginPath(); x.moveTo(cx,y); x.lineTo(xe,y); x.stroke(); }); x.setLineDash([]); x.globalAlpha=1; x.lineWidth=1;
-    const d=B[i], ty=buy?YG(d.l)+15:YG(d.h)-15, col=buy?'#2ecc8f':'#ff5f6d', pr=lv?3*(.5+.5*Math.sin(now/300)):0;
+    [[g.tp,gCol('#2ecc8f'),[]],[g.en,gCol('#e8c766'),[5,4]],[g.sl,gCol('#ff5f6d'),[]]].forEach(([p,c,ds])=>{ const y=Math.round(YG(p))+.5; x.globalAlpha=lv?.95:.45; x.strokeStyle=c; x.setLineDash(ds); x.lineWidth=1.2; x.beginPath(); x.moveTo(cx,y); x.lineTo(xe,y); x.stroke(); }); x.setLineDash([]); x.globalAlpha=1; x.lineWidth=1;
+    const d=B[i], ty=buy?YG(d.l)+15:YG(d.h)-15, col=buy?gCol('#2ecc8f'):gCol('#ff5f6d'), pr=lv?3*(.5+.5*Math.sin(now/300)):0;
     x.fillStyle=buy?'rgba(46,204,143,.22)':'rgba(255,95,109,.22)'; x.beginPath(); x.arc(cx,ty,11+pr,0,7); x.fill(); x.fillStyle=col; x.beginPath(); x.arc(cx,ty,8,0,7); x.fill();
-    x.fillStyle='#06120a'; x.beginPath(); if(buy){ x.moveTo(cx,ty-4); x.lineTo(cx+4,ty+2.5); x.lineTo(cx-4,ty+2.5); } else { x.moveTo(cx,ty+4); x.lineTo(cx+4,ty-2.5); x.lineTo(cx-4,ty-2.5); } x.fill();
-    if(g.st==='won'||g.st==='lost'){ x.fillStyle=g.st==='won'?'#2ecc8f':'#ff5f6d'; x.font='800 10px Inter'; x.textAlign='center'; x.fillText(g.st==='won'?'✓':'✕',cx,buy?ty+19:ty-19); } });
+    x.fillStyle=gCol('#06120a'); x.beginPath(); if(buy){ x.moveTo(cx,ty-4); x.lineTo(cx+4,ty+2.5); x.lineTo(cx-4,ty+2.5); } else { x.moveTo(cx,ty+4); x.lineTo(cx+4,ty-2.5); x.lineTo(cx-4,ty-2.5); } x.fill();
+    if(g.st==='won'||g.st==='lost'){ x.fillStyle=g.st==='won'?gCol('#2ecc8f'):gCol('#ff5f6d'); x.font='800 10px Inter'; x.textAlign='center'; x.fillText(g.st==='won'?'✓':'✕',cx,buy?ty+19:ty-19); } });
   x.restore();
   const tg=(p,bg,fg,t)=>{ const y=YG(p); if(y<top-8||y>top+ph+6) return; const s=(t?t+' ':'')+p.toLocaleString('en-US',{minimumFractionDigits:A.dec,maximumFractionDigits:A.dec}); x.font='700 10px Inter, "Noto Sans Arabic"'; const tw=x.measureText(s).width+12;
     x.fillStyle=bg; x.beginPath(); x.roundRect?x.roundRect(w-tw-4,y-9,tw,18,9):x.rect(w-tw-4,y-9,tw,18); x.fill(); x.fillStyle=fg; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,w-4-tw/2,y+.5); };
-  if(live){ tg(lg.tp,'#1d8f63','#fff','TP'); tg(lg.sl,'#c2414e','#fff','SL'); }
-  const real=raw[raw.length-1], ly=Math.round(YG(real.c))+.5, lc=real.c>=real.o?'#2ecc8f':'#ff5f6d', lxi=XI(Math.min(B.length-1,i1));
+  if(live){ tg(lg.tp,gCol('#1d8f63'),'#fff','TP'); tg(lg.sl,gCol('#c2414e'),'#fff','SL'); }
+  const real=raw[raw.length-1], ly=Math.round(YG(real.c))+.5, lc=real.c>=real.o?gCol('#2ecc8f'):gCol('#ff5f6d'), lxi=XI(Math.min(B.length-1,i1));
   x.strokeStyle=lc; x.globalAlpha=.6; x.setLineDash([2,4]); x.beginPath(); x.moveTo(0,ly); x.lineTo(w,ly); x.stroke(); x.setLineDash([]); x.globalAlpha=1;
   const pr=(now%1600)/1600; x.fillStyle=lc; x.globalAlpha=1-pr; x.beginPath(); x.arc(lxi,ly,4+pr*10,0,7); x.fill(); x.globalAlpha=1; x.beginPath(); x.arc(lxi,ly,3.5,0,7); x.fill();
-  tg(real.c,lc,'#06120a','');
+  tg(real.c,lc,gCol('#06120a'),'');
   const o=$('h2Ohlc'); if(H2.hv){ const hx=H2.hv.x, hy=H2.hv.y, ii=Math.max(i0,Math.min(Math.min(i1,B.length-1),Math.round(i1-(pw-76-hx-H2.bw/2)/H2.bw))), d=raw[ii];
-    x.strokeStyle='rgba(245,239,224,.35)'; x.setLineDash([4,4]); x.beginPath(); x.moveTo(XI(ii)+.5,top); x.lineTo(XI(ii)+.5,top+ph); x.moveTo(0,hy+.5); x.lineTo(w,hy+.5); x.stroke(); x.setLineDash([]); tg(hi-(hy-top)/ph*(hi-lo),'#3a3227','#f5efe0','');
+    x.strokeStyle='rgba(245,239,224,.35)'; x.setLineDash([4,4]); x.beginPath(); x.moveTo(XI(ii)+.5,top); x.lineTo(XI(ii)+.5,top+ph); x.moveTo(0,hy+.5); x.lineTo(w,hy+.5); x.stroke(); x.setLineDash([]); tg(hi-(hy-top)/ph*(hi-lo),gCol('#3a3227'),gCol('#f5efe0'),'');
     if(o&&d){ const dt=new Date(d.t); o.innerHTML=`<span>${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</span> O <b>${d.o.toFixed(A.dec)}</b> H <b>${d.h.toFixed(A.dec)}</b> L <b>${d.l.toFixed(A.dec)}</b> C <b class="${d.c>=d.o?'up2':'dn2'}">${d.c.toFixed(A.dec)}</b>`; o.style.opacity=1; } }
   else if(o) o.style.opacity=0; };
 function h3Pill(anim){ const c=$('h3Seg'), p=$('h3Pill'), b=c&&c.querySelector('button.on'); if(!b||!p) return; if(!anim) p.style.transition='none'; p.style.left=b.offsetLeft+'px'; p.style.width=b.offsetWidth+'px'; if(!anim){ void p.offsetWidth; p.style.transition=''; } }
@@ -898,6 +906,10 @@ function gFeedPoll(){ if(!window.PUSH_WORKER) return;
   }).catch(()=>{}); }
 setTimeout(gFeedPoll, 4000); setInterval(()=>{ if(!document.hidden) gFeedPoll(); }, 60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) gFeedPoll(); });
+
+/* Live data for the home page of the noir design (noir.js). */
+try{ window.__rx=Object.assign(window.__rx||{}, {api:{ ASSETS, last:a=>last(a), change24:a=>change24(a), range24:a=>range24(a), series:(a,t)=>series(a,t), fp:(a,v)=>fp(a,v), aicon:(a,n)=>aicon(a,n), gic, sess:()=>sessNow(),
+  sig:()=>HS.sig, sigAt:()=>HS.at, when:t=>gWhen(t), news:()=>strongToday(), newsState:()=>S.newsState, cur:c=>CUR_AR[c]||c, hhmm:t=>hhmm(t), mt:()=>gMtState(), MT, unread:()=>gUnread(), an:()=>S.analysis['XAU|'+S.tf]||S.analysis['XAU|1H'], schools:()=>enabledIds().length, analyze:(a,t)=>analyze(a,t), ACCS, L:gL, sw:gSw, pushOn:gPushOn, TFS, open:a=>{ try{ return rbMarketOpen(a); }catch(e){ return true; } } }}); }catch(e){ console.warn('api',e); }
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */
