@@ -1,6 +1,8 @@
 /* ===== GOLD v3 LAYER: settings, language, app colour, motion, gold nav (built from the approved v3 design) ===== */
 const GI = __GI__;
-function gic(n, size, sw){ const d=GI[n]; if(!d) return ''; size=size||22; return `<svg class="gi" width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${d}</svg>`; }
+// the new design uses its own icon set (pro-icons.js): regular, and filled for the open tab
+function gPi(n,size,fill){ const d=window.PI&&PI[n]; return d?`<svg class="gi${fill?' fl':''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d[fill?1:0]}</svg>`:''; }
+function gic(n, size, sw){ if(gNoir()&&window.PI&&PI[n]) return gPi(n,size||22); const d=GI[n]; if(!d) return ''; size=size||22; return `<svg class="gi" width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${d}</svg>`; }
 const G = { lang: store.get('gLang','ar'), acc: store.get('gAcc','gold'), still: store.get('gStill',false),
   nt: Object.assign({entry:true, exit:true, school:true, daily:true, quiet:false, qs:0, qe:7}, store.get('gNt',{})) };
 const GT = {
@@ -90,7 +92,7 @@ const GTAB = {home:['home','home'], markets:['markets','zig'], analysis:['analys
 const G_SUBS = ['set-notif','set-lang','set-theme','set-risk'];
 G_SUBS.forEach(id=>ROUTES.push({id, name:'', icon:'', hidden:true}));
 navLinks = (function(prev){ return function(){ prev(); const bn=$('bnav'); if(!bn) return; bn.innerHTML=gNavHtml(); gMarkNav(); }; })(navLinks);
-function gMarkNav(){ const id=S.route, on=GNAV.some(n=>n[0]===id)?id:(id.startsWith('set-')?'prefs':(GNAV_OF[id]||'')); document.querySelectorAll('#bnav [data-r]').forEach(a=>{ a.dataset.r===on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); }); }
+function gMarkNav(){ const id=S.route, on=GNAV.some(n=>n[0]===id)?id:(id.startsWith('set-')?(gNoir()?'more':'prefs'):(GNAV_OF[id]||'')); document.querySelectorAll('#bnav [data-r]').forEach(a=>{ a.dataset.r===on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'); }); }
 const GQA = {'#link':'mt5', '#strategies':'target', '#positions':'chart', '#trades':'bars'};
 function gTiles(){ document.querySelectorAll('#view .rb-qa a').forEach(a=>{ const n=GQA[a.getAttribute('href')]; if(!n || a.querySelector('.gs-ic')) return; const t=document.createElement('span'); t.className='gs-ic gs-qt'; t.innerHTML=gic(n,22); if(a.children.length>1) a.children[0].replaceWith(t); else a.prepend(t); }); }
 
@@ -101,7 +103,7 @@ function gNoDisc(root){ if(!root) return; const w=document.createTreeWalker(root
   hit.forEach(t=>{ t.nodeValue=t.nodeValue.replace(GDISC,'').replace(/^\s*[·.]\s*|\s*[·]\s*$/g,''); let e=t.parentElement; while(e && e!==root && !e.textContent.trim() && !e.querySelector('img,svg,canvas,input,button')){ const p=e.parentElement; e.remove(); e=p; } }); }
 
 /* Entry page (v3 design) instead of the old photo portal. Shown once per app session. */
-splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){} if(seen) return;
+splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){} if(seen) return; if(gNoir()&&window.__nrIntro) return window.__nrIntro();
   const ar=G.lang==='ar', w=document.createElement('div'); w.className='gintro'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Baqer Sniper');
   const dust=[...Array(22)].map((_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*.6}s;animation-duration:${6+(i%5)}s;width:${2+(i%3)}px;height:${2+(i%3)}px"></i>`).join('');
   const candles=[...Array(18)].map((_,i)=>{ const h=18+((i*29)%46), y=70-((i*17)%30)-i*1.6, up=(i*7)%3!==0; return `<rect x="${6+i*21.5}" y="${y}" width="9" height="${h}" rx="2" fill="${up?'var(--a2)':'#6b5a30'}" opacity="${up?.55:.4}" style="animation-delay:${(i*.06).toFixed(2)}s"/>`; }).join('');
@@ -125,7 +127,7 @@ function gZoom(){ const w=window.innerWidth, z= w<640 ? Math.max(1, Math.min(1.2
 gZoom(); window.addEventListener('resize', gZoom); window.addEventListener('orientationchange', ()=>setTimeout(gZoom,300));
 /* No "loading prices" screen: the home layout shows at once, filling in as prices arrive. */
 bootScreen = (function(prev){ return function(msg, err){ if(err) return prev(msg, err); const v=$('view'); if(!v) return;
-  if(gNoir()){ if(!v.querySelector('.nboot')) v.innerHTML='<div class="screen"><section class="nh1 nboot" aria-busy="true"><div class="nh-h"><i style="width:44px;height:44px;border-radius:50%"></i><i style="width:90px;height:16px;margin-inline-end:auto"></i><i style="width:46px;height:46px;border-radius:50%"></i></div><div class="nb-c"><i style="width:96px;height:14px"></i><i style="width:230px;height:52px;border-radius:18px"></i><i style="width:120px;height:14px"></i></div><svg viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 60C40 40 60 100 110 90S180 130 220 110S290 40 330 70S380 60 400 50" fill="none" stroke="var(--a2)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><p>'+(G.lang==='ar'?'نجهّز الأسعار الحية':'Loading live prices')+'</p></section></div>'; return; } const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
+  if(gNoir()){ if(!v.querySelector('.nboot')) v.innerHTML='<div class="screen"><section class="pg nboot" aria-busy="true"><div class="hero"><div class="hx"><i style="width:44px;height:44px;border-radius:14px"></i><i style="flex:1;height:44px;border-radius:14px"></i><i style="width:44px;height:44px;border-radius:14px"></i></div><div class="hp"><i style="width:130px;height:18px"></i><i style="width:220px;height:44px;margin-top:16px;border-radius:12px"></i><i style="width:150px;height:14px;margin-top:14px"></i></div><svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 80C40 60 60 120 110 110S180 150 220 130S290 60 330 90S380 80 400 70" fill="none" stroke="var(--a2)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div><p>'+(G.lang==='ar'?'نجهّز الأسعار الحية':'Loading live prices')+'</p></section></div>'; return; } const me=S.session||{}, nm=(me.name||'').replace(/[<>&"]/g,'');
   v.innerHTML=`<div class="screen"><section class="g3home g3skel"><header class="g3head"><div class="g3me"><span class="g3av"><img src="assets/me.jpg" alt=""></span><div><small>${new Date().getHours()<12?'صباح الخير':'مساء الخير'}</small><b>${nm||'&nbsp;'}</b></div></div><span class="g3bell">${gic('bell',24)}</span></header>
    <div class="ghero sk"></div><div class="g3qs">${['chart','temple','zap','mt5','news'].map(i=>`<span class="g3q"><span class="g3qi">${gic(i,28,1.7)}</span><span class="skl"></span></span>`).join('')}</div><div class="g3now sk" style="height:170px"></div><div class="g3row sk" style="height:78px"></div></section></div>`; }; })(bootScreen);
 /* Keep-screen-on request: only when the robot screens are opened, not on every app start. */
@@ -202,9 +204,9 @@ AFTER.signals = function(){ $('view').querySelectorAll('[data-gf]').forEach(b=>b
 AFTER.alerts = (function(prev){ return function(){ if(prev) prev(); store.set('gSeenAt', Date.now()); }; })(AFTER.alerts);
 
 /* Bottom bar = the v3 design: Home · Trades · Chart · Schools · Settings */
-const GNAV=[['home','home','الرئيسية','Home'],['signals','target','الصفقات','Trades'],['analysis','chart','الشارت','Chart'],['schools','temple','المدارس','Schools'],['prefs','gear','الإعدادات','Settings']];
-const GNAV_OF={set_:'prefs', trades:'signals', positions:'signals', alerts:'home', m9:'signals', hamoody:'signals', robot:'signals', invest:'home', markets:'home', agenda:'home', scanner:'home', daily:'home', chart:'analysis', strategies:'schools', mt5:'prefs', link:'prefs', account:'prefs', more:'prefs', about:'prefs', admin:'prefs'};
-function gNavHtml(){ return `<div class="pill g3pill">${GNAV.map(([id,ic,ar,en])=>`<a href="#${id}" data-r="${id}">${gic(ic,23,1.7)}<span>${G.lang==='ar'?ar:en}</span></a>`).join('')}</div>`; }
+const GNAV=gNoir()? [['home','home','الرئيسية','Home'],['markets','markets','الأسواق','Markets'],['analysis','candles','الشارت','Chart'],['signals','aim','الصفقات','Trades'],['more','apps','الأدوات','Tools']] : [['home','home','الرئيسية','Home'],['signals','target','الصفقات','Trades'],['analysis','chart','الشارت','Chart'],['schools','temple','المدارس','Schools'],['prefs','gear','الإعدادات','Settings']];
+const GNAV_OF=gNoir()? {trades:'signals', positions:'signals', alerts:'home', m9:'signals', hamoody:'signals', robot:'signals', invest:'more', agenda:'markets', scanner:'markets', daily:'markets', chart:'analysis', schools:'analysis', strategies:'more', mt5:'more', link:'more', account:'more', prefs:'more', about:'more', admin:'more'} : {set_:'prefs', trades:'signals', positions:'signals', alerts:'home', m9:'signals', hamoody:'signals', robot:'signals', invest:'home', markets:'home', agenda:'home', scanner:'home', daily:'home', chart:'analysis', strategies:'schools', mt5:'prefs', link:'prefs', account:'prefs', more:'prefs', about:'prefs', admin:'prefs'};
+function gNavHtml(){ return `<div class="pill g3pill">${GNAV.map(([id,ic,ar,en])=>`<a href="#${id}" data-r="${id}">${gNoir()&&window.PI?`<em class="dkic">${gPi(ic,26)}${gPi(ic,26,1)}</em>`:gic(ic,23,1.7)}<span>${G.lang==='ar'?ar:en}</span></a>`).join('')}</div>`; }
 /* No blinking: a page is redrawn only when its content changed, and entry animations play only when a page is opened. */
 let gLastR=null, gLastH=null, gCalmT=0;
 render = (function(prev){ return function(){ const v=$('view'), same=S.route===gLastR;
@@ -909,7 +911,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) gFeedPol
 
 /* Live data for the home page of the noir design (noir.js). */
 try{ window.__rx=Object.assign(window.__rx||{}, {api:{ ASSETS, last:a=>last(a), change24:a=>change24(a), range24:a=>range24(a), series:(a,t)=>series(a,t), fp:(a,v)=>fp(a,v), aicon:(a,n)=>aicon(a,n), gic, sess:()=>sessNow(),
-  sig:()=>HS.sig, sigAt:()=>HS.at, when:t=>gWhen(t), news:()=>strongToday(), newsState:()=>S.newsState, cur:c=>CUR_AR[c]||c, hhmm:t=>hhmm(t), mt:()=>gMtState(), MT, unread:()=>gUnread(), an:()=>S.analysis['XAU|'+S.tf]||S.analysis['XAU|1H'], schools:()=>enabledIds().length, analyze:(a,t)=>analyze(a,t), ACCS, L:gL, sw:gSw, pushOn:gPushOn, TFS, open:a=>{ try{ return rbMarketOpen(a); }catch(e){ return true; } } }}); }catch(e){ console.warn('api',e); }
+  sig:()=>HS.sig, sigAt:()=>HS.at, when:t=>gWhen(t), news:()=>strongToday(), newsState:()=>S.newsState, cur:c=>CUR_AR[c]||c, hhmm:t=>hhmm(t), mt:()=>gMtState(), MT, unread:()=>gUnread(), an:()=>S.analysis['XAU|'+S.tf]||S.analysis['XAU|1H'], schools:()=>enabledIds().length, analyze:(a,t)=>analyze(a,t), ACCS, L:gL, sw:gSw, pushOn:gPushOn, TFS, schoolsOf:(a,t)=>schoolsOf(a,t), ids:()=>enabledIds(), snames:()=>SCHOOLS.NAMES, votes:(a,t)=>frameVotes(a,t), fbias:v=>frameBias(v), planOf:(a,t)=>planOf(a,t), plan:(a,t)=>openSheet(a,t), events:()=>EVENTS, holiday:t=>holidayAr(t), ago:t=>agoAr(t), logout:()=>logout(), saveFavs:()=>store.set('favs',S.favs), acct:()=>RB.acct, open:a=>{ try{ return rbMarketOpen(a); }catch(e){ return true; } } }}); }catch(e){ console.warn('api',e); }
 
 gApplyLang(); gApplyAccent(); gApplyMotion();
 /* ===== END GOLD v3 LAYER ===== */

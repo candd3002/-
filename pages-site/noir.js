@@ -1,244 +1,480 @@
-/* Noir: the app's design (html.nr). One system for every page: noir.css holds the look, this file adds
-   the moving silk behind the pages, the home page, the sliding dock marker and the design switch in Settings.
-   Every number on the home page is live app data (window.__rx.api); nothing here is sample data. */
+/* The app's design (html.nr): every main page, the trade capsule above the dock, sheets, search and the chart engine.
+   noir.css holds the look. Every number is live app data (window.__rx.api); nothing here is sample data.
+   The classic design is untouched and can be chosen in Settings. */
 (function(){
 'use strict';
 const R=document.documentElement, nr=R.classList.contains('nr');
-const calm=()=>R.dataset.axmotion==='off'||R.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- design switch (both designs) ---------- */
-(window.BS_PLUGINS=window.BS_PLUGINS||[]).push(function(app){ const {VIEWS,AFTER}=app;
-  const card=()=>`<section class="nr-ds"><b>تصميم التطبيق</b><div><button data-nrd="noir" aria-pressed="${nr}">الجديد</button><button data-nrd="classic" aria-pressed="${!nr}">الكلاسيكي</button></div></section>`;
+/* ---------- design switch (shown in the classic design; this design has its own row in Settings) ---------- */
+if(!nr){ (window.BS_PLUGINS=window.BS_PLUGINS||[]).push(function(app){ const {VIEWS,AFTER}=app;
+  const card=()=>`<section class="nr-ds"><b>تصميم التطبيق</b><div><button data-nrd="noir" aria-pressed="false">الجديد</button><button data-nrd="classic" aria-pressed="true">الكلاسيكي</button></div></section>`;
   const pv=VIEWS.prefs; VIEWS.prefs=function(){ const h=pv.apply(this,arguments), k=h.indexOf('</header>'); return k>-1? h.slice(0,k+9)+card()+h.slice(k+9) : card()+h; };
   const pa=AFTER.prefs; AFTER.prefs=function(){ if(pa) pa.apply(this,arguments);
-    document.querySelectorAll('[data-nrd]').forEach(b=>b.onclick=()=>{ if((b.dataset.nrd==='noir')===nr) return; try{ localStorage.setItem('axDesign2', b.dataset.nrd); }catch(e){} location.reload(); }); };
-});
-if(!nr) return;
+    document.querySelectorAll('[data-nrd="noir"]').forEach(b=>b.onclick=()=>{ try{ localStorage.setItem('axDesign2','noir'); }catch(e){} location.reload(); }); };
+  }); return; }
 
-/* first start of this design: its own colour (it can be changed in Settings) */
+/* first start of this design: its own colour (it can be changed in Tools, Theme) */
 try{ if(!localStorage.getItem('axNoirInit')){ localStorage.setItem('axNoirInit','1'); localStorage.setItem('mrpro-gAcc','"pink"'); } }catch(e){}
-
+/* opening: the price line crosses the screen, the name comes up, and the app opens from the dot */
+window.__nrIntro=()=>{ try{ sessionStorage.setItem('mr-welcome2','1'); }catch(e){} if(calm()) return; const w=document.createElement('div'); w.className='nin'; w.setAttribute('aria-hidden','true');
+  const Y=[62,55,66,48,58,40,52,45,60,36,44,28,38,22], X=i=>i/(Y.length-1)*330+30, d='M'+Y.map((y,i)=>X(i).toFixed(0)+' '+y*2).join('L');
+  w.innerHTML=`<div class="nin-g"></div><div class="nin-c"><svg viewBox="0 0 390 170">${Y.map((y,i)=>`<rect x="${X(i)-5}" y="${y*2-(i%3?16:24)}" width="10" height="${i%3?32:46}" rx="3" class="${i&&Y[i]>Y[i-1]?'d':''}" style="animation-delay:${(i*.055).toFixed(2)}s"/>`).join('')}<path d="${d}" pathLength="1"/><circle cx="360" cy="44" r="6"/></svg><b>${[...'Baqer Sniper'].map((c,i)=>`<span style="animation-delay:${(.75+i*.035).toFixed(3)}s">${c===' '?'&nbsp;':c}</span>`).join('')}</b></div>`;
+  document.body.appendChild(w); let done=false; const out=()=>{ if(done) return; done=true; const c=w.querySelector('circle').getBoundingClientRect(); w.style.setProperty('--ix',(c.left+c.width/2)+'px'); w.style.setProperty('--iy',(c.top+c.height/2)+'px'); w.classList.add('out'); setTimeout(()=>w.remove(),900); }; w.onclick=out; setTimeout(out,2100); };
 /* the older theme's styles are off in this design */
 const mute=()=>{ const s=document.getElementById('axTheme'); if(s) s.media='not all'; };
 mute(); new MutationObserver(mute).observe(document.head,{childList:true});
 
-/* ---------- silk: a slow folded-fabric shader behind the top of every page ---------- */
-(function silk(){
-  const c=document.createElement('canvas'); c.id='silk'; c.setAttribute('aria-hidden','true'); document.body.prepend(c);
-  const gl=c.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'}); if(!gl){ c.remove(); return; }
-  const V='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const F=`precision mediump float;uniform vec2 r;uniform float t;uniform vec3 a,b,k;
-float fold(vec2 q){float s=0.,w=1.;for(int i=0;i<4;i++){q+=vec2(sin(q.y*1.35+t*.11+float(i)*1.7),cos(q.x*1.1-t*.09+float(i)*2.3))*.62;s+=w*sin(q.x*1.25+q.y*1.9);w*=.55;q*=1.32;}return s;}
-void main(){vec2 u=gl_FragCoord.xy/r;vec2 q=vec2(u.x*1.25,u.y*1.7*r.y/r.x*.62);q=mat2(.86,-.5,.5,.86)*q;
-float e=.035,h=fold(q),dx=(fold(q+vec2(e,0.))-h)/e,dy=(fold(q+vec2(0.,e))-h)/e;vec3 n=normalize(vec3(-dx,-dy,2.6));
-float d=max(dot(n,normalize(vec3(.45,.75,.62))),0.),sp=pow(max(dot(n,normalize(vec3(.25,.6,.9))),0.),22.);
-vec3 col=mix(k,b,smoothstep(.05,.95,d)*.9);col+=a*sp*.34;col*=.62+.38*smoothstep(-1.4,1.2,h);
-float f=smoothstep(0.,.62,u.y);col=mix(k,col,f);col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)-.5)*.012;gl_FragColor=vec4(col,1.);}`;
-  const sh=(t,s)=>{ const o=gl.createShader(t); gl.shaderSource(o,s); gl.compileShader(o); return o; };
-  const g=gl.createProgram(); gl.attachShader(g,sh(gl.VERTEX_SHADER,V)); gl.attachShader(g,sh(gl.FRAGMENT_SHADER,F)); gl.linkProgram(g);
-  if(!gl.getProgramParameter(g,gl.LINK_STATUS)){ c.remove(); return; }
-  gl.useProgram(g); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const lp=gl.getAttribLocation(g,'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-  const U=n=>gl.getUniformLocation(g,n), ur=U('r'),ut=U('t'),ua=U('a'),ub=U('b'),uk=U('k');
-  const hex=v=>{ v=v.trim().replace('#',''); return [0,2,4].map(i=>parseInt(v.slice(i,i+2),16)/255); };
-  let w=0,h=0,last=0,T=20+Math.random()*60,lost=false,drawn='';
-  const paint=()=>{ const s=getComputedStyle(R); gl.uniform3fv(ua,hex(s.getPropertyValue('--a1')||'#ffe3ed')); gl.uniform3fv(ub,hex(s.getPropertyValue('--a3')||'#8e2a57').map(v=>v*.86)); gl.uniform3fv(uk,[.043,.02,.031]); };
-  const size=()=>{ w=c.width=Math.max(120,Math.round(c.clientWidth*.5)); h=c.height=Math.max(120,Math.round(c.clientHeight*.5)); gl.viewport(0,0,w,h); gl.uniform2f(ur,w,h); };
-  const draw=()=>{ paint(); gl.uniform1f(ut,T); gl.drawArrays(gl.TRIANGLES,0,3); };
-  c.addEventListener('webglcontextlost',e=>{ e.preventDefault(); lost=true; c.style.display='none'; });
-  size(); draw(); addEventListener('resize',()=>{ if(!lost){ size(); draw(); } });
-  // 24 frames a second, only while the fabric can be seen; still when motion is off
-  const loop=t=>{ requestAnimationFrame(loop); if(lost||document.hidden||t-last<41) return; const dt=Math.min(.1,(t-last)/1000); last=t;
-    const y=scrollY||0, o=Math.max(0,1-y/420); c.style.opacity=(o*(R.dataset.route==='home'?1:.62)).toFixed(3); if(o<=0) return;
-    const key=R.dataset.acc||''; if(calm()){ if(drawn===key) return; drawn=key; draw(); return; } drawn=''; T+=dt; draw(); };
-  requestAnimationFrame(loop);
-})();
-
 /* ---------- helpers ---------- */
-const A=()=>window.__rx&&window.__rx.api, $=id=>document.getElementById(id);
+const calm=()=>R.dataset.axmotion==='off'||R.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const A=()=>window.__rx&&window.__rx.api, $=id=>document.getElementById(id), qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f2=(v,d=2)=>(+v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const tf=f=>{ try{ return f(); }catch(e){ return null; } };
-const chev='<svg class="nc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
-const SPAN={d:['يوم','15m',96],w:['أسبوع','1H',120],m:['شهر','4H',132]}; let span='d';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ic=(n,z=22,fill)=>{ const d=window.PI&&PI[n]; return d?`<svg class="gi i-${n}" width="${z}" height="${z}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d[fill?1:0]}</svg>`:''; };
+const chev=`<span class="chev">${ic('caret',16)}</span>`;
+const hm=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const day=t=>{ const d=new Date(t), n=new Date(), y=new Date(n-864e5); return d.toDateString()===n.toDateString()?'اليوم':d.toDateString()===y.toDateString()?'أمس':d.toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}); };
+const left=ms=>{ const m=Math.max(0,Math.round(ms/6e4)); return m>=1440?Math.floor(m/1440)+' ي '+Math.floor(m%1440/60)+' س':m>=60?Math.floor(m/60)+' س '+(m%60)+' د':m+' د'; };
+const sgn=(v,d=0)=>`<i class="ltr">${v>0?'+':v<0?'−':''}${f2(Math.abs(v),d)}</i>`;
+const cls=v=>v>0?'up':v<0?'dn':'';
+const set=(el,h)=>{ if(el&&el._h!==h){ el._h=h; el.innerHTML=h; } };
+const fpx=(a,v)=>v==null||!isFinite(v)?'—':f2(v,A().ASSETS[a]?A().ASSETS[a].dec:2);
+const coin=(a,z=40)=>`<span class="coin c-${a}" style="--z:${z}px" aria-hidden="true">${COIN[a]||`<b>${esc(a.slice(0,2))}</b>`}</span>`;
+const flag=(a,b)=>`<svg viewBox="0 0 40 40">${a}${b||''}</svg>`;
+const COIN={ XAU:'<b>Au</b>', XAG:'<b>Ag</b>',
+  EUR:flag('<rect width="40" height="40" fill="#2b4aa8"/>','<g fill="#ffd75e">'+[...Array(12)].map((_,i)=>`<circle cx="${(20+11*Math.sin(i*Math.PI/6)).toFixed(1)}" cy="${(20-11*Math.cos(i*Math.PI/6)).toFixed(1)}" r="1.7"/>`).join('')+'</g>'),
+  GBP:flag('<rect width="40" height="40" fill="#24408e"/>','<path d="M0 0L40 40M40 0L0 40" stroke="#fff" stroke-width="7"/><path d="M0 0L40 40M40 0L0 40" stroke="#d5304a" stroke-width="2.6"/><path d="M20 0V40M0 20H40" stroke="#fff" stroke-width="11"/><path d="M20 0V40M0 20H40" stroke="#d5304a" stroke-width="6"/>'),
+  BTC:'<b>₿</b>', SOL:flag('<rect width="40" height="40" fill="#17131f"/>','<g fill="#b69cff"><path d="M14 11h16l-4 4H10z"/><path d="M10 18h16l4 4H14z" fill="#8fd8ff"/><path d="M14 25h16l-4 4H10z" fill="#7ff0c0"/></g>'),
+  US500:'<b class="s">500</b>', US100:'<b class="s">100</b>', US30:'<b class="s">30</b>' };
 
-/* illustrations of the four tools: drawn for this app, in its colours */
-const DEF='<defs><linearGradient id="nA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset=".5" stop-color="var(--a2)"/><stop offset="1" stop-color="var(--a3)"/></linearGradient><linearGradient id="nB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a2)"/><stop offset="1" stop-color="var(--a3)"/></linearGradient><linearGradient id="nD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a3)"/><stop offset="1" stop-color="var(--n0)"/></linearGradient></defs>';
-const bar=(x,y,k)=>`<g class="nbar" style="--k:${k}"><g transform="translate(${x} ${y})"><path d="M14 0H74L88 14H0Z" fill="var(--a1)"/><path d="M0 14H88L80 40H8Z" fill="url(#nB)"/><path d="M88 14L74 0L92 24L80 40Z" fill="var(--a3)"/><path d="M18 24H66" stroke="var(--a1)" stroke-opacity=".5" stroke-width="1.4"/></g></g>`;
-const ART={
- invest:`<svg viewBox="0 0 200 150" aria-hidden="true">${DEF}<path d="M8 136H192" stroke="var(--a2)" stroke-opacity=".25"/>${bar(12,95,0)}${bar(104,95,1)}${bar(58,53,2)}<path class="ndraw" pathLength="1" d="M20 60C50 62 62 34 92 32S140 26 182 10" fill="none" stroke="var(--a1)" stroke-width="1.6" stroke-linecap="round"/></svg>`,
- m9:`<svg viewBox="0 0 200 150" aria-hidden="true">${DEF}<g fill="none" stroke="var(--a2)"><circle cx="100" cy="76" r="66" stroke-opacity=".18"/><circle cx="100" cy="76" r="48" stroke-opacity=".34"/><circle cx="100" cy="76" r="30" stroke-opacity=".6"/></g><g class="nspin"><path d="M100 76L100 10A66 66 0 0 1 157 43Z" fill="var(--a2)" opacity=".28"/><path d="M100 76L157 43" stroke="var(--a1)" stroke-width="1.4"/></g><path d="M100 2v20M100 130v18M26 76h20M154 76h20" stroke="var(--a1)" stroke-width="1.6" stroke-linecap="round"/><circle cx="100" cy="76" r="13" fill="url(#nA)"/><circle class="nblip" cx="132" cy="52" r="4" fill="var(--a1)"/></svg>`,
- hm:`<svg viewBox="0 0 200 150" aria-hidden="true">${DEF}<rect x="14" y="70" width="98" height="46" rx="6" fill="var(--a2)" fill-opacity=".1" stroke="var(--a2)" stroke-opacity=".6" stroke-dasharray="4 5"/><g>${[[24,84,18],[39,90,16],[54,80,20],[69,88,18],[84,82,22],[99,78,20],[122,54,30],[140,38,30],[158,26,26],[176,12,26]].map((c,i)=>`<g class="ncan" style="--k:${i}"><path d="M${c[0]+4} ${c[1]-7}V${c[1]+c[2]+7}" stroke="var(--a2)" stroke-opacity=".7"/><rect x="${c[0]}" y="${c[1]}" width="8" height="${c[2]}" rx="2" fill="${i>5?'url(#nA)':'var(--a3)'}"/></g>`).join('')}</g></svg>`,
- schools:`<svg viewBox="0 0 200 150" aria-hidden="true">${DEF}<g fill="none" stroke-linecap="round">${[64,53,42,31,20].map((r,i)=>`<path d="M${100-r} 132A${r} ${r*1.7} 0 0 1 ${100+r} 132" stroke="var(--a2)" stroke-opacity=".16" stroke-width="6"/><path class="ndraw" style="--k:${i}" pathLength="1" d="M${100-r} 132A${r} ${r*1.7} 0 0 1 ${100+r} 132" stroke="${['var(--a3)','var(--a3)','var(--a2)','var(--at)','var(--a1)'][i]}" stroke-width="6"/>`).join('')}</g></svg>` };
+/* the older pages draw with the same icons */
+const OLD={bolt:'zap',boltS:'zap',robot:'cpu',target:'aim',layers:'cap',timer:'clock',doc:'bars',loop:'swap',mount:'zig',chart:'markets',calc:'gauge'}, pn=k=>OLD[k]||k;
+window.__pi={ coin, has:k=>!!(window.PI&&PI[pn(k)]), ic:(k,z)=>ic(pn(k),z), tile:(k,z,i)=>`<span class="b-i" style="width:${z||44}px;height:${z||44}px">${ic(pn(k),i||22,1)}</span>` };
 
-/* ---------- home page ---------- */
-const tool=(href,art,t,s,id)=>`<a class="np" href="${href}"><span class="np-art">${ART[art]}</span><span class="np-t"><b>${t}</b><small${id?` id="${id}"`:''}>${s}</small></span></a>`;
-const link=(href,ic,t)=>`<a href="${href}">${A().gic(ic,22)}<span>${t}</span></a>`;
-function home(S){ const nm=esc((S.session&&S.session.name)||'باقر');
-  const fav=['XAG','EUR','BTC','US100','US500','US30'].filter(a=>A().ASSETS[a]);
-  return `<section class="nh1">
-  <header class="nh-h"><span class="nh-av"><img src="assets/me.jpg" alt=""></span><div><b>${nm}</b><small id="nSess"></small></div><a class="nh-bell" href="#alerts" aria-label="التنبيهات">${A().gic('bell',22)}<i id="nUn" hidden></i></a></header>
-  <div class="nh-price"><span class="nh-lab">الذهب <span class="ltr">XAU/USD</span></span>
-    <div class="nh-num ltr" id="nPx" aria-label="سعر الذهب"><span>—</span></div><div class="nh-chg ltr" id="nCh"></div></div>
-  <div class="nh-ch" id="nChart"><svg viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="nF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a2)" stop-opacity=".32"/><stop offset="1" stop-color="var(--a2)" stop-opacity="0"/></linearGradient></defs><path id="nArea" fill="url(#nF)"/><path id="nLine" fill="none" stroke="var(--a1)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg><i class="nh-dot" id="nDot"></i><i class="nh-x" id="nX"></i><span class="nh-tip ltr" id="nTip"></span></div>
-  <div class="nh-seg" role="group" aria-label="مدة الشارت">${Object.keys(SPAN).map(k=>`<button data-nsp="${k}" aria-pressed="${k===span}">${SPAN[k][0]}</button>`).join('')}</div>
-  <div class="nh-rng"><span><small>أدنى 24 ساعة</small><b class="num" id="nLo">—</b></span><i><em id="nPos"></em></i><span><small>أعلى 24 ساعة</small><b class="num" id="nHi">—</b></span></div>
-  <div class="nh-cta"><a class="nb" href="#analysis" data-an="XAU">افتح الشارت</a><a class="nb g" href="#alerts">تنبيه سعر</a></div>
+// a number counts up to its value the first time it is shown
+const count=el=>{ if(!el||calm()) return; const w=document.createTreeWalker(el,4); let t; while((t=w.nextNode())&&!/\d/.test(t.data)); if(!t) return; const full=t.data, m=full.match(/[\d,]+(\.\d+)?/); if(!m) return; const v=+m[0].replace(/,/g,''), d=(m[1]||'.').length-1, t0=performance.now(); let last=null;
+  const go=n=>{ if(!t.isConnected||(last!=null&&t.data!==last)) return; const k=clamp((n-t0)/850,0,1); last=t.data=k===1?full:full.replace(m[0],f2(v*(1-Math.pow(1-k,4)),d)); if(k<1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
 
-  <h2 class="nh-t">الصفقة الآن</h2><div id="nTrade"></div>
-  <h2 class="nh-t">التداول التلقائي</h2><div id="nAuto"></div>
+/* ---------- bottom sheet ---------- */
+let SH=null;
+function sheet(html,o={}){ if(SH) SH.close(true); const w=document.createElement('div'); w.className='psh'+(o.cls?' '+o.cls:''); w.innerHTML=`<div class="psh-b" role="dialog" aria-modal="true" aria-label="${esc(o.label||'')}"><div class="psh-g"><i></i></div><div class="psh-c">${html}</div></div>`;
+  document.body.appendChild(w); const b=w.firstChild, c=w.querySelector('.psh-c'), back=document.activeElement; let y0=null, dy=0;
+  const close=now=>{ if(SH!==me) return; SH=null; R.classList.remove('psh-on'); document.removeEventListener('keydown',key); w.classList.remove('on'); setTimeout(()=>w.remove(),now?0:380); if(back&&back.focus) tf(()=>back.focus({preventScroll:true})); };
+  const key=e=>{ if(e.key==='Escape') close(); }; const me={el:w,close,body:c}; SH=me;
+  document.addEventListener('keydown',key); w.addEventListener('click',e=>{ if(e.target===w||e.target.closest('[data-close]')) close(); else if(e.target.closest('a[href^="#"]')) close(); });
+  const G=w.querySelector('.psh-g'); G.onpointerdown=e=>{ y0=e.clientY; dy=0; G.setPointerCapture(e.pointerId); b.style.transition='none'; };
+  G.onpointermove=e=>{ if(y0==null) return; dy=Math.max(0,e.clientY-y0); b.style.transform=`translateY(${dy}px)`; };
+  G.onpointerup=G.onpointercancel=()=>{ if(y0==null) return; y0=null; b.style.transition=''; b.style.transform=''; if(dy>90) close(); };
+  R.style.setProperty('--oy',((scrollY||0)+innerHeight*.4).toFixed(0)+'px'); R.classList.add('psh-on'); void w.offsetWidth; w.classList.add('on'); count(w.querySelector('.sh-big b')); return me; }
 
-  <h2 class="nh-t">أدواتك</h2>
-  <div class="nh-tools" id="nTools">${tool('#invest','invest','تداول استثمار','خطة الذهب خطوة بخطوة')}${tool('#m9','m9','M9','إشارات الذهب')}${tool('#hamoody','hm','مؤشر باقر','الصفقات على الشارت','nHm')}${tool('#schools','schools','المدارس الخمس','اتفاق المدارس على الذهب','nSc')}</div>
+/* ---------- chart engine: one canvas for the line (home) and the candles (chart page) ---------- */
+const pop=p=>{ p=clamp(p,0,1); const c=1.9, q=p-1; return 1+(c+1)*q*q*q+c*q*q; };
+const css=n=>getComputedStyle(R).getPropertyValue(n).trim();
+// where the price spent its time: a soft map behind the chart. Each column keeps what came before it, older time fades
+function heatMap(B,lo,hi,rgb){ const N=56, n=B.length, cv=document.createElement('canvas'); cv.width=n; cv.height=N; const x=cv.getContext('2d'), I=x.createImageData(n,N), s=new Float32Array(N), M=new Float32Array(n*N), z=(hi-lo)/N; let mx=0;
+  B.forEach((b,i)=>{ const a=clamp(Math.floor((b.l-lo)/z),0,N-1), e=clamp(Math.floor((b.h-lo)/z),0,N-1), w=1/(e-a+1); for(let q=0;q<N;q++){ s[q]*=.972; if(q>=a&&q<=e) s[q]+=w; } for(let q=0;q<N;q++){ const v=(s[Math.max(0,q-1)]+2*s[q]+s[Math.min(N-1,q+1)])/4; M[i*N+q]=v; mx=Math.max(mx,v); } });
+  const [c3,c2,w]=rgb, c1=w.map((v,i)=>v*.62+c2[i]*.38); for(let i=0;i<n;i++) for(let q=0;q<N;q++){ const v=Math.pow(M[i*N+q]/mx,.8), k=((N-1-q)*n+i)*4, u=v<.55?v/.55:(v-.55)/.45, A1=v<.55?c3:c2, A2=v<.55?c2:c1; for(let j=0;j<3;j++) I.data[k+j]=A1[j]+(A2[j]-A1[j])*u; I.data[k+3]=255*clamp(v*1.25-.06,0,.84); }
+  x.putImageData(I,0,0); return cv; }
+const OV={heat:0,lv:0,ma:1,tr:1,mv:0,...(tf(()=>JSON.parse(localStorage.getItem('px-ov')))||{})};
+let SHAPE={};   // the shape last drawn, per kind of chart
+function Chart(cv,o){ const me={mf:null,o,B:[],sel:null,k:1,cm:null,fx:o.ov?{...OV}:{ma:1,tr:1}}; let W=0,H=0,x=cv.getContext('2d'),raf=0,t0=0,C={};
+  const pal=()=>{ C={k:R.dataset.acc,a1:css('--a1')||'#ffe3ed',a2:css('--a2')||'#f08bb8',a3:css('--a3')||'#8e2a57',up:css('--nup'),dn:css('--ndn'),tx:css('--nt'),mu:css('--nm'),bg:css('--n0')}; };
+  const alpha=(c,a)=>{ c=c.replace('#',''); return `rgba(${parseInt(c.slice(0,2),16)},${parseInt(c.slice(2,4),16)},${parseInt(c.slice(4,6),16)},${a})`; };
+  const size=()=>{ const d=Math.min(3,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return false; if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){ cv.width=Math.round(w*d); cv.height=Math.round(h*d); } W=w; H=h; x.setTransform(d,0,0,d,0,0); return true; };
+  me.load=()=>{ const s=tf(()=>A().series(o.a,o.tf)); if(!s||!s.c||s.c.length<5) return false; const B=s.c.slice(-o.n).map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c})), px=A().last(o.a), L=B[B.length-1]; if(px){ L.c=px; L.h=Math.max(L.h,px); L.l=Math.min(L.l,px); }
+    me.B=B; const off=s.c.length-B.length; me.e=o.candles&&s.ema20?[s.ema20.slice(off),s.ema50.slice(off)]:null; return true; };
+  const geo=()=>{ const B=me.B, axis=o.candles?58:0, bot=o.candles?24:26, top=o.candles?14:30; let lo=Infinity,hi=-Infinity; B.forEach(b=>{ lo=Math.min(lo,o.candles?b.l:b.c); hi=Math.max(hi,o.candles?b.h:b.c); });
+    const pad=(hi-lo)*.03||1; if(o.candles) (o.lines&&me.fx.tr?o.lines():[]).forEach(l=>{ const m=(hi-lo)*.55; if(l.p>hi&&l.p-hi<m) hi=l.p; if(l.p<lo&&lo-l.p<m) lo=l.p; }); const l2=lo-pad,h2=hi+pad;
+    return {top,axis,bot,lo:l2,hi:h2,w:W-axis,X:i=>o.candles?(i+.5)*(W-axis)/(B.length+1.5):i/(B.length-1)*(W-14),Y:v=>top+(h2-v)/(h2-l2)*(H-top-bot)}; };
+  const stepOf=r=>{ const p=Math.pow(10,Math.floor(Math.log10(r))), m=r/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; };
+  me.draw=()=>{ if(!me.B.length||!size()) return; if(!C.a1||C.k!==R.dataset.acc) pal(); const B=me.B,g=geo(),n=B.length; x.clearRect(0,0,W,H); x.lineJoin=x.lineCap='round'; const F=getComputedStyle(R).getPropertyValue('--f-num')||'sans-serif';
+    const k=me.k, m=Math.max(2,Math.ceil(n*k)), fx=me.fx, mf=me.mf, old=mf!=null&&me.old, em=mf==null?1:mf, was=(i,j)=>{ const u=i/(n-1)*(old.length-1), a=Math.floor(u), b=Math.min(old.length-1,a+1); return old[a][j]+(old[b][j]-old[a][j])*(u-a); };
+    if(fx.heat>0){ const key=B[0].t+'|'+B[n-1].h+'|'+B[n-1].l+'|'+g.lo+'|'+g.hi+C.k; if(me.hk!==key){ const h=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)); me.hk=key; me.hm=heatMap(B,g.lo,g.hi,[h(C.a3),h(C.a2),h(C.a1)]); } x.save(); x.beginPath(); x.rect(0,0,(o.candles?g.w:W)*k,H); x.clip(); x.globalAlpha=fx.heat*em; x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.drawImage(me.hm,0,g.top,o.candles?g.X(n-1)+g.X(0):W-14,H-g.top-g.bot); x.restore(); }
+    if(o.candles){ // grid and price axis
+      const st=stepOf((g.hi-g.lo)/5); x.font='500 10.5px '+F; x.textBaseline='middle'; x.textAlign='left';
+      for(let v=Math.ceil(g.lo/st)*st;v<g.hi;v+=st){ const y=g.Y(v); if(y<g.top-4||y>H-g.bot) continue; x.strokeStyle=alpha(C.tx,.055); x.lineWidth=1; x.beginPath(); x.moveTo(0,Math.round(y)+.5); x.lineTo(g.w,Math.round(y)+.5); x.stroke(); x.fillStyle=alpha(C.mu,.85); x.fillText(f2(v,Math.min(st<1?A().ASSETS[o.a].dec:st%1?1:0,5)),g.w+7,y); }
+      x.textAlign='center'; const ev=Math.ceil(n/4); for(let i=Math.floor(ev/2);i<n;i+=ev){ const d=new Date(B[i].t); x.fillStyle=alpha(C.mu,.75); x.fillText(o.tf==='15m'?hm(d):(d.getDate()+'/'+(d.getMonth()+1)+(o.tf==='1H'?' '+hm(d):'')),g.X(i),H-9); }
+      if(fx.mv>0){ const mx=Math.max(...B.map(b=>b.h-b.l))||1, w=g.w/(n+1.5)*.7; for(let i=0;i<m&&i<n;i++){ const b=B[i], h=(b.h-b.l)/mx*46*fx.mv*k*em; x.fillStyle=alpha(b.c>=b.o?C.up:C.dn,.34); x.fillRect(g.X(i)-w/2,H-g.bot-h,w,h); } }
+      if(fx.lv>0&&o.levels) o.levels().forEach(l=>{ const y=g.Y(l.p); if(y<g.top||y>H-g.bot) return; const c=l.p>B[n-1].c?C.dn:C.up, w=g.w*fx.lv*k; const G=x.createLinearGradient(0,0,g.w,0); G.addColorStop(0,alpha(c,.12)); G.addColorStop(1,alpha(c,.8)); x.fillStyle=G; x.fillRect(0,y-.6,w,1.2); x.beginPath(); x.arc(w-3,y,2.6,0,7); x.fillStyle=c; x.fill(); });
+      if(me.e&&fx.ma>0) [[me.e[0],alpha(C.a2,.85*fx.ma*em)],[me.e[1],alpha(C.a1,.38*fx.ma*em)]].forEach(([E,c])=>{ x.strokeStyle=c; x.lineWidth=1.3; x.beginPath(); let on=false; for(let i=0;i<m&&i<n;i++){ const y=g.Y(E[i]); if(!isFinite(y)||y<0||y>H-g.bot){ on=false; continue; } on?x.lineTo(g.X(i),y):x.moveTo(g.X(i),y); on=true; } x.stroke(); });
+      const bw=Math.max(1.6,g.w/(n+1.5)*.64), sh=[]; for(let i=0;i<m&&i<n;i++){ const b=B[i],u=b.c>=b.o,X=g.X(i),z=k===1?1:pop((k*n*1.02-i)/9),q=[b.o,b.h,b.l,b.c].map(g.Y); if(old) q.forEach((v,j)=>{ const w=was(i,j); q[j]=w+(v-w)*em; }); sh.push(q); const yc=(q[0]+q[3])/2,h=Math.max(1.2,Math.abs(q[0]-q[3]))*z,y1=yc-h/2; x.fillStyle=x.strokeStyle=u?C.up:C.dn; x.globalAlpha=me.sel!=null&&me.sel!==i?.55:1; x.fillRect(X-.55,yc-(yc-q[1])*z,1.1,(q[2]-q[1])*z); x.beginPath(); x.roundRect?x.roundRect(X-bw/2,y1,bw,h,Math.min(1.6,bw/4)):x.rect(X-bw/2,y1,bw,h); x.fill(); } x.globalAlpha=1; if(k===1) SHAPE.c=sh;
+      const used=[], tag=(p,bg,fg,dash,t)=>{ const y0=g.Y(p); if(y0<4||y0>H-g.bot+2) return; let y=y0; const near=used.filter(u=>Math.abs(u-y)<21); if(near.length){ const c=near[0]; y=y0<c?Math.min(...used.filter(u=>u<=c+.1&&u>c-43))-21:Math.max(...used.filter(u=>u>=c-.1&&u<c+43))+21; } used.push(y); x.strokeStyle=bg; x.globalAlpha=.7; x.setLineDash(dash); x.lineWidth=1; x.beginPath(); x.moveTo(0,Math.round(y0)+.5); x.lineTo(g.w,Math.round(y0)+.5); x.stroke(); x.setLineDash([]); x.globalAlpha=1; x.fillStyle=bg; x.beginPath(); x.roundRect?x.roundRect(g.w+2,y-10,g.axis-4,20,6):x.rect(g.w+2,y-10,g.axis-4,20); x.fill(); x.fillStyle=fg; x.textAlign='center'; x.font='700 10.5px '+F; x.fillText(f2(p,A().ASSETS[o.a].dec>3?4:A().ASSETS[o.a].dec),g.w+g.axis/2,y+.5);
+        if(t){ x.font='600 10.5px "IBM Plex Sans Arabic",sans-serif'; const tw=x.measureText(t).width+14; x.fillStyle=bg; x.beginPath(); x.roundRect?x.roundRect(8,y-9,tw,18,6):x.rect(8,y-9,tw,18); x.fill(); x.fillStyle=fg; x.fillText(t,8+tw/2,y+.5); } };
+      if(k===1&&mf==null){ tag(B[n-1].c,C.tx,C.bg,[2,3]); (o.lines&&fx.tr>0?o.lines():[]).sort((a,b)=>Math.abs(a.p-B[n-1].c)-Math.abs(b.p-B[n-1].c)).forEach(l=>tag(l.p,l.c==='up'?C.up:l.c==='dn'?C.dn:C.a2,C.bg,[5,4],l.t)); me.end=me.sel==null?[g.X(n-1),g.Y(B[n-1].c)]:null; o.end&&o.end(me.end); }
+    } else { // line: smooth curve, soft fill, highest and lowest point of the period
+      const P=[]; for(let i=0;i<n;i++) { let y=g.Y(B[i].c); if(old){ const w=was(i,0); y=w+(y-w)*em; } P.push([g.X(i),y]); } if(k===1) SHAPE.l=P.map(q=>[q[1]]); x.save(); x.beginPath(); x.rect(0,0,W*k,H); x.clip();
+      const path=()=>{ x.beginPath(); x.moveTo(P[0][0],P[0][1]); for(let i=1;i<n;i++){ const a=P[i-1],b=P[i],mx=(a[0]+b[0])/2; x.bezierCurveTo(mx,a[1],mx,b[1],b[0],b[1]); } };
+      path(); x.lineTo(P[n-1][0],H); x.lineTo(0,H); x.closePath(); const G=x.createLinearGradient(0,g.top,0,H); G.addColorStop(0,alpha(C.a2,.34)); G.addColorStop(1,alpha(C.a2,0)); x.fillStyle=G; x.fill();
+      const oy=g.Y(B[0].c); x.setLineDash([2,5]); x.strokeStyle=alpha(C.tx,.26); x.lineWidth=1; x.beginPath(); x.moveTo(0,oy); x.lineTo(W,oy); x.stroke(); x.setLineDash([]);
+      path(); x.strokeStyle=C.a1; x.lineWidth=2.2; if(me.sel!=null&&k===1){ const sx=P[me.sel][0]; x.save(); x.beginPath(); x.rect(sx,0,W,H); x.clip(); x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,.72)'; x.fillRect(sx,0,W,H); x.globalCompositeOperation='source-over'; path(); x.strokeStyle=alpha(C.a1,.26); x.stroke(); x.restore(); x.save(); x.beginPath(); x.rect(0,0,sx,H); x.clip(); path(); x.strokeStyle=C.a1; x.stroke(); x.restore(); } else x.stroke(); x.restore();
+      if(me.cm!=null&&me.sel==null){ const cx=me.cm*(P[n-1][0]+70), hx=Math.min(cx,P[n-1][0]), i=clamp(P.findIndex(q=>q[0]>=hx),1,n-1), a=P[i-1], b=P[i], u=clamp((hx-a[0])/(b[0]-a[0]),0,1), y=a[1]+(b[1]-a[1])*u*u*(3-2*u); x.save(); x.beginPath(); x.rect(cx-90,0,hx-cx+90,H); x.clip(); path(); const L=x.createLinearGradient(cx-90,0,cx,0); L.addColorStop(0,'rgba(255,255,255,0)'); L.addColorStop(1,'#fff'); x.strokeStyle=L; x.lineWidth=3.4; x.stroke(); x.restore(); if(cx<P[n-1][0]){ const R2=x.createRadialGradient(hx,y,0,hx,y,20); R2.addColorStop(0,alpha(C.a1,.85)); R2.addColorStop(1,alpha(C.a2,0)); x.fillStyle=R2; x.beginPath(); x.arc(hx,y,20,0,7); x.fill(); } }
+      if(k===1){ let a=0,z=0; B.forEach((b,i)=>{ if(b.c>B[a].c) a=i; if(b.c<B[z].c) z=i; }); x.font='600 11px '+F; x.fillStyle=alpha(C.tx,.78); x.textBaseline='middle'; if(me.sel==null&&mf==null) [[a,-13],[z,14]].forEach(([i,d])=>{ const s=f2(B[i].c), w=x.measureText(s).width/2+8; x.textAlign='center'; x.fillText(s,clamp(P[i][0],w,W-w),P[i][1]+d); });
+        const e=P[me.sel!=null?me.sel:n-1]; me.end=me.sel==null?e:null; o.end&&o.end(me.end); if(me.sel!=null){ const t=new Date(B[me.sel].t), s=(o.tf==='15m'?'':t.getDate()+'/'+(t.getMonth()+1)+' ')+hm(t); x.font='600 11px '+F; const w=x.measureText(s).width+18, cx=clamp(e[0],w/2+6,W-w/2-6); x.strokeStyle=alpha(C.tx,.4); x.lineWidth=1; x.beginPath(); x.moveTo(e[0],22); x.lineTo(e[0],H); x.stroke(); x.fillStyle=alpha(C.tx,.13); x.beginPath(); x.roundRect?x.roundRect(cx-w/2,0,w,21,10.5):x.rect(cx-w/2,0,w,21); x.fill(); x.fillStyle=C.tx; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,cx,11); } x.fillStyle=alpha(C.a2,.32); x.beginPath(); x.arc(e[0],e[1],9,0,7); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(e[0],e[1],4.2,0,7); x.fill(); } }
+    if(o.candles&&me.sel!=null){ const b=B[me.sel],X=g.X(me.sel),y=me.y!=null?clamp(me.y,g.top,H-g.bot):g.Y(b.c); x.strokeStyle=alpha(C.tx,.5); x.setLineDash([3,3]); x.lineWidth=1; x.beginPath(); x.moveTo(X,0); x.lineTo(X,H-g.bot); x.moveTo(0,y); x.lineTo(g.w,y); x.stroke(); x.setLineDash([]); const v=g.hi-(y-g.top)/(H-g.top-g.bot)*(g.hi-g.lo); x.fillStyle=C.a2; x.beginPath(); x.roundRect?x.roundRect(g.w+2,y-10,g.axis-4,20,6):x.rect(g.w+2,y-10,g.axis-4,20); x.fill(); x.fillStyle=css('--nink'); x.textAlign='center'; x.textBaseline='middle'; x.font='700 10.5px '+F; x.fillText(f2(v,A().ASSETS[o.a].dec>3?4:A().ASSETS[o.a].dec),g.w+g.axis/2,y+.5); } };
+  me.play=()=>{ cancelAnimationFrame(raf); pal(); me.old=SHAPE[o.candles?'c':'l']; me.mf=null; if(calm()){ me.k=1; me.draw(); return; } t0=performance.now();
+    if(me.old&&me.old.length>4){ me.k=1; const go=t=>{ const p=clamp((t-t0)/850,0,1), e=p<.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2; me.mf=p===1?null:e; me.draw(); if(p<1&&cv.isConnected) raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); return; } const go=t=>{ const p=clamp((t-t0)/900,0,1); me.k=p===1?1:1-Math.pow(1-p,3); me.draw(); if(p<1&&cv.isConnected) raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); };
+  me.comet=()=>{ if(calm()||me.k!==1||me.sel!=null||me.cm!=null||me.mf!=null||!me.B.length) return; const s=performance.now(), go=t=>{ const p=clamp((t-s)/1700,0,1); me.cm=p<1?p*p*(3-2*p):null; me.draw(); if(p<1&&cv.isConnected&&me.k===1&&me.mf==null) requestAnimationFrame(go); else me.cm=null; }; requestAnimationFrame(go); };
+  // an option of the chart fades in or out
+  me.opt=(n,on)=>{ const a=me.fx[n]||0, b=on?1:0, s=performance.now(); if(calm()){ me.fx[n]=b; return me.draw(); } const go=t=>{ const p=clamp((t-s)/620,0,1), e=1-Math.pow(1-p,3); me.fx[n]=p===1?b:clamp(a+(b-a)*e,.001,1); me.draw(); if(p<1&&cv.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+  me.tick=()=>{ if(me.k!==1||me.sel!=null||me.cm!=null||me.mf!=null) return; const c0=me.B.length&&me.B[me.B.length-1].c; if(!me.load()) return; const L=me.B[me.B.length-1], c1=L.c; if(!c0||c0===c1||calm()||cv.getBoundingClientRect().bottom<0) return me.draw(); o.move&&o.move(c1>c0);
+    const s=performance.now(), B=me.B, go=t=>{ if(me.B!==B||me.k!==1) return; const p=clamp((t-s)/480,0,1); L.c=p===1?c1:c0+(c1-c0)*(1-Math.pow(1-p,3)); me.draw(); if(p<1&&cv.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+  // touch: a finger moving sideways reads the chart, moving up or down scrolls the page
+  let sx=null,sy=0,on=false; const at=e=>{ const r=cv.getBoundingClientRect(),z=r.width/W||1,g=geo(),p=(e.clientX-r.left)/z,n=me.B.length; me.sel=clamp(o.candles?Math.round(p/(g.w/(n+1.5))-.5):Math.round(p/(W-14)*(n-1)),0,n-1); me.y=(e.clientY-r.top)/z; if(me.ls!==me.sel){ me.ls=me.sel; if(navigator.vibrate&&e.pointerType==='touch') tf(()=>navigator.vibrate(3)); } me.draw(); o.read&&o.read(me.B[me.sel],me.B[0]); };
+  const off=()=>{ if(sx==null) return; sx=null; on=false; me.sel=null; me.y=null; me.draw(); o.read&&o.read(null); };
+  cv.onpointerdown=e=>{ if(!me.B.length||me.k!==1||me.mf!=null) return; sx=e.clientX; sy=e.clientY; if(e.pointerType==='mouse'){ on=true; at(e); } }; cv.onpointermove=e=>{ if(sx==null) return; if(!on&&Math.abs(e.clientX-sx)>7&&Math.abs(e.clientX-sx)>Math.abs(e.clientY-sy)){ on=true; tf(()=>cv.setPointerCapture(e.pointerId)); } if(on) at(e); };
+  cv.onpointerup=cv.onpointercancel=cv.onpointerleave=off;
+  return me; }
 
-  <h2 class="nh-t">الأسواق<a href="#markets">الكل</a></h2>
-  <div class="nh-mk">${fav.map(a=>`<a href="#analysis" data-an="${a}">${A().aicon(a,40)}<span class="n1"><b>${esc(A().ASSETS[a].name)}</b><small class="ltr">${esc(A().ASSETS[a].sym)}</small></span><svg viewBox="0 0 72 28" width="72" height="28" aria-hidden="true"><path data-sp="${a}" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="n2"><b class="num ltr" data-px="${a}">—</b><small class="num ltr" data-ch="${a}"></small></span></a>`).join('')}</div>
-
-  <div id="nNews"></div>
-  <nav class="nh-more" aria-label="المزيد">${link('#link','mt5','ربط الحساب')}${link('#robot','zap','الروبوت')}${link('#trades','bars','السجل')}${S.isOwner?link('#admin','shield','لوحة التحكم'):link('#more','spark','المزيد')}</nav>
-</section>`; }
-
-let pts=[], shown='', lastPx=0;
-function curve(P){ let d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFixed(1); for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i],m=((a[0]+b[0])/2).toFixed(1); d+=`C${m} ${a[1].toFixed(1)} ${m} ${b[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`; } return d; }
-function chart(draw){ const L=$('nLine'); if(!L) return; const [,k,n]=SPAN[span], s=tf(()=>A().series('XAU',k)); if(!s||!s.c||s.c.length<3) return;
-  const v=s.c.slice(-n).map(b=>({t:b.t,c:b.c})), px=A().last('XAU'); if(px) v[v.length-1].c=px;
-  const c=v.map(x=>x.c), lo=Math.min(...c), hi=Math.max(...c); pts=v.map((x,i)=>[i/(v.length-1)*400, 156-(x.c-lo)/((hi-lo)||1)*138, x.c, x.t]);
-  const d=curve(pts); L.setAttribute('d',d); $('nArea').setAttribute('d',d+'L400 170L0 170Z');
-  const e=pts[pts.length-1], dot=$('nDot'); dot.style.top=(e[1]/170*100)+'%'; dot.classList.add('on');
-  if(draw&&!calm()){ const b=$('nChart'); b.classList.remove('draw'); void b.offsetWidth; b.classList.add('draw'); } }
-/* price: only the digits that changed roll, up or down */
-function price(px){ const el=$('nPx'); if(!el) return; const s=f2(px); if(s===shown&&el.dataset.ok) return; const up=px>=lastPx, i=s.indexOf('.');
-  const old=el.dataset.ok&&shown.length===s.length?shown:null;
-  el.innerHTML=[...s].map((ch,j)=>`<span class="${j>=i?'c ':''}${/\d/.test(ch)?'d ':''}${old&&old[j]!==ch&&!calm()?(up?'ru':'rd'):''}">${ch}</span>`).join('');
-  el.dataset.ok='1'; shown=s; lastPx=px; }
-/* every signal the app has now, newest first, in one shape */
+/* ---------- signals: every signal the app has now, newest first, in one shape ---------- */
 const LV={pending:'wait',active:'open',open:'open',won:'win',win:'win',lost:'loss',loss:'loss',be:'be',expired:'off'};
-function signals(){ const o=[]; (A().sig()||[]).forEach(g=>o.push({src:'مؤشر باقر',href:'#hamoody',d:g.d,en:g.en,sl:g.sl,tp:g.tp,t:g.t,st:LV[g.st]||'off',x:g.st==='won'?g.tp:g.st==='lost'?g.sl:null}));
-  ((window.M9&&window.M9.sig)||[]).forEach(g=>o.push({src:'M9',href:'#m9',d:g.d,en:g.en,sl:g.sl0||g.sl,tp:g.tp,t:g.t,st:LV[g.st]||'off',x:g.exit}));
+const ST={wait:'بانتظار السعر',open:'مفتوحة',win:'وصلت الهدف',loss:'ضربت الوقف',be:'على الدخول',off:'ما تفعّلت'};
+function signals(){ const o=[]; (A().sig()||[]).forEach(g=>o.push({k:'h'+g.t,src:'مؤشر باقر',href:'#hamoody',d:g.d,en:g.en,sl:g.sl,tp:g.tp,t:g.t,st:LV[g.st]||'off',x:g.st==='won'?g.tp:g.st==='lost'?g.sl:null}));
+  ((window.M9&&window.M9.sig)||[]).forEach(g=>o.push({k:'m'+g.t,src:'M9',href:'#m9',d:g.d,en:g.en,sl:g.sl0||g.sl,tp:g.tp,t:g.t,st:LV[g.st]||'off',x:g.exit}));
   return o.sort((a,b)=>b.t-a.t); }
-function liveCard(g){ const px=A().last('XAU')||g.en, k=Math.max(0,Math.min(1,(px-g.sl)/((g.tp-g.sl)||1))), e=Math.max(0,Math.min(1,(g.en-g.sl)/((g.tp-g.sl)||1))), pl=Math.round((px-g.en)*g.d*10);
-  return `<a class="ncard ntr" href="${g.href}"><div class="ntr-h"><b class="${g.d>0?'nup':'ndn'}">${g.d>0?'شراء':'بيع'} الذهب</b><small>${g.src}</small><span>${g.st==='open'?`<em class="num ${pl>=0?'nup':'ndn'}"><i class="ltr">${pl>=0?'+':'−'}${Math.abs(pl)}</i> بيب</em>`:'بانتظار السعر'}</span></div>
-     <div class="ntr-b" dir="ltr"><i style="width:${(k*100).toFixed(1)}%"></i><u style="left:${(e*100).toFixed(1)}%"></u><em style="left:${(k*100).toFixed(1)}%"></em></div>
-     <div class="ntr-l" dir="ltr"><span><small>الوقف</small><b class="num">${f2(g.sl)}</b></span><span><small>الدخول</small><b class="num">${f2(g.en)}</b></span><span><small>الهدف</small><b class="num">${f2(g.tp)}</b></span></div></a>`; }
-function trade(){ const b=$('nTrade'); if(!b) return; const g=signals().filter(x=>x.st==='open'||x.st==='wait').sort((x,y)=>(y.st==='open')-(x.st==='open')||y.t-x.t);
-  const H=g.length? g.slice(0,3).map(liveCard).join('') : `<div class="ncard nempty"><i class="npulse"></i><div><b>${A().sigAt()||(window.M9&&window.M9.at)?'ماكو صفقة مفتوحة هسه':'جارٍ تحميل الصفقات'}</b><small>يوصلك إشعار مع أول إشارة</small></div></div>`;
-  if(b._h!==H){ b._h=H; b.innerHTML=H; } }
-function auto(){ const b=$('nAuto'); if(!b) return; const st=A().MT&&A().MT.st, on=!!(st&&st.connected), a=(st&&st.autoEa)||{}, hb=(st&&st.hb)||{};
-  const H=!on? `<a class="ncard nauto" href="${A().mt()==='off'?'#link':'#mt5'}"><div class="na-h"><span><b>${A().mt()==='off'?'اربط حساب MT5':'التداول التلقائي'}</b><small>${A().mt()==='off'?'حتى تنفتح الصفقات على حسابك تلقائياً':'افتح الصفحة لمعرفة الحالة'}</small></span>${chev}</div></a>`
-   : `<a class="ncard nauto${a.on?' on':''}" href="#mt5"><div class="na-h"><span><b>${a.on?'يعمل الآن':'متوقف'}</b><small>${st.demo?'حساب تجريبي':'حساب حقيقي'}</small></span><i class="na-sw" aria-hidden="true"></i></div>
-     <div class="na-k"><span><small>الرصيد الحالي</small><b class="num ltr">${hb.eq!=null?f2(hb.eq):hb.bal!=null?f2(hb.bal):'—'}</b></span><span><small>اللوت</small><b class="num ltr">${+a.lot?+a.lot:'حسب المخاطرة'}</b></span><span><small>حد الخسارة اليومي</small><b class="num ltr">${a.today||a.dayUsd||70}$</b></span></div></a>`;
-  if(b._h!==H){ b._h=H; b.innerHTML=H; } }
-function news(){ const b=$('nNews'); if(!b) return; const n=(tf(()=>A().news())||[]).find(e=>e.t>Date.now()-3e5); let H='';
-  if(n){ const nm=window.NEWSX?tf(()=>NEWSX.explain({cur:n.cur,title:n.n}).name)||n.n:n.n, m=Math.round((n.t-Date.now())/6e4);
-    H=`<h2 class="nh-t">الخبر القوي القادم<a href="#agenda">الأجندة</a></h2><a class="ncard nnews" href="#agenda"><span class="num ltr">${esc(A().hhmm(n.t))}</span><div><b>${esc(nm)}</b><small>${esc(A().cur(n.cur))} · ${m>0?'بعد '+(m>=60?Math.floor(m/60)+' س '+(m%60)+' د':m+' د'):'الآن'}</small></div></a>`; }
-  if(b._h!==H){ b._h=H; b.innerHTML=H; } }
-function spark(a){ const p=document.querySelector(`[data-sp="${a}"]`), s=tf(()=>A().series(a,'1H')); if(!p||!s||!s.c||s.c.length<5) return; const c=s.c.slice(-32).map(x=>x.c), lo=Math.min(...c), hi=Math.max(...c);
-  p.setAttribute('d','M'+c.map((v,i)=>(i/(c.length-1)*72).toFixed(1)+' '+(25-(v-lo)/((hi-lo)||1)*22).toFixed(1)).join('L')); p.style.stroke=(tf(()=>A().change24(a))||0)>=0?'var(--nup)':'var(--ndn)'; }
-function fill(first){ const x=A(); if(!x||!$('nPx')) return; const px=x.last('XAU');
-  if(px){ price(px); const ch=tf(()=>x.change24('XAU')), r=tf(()=>x.range24('XAU'));
-    if(ch!=null&&isFinite(ch)){ const df=px-px/(1+ch/100), e=$('nCh'); e.textContent=(ch>=0?'▲ ':'▼ ')+Math.abs(df).toFixed(2)+'  ('+Math.abs(ch).toFixed(2)+'%)'; e.className='nh-chg ltr '+(ch>=0?'nup':'ndn'); }
-    if(r){ $('nLo').textContent=f2(r.lo); $('nHi').textContent=f2(r.hi); $('nPos').style.left=Math.max(2,Math.min(98,(px-r.lo)/((r.hi-r.lo)||1)*100))+'%'; }
-    chart(first); }
-  const q=tf(()=>x.sess()); if(q) $('nSess').textContent=q.open&&q.open.length?'جلسة '+q.open.map(o=>o.n).join(' و'):'السوق هادئ';
-  const un=tf(()=>x.unread())||0, u=$('nUn'); u.hidden=!un; u.textContent=un>9?'9+':un;
-  document.querySelectorAll('[data-px]').forEach(e=>{ const a=e.dataset.px, p=x.last(a); if(!p) return; const t=f2(p,x.ASSETS[a].dec); if(e.textContent!==t) e.textContent=t;
-    const c=tf(()=>x.change24(a)), g=document.querySelector(`[data-ch="${a}"]`); if(c!=null&&isFinite(c)){ g.textContent=(c>=0?'+':'−')+Math.abs(c).toFixed(2)+'%'; g.className='num ltr '+(c>=0?'nup':'ndn'); } if(first||!e._s){ e._s=1; spark(a); } });
-  const an=tf(()=>x.an()), sc=$('nSc'); if(an&&sc) sc.textContent=an.wait||!an.agree?'لا اتفاق مؤكد الآن':(an.sell?'بيع':'شراء')+' · '+an.agree+' من '+x.schools();
-  const g=(x.sig()||[]).slice(-1)[0], hm=$('nHm'); if(g&&hm) hm.textContent='آخر إشارة '+(g.d>0?'شراء':'بيع');
-  trade(); auto(); news(); }
-function scrub(S){ const b=$('nChart'); if(!b) return; const X=$('nX'), T=$('nTip'); let on=false;
-  const mv=e=>{ if(!on||!pts.length) return; const r=b.getBoundingClientRect(), k=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), p=pts[Math.round(k*(pts.length-1))];
-    X.style.left=T.style.left=(p[0]/4)+'%'; X.style.setProperty('--y',(p[1]/170*100)+'%'); const d=new Date(p[3]); T.textContent=f2(p[2])+'   '+(p[3]&&!isNaN(d)?d.toLocaleString('en-GB',span==='d'?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''); T.dataset.e=k<.22?'l':k>.78?'r':''; };
-  b.onpointerdown=e=>{ on=true; b.classList.add('sc'); mv(e); }; b.onpointermove=mv; const up=()=>{ on=false; b.classList.remove('sc'); }; b.onpointerup=b.onpointercancel=b.onpointerleave=up; }
+const live=()=>signals().filter(g=>g.st==='open'||g.st==='wait').sort((a,b)=>(b.st==='open')-(a.st==='open')||b.t-a.t);
+const loaded=()=>!!(A().sigAt()||(window.M9&&window.M9.at));
+const pips=g=>g.x!=null&&/win|loss|be/.test(g.st)?Math.round((g.x-g.en)*g.d*10):g.st==='open'?Math.round(((A().last('XAU')||g.en)-g.en)*g.d*10):null;
+const dirIc=(d,z=40)=>`<span class="dir ${d>0?'up':'dn'}" style="--z:${z}px">${ic(d>0?'upr':'dnr',z*.52)}</span>`;
+/* the path of a trade from its stop to its target, with the price on it */
+function path(g,big){ const px=A().last('XAU')||g.en, sp=(g.tp-g.sl)||1, k=clamp((px-g.sl)/sp,0,1)*100, e=clamp((g.en-g.sl)/sp,0,1)*100, a=Math.min(k,e), z=Math.max(k,e), good=k>=e;
+  return `<div class="path${big?' big':''}" dir="ltr"><div class="path-r"><i class="${good?'up':'dn'}" style="left:${a.toFixed(1)}%;width:${(z-a).toFixed(1)}%"></i><u style="left:${e.toFixed(1)}%"></u>${g.st==='open'?`<em style="left:${k.toFixed(1)}%"></em>`:''}</div>
+   <div class="path-l"><span><small>الوقف</small><b class="num">${f2(g.sl)}</b></span><span><small>الدخول</small><b class="num">${f2(g.en)}</b></span><span><small>الهدف</small><b class="num">${f2(g.tp)}</b></span></div></div>`; }
+const liveCard=g=>{ const p=pips(g); return `<button class="card trade" data-sig="${g.k}"><span class="trade-h">${dirIc(g.d,42)}<span class="tx"><b>${g.d>0?'شراء':'بيع'} الذهب</b><small><bdi>${g.src}</bdi>، ${day(g.t)} <span class="num">${hm(g.t)}</span></small></span>${g.st==='open'?`<span class="pl ${cls(p)}"><b class="num">${sgn(p)}</b><small>بيب</small></span>`:'<span class="pill">بانتظار السعر</span>'}</span>${path(g)}</button>`; };
+function sigSheet(g){ if(!g) return; const p=pips(g), rr=Math.abs((g.tp-g.en)/((g.en-g.sl)||1)), won=/win|loss|be|off/.test(g.st);
+  sheet(`<div class="sh-t">${dirIc(g.d,52)}<div class="tx"><b>${g.d>0?'شراء':'بيع'} الذهب</b><small>${g.src}</small></div><span class="pill ${g.st}">${ST[g.st]}</span></div>
+   ${p!=null?`<div class="sh-big ${cls(p)}"><b class="num">${sgn(p)}</b><span>بيب</span></div>`:''}${path(g,true)}
+   <dl class="kv"><div><dt>وقت الإشارة</dt><dd>${day(g.t)} <span class="num">${hm(g.t)}</span></dd></div><div><dt>المسافة للهدف</dt><dd class="num">${f2(Math.abs(g.tp-g.en)*10,0)} بيب</dd></div><div><dt>المسافة للوقف</dt><dd class="num">${f2(Math.abs(g.en-g.sl)*10,0)} بيب</dd></div><div><dt>الربح مقابل المخاطرة</dt><dd class="num ltr">1 : ${rr.toFixed(1)}</dd></div>${won&&g.x!=null?`<div><dt>سعر الخروج</dt><dd class="num">${f2(g.x)}</dd></div>`:''}</dl>
+   <div class="row2"><a class="btnp" href="#analysis" data-xau>شوفها على الشارت</a><a class="btng" href="${g.href}">صفحة ${g.src}</a></div>`,{label:'تفاصيل الصفقة'}); }
 
-(window.BS_PLUGINS).push(function(app){ const {VIEWS,AFTER,S,ROUTES}=app;
-  const m9=()=>{ const M=window.M9; if(M&&M.load&&(!M.at||Date.now()-M.at>6e4)) M.load().then(()=>{ if(S.route==='home') trade(); else if(S.route==='signals') app.render(); }).catch(()=>{}); };
-  const oldHome=VIEWS.home, oldAfter=AFTER.home; let loaded=0;
-  VIEWS.home=function(){ return A()? home(S) : oldHome.apply(this,arguments); };
-  AFTER.home=function(){ if(oldAfter) try{ oldAfter.apply(this,arguments); }catch(e){} if(!A()) return;
-    document.querySelectorAll('[data-nsp]').forEach(b=>b.onclick=()=>{ span=b.dataset.nsp; document.querySelectorAll('[data-nsp]').forEach(x=>x.setAttribute('aria-pressed',x===b)); chart(true); });
-    shown=''; fill(true); scrub(S); m9();
-    if(!loaded||Date.now()-loaded>6e4){ loaded=Date.now(); fetch('/api/trade/ea',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&!j.error){ A().MT.st=j; auto(); } }).catch(()=>{}); } };
-  setInterval(()=>{ if(!document.hidden&&S.route==='home') tf(()=>fill(false)); },1000);
-  /* dock: one marker slides between the tabs */
-  const mark=()=>{ R.dataset.route=S.route||'home'; const p=document.querySelector('#bnav .g3pill'); if(!p) return; let m=p.querySelector('.nmk'); if(!m){ m=document.createElement('i'); m.className='nmk'; p.prepend(m); }
-    const L=[...p.querySelectorAll('a')], i=L.findIndex(a=>a.hasAttribute('aria-current')); m.style.opacity=i<0?0:1; if(i>=0) m.style.setProperty('--i',i); };
-  addEventListener('hashchange',()=>setTimeout(mark,0)); setInterval(mark,700); setTimeout(mark,0);
-});
+/* ---------- main plugin ---------- */
+const TABS=['home','markets','analysis','signals','more'];
+(window.BS_PLUGINS=window.BS_PLUGINS||[]).push(function(app){ const {VIEWS,AFTER,S,ROUTES,render}=app; if(!A()) return;
+const X=A(), AS=X.ASSETS, KEYS=Object.keys(AS);
+const store=(k,v)=>{ try{ if(v===undefined) return JSON.parse(localStorage.getItem('px-'+k)); localStorage.setItem('px-'+k,JSON.stringify(v)); }catch(e){ return null; } };
+const pick=a=>{ S.asset=a; S.ch&&(S.ch.right=null); };
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-a],[data-xau],[data-sig]'); if(!t) return; if(t.dataset.a) pick(t.dataset.a); else if(t.dataset.xau!=null) pick('XAU'); else sigSheet(signals().find(g=>g.k===t.dataset.sig)); },true);
 
+/* building blocks */
+const PAGE=(c,h)=>`<section class="pg ${c}">${h}</section>`;
+const head=(t,end='')=>`<header class="hd"><h1>${t}</h1>${end}</header>`;
+const sub=(t,to,end='')=>`<header class="hd s"><a class="ib" href="#${to}" aria-label="رجوع">${ic('caret',20)}</a><h1>${t}</h1>${end||'<span class="ib o"></span>'}</header>`;
+const sec=(t,end='')=>`<h2 class="sec">${t}${end}</h2>`;
+const ib=(n,l,attr)=>`<button class="ib" ${attr} aria-label="${l}">${ic(n,21)}</button>`;
+const tabs=(key,cur,o,c='')=>`<div class="ptab ${c==='chips'?'pch':c}" role="tablist">${o.map(([k,t])=>`<button role="tab" data-${key}="${k}" aria-selected="${k===cur}">${t}</button>`).join('')}</div>`;
+const pct=c=>`<span class="ltr">${c>0?'+':c<0?'−':''}${Math.abs(c).toFixed(2)}%</span>`;
+const isOpen=a=>{ if(AS[a].cat==='crypto') return true; const d=new Date(), w=d.getUTCDay(), h=d.getUTCHours(); if(w===6||(w===0&&h<22)||(w===5&&h>=22)) return false; const t=S.lastTick&&S.lastTick[a]; return !(t&&Date.now()-t>18e5); };
+const chg=a=>{ const c=tf(()=>X.change24(a)); return c==null||!isFinite(c)?0:c; };
+const mrow=a=>`<a class="mrow" href="#analysis" data-a="${a}">${coin(a,42)}<span class="tx"><b>${esc(AS[a].name)}</b><small class="num ltr">${esc(AS[a].sym)}${isOpen(a)?'':'<em>مغلق</em>'}</small></span><svg class="spk" data-sp="${a}" viewBox="0 0 64 28" aria-hidden="true"><path/></svg><span class="pr"><b class="num ltr" data-px="${a}">${fpx(a,X.last(a))}</b><small class="num" data-ch="${a}"></small></span></a>`;
+function spark(el){ const a=el.dataset.sp, s=tf(()=>X.series(a,'1H')); if(!s||!s.c||s.c.length<5) return; const c=s.c.slice(-32).map(b=>b.c), lo=Math.min(...c), hi=Math.max(...c); el.firstElementChild.setAttribute('d','M'+c.map((v,i)=>(i/(c.length-1)*62+1).toFixed(1)+' '+(25-(v-lo)/((hi-lo)||1)*22).toFixed(1)).join('L')); el.classList.toggle('dn',chg(a)<0); }
+function prices(first){ qa('[data-px]').forEach(e=>{ const a=e.dataset.px,p=X.last(a); if(!p) return; const t=fpx(a,p); if(e.textContent!==t){ const u=p>=(e._p||p); if(e._p){ e.classList.remove('fu','fd'); void e.offsetWidth; e.classList.add(u?'fu':'fd'); } e._p=p; e.textContent=t; } });
+  qa('[data-ch]').forEach(e=>{ const c=chg(e.dataset.ch); set(e,pct(c)); e.classList.toggle('up',c>=0); e.classList.toggle('dn',c<0); const h=e.closest('.heat>a'); if(h){ h.classList.toggle('up',c>=0); h.classList.toggle('dn',c<0); } }); qa('[data-sp]').forEach(e=>{ if(first||!e._s){ e._s=1; spark(e); } }); }
 
-/* ---------- the other main pages ---------- */
-(window.BS_PLUGINS).push(function(app){ const {VIEWS,AFTER,S,render}=app; const X=()=>A(); if(!X()) return;
-  const IC=(n,z=22)=>X().gic(n,z);
-  const top=(t,end='')=>`<header class="nt-h"><h1>${t}</h1>${end}</header>`;
-  const iconBtn=(href,ic,l)=>`<a class="nh-bell" href="${href}" aria-label="${l}">${IC(ic)}</a>`;
+/* ===================== home ===================== */
+const SPAN={d:['يوم','15m',96],w:['أسبوع','1H',120],m:['شهر','4H',132]}; let span='d', mk='fav', HC=null;
+VIEWS.home=function(){ return PAGE('home',`
+  <div class="hero"><header class="hx"><a class="av" href="#prefs" aria-label="الإعدادات"><img src="assets/me.jpg" alt=""></a><button class="srch" data-search>${ic('search',19)}<span>ابحث عن أصل أو صفحة</span></button><a class="ib" href="#alerts" aria-label="التنبيهات">${ic('bell',22)}<i class="bdg num" id="hUn" hidden></i></a></header>
+   <div class="hp"><div class="hp-n">${coin('XAU',26)}<b>الذهب</b><span class="num ltr">XAU/USD</span><small id="hSess"></small></div>
+    <div class="big num ltr" id="hPx" aria-label="سعر الذهب">—</div><div class="hp-c num" id="hCh"></div></div>
+   <div class="hch"><canvas id="hCv" aria-label="شارت الذهب"></canvas><i class="lp" id="hLp"></i></div>
+   <div class="hseg">${Object.keys(SPAN).map(k=>`<button data-span="${k}" aria-pressed="${k===span}">${SPAN[k][0]}</button>`).join('')}<a href="#analysis" data-xau aria-label="الشارت الكامل">${ic('expand',18)}</a></div></div>
+  <nav class="qa">${[['#analysis','candles','تحليل','data-xau'],['#alerts','bellplus','تنبيه سعر',''],['#mt5','zap','التلقائي',''],['#agenda','calendar','الأخبار','']].map(q=>`<a href="${q[0]}" ${q[3]}><i>${ic(q[1],24,1)}</i><span>${q[2]}</span></a>`).join('')}</nav>
+  ${sec('الصفقة الآن','<a href="#signals">كل الصفقات</a>')}<div id="hTrade" class="stk"></div>
+  <div id="hAuto"></div>
+  ${sec('خريطة السوق','<a href="#markets" data-heat>كاملة</a>')}<div id="hMap" class="tm"></div>
+  ${sec('حرارة الذهب','<a href="#analysis" data-xau data-aheat>كل الأصول</a>')}<div class="card hhc" id="hHeat"></div>
+  ${sec('أدوات الذهب','<a href="#more">الكل</a>')}
+  <div class="bento"><a class="card b-inv" href="#invest"><span class="b-h"><b>تداول استثمار</b><small id="hInvN">جارٍ الفحص</small></span><div class="stepsx" id="hInv">${'<i></i>'.repeat(6)}</div><small id="hInvT">خطة الذهب على إطار الساعة</small></a>
+   <a class="card b-s" href="#m9"><i class="b-i">${ic('scales',22,1)}</i><b>M9</b><small id="hM9">إشارات الذهب</small></a>
+   <a class="card b-s" href="#hamoody"><i class="b-i">${ic('aim',22,1)}</i><b>مؤشر باقر</b><small id="hHm">الصفقات على الشارت</small></a>
+   <a class="card b-sc" href="#schools" data-xau><span class="b-h"><b>المدارس الخمس</b><small id="hScT">رأي المدارس بالذهب</small></span><div class="mx" id="hSc"></div></a></div>
+  ${sec('الأسواق','<a href="#markets">الكل</a>')}${tabs('mk',mk,[['fav','المفضلة'],['up','الصاعدة'],['dn','الهابطة']],'line')}<div id="hMk" class="lst"></div>
+  <div id="hNews"></div>`); };
+/* ---------- market map, hour heat, comparison and gauges ---------- */
+const tone=(c,mx)=>`--h:${(20+clamp(Math.abs(c)/mx,0,1)*66).toFixed(0)}%`;
+const mapHtml=()=>{ const L=[...KEYS].sort((a,b)=>Math.abs(chg(b))-Math.abs(chg(a))), mx=Math.max(.3,Math.abs(chg(L[0]))), rows=L.length>7?[L.slice(0,2),L.slice(2,5),L.slice(5)]:[L.slice(0,2),L.slice(2)];
+  return rows.map((r,i)=>`<div class="tm-r" style="--rh:${[104,84,70][i]}px">${r.map(a=>{ const c=chg(a); return `<a href="#analysis" data-a="${a}" class="${c>=0?'up':'dn'}" style="${tone(c,mx)};flex-grow:${(1+Math.abs(c)/mx).toFixed(2)}">${coin(a,i?20:28)}<b>${esc(AS[a].name.split(' / ')[0])}</b><strong class="num" data-ch="${a}">${sgn(c,2)}%</strong></a>`; }).join('')}</div>`).join(''); };
+let heatA=null; const heatDays=a=>{ const s=tf(()=>X.series(a,'1H')), M=new Map(); if(!s) return []; s.c.forEach(b=>{ const d=new Date(b.t), k=d.toDateString(); if(!M.has(k)) M.set(k,{t:b.t,h:[]}); M.get(k).h[d.getHours()]=b; }); return [...M.values()].filter(d=>d.h.filter(Boolean).length>3).slice(-6); };
+const heatHtml=a=>{ const D=heatDays(a); if(!D.length) return '<p class="mt0">جارٍ تحميل الأسعار…</p>'; const P=b=>(b.c-b.o)/b.o*100, all=D.flatMap(d=>d.h.filter(Boolean).map(b=>Math.abs(P(b)))).sort((x,y)=>x-y), mx=all[Math.floor(all.length*.94)]||.1, now=new Date();
+  const avg=Array.from({length:24},(_,h)=>{ const q=D.map(d=>d.h[h]).filter(Boolean); return q.length?q.reduce((s,b)=>s+(b.h-b.l)/b.o*100,0)/q.length:0; }), am=Math.max(...avg), top=avg.indexOf(am);
+  return `<div class="hh-t"><b id="hhR">أنشط ساعة <span class="num ltr">${String(top).padStart(2,'0')}:00</span></b><small>آخر ${D.length} أيام، كل مربع ساعة</small></div><div class="hh" dir="ltr">${D.map((d,i)=>`<span class="hh-d">${new Date(d.t).toLocaleDateString('ar',{weekday:'short'}).replace('ال','')}</span>${Array.from({length:24},(_,h)=>{ const b=d.h[h], c=b?P(b):0, cur=b&&h===now.getHours()&&new Date(b.t).toDateString()===now.toDateString(); return `<i class="${b?(c>=0?'up':'dn'):'no'}${cur?' now':''}" style="${tone(c,mx)};--d:${i+h}"${b?` data-h="${b.t}|${b.o}|${b.c}|${b.h}|${b.l}"`:''}></i>`; }).join('')}`).join('')}<span class="hh-d"></span>${avg.map((v,h)=>`<u class="${h===top?'on':''}" style="--v:${(v/am*100).toFixed(0)}%;--d:${h}"></u>`).join('')}<span class="hh-d"></span>${[0,4,8,12,16,20].map(h=>`<em class="num">${String(h).padStart(2,'0')}</em>`).join('')}</div>`; };
+const heatBind=(box,a)=>{ const g=box&&box.querySelector('.hh'), r=box&&box.querySelector('#hhR'); if(!g||!r) return; const h0=r.innerHTML; let cur=null, Q=null; const swell=e=>{ if(calm()) return; if(!Q) Q=qa('i[data-h]',g).map(i=>{ const b=i.getBoundingClientRect(); return [i,b.left+b.width/2,b.top+b.height/2]; }); Q.forEach(([i,x,y])=>{ const k=1-Math.hypot(x-e.clientX,y-e.clientY)/74; i.style.scale=k>0?(1+k*k*.4).toFixed(2):''; i.style.zIndex=k>0?Math.round(k*20)+2:''; }); }; const at=e=>{ swell(e); const c=document.elementFromPoint(e.clientX,e.clientY), i=c&&c.closest&&c.closest('.hh i[data-h]'); if(!i||i===cur) return; if(cur) cur.classList.remove('sel'); cur=i; i.classList.add('sel'); const [t,o,c2,h,l]=i.dataset.h.split('|').map(Number), d=c2-o; r.innerHTML=`<span class="num ltr ${cls(d)}">${sgn(d,AS[a].dec)}</span> <small>${new Date(t).toLocaleDateString('ar',{weekday:'long'})} <span class="num ltr">${hm(t)}</span>، المدى <span class="num">${fpx(a,h-l)}</span></small>`; };
+  g.onpointerdown=at; g.onpointermove=e=>{ if(e.buttons||e.pointerType==='touch') at(e); }; g.onpointerleave=()=>{ (Q||[]).forEach(q=>{ q[0].style.scale=''; q[0].style.zIndex=''; }); Q=null; if(cur) cur.classList.remove('sel'); cur=null; r.innerHTML=h0; }; };
+function homeMaps(){ const m=$('hMap'); if(m&&(!m._t||Date.now()-m._t>3e4)){ m._t=Date.now(); set(m,mapHtml()); } const h=$('hHeat'); if(h&&(!h._t||Date.now()-h._t>12e4)){ const q=heatHtml('XAU'); if(q.includes('class="hh"')) h._t=Date.now(); set(h,q); heatBind(h,'XAU'); } }
+const LC={XAU:'#f2c14e',XAG:'#cfd6e0',EUR:'#6f8dff',GBP:'#ff6f91',BTC:'#f7931a',SOL:'#5ff0c0',US30:'#7f9bff',US500:'#ff8a7e',US100:'#4cc3f5'}; let cmp=store('cmp'); cmp=Array.isArray(cmp)?cmp.filter(a=>AS[a]):[]; if(!cmp.length) cmp=['XAU','BTC','US100'].filter(a=>AS[a]);
+// comparison: each market starts at 0% a day ago, so the lines can be read against each other
+function Compare(cv,read){ const x=cv.getContext('2d'); let W,H,raf=0,k=1,sel=null; const me={}; const data=()=>cmp.map(a=>{ const s=tf(()=>X.series(a,'15m')); if(!s) return null; const c=s.c.slice(-97).map(b=>b.c), l=X.last(a); if(l) c[c.length-1]=l; return {a,v:c.map(q=>(q/c[0]-1)*100)}; }).filter(Boolean);
+  me.draw=()=>{ const d=Math.min(3,devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; if(!W) return; if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); } x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,W,H); const D=data(); if(!D.length) return; const A2=D.flatMap(q=>q.v), lo=Math.min(0,...A2), hi=Math.max(0,...A2), pad=(hi-lo)*.1||1, rw=62, Y=v=>18+(hi+pad-v)/(hi-lo+2*pad)*(H-36), F=css('--f-num')||'sans-serif';
+    x.direction='ltr'; x.lineJoin=x.lineCap='round'; x.setLineDash([2,5]); x.strokeStyle='rgba(255,255,255,.3)'; x.lineWidth=1; x.beginPath(); x.moveTo(0,Y(0)); x.lineTo(W-rw,Y(0)); x.stroke(); x.setLineDash([]); const tags=[];
+    D.forEach(({a,v})=>{ const n=v.length, Xx=i=>i/(n-1)*(W-rw-8), m=Math.max(2,Math.ceil(n*k)), c=LC[a]||'#fff'; const pth=()=>{ x.beginPath(); for(let i=0;i<m;i++) i?x.lineTo(Xx(i),Y(v[i])):x.moveTo(Xx(0),Y(v[0])); }; x.strokeStyle=c; x.globalAlpha=.16; x.lineWidth=8; pth(); x.stroke(); x.globalAlpha=1; x.lineWidth=2; pth(); x.stroke(); const j=sel!=null?Math.round(sel*(n-1)):m-1; x.fillStyle=c; x.beginPath(); x.arc(Xx(j),Y(v[j]),4,0,7); x.fill(); tags.push({y:Y(v[n-1]),c,t:(v[n-1]>=0?'+':'−')+Math.abs(v[n-1]).toFixed(2)+'%'}); if(sel!=null&&a===D[0].a){ x.strokeStyle='rgba(255,255,255,.4)'; x.lineWidth=1; x.beginPath(); x.moveTo(Xx(j),6); x.lineTo(Xx(j),H-6); x.stroke(); } });
+    if(k===1){ tags.sort((p,q)=>p.y-q.y); tags.forEach((t,i)=>{ if(i&&t.y-tags[i-1].y<21) t.y=tags[i-1].y+21; }); const ov=tags.length?tags[tags.length-1].y-(H-12):0; if(ov>0) tags.forEach(t=>t.y-=ov); x.font='700 11px '+F; x.textAlign='center'; x.textBaseline='middle'; tags.forEach(t=>{ x.fillStyle=t.c; x.beginPath(); x.roundRect?x.roundRect(W-rw+3,t.y-9.5,rw-9,19,9.5):x.rect(W-rw+3,t.y-9.5,rw-9,19); x.fill(); x.fillStyle='#14070d'; x.fillText(t.t,W-rw/2-1.5,t.y+.5); }); }
+    read&&read(D,sel); };
+  me.play=()=>{ cancelAnimationFrame(raf); if(calm()){ k=1; return me.draw(); } const t0=performance.now(), go=t=>{ const p=clamp((t-t0)/1100,0,1); k=p===1?1:1-Math.pow(1-p,3); me.draw(); if(p<1&&cv.isConnected) raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); };
+  const at=e=>{ const r=cv.getBoundingClientRect(); sel=clamp((e.clientX-r.left)/(r.width-70),0,1); me.draw(); }, off=()=>{ if(sel!=null){ sel=null; me.draw(); } }; cv.onpointerdown=at; cv.onpointermove=e=>{ if(sel!=null) at(e); }; cv.onpointerup=cv.onpointerleave=cv.onpointercancel=off; me.tick=()=>{ if(k===1&&sel==null) me.draw(); }; return me; }
+let CM=null; const cmpHtml=()=>`<div class="cmp"><canvas id="cCv" aria-label="مقارنة الأسواق"></canvas></div><div class="cmp-l">${KEYS.map(a=>`<button data-cmp="${a}" aria-pressed="${cmp.includes(a)}" style="--c:${LC[a]||'#fff'}"><i></i>${esc(AS[a].name)}<b class="num ltr" data-cv="${a}"></b></button>`).join('')}</div>`;
+const cmpBind=()=>{ const cv=$('cCv'); if(!cv){ CM=null; return; } CM=Compare(cv,(D,q)=>{ D.forEach(d=>{ const b=document.querySelector(`[data-cv="${d.a}"]`), v=d.v[q!=null?Math.round(q*(d.v.length-1)):d.v.length-1]; if(b) set(b,sgn(v,2)+'%'); }); }); CM.play(); qa('[data-cmp]').forEach(b=>b.onclick=()=>{ const a=b.dataset.cmp; if(cmp.includes(a)){ if(cmp.length<2) return; cmp=cmp.filter(q=>q!==a); set(b.querySelector('b'),''); } else cmp=[...cmp,a].slice(-5); store('cmp',cmp); qa('[data-cmp]').forEach(q=>{ const o=cmp.includes(q.dataset.cmp); q.setAttribute('aria-pressed',o); if(!o) set(q.querySelector('b'),''); }); CM.play(); }); };
+const gauge=(v,t,s,c)=>`<div class="card ga"><small>${t}</small><svg viewBox="0 0 120 70" aria-hidden="true"><path class="g0" d="M12 62A48 48 0 0 1 108 62" pathLength="100"/><path class="g1 ${c}" d="M12 62A48 48 0 0 1 108 62" pathLength="100" style="--v:${v.toFixed(1)}"/><g style="--r:${(v*1.8-90).toFixed(1)}deg"><path d="M60 62L60 27"/><circle cx="60" cy="62" r="4.5"/></g></svg><b class="${c}">${s}</b></div>`;
+const gauges=(a,t)=>{ const s=tf(()=>X.series(a,t)), q=s&&s.rsi&&+s.rsi[s.rsi.length-2], r=tf(()=>X.range24(a)), p=X.last(a); if(!q||!r||!(r.hi>r.lo)) return ''; const k=clamp((p-r.lo)/(r.hi-r.lo)*100,0,100); return `<div class="row2">${gauge(q,'زخم السعر RSI',q>=70?'شراء مبالغ بيه':q<=30?'بيع مبالغ بيه':q>=55?'قوة صعود':q<=45?'قوة هبوط':'متوازن',q>=55?'up':q<=45?'dn':'')}${gauge(k,'مكان السعر اليوم',k>=66?'قريب من الأعلى':k<=33?'قريب من الأدنى':'وسط المدى',k>=66?'up':k<=33?'dn':'')}</div>`; };
+function homeMk(){ const L=mk==='fav'?S.favs.filter(a=>AS[a]&&a!=='XAU'):KEYS.filter(a=>mk==='up'?chg(a)>0:chg(a)<0).sort((a,b)=>Math.abs(chg(b))-Math.abs(chg(a))); const h=L.slice(0,6).map(mrow).join('')||`<p class="mt0">${mk==='up'?'ماكو سوق صاعد هسه.':mk==='dn'?'ماكو سوق هابط هسه.':'ما اخترت مفضلة بعد. اضغط النجمة بصفحة الأصل.'}</p>`; const b=$('hMk'); if(b&&b._l!==mk+L.join()){ b._l=mk+L.join(); b.innerHTML=h; prices(true); } }
+// the dot at the live price sends out a ring in the colour of the move
+function beat(id,u){ const l=$(id); if(!l||calm()) return; const i=document.createElement('i'); i.className='bt '+(u?'up':'dn'); l.appendChild(i); setTimeout(()=>i.remove(),900); }
+let sp='',lp=0; function big(px){ const el=$('hPx'); if(!el) return; const s=f2(px); if(s===sp&&el.dataset.ok) return; const u=px>=lp, d=s.indexOf('.'), O=[...el.children], same=el.dataset.ok&&sp.length===s.length; el.setAttribute('aria-label','سعر الذهب '+s); el.classList.toggle('rd',reading||calm());
+  if(!same) el.innerHTML=[...s].map((c,i)=>/\d/.test(c)?`<span class="od${i>=d?' c':''}"><i>${'0123456789'.replace(/./g,'<b>$&</b>')}</i></span>`:`<span class="${i>=d?'c':''}">${c}</span>`).join('');
+  const go=()=>[...el.children].forEach((e,i)=>{ if(e.firstElementChild) e.firstElementChild.style.setProperty('--v',s[i]); }); if(same){ go(); if(!reading&&!calm()){ el.classList.remove('fu','fd'); void el.offsetWidth; el.classList.add(u?'fu':'fd'); } } else { if(!calm()) void el.offsetWidth; go(); }
+  el.dataset.ok='1'; sp=s; lp=px; }
+let reading=false; function heroHead(b,b0){ const e=$('hCh'); if(!e) return; reading=!!b; const B=HC&&HC.B; if(!B||!B.length) return; const p=b?b.c:X.last('XAU'), o=B[0].c, d=p-o; big(p); set(e,`<span class="ltr ${cls(d)}">${sgn(d,2)} (${Math.abs(d/o*100).toFixed(2)}%)</span><small>${b?day(b.t)+' '+hm(b.t):{d:'آخر يوم',w:'آخر أسبوع',m:'آخر شهر'}[span]}</small>`); }
+const empty=()=>{ const g=signals().find(x=>/win|loss|be/.test(x.st)), p=g&&pips(g); return `<div class="card none"><span class="radar"><i></i></span><span class="tx"><b>${loaded()?'ماكو صفقة مفتوحة هسه':'جارٍ تحميل الصفقات'}</b><small>${g?`آخر صفقة ${g.d>0?'شراء':'بيع'} من ${g.src}: <span class="num ${cls(p)}">${sgn(p)}</span> بيب`:'يوصلك إشعار مع أول إشارة'}</small></span></div>`; };
+const tradeBox=(id,n)=>set($(id),live().slice(0,n).map(liveCard).join('')||empty());
+function auto(){ const b=$('hAuto'); if(!b) return; const st=X.MT&&X.MT.st, on=!!(st&&st.connected), a=(st&&st.autoEa)||{}, hb=(st&&st.hb)||{}, off=X.mt()==='off';
+  set(b,!on?`<a class="card link1" href="${off?'#link':'#mt5'}"><i class="b-i">${ic('mt5',22,1)}</i><span class="tx"><b>${off?'اربط حساب MT5':'التداول التلقائي'}</b><small>${off?'حتى تنفتح الصفقات على حسابك تلقائياً':'افتح الصفحة لمعرفة الحالة'}</small></span>${chev}</a>`
+   :`<a class="card acc" href="#mt5"><span class="acc-h"><small>${st.demo?'الحساب التجريبي':'الحساب الحقيقي'}</small><span class="pill ${a.on?'open':'off'}">${a.on?'<i></i>التلقائي يعمل':'التلقائي متوقف'}</span></span><b class="acc-b num ltr">${hb.eq!=null?f2(hb.eq):hb.bal!=null?f2(hb.bal):'—'} <small>${esc(hb.cur||'USD')}</small></b>
+     <span class="kv3"><span><small>اللوت</small><b class="num">${+a.lot?+a.lot:'حسب المخاطرة'}</b></span><span><small>صفقات مفتوحة</small><b class="num">${hb.pos!=null?hb.pos:'—'}</b></span><span><small>حد الخسارة اليومي</small><b class="num ltr">${a.today||a.dayUsd||70}$</b></span></span></a>`); }
+const TFK=Object.keys(X.TFS);
+const mxHtml=a=>{ const ids=X.ids(), N=X.snames(); return `<table class="mxt"><thead><tr><th></th>${ids.map(i=>`<th>${({ict:'ICT',snr:'دعم',pa:'سعر',wyckoff:'وايكوف',elliott:'إليوت'})[i]||esc(N[i].ar)}</th>`).join('')}</tr></thead><tbody>${TFK.map(t=>{ const V=tf(()=>X.votes(a,t))||[]; return `<tr><th class="num ltr">${t}</th>${ids.map(i=>{ const v=V.find(q=>q.id===i); return `<td><i class="${v&&v.bull?'up':v&&v.bear?'dn':''}"></i></td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`; };
+function tools(){ const V=window.INV&&tf(()=>INV.get()), b=$('hInv'); if(b&&V){ const n=V.ok.filter(Boolean).length, miss=V.names[V.ok.indexOf(false)]; set(b,V.ok.map(o=>`<i class="${o?'on':''}"></i>`).join('')); set($('hInvN'),V.all?'<span class="up">كل الشروط جاهزة</span>':`<span class="num">${n}</span> من <span class="num">${V.ok.length}</span> شروط`); set($('hInvT'),V.all?'ننتظر الدخول':'ينقص الآن: '+esc(miss)); }
+  const say=g=>g?`${g.d>0?'شراء':'بيع'}، ${ST[g.st]}`:null, L=signals(), m=say(L.find(g=>g.src==='M9')), h=say(L.find(g=>g.src!=='M9')); if(m) set($('hM9'),m); if(h) set($('hHm'),h);
+  const sc=$('hSc'); if(sc&&(!sc._t||Date.now()-sc._t>2e4)){ sc._t=Date.now(); set(sc,mxHtml('XAU')); const B=TFK.map(t=>X.fbias(tf(()=>X.votes('XAU',t))||[])), u=B.filter(x=>x==='bull').length, d=B.filter(x=>x==='bear').length; set($('hScT'),u===3?'<span class="up">صعود على كل الأطر</span>':d===3?'<span class="dn">هبوط على كل الأطر</span>':u&&d?'الأطر متعارضة':u?'الميل صعود':d?'الميل هبوط':'لا اتجاه واضح'); } }
+const nextNews=()=>(X.events()||[]).filter(e=>e.imp===3&&e.t>Date.now()-3e5).sort((a,b)=>a.t-b.t)[0];
+const newsName=e=>e.imp===0?'عطلة، '+X.holiday(e.n):(window.NEWSX&&tf(()=>NEWSX.explain({cur:e.cur,title:e.n}).name))||e.n;
+const CC={USD:['US','أمريكا'],EUR:['EU','اليورو'],GBP:['GB','بريطانيا'],JPY:['JP','اليابان'],CNY:['CN','الصين'],AUD:['AU','أستراليا'],CAD:['CA','كندا'],NZD:['NZ','نيوزيلندا'],CHF:['CH','سويسرا'],ALL:['ALL','عالمي']};
+const nextCard=()=>{ const n=nextNews(); if(!n) return ''; const m=(n.t-Date.now())/6e4, k=clamp(1-m/720,.04,1); return `<a class="card nx1" href="#agenda"><span class="ring" style="--k:${(k*100).toFixed(0)}"><b class="num">${m>0?(m>=60?Math.floor(m/60)+':'+String(Math.floor(m%60)).padStart(2,'0'):Math.floor(m)):0}</b><small>${m>=60?'ساعة':'دقيقة'}</small></span><span class="tx"><small>الخبر القوي القادم</small><b>${esc(newsName(n))}</b><small>${CC[n.cur]?CC[n.cur][1]:esc(n.cur)}، ${n.day===0?'اليوم':n.day===1?'باچر':'بعد باچر'} <span class="num">${esc(X.hhmm(n.t))}</span></small></span>${chev}</a>`; };
+function homeFill(first){ if(!$('hPx')) return; if(HC&&!reading){ if(!HC.B.length){ if(HC.load()) HC.play(); } else HC.tick(); heroHead(); if(!HC.B.length&&X.last('XAU')) big(X.last('XAU')); }
+  const q=tf(()=>X.sess()); if(q) set($('hSess'),isOpen('XAU')?(q.open&&q.open.length?'<i></i>'+q.open.map(o=>o.n).join(' + '):'<i></i>مفتوح'):'السوق مغلق');
+  const un=tf(()=>X.unread())||0, u=$('hUn'); u.hidden=!un; u.textContent=un>9?'9+':un; tradeBox('hTrade',2); auto(); tools(); homeMk(); homeMaps(); prices(first); set($('hNews'),nextCard()); }
+const getSt=()=>fetch('/api/trade/ea',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&!j.error&&X.MT) X.MT.st=j; }).catch(()=>{});
+const loadM9=()=>{ const M=window.M9; return M&&M.load&&(!M.at||Date.now()-M.at>6e4)?M.load().catch(()=>{}):Promise.resolve(); };
+let stAt=0; const oldHome=AFTER.home;
+AFTER.home=function(){ if(oldHome) tf(()=>oldHome.apply(this,arguments)); sp=''; reading=false; const [,k,n]=SPAN[span]; HC=Chart($('hCv'),{a:'XAU',tf:k,n,read:heroHead,move:u=>beat('hLp',u),end:e=>{ const l=$('hLp'); if(!l) return; l.classList.toggle('on',!!e); if(e){ l.style.left=e[0]+'px'; l.style.top=e[1]+'px'; } }}); if(HC.load()) HC.play(); homeFill(true); count(document.querySelector('#view .acc-b'));
+  qa('[data-span]').forEach(b=>b.onclick=()=>{ span=b.dataset.span; qa('[data-span]').forEach(q=>q.setAttribute('aria-pressed',q===b)); HC.o.tf=SPAN[span][1]; HC.o.n=SPAN[span][2]; if(HC.load()) HC.play(); heroHead(); });
+  qa('[data-mk]').forEach(b=>b.onclick=()=>{ mk=b.dataset.mk; qa('[data-mk]').forEach(q=>q.setAttribute('aria-selected',q===b)); homeMk(); });
+  loadM9().then(()=>{ if(S.route==='home') homeFill(); }); if(window.INV) INV.load().then(tools).catch(()=>{}); if(Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(auto); } };
 
-  /* trades: the open trade first, then a timeline by day */
-  const FI={all:['الكل',()=>1],open:['مفتوحة',g=>g.st==='open'||g.st==='wait'],win:['ربح',g=>g.st==='win'],loss:['خسارة',g=>g.st==='loss']}; let fi='all';
-  const ST={wait:'بانتظار السعر',open:'مفتوحة الآن',win:'وصلت الهدف',loss:'ضربت الوقف',be:'على الدخول',off:'انتهت دون دخول'};
-  const day=t=>{ const d=new Date(t), n=new Date(), y=new Date(n-864e5); return d.toDateString()===n.toDateString()?'اليوم':d.toDateString()===y.toDateString()?'أمس':d.toLocaleDateString('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}); };
-  const hm=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
-  VIEWS.signals=function(){ const L=signals().filter(FI[fi][1]).slice(0,60); let last='', H='';
-    L.forEach((g,i)=>{ const dd=day(g.t); if(dd!==last){ H+=(last?'</div>':'')+`<h2 class="nh-t">${dd}</h2><div class="ntl">`; last=dd; }
-      const p=g.x!=null&&(g.st==='win'||g.st==='loss'||g.st==='be')?Math.round((g.x-g.en)*g.d*10):null;
-      H+=`<details class="nt-r ${g.st}" style="--k:${Math.min(i,10)}"><summary><i></i><span class="n1"><b>${g.d>0?'شراء':'بيع'} <span class="num ltr">${f2(g.en)}</span></b><small>${g.src} · <span class="num">${hm(g.t)}</span></small></span><span class="n2">${p!=null?`<b class="num ltr ${p>0?'nup':p<0?'ndn':''}">${p>0?'+':p<0?'−':''}${Math.abs(p)}</b><small>بيب</small>`:`<small class="nt-s">${ST[g.st]}</small>`}</span></summary>
-        <div class="nt-x"><span><small>الوقف</small><b class="num ltr">${f2(g.sl)}</b></span><span><small>الهدف</small><b class="num ltr">${f2(g.tp)}</b></span><span><small>الحالة</small><b>${ST[g.st]}</b></span></div></details>`; });
-    if(last) H+='</div>';
-    return `<section class="nh1">${top('الصفقات',iconBtn('#trades','bars','سجل الصفقات'))}<div id="nTrade" class="nt-live"></div>
-      <div class="nh-seg fl" role="group" aria-label="تصفية">${Object.keys(FI).map(k=>`<button data-nf="${k}" aria-pressed="${k===fi}">${FI[k][0]}</button>`).join('')}</div>
-      ${H||`<p class="nmute">${X().sigAt()||(window.M9&&window.M9.at)?'ماكو صفقات بهذا التصنيف في الأيام الأخيرة.':'جارٍ التحميل…'}</p>`}</section>`; };
-  AFTER.signals=function(){ document.querySelectorAll('[data-nf]').forEach(b=>b.onclick=()=>{ fi=b.dataset.nf; render(); }); trade();
-    const M=window.M9; if(M&&M.load&&(!M.at||Date.now()-M.at>6e4)) M.load().then(()=>{ if(S.route==='signals') render(); }).catch(()=>{}); };
-  setInterval(()=>{ if(!document.hidden&&S.route==='signals') tf(trade); },1500);
+/* ===================== markets ===================== */
+const CAT={all:'الكل',fav:'المفضلة',fx:'المعادن والعملات',idx:'المؤشرات',crypto:'الكريبتو'}; let cat='all', mv=store('mv')||'list', sort='';
+const SES=[['سيدني',21,6],['طوكيو',0,9],['لندن',7,16],['نيويورك',12,21]];
+const sessBar=()=>{ const d=new Date(), h=d.getUTCHours()+d.getUTCMinutes()/60, off=-d.getTimezoneOffset()/60, lc=v=>String(((v+off)%24+24)%24|0).padStart(2,'0')+':00', inn=(a,b)=>a<b?h>=a&&h<b:h>=a||h<b;
+  return `<div class="card ses"><div class="ses-g" dir="ltr">${SES.map(([n,a,b])=>{ const on=inn(a,b); return `<div class="${on?'on':''}">${(a<b?[[a,b]]:[[a,24],[0,b]]).map(([p,q])=>`<i style="left:${(p/24*100).toFixed(2)}%;width:${((q-p)/24*100).toFixed(2)}%"></i>`).join('')}</div>`; }).join('')}<u style="left:${(h/24*100).toFixed(2)}%"></u></div>
+   <div class="ses-l">${SES.map(([n,a,b])=>`<span class="${inn(a,b)?'on':''}"><b>${n}</b><small class="num ltr">${lc(a)}–${lc(b)}</small></span>`).join('')}</div></div>`; };
+const glide=f=>{ if(calm()||!document.startViewTransition||(scrollY||0)>innerHeight) return f(); const nm=()=>qa('#view .pg.mk :is(.mrow,.heat>a)').forEach(e=>{ const b=e.getBoundingClientRect(); e.style.viewTransitionName=b.top<innerHeight&&b.bottom>0?'m-'+e.dataset.a:''; });
+  nm(); R.classList.add('vm'); const v=document.startViewTransition(()=>{ f(); nm(); }); v.finished.finally(()=>{ R.classList.remove('vm'); qa('#view .pg.mk :is(.mrow,.heat>a)').forEach(e=>e.style.viewTransitionName=''); }); };
+function mkList(){ let L=KEYS.filter(a=>cat==='all'||(cat==='fav'?S.favs.includes(a):AS[a].cat===cat)); if(sort) L=[...L].sort((a,b)=>(chg(b)-chg(a))*(sort==='d'?1:-1)); return L; }
+VIEWS.markets=function(){ const L=mkList(), mx=Math.max(.3,...L.map(a=>Math.abs(chg(a))));
+  return PAGE('mk',`${head('الأسواق',ib('search','بحث','data-search'))}${sessBar()}${tabs('cat',cat,Object.entries(CAT),'chips')}
+   <div class="pbar"><button data-sort class="srt">${ic('swap',16)}${sort==='d'?'الأعلى صعوداً':sort==='u'?'الأعلى هبوطاً':'الترتيب الأصلي'}</button><span class="sw2"><button data-mv="list" aria-pressed="${mv==='list'}" aria-label="قائمة">${ic('list',19)}</button><button data-mv="heat" aria-pressed="${mv==='heat'}" aria-label="خريطة حرارية">${ic('grid',19)}</button><button data-mv="cmp" aria-pressed="${mv==='cmp'}" aria-label="مقارنة">${ic('markets',19)}</button></span></div>
+   ${mv==='cmp'?cmpHtml():!L.length?'<p class="mt0">ماكو أصول هنا.</p>':mv==='list'?`<div class="lst">${L.map(mrow).join('')}</div>`:`<div class="heat">${L.map((a,i)=>{ const c=Math.round(chg(a)*20)/20; return `<a href="#analysis" data-a="${a}" class="${c>=0?'up':'dn'}${i===0&&L.length%2?' w':''}" style="--h:${(18+Math.abs(c)/mx*62).toFixed(0)}%"><b>${esc(AS[a].name)}</b><span class="num" data-px="${a}">${fpx(a,X.last(a))}</span><strong class="num" data-ch="${a}"></strong></a>`; }).join('')}</div>`}
+   ${sec('اكتشف')}<div class="stk"><a class="card link1" href="#scanner"><i class="b-i">${ic('gauge',22,1)}</i><span class="tx"><b>الماسح الذكي</b><small>أقوى الأصول الآن</small></span>${chev}</a><a class="card link1" href="#daily"><i class="b-i">${ic('trophy',22,1)}</i><span class="tx"><b>التداول اليومي</b><small>رأي المدارس بكل أصل</small></span>${chev}</a></div>`); };
+AFTER.markets=function(){ prices(true); cmpBind(); qa('[data-cat]').forEach(b=>b.onclick=()=>glide(()=>{ cat=b.dataset.cat; render(); })); qa('[data-mv]').forEach(b=>b.onclick=()=>glide(()=>{ mv=b.dataset.mv; store('mv',mv); render(); })); const s=document.querySelector('[data-sort]'); if(s) s.onclick=()=>glide(()=>{ sort=sort===''?'d':sort==='d'?'u':''; render(); }); };
 
-  /* chart: candles, verdict needle, five schools on one balance line */
-  const N=52;
-  function candles(a,t){ const q=tf(()=>X().series(a,t)); if(!q||!q.c||q.c.length<8) return ''; const c=q.c.slice(-N), lo=Math.min(...c.map(b=>b.l)), hi=Math.max(...c.map(b=>b.h)), y=v=>10+(hi-v)/((hi-lo)||1)*200, w=400/c.length; let u='',d='',ub='',db='';
-    c.forEach((b,i)=>{ const x=(i+.5)*w, up=b.c>=b.o, W=`M${x.toFixed(1)} ${y(b.h).toFixed(1)}V${y(b.l).toFixed(1)}`, t0=Math.min(y(b.o),y(b.c)), h=Math.max(1.4,Math.abs(y(b.o)-y(b.c))), B=`M${(x-w*.32).toFixed(1)} ${t0.toFixed(1)}h${(w*.64).toFixed(1)}v${h.toFixed(1)}h${(-w*.64).toFixed(1)}z`; if(up){ u+=W; ub+=B; } else { d+=W; db+=B; } });
-    const P=y(c[c.length-1].c);
-    return `<div class="na-ch"><svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><path d="${u}" stroke="var(--a1)" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${d}" stroke="var(--a2)" stroke-opacity=".6" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${ub}" fill="var(--a1)"/><path d="${db}" fill="var(--a3)" stroke="var(--a2)" stroke-opacity=".7" stroke-width=".7" vector-effect="non-scaling-stroke"/><path d="M0 ${P.toFixed(1)}H400" stroke="var(--nt)" stroke-opacity=".35" stroke-dasharray="3 5" stroke-width="1" vector-effect="non-scaling-stroke"/></svg><span class="na-hi num ltr">${X().fp(a,hi)}</span><span class="na-lo num ltr">${X().fp(a,lo)}</span></div>`; }
-  VIEWS.analysis=function(){ const AS=X().ASSETS, a=AS[S.asset]?S.asset:'XAU', t=S.anTf, R=tf(()=>X().analyze(a,t)), ch=tf(()=>X().change24(a));
-    const tabs=`<div class="nh-seg" role="group" aria-label="الإطار الزمني">${Object.keys(X().TFS).map(k=>`<button class="num" data-tf="${k}" aria-pressed="${k===t}">${k}</button>`).join('')}</div>`;
-    let body='<p class="nmute">جارٍ التحليل…</p>';
-    if(R&&R.votes&&R.votes.length){ const V=R.votes, sc=V.reduce((s,v)=>s+(v.bull?1:v.bear?-1:0)*Math.max(20,Math.min(100,v.strength||40)),0)/(V.length*100), neu=R.bias==='neutral', nB=V.filter(v=>v.bull).length, nS=V.filter(v=>v.bear).length;
-      const ttl=neu?'لا اتجاه واضح':(R.sell?'الميل بيع':'الميل شراء'), cl=neu?'':R.sell?'ndn':'nup';
-      body=`<div class="na-v"><svg viewBox="0 0 240 132" aria-hidden="true"><defs><linearGradient id="naG" x1="0" x2="1"><stop offset="0" stop-color="var(--ndn)"/><stop offset=".5" stop-color="var(--n3)"/><stop offset="1" stop-color="var(--nup)"/></linearGradient></defs><path d="M20 120A100 100 0 0 1 220 120" fill="none" stroke="url(#naG)" stroke-width="10" stroke-linecap="round"/><g class="na-nd" style="--r:${(sc*90).toFixed(1)}deg"><path d="M120 120V38" stroke="var(--nt)" stroke-width="2.4" stroke-linecap="round"/><circle cx="120" cy="38" r="5" fill="#fff"/></g><circle cx="120" cy="120" r="8" fill="var(--a2)"/></svg>
-        <div class="na-ends"><span>بيع</span><span>شراء</span></div><b class="${cl}">${ttl}</b><small>${nB} صاعدة · ${nS} هابطة · ${V.length-nB-nS} محايدة</small></div>
-      <h2 class="nh-t">المدارس الخمس<a href="#schools">كل الأطر</a></h2>
-      <div class="na-b">${V.map((v,i)=>{ const h=(v.bull||v.bear)?Math.max(12,Math.min(100,v.strength||40)):0; return `<div style="--k:${i}"><span class="u">${v.bull?`<i style="height:${h}%"></i>`:''}</span><span class="d">${v.bear?`<i style="height:${h}%"></i>`:''}${!h?'<em></em>':''}</span></div>`; }).join('')}</div>
-      <div class="na-l">${V.map(v=>`<div><span class="n1"><b>${v.k}</b><small>${v.v||''}</small></span><b class="${v.bull?'nup':v.bear?'ndn':'nmt'}">${v.bull?'صاعد':v.bear?'هابط':'محايد'}</b></div>`).join('')}</div>`; }
-    return `<section class="nh1 na"><div class="na-as">${Object.keys(AS).map(k=>`<button data-asset="${k}" aria-pressed="${k===a}">${X().aicon(k,46)}<span>${esc(AS[k].name)}</span></button>`).join('')}</div>
-      <div class="nh-price sm"><span class="nh-lab">${esc(AS[a].name)} <span class="ltr">${esc(AS[a].sym)}</span></span><div class="nh-num ltr"><span data-live="${a}" data-kind="raw">${X().fp(a,X().last(a))}</span></div><div class="nh-chg ltr ${ch>=0?'nup':'ndn'}">${ch!=null&&isFinite(ch)?(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%':''}</div></div>
-      ${candles(a,t)}${tabs}<div class="nh-cta"><a class="nb" href="#chart">الشارت الكامل</a><a class="nb g" href="#alerts">تنبيه سعر</a></div>${body}</section>`; };
-  { const old=AFTER.analysis; AFTER.analysis=function(){ if(old) old.apply(this,arguments); const s=document.querySelector('.na-as'), b=s&&s.querySelector('[aria-pressed="true"]'); if(b){ const r=b.getBoundingClientRect(), q=s.getBoundingClientRect(); s.scrollLeft+=(r.left+r.width/2)-(q.left+q.width/2); } }; }
+/* ===================== chart page ===================== */
+let LC2=null, an='view', AC=null, aKey='', ct=store('ct')||'c';
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-heat],[data-aheat]'); if(!t) return; if(t.dataset.heat!=null){ mv='heat'; store('mv',mv); } else { ct='h'; store('ct',ct); } },true);
+const OPT=[['heat','wave','حرارة السعر'],['lv','stack','المستويات'],['tr','aim','الصفقة'],['ma','zig','المتوسطات'],['mv','markets','قوة الحركة']];
+const dot=(id,e)=>{ const l=$(id); if(!l) return; l.classList.toggle('on',!!e); if(e){ l.style.left=e[0]+'px'; l.style.top=e[1]+'px'; } };
+const T=()=>TFK.includes(S.anTf)?S.anTf:(S.anTf='1H');
+const assetSheet=()=>{ const sh=sheet(`<h3 class="sh-h">اختر الأصل</h3><div class="lst">${KEYS.map(a=>mrow(a).replace('class="mrow"',`class="mrow${a===S.asset?' cur':''}"`)).join('')}</div>`,{label:'اختر الأصل'}); prices(true); sh.body.querySelectorAll('.mrow').forEach(m=>m.addEventListener('click',()=>{ if(S.route==='analysis') setTimeout(render,0); else if(S.route==='schools') setTimeout(render,0); })); };
+const BI={bull:['صاعد','up'],bear:['هابط','dn'],neutral:['محايد','']};
+const levels=(a,t)=>{ const px=X.last(a), F=tf(()=>X.schoolsOf(a,t)), L=[]; if(F) F.rows.filter(r=>X.ids().includes(r.id)).forEach(r=>r.levels.forEach(q=>{ if(isFinite(q.price)) L.push({p:q.price,s:r.title.ar}); })); const U=[]; L.sort((x,y)=>y.p-x.p).forEach(l=>{ const e=U.find(u=>Math.abs(u.p-l.p)<px*2e-5); if(e){ if(!e.s.includes(l.s)) e.s.push(l.s); } else U.push({p:l.p,s:[l.s]}); }); return U; };
+function anBody(a,t,Q){ if(an==='news'){ const C={XAU:['USD'],XAG:['USD'],EUR:['EUR','USD'],GBP:['GBP','USD']}[a]||['USD'], E=(X.events()||[]).filter(e=>C.includes(e.cur)&&e.imp>=2&&e.t>Date.now()-36e5).slice(0,8); return E.length?`<div class="card agd">${E.map(evRow).join('')}</div><a class="btng w" href="#agenda">كل الأخبار</a>`:`<p class="mt0">${S.newsState==='loading'?'جارٍ تحميل الأخبار…':'ماكو أخبار مهمة قريبة على هذا الأصل.'}</p>`; }
+  if(an==='lv'){ const px=X.last(a), L=levels(a,t), up=L.filter(l=>l.p>px).slice(-6), dn=L.filter(l=>l.p<=px).slice(0,6); if(!L.length) return '<p class="mt0">المستويات غير جاهزة بعد.</p>'; const row=(l,c)=>`<div class="lvl ${c}"><i></i><b class="num ltr">${fpx(a,l.p)}</b><span>${esc(l.s.join(' + '))}</span><small class="num ltr">${(Math.abs(l.p-px)/px*100).toFixed(2)}%</small></div>`; return `<div class="card lv"><div>${up.map(l=>row(l,'dn')).join('')}</div><div class="lvl now"><i></i><b class="num ltr" data-px="${a}">${fpx(a,px)}</b><span>السعر الآن</span></div><div>${dn.map(l=>row(l,'up')).join('')}</div></div>`; }
+  if(an==='sc') return `<div class="card">${mxHtml(a)}</div><a class="btng w" href="#schools">تفاصيل المدارس</a>`;
+  if(!Q||!Q.votes||!Q.votes.length) return '<p class="mt0">جارٍ التحليل…</p>'; const V=Q.votes, B=V.filter(v=>v.bull).length, D=V.filter(v=>v.bear).length, neu=Q.bias==='neutral';
+  const plan=tf(()=>X.planOf(a,t));
+  return `<div class="card ver"><small>رأي المدارس على إطار <span class="num ltr">${t}</span></small><b class="${neu?'':Q.sell?'dn':'up'}">${neu?'لا اتجاه واضح':Q.sell?'الميل بيع':'الميل شراء'}</b><div class="vb" dir="ltr">${[...V].sort((x,y)=>(x.bull?1:x.bear?-1:0)-(y.bull?1:y.bear?-1:0)).map(v=>`<i class="${v.bull?'up':v.bear?'dn':''}"></i>`).join('')}</div><div class="vl"><span><i class="up"></i>صاعدة <b class="num">${B}</b></span><span><i></i>محايدة <b class="num">${V.length-B-D}</b></span><span><i class="dn"></i>هابطة <b class="num">${D}</b></span></div></div>
+   ${gauges(a,t)}
+   ${plan?`<button class="card link1" data-plan><i class="b-i">${ic('aim',22,1)}</i><span class="tx"><b>${Q.sell?'صفقة بيع':'صفقة شراء'}${Q.active?' قائمة':''}</b><small>الدخول <span class="num">${fpx(a,Q.mid)}</span>، الوقف <span class="num">${fpx(a,Q.sl)}</span></small></span>${chev}</button>`:''}
+   <div class="card vs">${V.map(v=>`<div><span class="tx"><b>${v.k}</b><small>${esc(v.v||'')}</small></span><span class="mt"><i class="${v.bull?'up':v.bear?'dn':''}" style="width:${v.bull||v.bear?clamp(v.strength||40,8,100):0}%"></i></span><b class="${v.bull?'up':v.bear?'dn':'mu'}">${v.bull?'صاعد':v.bear?'هابط':'محايد'}</b></div>`).join('')}</div>`; }
+VIEWS.analysis=function(){ const a=AS[S.asset]?S.asset:'XAU', t=T(), Q=tf(()=>X.analyze(a,t)), r=tf(()=>X.range24(a))||{}, s=tf(()=>X.series(a,t)), rsi=s&&s.rsi&&s.rsi[s.rsi.length-2], fav=S.favs.includes(a);
+  return PAGE('an',`<header class="ah"><button class="pick" data-pick>${coin(a,38)}<span class="tx"><b>${esc(AS[a].name)}</b><small class="num ltr">${esc(AS[a].sym)}</small></span>${ic('carets',18)}</button><span class="sp"></span><button class="ib${fav?' on':''}" data-fav aria-label="المفضلة" aria-pressed="${fav}">${ic('star',21,fav)}</button><a class="ib" href="#alerts" aria-label="تنبيه سعر">${ic('bellplus',21)}</a></header>
+   <div class="ap"><div><b class="num ltr" data-px="${a}">${fpx(a,X.last(a))}</b><span class="num" data-ch="${a}"></span></div><dl><div><dt>أعلى</dt><dd class="num ltr">${fpx(a,r.hi)}</dd></div><div><dt>أدنى</dt><dd class="num ltr">${fpx(a,r.lo)}</dd></div><div><dt class="ltr">RSI</dt><dd class="num ltr">${rsi?(+rsi).toFixed(1):'—'}</dd></div></dl></div>
+   <div class="atf">${TFK.map(k=>`<button class="num" data-tf="${k}" aria-pressed="${k===t}">${k}</button>`).join('')}<span id="aCd" class="num"></span><span class="sw2">${[['c','candles','شموع'],['l','markets','خط'],['h','grid','حرارة']].map(q=>`<button data-ct="${q[0]}" aria-pressed="${ct===q[0]}" aria-label="${q[2]}">${ic(q[1],18)}</button>`).join('')}</span><a href="#chart" class="full" aria-label="رسم وأدوات">${ic('pencil',17)}</a></div>
+   ${ct==='h'?`<div class="card hhc big" id="aHeat">${heatHtml(a)}</div>`:`<div class="ach"><canvas id="aCv" aria-label="${ct==='l'?'شارت الخط':'شارت الشموع'}"></canvas><i class="lp" id="aLp"></i><div class="ohl num ltr" id="aOh" hidden></div></div><div class="och" role="group" aria-label="خيارات الشارت">${OPT.filter(q=>ct==='c'||q[0]==='heat').map(q=>`<button data-ov="${q[0]}" aria-pressed="${!!OV[q[0]]}">${ic(q[1],17,1)}${q[2]}</button>`).join('')}</div><p class="och-n" id="aOn"${OV.heat?'':' hidden'}><i></i>كل ما اللون أفتح، السعر وقف هناك وقت أطول</p>`}
+   ${tabs('an',an,[['view','التحليل'],['sc','المدارس'],['lv','المستويات'],['news','الأخبار']],'line')}<div class="stk an-b">${anBody(a,t,Q)}</div>`); };
+const TFM={'15m':9e5,'1H':36e5,'4H':144e5};
+function anTick(){ const e=$('aCd'); if(e){ const m=TFM[T()], l=m-Date.now()%m, h=Math.floor(l/36e5); e.textContent=(h?h+':':'')+String(Math.floor(l%36e5/6e4)).padStart(2,'0')+':'+String(Math.floor(l%6e4/1e3)).padStart(2,'0'); } if(AC) AC.tick(); prices(); }
+AFTER.analysis=function(){ const a=AS[S.asset]?S.asset:'XAU', t=T(); prices(true); qa('[data-ct]').forEach(b=>b.onclick=()=>{ ct=b.dataset.ct; store('ct',ct); render(); }); if(ct==='h') heatBind($('aHeat'),a);
+  AC=ct==='h'?null:Chart($('aCv'),{a,tf:t,n:ct==='l'?96:58,candles:ct==='c',ov:1,end:e=>dot('aLp',e),move:u=>beat('aLp',u),levels:()=>{ if(!LC2||LC2.k!==a+t||Date.now()-LC2.t>3e4){ const px=X.last(a), L=[]; levels(a,t).sort((u,v)=>Math.abs(u.p-px)-Math.abs(v.p-px)).forEach(l=>{ if(L.length<8&&!L.some(q=>Math.abs(q.p-l.p)<px*.0014)) L.push(l); }); LC2={k:a+t,t:Date.now(),L}; } return LC2.L; },lines:()=>a==='XAU'?live().filter(g=>g.st==='open').slice(0,1).flatMap(g=>[{p:g.tp,c:'up',t:'الهدف'},{p:g.en,c:'a',t:'الدخول'},{p:g.sl,c:'dn',t:'الوقف'}]):[],read:b=>{ const o=$('aOh'); if(!o) return; o.hidden=!b; if(b) o.innerHTML=`<span>${hm(b.t)}</span>O <b>${fpx(a,b.o)}</b> H <b>${fpx(a,b.h)}</b> L <b>${fpx(a,b.l)}</b> C <b class="${b.c>=b.o?'up':'dn'}">${fpx(a,b.c)}</b>`; }});
+  qa('[data-ov]').forEach(b=>b.onclick=()=>{ const n=b.dataset.ov, on=!OV[n]; OV[n]=on?1:0; store('ov',OV); b.setAttribute('aria-pressed',on); if(n==='heat'){ const e=$('aOn'); if(e) e.hidden=!on; } if(AC) AC.opt(n,on); });
+  const k=a+t+ct; if(AC&&AC.load()){ if(k!==aKey){ aKey=k; AC.play(); } else AC.draw(); } anTick();
+  document.querySelector('[data-pick]').onclick=assetSheet; document.querySelector('[data-fav]').onclick=()=>{ S.favs=S.favs.includes(a)?S.favs.filter(x=>x!==a):[...S.favs,a]; X.saveFavs(); render(); };
+  qa('.atf [data-tf]').forEach(b=>b.onclick=()=>{ S.anTf=b.dataset.tf; render(); }); qa('[data-an]').forEach(b=>b.onclick=()=>{ an=b.dataset.an; render(); }); const p=document.querySelector('[data-plan]'); if(p) p.onclick=()=>X.plan(a,t); bindEv(); loadM9().then(()=>AC&&AC.draw()); };
 
-  /* settings */
-  const row=(ic,t,o={})=>{ const e=`<i class="nl-i">${IC(ic,21)}</i><span class="n1"><b>${t}</b>${o.s?`<small>${o.s}</small>`:''}</span>${o.end!=null?o.end:`${o.v?`<em>${o.v}</em>`:''}${chev}`}`; return o.href?`<a class="nl" href="${o.href}"${o.id?` id="${o.id}"`:''}>${e}</a>`:`<div class="nl">${e}</div>`; };
-  const group=(t,r)=>`<h2 class="nh-t">${t}</h2><div class="nlg">${r.join('')}</div>`;
-  const SC=[['ict','ICT + SMC'],['snr','الدعم والمقاومة'],['pa','حركة السعر'],['wyc','وايكوف'],['elw','إليوت وفيبوناتشي']];
-  VIEWS.prefs=function(){ const P=S.prefs, me=S.session||{}, nm=esc(me.name||'زائر'), L=X().L, now=window.__gAccNow(), mt=X().mt(), mo=R.dataset.axmotion!=='off'&&!R.classList.contains('still');
-    return `<section class="nh1">${top('الإعدادات')}
-     <a class="np-me" href="#account"><img src="assets/me.jpg" alt=""><b>${nm}</b><small>${S.isOwner?'المالك':'عضو'} · حسابي</small></a>
-     <div class="np-q">${[['#set-notif','bell','الإشعارات',X().pushOn()?'مفعّلة':'متوقفة'],['#link','mt5','حساب MT5',mt==='on'?'مربوط':mt==='wait'?'قيد الربط':'غير مربوط'],['#set-risk','shield','المخاطرة',P.risk+'%'],['#set-lang','globe','اللغة',R.lang==='en'?'English':'العربية']].map(q=>`<a href="${q[0]}">${IC(q[1],24)}<b>${q[2]}</b><small>${q[3]}</small></a>`).join('')}</div>
-     <h2 class="nh-t">لون التطبيق<small>${L(now)}</small></h2>
-     <div class="np-c" role="group" aria-label="لون التطبيق">${Object.keys(X().ACCS).map(k=>{ const c=X().ACCS[k]; return `<button data-gkeep data-nc="${k}" aria-pressed="${k===now}" aria-label="${L(k)}" style="background:linear-gradient(145deg,${c.a1},${c.a2} 45%,${c.a3})"></button>`; }).join('')}</div>
-     ${group('المظهر',[row('spark','الحركات',{s:'تحريك الصفحات والرسومات',end:X().sw(mo,'id="nMo"','الحركات')}),row('palette','تصميم التطبيق',{end:'<button class="nl-b" id="nCl">الرجوع للكلاسيكي</button>'})])}
-     ${group('التداول',[...(S.isOwner?[row('key','لوحة التحكم',{href:'#admin'})]:[row('star','اشتراكي',{href:'#',id:'gSub',s:'<span id="gSubT">4.99 € شهرياً · إدارة أو إلغاء</span>'})]),row('zap','التداول التلقائي',{href:'#mt5'}),row('spark','كل الأدوات',{href:'#more'})])}
-     ${group('التحليل',[...SC.map(c=>row('temple',c[1],{end:X().sw(P.schools[c[0]],`data-school="${c[0]}"`,c[1])})),row('chart','الإطار الافتراضي',{end:`<select id="p-tf" class="gs-sel">${Object.keys(X().TFS).map(t=>`<option ${t===P.tf?'selected':''}>${t}</option>`).join('')}</select>`}),row('gauge','أقل ثقة للتنبيه',{end:`<span class="gs-num"><input id="p-min" type="number" min="50" max="95" inputmode="numeric" value="${P.minConf}">%</span>`})])}
-     ${group('عام',[row('sound','صوت التنبيه',{end:X().sw(P.sound,'data-gflag="sound"','صوت التنبيه')}),row('clock','نظام الوقت',{end:`<div class="nsg"><button data-clock="12" aria-pressed="${P.clock===12}">12h</button><button data-clock="24" aria-pressed="${P.clock===24}">24h</button></div>`}),row('info','عن المحلل',{href:'#about'}),row('eye','رسومات الشارت',{end:'<button class="nl-b" id="p-cleard">مسح</button>'}),row('wave','الإعدادات الأصلية',{end:'<button class="nl-b" id="p-reset">إعادة ضبط</button>'})])}
-     <button class="np-out" id="gOut">${IC('logout',20)} تسجيل الخروج</button></section>`; };
-  { const old=AFTER.prefs; AFTER.prefs=function(){ tf(()=>old&&old.apply(this,arguments));
-    document.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>window.__gAcc(b.dataset.nc));
-    const m=$('nMo'); if(m) m.onclick=()=>{ const on=m.getAttribute('aria-checked')!=='true'; try{ localStorage.setItem('axMotion',on?'on':'off'); if(on) localStorage.setItem('mrpro-gStill','false'); }catch(e){} R.dataset.axmotion=on?'on':'off'; if(on) R.classList.remove('still'); m.setAttribute('aria-checked',on); };
-    const c=$('nCl'); if(c) c.onclick=()=>{ try{ localStorage.setItem('axDesign2','classic'); }catch(e){} location.reload(); }; }; }
+/* ===================== five schools ===================== */
+VIEWS.schools=function(){ const a=AS[S.asset]?S.asset:'XAU', t=S.schTf&&TFK.includes(S.schTf)?S.schTf:T(), ids=X.ids(), N=X.snames(), V={}; TFK.forEach(k=>V[k]=tf(()=>X.votes(a,k))||[]); const B=TFK.map(k=>X.fbias(V[k])), u=B.filter(x=>x==='bull').length, d=B.filter(x=>x==='bear').length;
+  const say=u===3?['كل الأطر صاعدة','up']:d===3?['كل الأطر هابطة','dn']:u>=2&&!d?['أغلب الأطر صاعدة','up']:d>=2&&!u?['أغلب الأطر هابطة','dn']:u&&d?['الأطر متعارضة، الأفضل الانتظار','']:['لا اتجاه واضح','']; const F=tf(()=>X.analyze(a,t)), plan=F&&tf(()=>X.planOf(a,t));
+  return PAGE('sc',`${sub('المدارس الخمس','more')}<button class="card pick2" data-pick>${coin(a,42)}<span class="tx"><b>${esc(AS[a].name)}</b><small class="num ltr">${esc(AS[a].sym)}</small></span><b class="num ltr" data-px="${a}">${fpx(a,X.last(a))}</b>${ic('carets',18)}</button>
+   <div class="say"><small>الخلاصة</small><b class="${say[1]}">${say[0]}</b></div>
+   <div class="tf3">${TFK.map((k,i)=>`<button data-stf="${k}" aria-pressed="${k===t}" class="${BI[B[i]][1]}"><span class="num ltr">${k}</span><b>${BI[B[i]][0]}</b><small class="num ltr">${V[k].filter(v=>v.bull).length}↑ ${V[k].filter(v=>v.bear).length}↓</small></button>`).join('')}</div>
+   ${plan?`<button class="card link1" data-plan><i class="b-i">${ic('aim',22,1)}</i><span class="tx"><b>${F.sell?'صفقة بيع':'صفقة شراء'}${F.active?' قائمة':''}</b><small>اضغط للخطة الكاملة</small></span>${chev}</button>`:''}
+   ${sec('كل مدرسة على كل إطار')}<div class="card sct"><div class="sct-h"><span></span>${TFK.map(k=>`<span class="num ltr${k===t?' on':''}">${k}</span>`).join('')}</div>${ids.map(id=>`<div class="sct-r"><span>${esc(N[id].ar)}</span>${TFK.map(k=>{ const v=V[k].find(q=>q.id===id), c=v&&v.bull?'up':v&&v.bear?'dn':''; return `<span class="cell ${c}" style="--h:${v&&c?clamp((v.strength||30)*.62,14,62).toFixed(0):0}%">${v&&v.ready!==false?`${ic(c==='up'?'up':c==='dn'?'down':'minus',14)}<b class="num">${v.strength||0}</b>`:'—'}</span>`; }).join('')}</div>`).join('')}</div>
+   ${sec('المستويات','<span class="num ltr">'+t+'</span>')}${(()=>{ const o=an; an='lv'; const h=anBody(a,t); an=o; return h; })()}<p class="ft">تحليل من الشموع المغلقة فقط، وليس نصيحة مالية.</p>`); };
+AFTER.schools=function(){ prices(true); document.querySelector('[data-pick]').onclick=assetSheet; qa('[data-stf]').forEach(b=>b.onclick=()=>{ S.schTf=b.dataset.stf; render(); }); const p=document.querySelector('[data-plan]'); if(p) p.onclick=()=>X.plan(S.asset,S.schTf||T()); };
 
-  /* all tools */
-  VIEWS.more=function(){ return `<section class="nh1">${top('كل الأدوات',iconBtn('#prefs','gear','الإعدادات'))}
-     <div class="nh-tools">${tool('#invest','invest','تداول استثمار','خطة الذهب')}${tool('#m9','m9','M9','إشارات الذهب')}${tool('#hamoody','hm','مؤشر باقر','الصفقات على الشارت')}${tool('#schools','schools','المدارس الخمس','كل الأطر')}</div>
-     ${group('السوق',[row('zig','الأسواق',{href:'#markets',s:'كل الأسعار المباشرة'}),row('gauge','الماسح الذكي',{href:'#scanner',s:'أقوى الأصول الآن'}),row('target','التداول اليومي',{href:'#daily',s:'رأي المدارس بكل أصل'}),row('calendar','الأجندة',{href:'#agenda',s:'الأخبار والجلسات'})])}
-     ${group('صفقاتي',[row('zap','التداول التلقائي',{href:'#mt5',s:'التشغيل واللوت وحد الخسارة'}),row('mt5','ربط الحساب',{href:'#link',s:'MetaTrader 5'}),row('bars','سجل الصفقات',{href:'#trades'}),row('bell','التنبيهات',{href:'#alerts'})])}
-     ${group('حسابي',[...(S.isOwner?[row('key','لوحة التحكم',{href:'#admin'})]:[]),row('user','حسابي',{href:'#account'}),row('star','عن المحلل والكتاب',{href:'#about'}),row('gear','الإعدادات',{href:'#prefs'})])}</section>`; };
-  AFTER.more=function(){};
+/* ===================== trades ===================== */
+let fi='all', fs='all'; const FI={all:['الكل',()=>1],win:['ربح',g=>g.st==='win'],loss:['خسارة',g=>g.st==='loss'],off:['غيرها',g=>/be|off/.test(g.st)]};
+const srow=g=>{ const p=pips(g); return `<button class="srow" data-sig="${g.k}">${dirIc(g.d,40)}<span class="tx"><b>${g.d>0?'شراء':'بيع'} <span class="num ltr">${f2(g.en)}</span></b><small><bdi>${g.src}</bdi>، <span class="num">${hm(g.t)}</span></small></span><span class="pr">${p!=null&&g.st!=='open'?`<b class="num ${cls(p)}">${sgn(p)}</b><small>${ST[g.st]}</small>`:`<small>${ST[g.st]}</small>`}</span></button>`; };
+VIEWS.signals=function(){ const all=signals().filter(g=>g.st!=='open'&&g.st!=='wait'), by=all.filter(g=>fs==='all'||g.src===fs), L=by.filter(FI[fi][1]).slice(0,60), G=[]; L.forEach(g=>{ const d=day(g.t); if(!G.length||G[G.length-1][0]!==d) G.push([d,[]]); G[G.length-1][1].push(g); });
+  return PAGE('sg',`${head('الصفقات',`<a class="ib" href="#trades" aria-label="سجل الحساب">${ic('bars',21)}</a>`)}<div id="sLive" class="stk">${live().map(liveCard).join('')||empty()}</div>
+   ${sec('الصفقات السابقة')}<div class="flt">${tabs('fs',fs,[['all','كل المصادر'],['M9','M9'],['مؤشر باقر','مؤشر باقر']],'chips')}${tabs('fi',fi,Object.entries(FI).map(([k,v])=>[k,`${v[0]} <span class="num">${by.filter(v[1]).length}</span>`]),'line')}</div>
+   ${G.map(([d,q])=>`<h3 class="dayh">${d}</h3><div class="card lst2">${q.map(srow).join('')}</div>`).join('')||`<p class="mt0">${loaded()?'ماكو صفقات بهذا التصنيف في الأيام الأخيرة.':'جارٍ التحميل…'}</p>`}`); };
+AFTER.signals=function(){ const l=$('sLive'); if(l) l._h=l.innerHTML; qa('[data-fi]').forEach(b=>b.onclick=()=>{ fi=b.dataset.fi; render(); }); qa('[data-fs]').forEach(b=>b.onclick=()=>{ fs=b.dataset.fs; render(); }); loadM9().then(()=>{ if(S.route==='signals') render(); }); };
+
+/* ===================== tools ===================== */
+const TOOLS=()=>[['الذهب والتداول',[['m9','scales','M9'],['hamoody','aim','مؤشر باقر'],['schools','cap','المدارس الخمس'],['chart','pencil','الرسم على الشارت'],['trades','bars','سجل الصفقات'],['link','mt5','ربط الحساب']]],
+  ['السوق',[['scanner','gauge','الماسح الذكي'],['daily','trophy','التداول اليومي'],['agenda','calendar','الأخبار']]],
+  ['التطبيق',[['prefs','gear','الإعدادات'],['account','user','حسابي'],['alerts','bell','التنبيهات'],['set-notif','sound','الإشعارات'],['set-risk','shield','المخاطرة'],['about','info','عن المحلل']]]];
+VIEWS.more=function(){ return PAGE('tl',`${head('الأدوات')}<button class="srch w" data-search>${ic('search',19)}<span>ابحث عن أداة أو أصل أو إعداد</span></button>
+   <div class="feat"><a class="card" href="#invest"><i class="b-i l">${ic('coins',26,1)}</i><b>تداول استثمار</b><small id="tInv">خطة الذهب خطوة بخطوة</small></a><a class="card" href="#mt5"><i class="b-i l">${ic('zap',26,1)}</i><b>التداول التلقائي</b><small id="tMt">MT5</small></a></div>
+   <a class="card link1 thl" href="#set-theme"><i class="b-i">${ic('palette',22,1)}</i><span class="tx"><b>الثيم</b><small>غيّر ألوان التطبيق</small></span><span class="thd" data-gkeep>${['pink','gold','sapphire','emerald','violet'].map(k=>{ const c=X.ACCS[k]; return `<i data-gkeep style="background:linear-gradient(145deg,${c.a1},${c.a2} 50%,${c.a3})"></i>`; }).join('')}</span></a>
+   ${TOOLS().map(([t,L])=>`${sec(t)}<div class="grid3">${L.map(([r,i,n])=>`<a href="#${r}">${ic(i,26,1)}<u data-dot="${r}" hidden></u><span>${n}</span></a>`).join('')}</div>`).join('')}${S.isOwner?`<a class="card link1" href="#admin"><i class="b-i">${ic('key',22,1)}</i><span class="tx"><b>لوحة التحكم</b><small>للمالك فقط</small></span>${chev}</a>`:''}`); };
+function toolsTick(){ const L=live(), st=X.MT&&X.MT.st, D={m9:L.some(g=>g.src==='M9'),hamoody:L.some(g=>g.src!=='M9'),mt5:!!(st&&st.connected&&st.autoEa&&st.autoEa.on),alerts:(tf(()=>X.unread())||0)>0}; qa('[data-dot]').forEach(e=>e.hidden=!D[e.dataset.dot]); const V=window.INV&&tf(()=>INV.get()); if(V&&$('tInv')) set($('tInv'),V.all?'كل الشروط جاهزة':`${V.ok.filter(Boolean).length} من ${V.ok.length} شروط جاهزة`); if(st&&st.connected&&$('tMt')) set($('tMt'),st.autoEa&&st.autoEa.on?'يعمل الآن':'متوقف'); }
+AFTER.more=function(){ toolsTick(); loadM9().then(toolsTick); if(window.INV) INV.load().then(toolsTick).catch(()=>{}); if(Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(toolsTick); } };
+
+/* ===================== news and sessions ===================== */
+let imp='hi', more=false;
+function evRow(e){ const x=e.imp===0?null:window.NEWSX&&tf(()=>NEWSX.explain({cur:e.cur,title:e.n,forecast:e.f,previous:e.p,actual:e.a})), past=e.t<Date.now(), c=CC[e.cur]||[e.cur,e.cur];
+  if(!x) return `<div class="ev off"><span class="ev-t"><b class="num">—</b></span><span class="tx"><b>عطلة: ${esc(X.holiday(e.n))}</b><small>${esc(c[1])}</small></span></div>`;
+  return `<details class="ev${past?' past':''}"><summary><span class="ev-t"><b class="num">${esc(X.hhmm(e.t))}</b><i class="im i${e.imp}" aria-label="التأثير ${e.imp===3?'قوي':e.imp===2?'متوسط':'خفيف'}"><u></u><u></u><u></u></i></span><span class="tx"><b>${esc(x.name)}</b><small>${esc(c[1])}</small></span><span class="ev-v">${e.a?`<b class="num ltr">${esc(e.a)}</b><small>النتيجة</small>`:e.f&&e.f!=='—'?`<b class="num ltr mu">${esc(e.f)}</b><small>المتوقع</small>`:''}</span></summary>
+   <div class="ev-b"><div class="kv3"><span><small>النتيجة</small><b class="num ltr">${esc(e.a||'—')}</b></span><span><small>المتوقع</small><b class="num ltr">${esc(e.f)}</b></span><span><small>السابق</small><b class="num ltr">${esc(e.p)}</b></span></div>${x.result?`<p class="hl">${esc(x.result)}</p>`:''}<p>${esc(x.what)}</p><p>${esc(x.higher)}</p>${x.lower?`<p>${esc(x.lower)}</p>`:''}<p class="mu">يأثر على: ${esc(x.affects).replace(/ · /g,'، ')}</p></div></details>`; }
+const bindEv=()=>qa('details.ev').forEach(d=>d.ontoggle=()=>{ if(d.open) qa('details.ev[open]').forEach(q=>{ if(q!==d) q.open=false; }); });
+VIEWS.agenda=function(){ const E=X.events()||[], cur=S.agendaDay||0, N=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], D=[0,1,2].map(k=>{ const d=new Date(); d.setDate(d.getDate()+k); return [k,d,E.filter(e=>e.day===k&&e.imp===3).length]; }), L=E.filter(e=>e.day===cur&&(imp==='all'||e.imp===3||e.imp===0)), H=(S.headlines||[]).slice(0,more?20:5);
+  return PAGE('ag',`${sub('الأخبار','markets')}${nextCard()}<div class="days3">${D.map(([k,d,n])=>`<button data-day="${k}" aria-pressed="${k===cur}"><small>${k===0?'اليوم':k===1?'باچر':N[d.getDay()]}</small><b class="num">${d.getDate()}</b><span>${n?`<span class="num">${n}</span> قوية`:'هادئ'}</span></button>`).join('')}</div>
+   <div class="pbar">${tabs('imp',imp,[['hi','القوية فقط'],['all','كل الأخبار']],'chips')}</div>
+   ${L.length?`<div class="card agd">${L.map(evRow).join('')}</div>`:`<p class="mt0">${S.newsState==='loading'?'جارٍ تحميل الأخبار…':!E.length?'الأجندة غير متاحة مؤقتاً من المصدر. نعيد المحاولة تلقائياً.':imp==='hi'?'ماكو أخبار قوية بهذا اليوم.':'ماكو أخبار بهذا اليوم.'}</p>`}
+   ${H.length?`${sec('العناوين')}<div class="hdl">${H.map(h=>`<a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer"><b ${h.lang==='en'?'dir="ltr"':''}>${esc(h.title)}</b><small>${esc(h.source)}، ${X.ago(h.t)}</small></a>`).join('')}</div>${(S.headlines||[]).length>5?`<button class="btng w" data-more>${more?'عرض أقل':'عناوين أكثر'}</button>`:''}`:''}
+   ${sec('جلسات اليوم')}${sessBar()}<p class="ft">المصادر: ${((S.newsSources||[]).length?S.newsSources:[{name:'Forex Factory',url:'https://www.forexfactory.com/calendar'},{name:'FXStreet',url:'https://www.fxstreet.com/news'}]).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>`).join('، ')}. الأوقات بتوقيت جهازك، ويوصلك تنبيه قبل كل خبر قوي بـ <span class="num">15</span> دقيقة.</p>`); };
+AFTER.agenda=function(){ qa('[data-day]').forEach(b=>b.onclick=()=>{ S.agendaDay=+b.dataset.day; render(); }); qa('[data-imp]').forEach(b=>b.onclick=()=>{ imp=b.dataset.imp; render(); }); const m=document.querySelector('[data-more]'); if(m) m.onclick=()=>{ more=!more; render(); }; bindEv(); };
+
+/* ===================== alerts ===================== */
+{ const old=AFTER.alerts; let form=false;
+const nm=x=>x.type==='price'?(AS[x.asset]?AS[x.asset].name:'تنبيه سعر'):x.type==='signal'?'إشارة مؤكدة':'خبر قوي';
+VIEWS.alerts=function(){ const tab=S.alertsTab||'active', L=S.alerts, Hh=S.history.filter(h=>h.title||AS[h.asset]), a=AS[S.asset]?S.asset:'XAU';
+  const act=L.map(x=>`<div class="alr${x.on?'':' o'}">${x.type==='price'&&AS[x.asset]?coin(x.asset,40):`<i class="b-i">${ic(x.type==='signal'?'target':'news',20,1)}</i>`}<span class="tx"><b>${nm(x)}${x.type==='price'?` <span class="num ltr">${fpx(x.asset,x.p)}</span>`:''}</b><small>${x.note?esc(x.note):x.type==='price'?(x.cond==='above'?'إذا صعد فوقه':'إذا نزل تحته'):x.type==='signal'?'بثقة '+S.prefs.minConf+'% فأكثر':'قبل الخبر بربع ساعة'}</small></span>${X.sw(x.on,`data-tog="${x.id}"`,'تشغيل التنبيه')}<button class="ib s" data-rm="${x.id}" aria-label="حذف التنبيه">${ic('trash',19)}</button></div>`).join('');
+  const his=Hh.map(h=>`<div class="hsr"><i class="${h.kind==='sell'?'dn':h.kind==='buy'?'up':''}"></i><span class="tx"><b>${h.title?esc(h.title):esc(AS[h.asset].name)+(h.cond==='above'?' تجاوز ':' نزل تحت ')+`<span class="num ltr">${fpx(h.asset,h.p)}</span>`}</b><small>${esc(h.title?h.body||'':h.note||'')}</small></span><small class="num">${day(h.at)==='اليوم'?hm(h.at):new Date(h.at).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'})}</small></div>`).join('');
+  return PAGE('al',`${sub('التنبيهات','home')}${tabs('at',tab,[['active',`المفعّلة <span class="num">${L.filter(x=>x.on).length}</span>`],['history',`السجل <span class="num">${Hh.length}</span>`]],'line')}
+   ${tab==='active'?(act?`<div class="card lst2">${act}</div>`:'<p class="mt0">ما عندك تنبيهات. أضف سعر ونخبرك أول ما يوصله.</p>'):(his?`<div class="card lst2">${his}</div>`:'<p class="mt0">ما وصلك أي تنبيه بعد.</p>')}
+   <details class="card nal" ${form?'open':''}><summary><i class="b-i">${ic('plus',22)}</i><b>تنبيه سعر جديد</b></summary><form id="af"><label>الأصل<select id="aa">${KEYS.map(k=>`<option value="${k}" ${k===a?'selected':''}>${AS[k].name}</option>`).join('')}</select></label><div class="row2"><label>الشرط<select id="ac"><option value="above">يصعد فوق</option><option value="below">ينزل تحت</option></select></label><label>السعر<input id="ap" type="number" step="any" inputmode="decimal" required value="${(+X.last(a)||0).toFixed(AS[a].dec)}"></label></div>
+     <div class="stp">${[-.5,-.2,.2,.5].map(v=>`<button type="button" data-stp="${v}" class="num ltr">${v>0?'+':'−'}${Math.abs(v)}%</button>`).join('')}</div><label>ملاحظة (اختياري)<input id="an" maxlength="60" placeholder="مثلاً: قاع جلسة آسيا"></label><button class="btnp" type="submit">إضافة التنبيه</button></form></details>`); };
+AFTER.alerts=function(){ if(old) old.apply(this,arguments); const d=document.querySelector('.nal'); if(d) d.ontoggle=()=>{ form=d.open; }; qa('[data-stp]').forEach(b=>b.onclick=()=>{ const k=$('aa').value, v=+b.dataset.stp; $('ap').value=(X.last(k)*(1+v/100)).toFixed(AS[k].dec); $('ac').value=v>0?'above':'below'; }); }; }
+
+/* ===================== settings ===================== */
+const row=(i,t,o={})=>{ const e=`<i class="li">${ic(i,21)}</i><span class="tx"><b>${t}</b>${o.s?`<small>${o.s}</small>`:''}</span>${o.end!=null?o.end:`${o.v?`<em>${o.v}</em>`:''}${chev}`}`; return o.href?`<a class="li-r" href="${o.href}"${o.id?` id="${o.id}"`:''}>${e}</a>`:`<div class="li-r">${e}</div>`; };
+const group=(t,r)=>`${sec(t)}<div class="card grp">${r.join('')}</div>`;
+const SC=[['ict','ICT + SMC'],['snr','الدعم والمقاومة'],['pa','حركة السعر'],['wyc','وايكوف'],['elw','إليوت وفيبوناتشي']];
+// theme: the colours of the whole app, with a small copy of the home page on top. The new colour opens from the finger
+VIEWS['set-theme']=function(){ const L=X.L, now=window.__gAccNow(), K=Object.keys(X.ACCS), px=X.last('XAU'), c=(tf(()=>X.series('XAU','15m').c.slice(-60).map(b=>b.c))||[1,2]), lo=Math.min(...c), hi=Math.max(...c), d='M'+c.map((v,i)=>(i/(c.length-1)*300).toFixed(1)+' '+(84-(v-lo)/((hi-lo)||1)*70).toFixed(1)).join('L');
+  return PAGE('th',`${sub('الثيم','more')}<div class="thp" aria-hidden="true"><div class="hp-n">${coin('XAU',26)}<b>الذهب</b><span class="num ltr">XAU/USD</span></div><b class="num ltr thp-p">${fpx('XAU',px)}</b><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path class="f" d="${d}L300 90L0 90Z"/><path class="l" d="${d}"/></svg><div class="thp-b"><i>${ic('candles',20,1)}</i><i>${ic('bell',20,1)}</i><i>${ic('zap',20,1)}</i><span>${L(now)}</span></div></div>
+   ${sec('اختر اللون')}<div class="thg" role="group" aria-label="لون التطبيق">${['pink',...K.filter(k=>k!=='pink')].map(k=>{ const c=X.ACCS[k]; return `<button data-gkeep data-nc="${k}" aria-pressed="${k===now}"><i data-gkeep style="background:linear-gradient(145deg,${c.a1},${c.a2} 45%,${c.a3})"><svg class="gi" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></i><span>${L(k)}</span></button>`; }).join('')}</div>`); };
+AFTER['set-theme']=function(){ qa('[data-nc]').forEach(b=>b.onclick=()=>{ const k=b.dataset.nc; if(k===window.__gAccNow()) return; const go=()=>window.__gAcc(k); if(calm()||!document.startViewTransition) return go();
+  const r=b.firstChild.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2, d=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)); R.classList.add('vt'); const v=document.startViewTransition(go);
+  v.ready.then(()=>R.animate({clipPath:[`circle(20px at ${x}px ${y}px)`,`circle(${d}px at ${x}px ${y}px)`]},{duration:760,easing:'cubic-bezier(.5,0,.15,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{}); v.finished.finally(()=>R.classList.remove('vt')); }); };
+VIEWS.prefs=function(){ const P=S.prefs, me=S.session||{}, nm=esc(me.name||'زائر'), mt=X.mt(), mo=R.dataset.axmotion!=='off'&&!R.classList.contains('still');
+  return PAGE('st',`${sub('الإعدادات','more')}<a class="card me" href="#account"><img src="assets/me.jpg" alt=""><span class="tx"><b>${nm}</b><small>${S.isOwner?'المالك':'عضو'}</small></span>${chev}</a>
+   ${group('الحساب',[row('mt5','حساب MT5',{href:'#link',v:mt==='on'?'مربوط':mt==='wait'?'قيد الربط':'غير مربوط'}),row('zap','التداول التلقائي',{href:'#mt5'}),row('shield','المخاطرة',{href:'#set-risk',v:`<span class="num ltr">${P.risk}%</span>`}),...(S.isOwner?[row('key','لوحة التحكم',{href:'#admin'})]:[row('star','اشتراكي',{href:'#',id:'gSub',s:'<span id="gSubT">4.99 € شهرياً · إدارة أو إلغاء</span>'})])])}
+   ${group('العرض',[row('spark','الحركات',{end:X.sw(mo,'id="nMo"','الحركات')}),row('globe','اللغة',{href:'#set-lang',v:R.lang==='en'?'English':'العربية'}),row('clock','نظام الوقت',{end:`<div class="sgm"><button data-clock="12" aria-pressed="${P.clock===12}">12h</button><button data-clock="24" aria-pressed="${P.clock===24}">24h</button></div>`}),row('palette','التصميم القديم',{end:'<button class="mini2" id="nCl">الرجوع إله</button>'})])}
+   ${group('الإشعارات',[row('bell','أنواع الإشعارات',{href:'#set-notif',v:X.pushOn()?'مفعّلة':'متوقفة'}),row('sound','صوت التنبيه',{end:X.sw(P.sound,'data-gflag="sound"','صوت التنبيه')}),row('gauge','أقل ثقة للتنبيه',{end:`<span class="gs-num"><input id="p-min" type="number" min="50" max="95" inputmode="numeric" value="${P.minConf}">%</span>`})])}
+   ${group('المدارس في التحليل',[...SC.map(c=>row('cap',c[1],{end:X.sw(P.schools[c[0]],`data-school="${c[0]}"`,c[1])})),row('candles','الإطار الافتراضي',{end:`<select id="p-tf" class="gs-sel">${TFK.map(t=>`<option ${t===P.tf?'selected':''}>${t}</option>`).join('')}</select>`})])}
+   ${group('أخرى',[row('info','عن المحلل',{href:'#about'}),row('pencil','رسومات الشارت',{end:'<button class="mini2" id="p-cleard">مسح</button>'}),row('swap','الإعدادات الأصلية',{end:'<button class="mini2" id="p-reset">إعادة ضبط</button>'})])}
+   <button class="btng w out" id="gOut">${ic('logout',20)} تسجيل الخروج</button><p class="mt0 crd">الأيقونات: <span class="ltr">Solar, 480 Design (CC BY 4.0)</span></p>`); };
+{ const old=AFTER.prefs; AFTER.prefs=function(){ tf(()=>old&&old.apply(this,arguments)); 
+  const m=$('nMo'); if(m) m.onclick=()=>{ const on=m.getAttribute('aria-checked')!=='true'; try{ localStorage.setItem('axMotion',on?'on':'off'); if(on) localStorage.setItem('mrpro-gStill','false'); }catch(e){} R.dataset.axmotion=on?'on':'off'; if(on) R.classList.remove('still'); m.setAttribute('aria-checked',on); };
+  const c=$('nCl'); if(c) c.onclick=()=>{ try{ localStorage.setItem('axDesign2','classic'); }catch(e){} location.reload(); }; }; }
+
+/* ===================== account ===================== */
+{ const old=AFTER.account; VIEWS.account=function(){ const ac=X.acct()||{}, me=S.session||{}, br=ac.broker, plan=ac.plan==='owner'?'المالك':ac.plan==='pro'?'Pro':ac.plan==='vip'?'VIP':ac.plan==='expired'?'منتهية':'تجربة مجانية', st=X.MT&&X.MT.st, hb=st&&st.connected&&st.hb;
+  return PAGE('ac',`${sub('حسابي','more')}<div class="idc"><img src="assets/me.jpg" alt=""><b>${esc(ac.name||me.name||'باقر')}</b><small class="ltr">${esc(ac.email||me.email||'')}</small><span class="pill open">${ic('crown',14,1)} ${plan}</span></div>
+   ${hb?`<a class="card acc" href="#mt5"><span class="acc-h"><small>${st.demo?'الحساب التجريبي':'الحساب الحقيقي'}</small></span><b class="acc-b num ltr">${f2(hb.eq!=null?hb.eq:hb.bal)} <small>${esc(hb.cur||'USD')}</small></b></a>`:''}
+   ${group('التداول',[row('mt5',br&&br.mode==='real'?'حساب حقيقي':'الحساب المربوط',{s:!br?'غير مربوط':br.mode==='demo'?'حساب تجريبي':`<span class="ltr">${esc((br.provider||'').toUpperCase()+' '+String(br.login||''))}</span>`,end:'<button class="mini2" id="acBroker">تغيير</button>'}),row('bars','سجل الصفقات',{href:'#trades'}),row('bell','التنبيهات',{href:'#alerts'})])}
+   ${group('الاشتراك',[row('crown',plan,{s:ac.plan==='trial'&&ac.daysLeft!=null?`متبقٍ <span class="num">${ac.daysLeft}</span> من <span class="num">7</span> أيام`:ac.planUntil?'حتى '+new Date(ac.planUntil).toLocaleDateString('ar-u-nu-latn'):'كل الأدوات مفتوحة',end:''}),...(S.isOwner?[]:[row('star','إدارة الاشتراك',{href:'#prefs'})])])}
+   <button class="btng w out" id="acOut">${ic('logout',20)} تسجيل الخروج</button>`); };
+  AFTER.account=function(){ if(old) old.apply(this,arguments); if(Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(()=>{ if(S.route==='account') render(); }); } }; }
+
+/* ===================== tool pages: the same header with a way back ===================== */
+const wrap=(r,to,t,fix)=>{ const o=VIEWS[r]; if(o) VIEWS[r]=function(){ let h=o.apply(this,arguments); if(fix) h=fix(h); return `<div class="pg wr">${sub(t,to,r==='hamoody'?ib('bell','إشعارات','id="h2Push"'):'')}</div>`+h; }; };
+wrap('invest','more','تداول استثمار'); wrap('chart','analysis','الرسم على الشارت');
+VIEWS.m9=function(){ const M=window.M9||{}, L=signals().filter(g=>g.src==='M9'), Lv=L.filter(g=>g.st==='open'||g.st==='wait'), G=[]; L.filter(g=>g.st!=='open'&&g.st!=='wait').slice(0,20).forEach(g=>{ const d=day(g.t); if(!G.length||G[G.length-1][0]!==d) G.push([d,[]]); G[G.length-1][1].push(g); });
+  return PAGE('m9p',`${sub('M9','more')}<div class="ap"><div><b class="num ltr" data-px="XAU">${fpx('XAU',X.last('XAU'))}</b><span class="num" data-ch="XAU"></span></div><a class="full" href="#analysis" data-xau>${ic('candles',16)}الشارت</a></div>${M.err?`<p class="mt0">${esc(M.err)}</p>`:''}
+   ${sec('الصفقة الآن')}<div class="stk" id="mLive">${Lv.map(liveCard).join('')||`<div class="card none"><span class="radar"><i></i></span><span class="tx"><b>${M.at?'ننتظر الفرصة القادمة':'جارٍ التحميل'}</b><small>يوصلك إشعار فور ظهور صفقة</small></span></div>`}</div>
+   ${G.length?sec('آخر الصفقات'):''}${G.map(([d,q])=>`<h3 class="dayh">${d}</h3><div class="card lst2">${q.map(srow).join('')}</div>`).join('')}<p class="ft">إشارات للمساعدة فقط، وليست ضماناً للربح.</p>`); };
+{ const o=AFTER.m9; AFTER.m9=function(){ if(o) tf(()=>o.apply(this,arguments)); prices(true); }; }
+wrap('mt5','more','التداول التلقائي'); wrap('hamoody','more','مؤشر باقر',h=>h.replace(/<header class="h3-top[\s\S]*?<\/header>/,''));
+{ const o=VIEWS.trades; VIEWS.trades=function(){ return o.apply(this,arguments).replace('<h1>الصفقات</h1>','<h1>السجل والأوامر</h1>'); }; }
+
+/* ===================== search ===================== */
+const FIND=()=>TOOLS().flatMap(([g,L])=>L.map(([r,i,n])=>[r,i,n,g])).concat([['invest','coins','تداول استثمار','الذهب'],['mt5','zap','التداول التلقائي','التداول'],['home','home','الرئيسية',''],['markets','markets','الأسواق',''],['analysis','candles','الشارت',''],['signals','target','الصفقات',''],['set-lang','globe','اللغة','الإعدادات'],['set-theme','palette','الثيم','الأدوات']]);
+function search(){ const sh=sheet(`<label class="srch in">${ic('search',19)}<input id="pq" type="search" placeholder="ذهب، BTC، تنبيه…" autocomplete="off" enterkeyhint="go"></label><div id="pr"></div>`,{label:'بحث',cls:'tall'}); const q=$('pq');
+  const draw=()=>{ const v=q.value.trim().toLowerCase(), a=KEYS.filter(k=>!v||AS[k].name.includes(v)||AS[k].sym.toLowerCase().includes(v)||k.toLowerCase().includes(v)), p=FIND().filter(r=>!v||r[2].toLowerCase().includes(v)||r[0].includes(v)); $('pr').innerHTML=(v?'':'<h3 class="dayh">الأسواق</h3>')+`<div class="lst">${(v?a:a.slice(0,4)).map(mrow).join('')}</div>`+(p.length?`<h3 class="dayh">الصفحات</h3><div class="fnd">${p.map(r=>`<a class="li-r" href="#${r[0]}"><i class="li">${ic(r[1],21)}</i><span class="tx"><b>${r[2]}</b></span>${r[3]?`<em>${r[3]}</em>`:''}</a>`).join('')}</div>`:'')+(!a.length&&!p.length?'<p class="mt0">ماكو نتيجة. جرّب اسم ثاني.</p>':''); prices(true); };
+  q.oninput=draw; q.onkeydown=e=>{ if(e.key==='Enter'){ const f=sh.body.querySelector('#pr a'); if(f) f.click(); } }; draw(); setTimeout(()=>q.focus({preventScroll:true}),260); }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-search]')) search(); });
+
+/* ===================== trade capsule above the dock ===================== */
+const cap=document.createElement('button'); cap.id='pcap'; cap.type='button'; cap.setAttribute('aria-label','الصفقة الآن'); document.body.appendChild(cap); let capG=null;
+const NOCAP={signals:1,analysis:1,chart:1,hamoody:1,m9:1,invest:1};
+function capsule(){ const r=S.route, g=live().find(x=>x.st==='open')||null, scr=scrollY||document.scrollingElement.scrollTop, show=!!g&&!NOCAP[r]&&!(r==='home'&&scr<620)&&!SH; cap.classList.toggle('on',show); R.classList.toggle('has-cap',!!g&&!NOCAP[r]); if(!g) return; capG=g; const p=pips(g), px=A().last('XAU')||g.en, k=clamp((px-g.sl)/((g.tp-g.sl)||1),0,1)*100;
+  set(cap,`${dirIc(g.d,34)}<span class="tx"><b>${g.d>0?'شراء':'بيع'} الذهب</b><small class="num ltr">${f2(px)}</small></span><b class="num ${cls(p)}">${sgn(p)} <small>بيب</small></b><i class="cp" dir="ltr"><u style="width:${k.toFixed(1)}%"></u></i>`); }
+cap.onclick=()=>{ const r=cap.getBoundingClientRect(); sigSheet(capG); if(calm()||!SH) return; const b=SH.el.firstChild, t=innerHeight-b.offsetHeight, l=(innerWidth-b.offsetWidth)/2; tf(()=>b.animate([{transform:'none',clipPath:`inset(${Math.max(0,r.top-t).toFixed(0)}px ${Math.max(0,l+b.offsetWidth-r.right).toFixed(0)}px ${Math.max(0,innerHeight-r.bottom).toFixed(0)}px ${Math.max(0,r.left-l).toFixed(0)}px round 18px)`},{transform:'none',clipPath:'inset(0px 0px 0px 0px round 28px)'}],{duration:520,easing:'cubic-bezier(.3,.85,.2,1)'})); }; addEventListener('scroll',()=>capsule(),{passive:true});
+
+/* ===================== glass: lights, press light, reveal on scroll, price bar, dock drag ===================== */
+const gx=document.createElement('div'); gx.id='glx'; gx.innerHTML='<i></i><i></i><i></i>'; gx.setAttribute('aria-hidden','true'); document.body.prepend(gx);
+// each page has its own light: three places as [x, y, size] in parts of the screen
+const LIGHT={home:[[.1,-.2,1.35],[-.45,.42,.8],[.4,.72,1]],markets:[[-.35,-.16,1],[.42,.3,.8],[-.3,.75,1.1]],analysis:[[.35,-.22,1],[-.5,.5,.7],[.3,.8,1.1]],signals:[[.4,-.12,1.05],[-.4,.36,.8],[.2,.8,1]],more:[[-.1,-.1,1.25],[.5,.45,.8],[-.4,.78,1]]}, LK=Object.values(LIGHT);
+let ly=0; const lights=()=>{ const r=S.route||'home', L=LIGHT[r]||LK[[...r].reduce((a,c)=>a+c.charCodeAt(0),0)%5], H=innerHeight, W=Math.min(innerWidth,520); [...gx.children].forEach((e,i)=>{ const [x,y,z]=L[i]; e.style.transform=`translate3d(${(x*W).toFixed(0)}px,${(y*H-ly*(.05+i*.05)).toFixed(0)}px,0) scale(${z})`; }); };
+const PR='.card,.grid3>a,.heat>a,.tf3>button,.days3>button,.btnp,.btng,.btn,.mt-btn,.mt-lot,.ib,.back,.full,.ptab.pch button,.mini2,.rb-card'; let pe=null;
+document.addEventListener('pointerdown',e=>{ const t=e.target.closest&&e.target.closest(PR); if(!t||calm()||!R.classList.contains('nr')) return; const act=t.matches('a,button')||t.querySelector(':scope>summary'), b=t.getBoundingClientRect();  t.style.setProperty('--mx',(e.clientX-b.left).toFixed(0)+'px'); t.style.setProperty('--my',(e.clientY-b.top).toFixed(0)+'px'); if(act&&!e.target.closest('input,select')){ if(pe&&pe!==t) pe.classList.remove('prs'); pe=t; t.classList.add('prs'); } },{passive:true});
+['pointerup','pointercancel','scroll'].forEach(n=>addEventListener(n,()=>{ if(pe){ const t=pe; pe=null; setTimeout(()=>t.classList.remove('prs'),60); } },{passive:true,capture:true}));
+// choices: the glass drop slides from the old choice, and what follows comes in from that side
+const CH='.ptab,.hseg,.sw2,.atf,.sgm', SEL='button[aria-selected=true],button[aria-pressed=true]';
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'), c=b&&b.closest(CH); if(!c||calm()||!R.classList.contains('nr')||(document.startViewTransition&&b.matches('[data-mv],[data-cat]'))) return; const old=c.querySelector(SEL), r0=old&&old.getBoundingClientRect(), par=c.closest('.pg'), L=qa(CH), k=L.indexOf(c), side=r0?Math.sign(b.getBoundingClientRect().left-r0.left):0; if(!old||old===b) return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ const c2=c.isConnected?c:qa(CH)[k], n=c2&&c2.querySelector(SEL); if(!n) return; const r=n.getBoundingClientRect(); if(!r.width) return; tf(()=>n.animate([{transform:`translateX(${r0.left+r0.width/2-r.left-r.width/2}px) scaleX(${(r0.width/r.width).toFixed(3)})`},{transform:`translateX(${side*6}px) scale(1.1,.9)`,offset:.55},{transform:'none'}],{duration:560,easing:'cubic-bezier(.3,.9,.3,1)',pseudoElement:'::before'}));
+    if(c2.matches('.hseg,.sgm')) return; const box=c2.closest('.pbar')||c2; let s=box.nextElementSibling, i=0; while(s&&i<7){ if(!s.matches('.ptab,.pbar,.ach,.och,.och-n')){ (s.matches('.heat,.lst,.an-b,.lst2')&&s.children.length<14?[...s.children]:[s]).forEach(x=>{ x.animate([{opacity:0,transform:`translateX(${side*38}px) scale(.96)`},{opacity:1,transform:'none'}],{duration:520,delay:Math.min(i++,8)*40,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}); }); } s=s.nextElementSibling; } })); },true);
+// blocks below the fold rise into place the first time they are reached
+const RV='.pg>*:not(.bento):not(.grid3):not(.heat):not(.stk),.bento>*,.grid3>*,.heat>*,.stk>*,.screen>*:not(.pg),.ax>*,.rb-home>*', seen=new WeakSet();
+const io=window.IntersectionObserver?new IntersectionObserver(E=>{ let n=0; E.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); if(calm()||e.boundingClientRect.top<innerHeight*.72) return; if(e.target.matches('.card,.tm,.lst')) qa('.srow .pr b,.vl b,.li-r em .num',e.target).slice(0,6).forEach(count); e.target.animate([{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],{duration:760,delay:Math.min(n++,5)*55,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}); }); },{rootMargin:'0px 0px -70px'}):null;
+let rt=0; const reveal=()=>{ rt=0; if(!io||!R.classList.contains('nr')) return; qa(RV,$('view')).forEach(e=>{ if(seen.has(e)) return; seen.add(e); if(e.getBoundingClientRect().top>innerHeight-70) io.observe(e); }); };
+if($('view')) new MutationObserver(()=>{ if(!rt) rt=requestAnimationFrame(reveal); }).observe($('view'),{childList:true,subtree:true}); reveal();
+// price bar: shown when the big price has scrolled away
+const top=document.createElement('button'); top.id='ptop'; top.type='button'; top.setAttribute('aria-label','رجوع للأعلى'); document.body.appendChild(top);
+const topBar=()=>{ const r=S.route, y=scrollY||document.scrollingElement.scrollTop, a=r==='home'?'XAU':r==='analysis'?(AS[S.asset]?S.asset:'XAU'):null, h=a?null:document.querySelector('#view .pg .hd h1'), on=!!(a||h)&&!SH&&y>(r==='home'?210:a?130:64); top.classList.toggle('on',on); top.classList.toggle('tt',!a); if(on&&!a) set(top,`<b>${esc(h.textContent)}</b>`); else if(on){ const c=A().change24(a); set(top,`${coin(a,30)}<span class="num">${fpx(a,A().last(a))}</span><small class="${cls(c)}">${c==null?'':sgn(c,2)+'%'}</small>`); } };
+top.onclick=()=>scrollTo({top:0,behavior:calm()?'auto':'smooth'});
+let sf=0; addEventListener('scroll',()=>{ if(!sf) sf=requestAnimationFrame(()=>{ sf=0; ly=Math.min(1200,scrollY||document.scrollingElement.scrollTop); if(!calm()) lights(); tf(topBar); }); },{passive:true}); addEventListener('resize',lights);
+// dock: slide a finger along it to move between the pages
+const nav=$('bnav'); if(nav){ let x0=null,dr=false,at=-1; const P=()=>nav.querySelector('.g3pill'), idx=e=>{ const L=qa('a',P()); return L.findIndex(a=>{ const b=a.getBoundingClientRect(); return e.clientX>=b.left&&e.clientX<=b.right; }); };
+  nav.addEventListener('dragstart',e=>e.preventDefault()); nav.addEventListener('pointerdown',e=>{ x0=e.clientX; dr=false; at=-1; });
+  addEventListener('pointermove',e=>{ if(x0==null||!P()||!R.classList.contains('nr')) return; if(!dr&&Math.abs(e.clientX-x0)>12){ dr=true; P().classList.add('drag'); } if(dr){ const i=idx(e); if(i>-1&&i!==at){ at=i; P().style.setProperty('--i',i); } } },{passive:true});
+  const end=ok=>{ if(x0==null) return; x0=null; const p=P(); if(!p||!dr) return; p.classList.remove('drag'); const a=qa('a',p)[at]; if(ok&&a){ a.click(); } setTimeout(()=>p.style.removeProperty('--i'),60); }; addEventListener('pointerup',()=>end(true)); addEventListener('pointercancel',()=>end(false)); }
+
+// a page opens out of the tile that was tapped; a market's coin flies to the chart page
+let from=null; document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#view a[href^="#"]'); from=null; if(!t||calm()||!R.classList.contains('nr')) return; const c=t.querySelector('.coin'); if(t.matches('.mrow,.tm-r a,.heat>a')&&c&&t.getAttribute('href')==='#analysis') from={c:c.getBoundingClientRect(),h:'analysis',t:Date.now()}; else if(t.matches('.card,.grid3>a,.qa a')) from={b:(t.matches('.qa a')?t.firstElementChild:t).getBoundingClientRect(),h:t.getAttribute('href').slice(1),t:Date.now()}; },true);
+const arrive=()=>{ const f=from; from=null; if(!f||Date.now()-f.t>1500||S.route!==f.h) return; const v=$('view'); if(!v) return;
+  if(f.c){ const n=v.querySelector('.ah .coin'); if(!n) return; const r=n.getBoundingClientRect(), dx=f.c.left+f.c.width/2-r.left-r.width/2, dy=f.c.top+f.c.height/2-r.top-r.height/2; n.style.cssText+=';position:relative;z-index:30'; n.animate([{transform:`translate(${dx}px,${dy}px) scale(${(f.c.width/r.width).toFixed(2)})`},{transform:`translate(${dx*.35}px,${dy*.12}px) scale(1.5) rotate(-14deg)`,offset:.6},{transform:'none'}],{duration:780,easing:'cubic-bezier(.3,.7,.2,1)'}); return; }
+  const r=v.getBoundingClientRect(), b=f.b; v.animate([{clipPath:`inset(${Math.max(0,b.top-r.top)}px ${Math.max(0,r.right-b.right)}px ${Math.max(0,r.bottom-b.bottom)}px ${Math.max(0,b.left-r.left)}px round 26px)`,opacity:.35},{opacity:1,offset:.35},{clipPath:`inset(0px 0px ${Math.max(0,r.bottom-innerHeight-40)}px 0px round 0px)`,opacity:1}],{duration:620,easing:'cubic-bezier(.22,.9,.2,1)'}); };
+addEventListener('hashchange',()=>{ if(from) requestAnimationFrame(()=>tf(arrive)); });
+// moving between pages: tabs slide side by side, a tile grows into its page, back uncovers the page below
+const depth=r=>TABS.includes(r)?0:1, way=(a,b)=>{ const i=TABS.indexOf(a), j=TABS.indexOf(b); return i>-1&&j>-1?(j>i?'next':'prev'):depth(b)>depth(a)?'push':'back'; };
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#view a[href^="#"],#bnav a[href^="#"]'); if(!t||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||calm()||!document.startViewTransition||!R.classList.contains('nr')||t.id==='gSub') return; const h=t.getAttribute('href'), n=h.slice(1), cur=S.route||'home'; if(!n||n===cur||location.hash===h) return;
+  e.preventDefault(); const f=from; from=null; const W=f&&f.b?'tile':way(cur,n), c0=f&&f.c&&t.querySelector('.coin'); if(c0) c0.style.viewTransitionName='coin'; let c1=null; R.classList.add('vn'); R.dataset.vn=W;
+  const v=document.startViewTransition(()=>new Promise(k=>{ const ok=()=>{ removeEventListener('hashchange',on); if(c0) c0.style.viewTransitionName=''; c1=c0&&document.querySelector('#view .ah .coin'); if(c1) c1.style.viewTransitionName='coin'; k(); }, on=()=>setTimeout(ok,20); addEventListener('hashchange',on); setTimeout(ok,500); location.hash=h; }));
+  if(W==='tile') v.ready.then(()=>{ const b=f.b, w=innerWidth, H=innerHeight; R.animate({clipPath:[`inset(${Math.max(0,b.top)}px ${Math.max(0,w-b.right)}px ${Math.max(0,H-b.bottom)}px ${Math.max(0,b.left)}px round 22px)`,'inset(0px 0px 0px 0px round 0px)']},{duration:560,easing:'cubic-bezier(.3,.85,.2,1)',pseudoElement:'::view-transition-new(root)'}); }).catch(()=>{});
+  v.finished.finally(()=>{ R.classList.remove('vn'); if(c1) c1.style.viewTransitionName=''; }); },true);
+// home: the price sinks back as the page scrolls, and a light runs along the line now and then
+addEventListener('scroll',()=>{ if(S.route!=='home'||calm()) return; const h=document.querySelector('.pg.home .hero'); if(h) h.style.setProperty('--sk',clamp((scrollY||0)/340,0,1).toFixed(3)); },{passive:true});
+setInterval(()=>{ if(!document.hidden&&S.route==='home'&&HC&&(scrollY||0)<260&&!SH&&$('hCv')) HC.comet(); },13000);
+
+// pull down to refresh: a gold coin comes down with the finger and turns while the trades, the account and the plan load again
+{ const v=$('view'), P=document.createElement('div'); P.id='ptr'; P.setAttribute('aria-hidden','true'); P.innerHTML='<i></i><b>Au</b>'; document.body.appendChild(P); let y0=null, x0=0, d=0, on=false, busy=false;
+  const put=(k,t)=>{ v.style.transition=P.style.transition=t||''; v.style.transform=k?`translateY(${k}px)`:''; P.style.transform=`translate(-50%,${(k-62).toFixed(1)}px) scale(${clamp(k/60,.3,1).toFixed(2)})`; P.style.opacity=clamp(k/40,0,1); P.style.setProperty('--t',(k*4.2).toFixed(0)+'deg'); P.style.setProperty('--p',clamp(k/64,0,1)); };
+  if(v){ v.addEventListener('touchstart',e=>{ y0=null; if(busy||SH||calm()||e.touches.length>1||(scrollY||0)>0||!TABS.includes(S.route)||e.target.closest('.hh,.ach,.cmp,input,select')) return; y0=e.touches[0].clientY; x0=e.touches[0].clientX; d=0; on=false; },{passive:true});
+    v.addEventListener('touchmove',e=>{ if(y0==null) return; const t=e.touches[0], dy=t.clientY-y0; if(!on){ if(dy<-4||Math.abs(t.clientX-x0)>Math.abs(dy)||(scrollY||0)>0){ y0=null; return; } if(dy<9) return; on=true; } if(e.cancelable) e.preventDefault(); const p=d; d=Math.max(0,120*(1-Math.exp(-(dy-9)/170))); if(p<64&&d>=64&&navigator.vibrate) tf(()=>navigator.vibrate(8)); put(d); },{passive:false});
+    const end=()=>{ if(y0==null) return; y0=null; if(!on) return; on=false; const T='transform .55s cubic-bezier(.3,1.35,.5,1),opacity .4s'; if(d<64) return put(0,T); busy=true; put(64,T); P.classList.add('go');
+      const M=window.M9; Promise.race([Promise.allSettled([M&&M.load&&M.load(),getSt(),window.INV&&INV.load(),new Promise(k=>setTimeout(k,1100))]),new Promise(k=>setTimeout(k,6000))]).then(()=>{ P.classList.remove('go'); P.classList.add('ok'); setTimeout(()=>{ put(0,T); setTimeout(()=>{ P.classList.remove('ok'); busy=false; v.style.transition=v.style.transform=''; },560); if(S.route==='home') homeFill(false); else if(S.route==='more') toolsTick(); else render(); },420); }); };
+    v.addEventListener('touchend',end); v.addEventListener('touchcancel',()=>{ if(on){ on=false; y0=null; put(0,'transform .4s,opacity .3s'); } }); } }
+
+/* ===================== page changes and the clock ===================== */
+let prev=S.route||'home';
+const route=()=>{ const n=S.route||'home'; R.dataset.route=n; if(n===prev) return; const i=TABS.indexOf(prev), j=TABS.indexOf(n); R.dataset.go=i>-1&&j>-1?(j>i?'next':'prev'):depth(n)>depth(prev)?'in':'back'; prev=n; SHAPE={}; aKey=''; if(i>-1&&j>-1&&!calm()){ const P=document.querySelector('#bnav .g3pill'); if(P) tf(()=>P.animate([{scale:'1 1'},{scale:`${(1.5+Math.abs(i-j)*.35).toFixed(2)} .9`,offset:.35},{scale:'1 1'}],{duration:560,easing:'cubic-bezier(.3,.7,.2,1)',pseudoElement:'::before'})); } if(SH) SH.close(); capsule(); ly=0; lights(); tf(topBar); };
+addEventListener('hashchange',()=>{ route(); setTimeout(route,0); }); route(); lights();
+setInterval(()=>{ if(document.hidden) return; route(); const r=S.route; tf(()=>{ if(r==='home') homeFill(false); else if(r==='analysis') anTick(); else if(r==='markets'||r==='schools'){ prices(); if(r==='markets'&&CM&&$('cCv')) CM.tick(); } else if(r==='m9'){ prices(); const l=$('mLive'), q=live().filter(g=>g.src==='M9'); if(l&&q.length) set(l,q.map(liveCard).join('')); } else if(r==='signals'){ const l=$('sLive'); set(l,live().map(liveCard).join('')||empty()); } else if(r==='more') toolsTick(); capsule(); topBar(); if(SH) prices(); }); },1000);
+addEventListener('resize',()=>{ tf(()=>HC&&HC.k===1&&HC.draw()); tf(()=>AC&&AC.k===1&&AC.draw()); });
+setTimeout(()=>loadM9().then(capsule),2500);
 });
 
 /* the pages' own styles follow the chosen colour: gold.css is taken inline, and sheets added late are recoloured */
