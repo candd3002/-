@@ -908,7 +908,7 @@ async function gFeedPoll(){ if(!window.PUSH_WORKER||gFeedBusy) return; gFeedBusy
     if(!fresh.length) return;
     // shown on screen: the newest three of the last 30 minutes; the older ones only go into the alerts log
     const pop=new Set(seen==null?[]:fresh.filter(it=>Date.now()-it.at<18e5).slice(-3));
-    fresh.forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':'', body=String(it.body||'').replace(/\n+/g,' · '), url=gFeedPage(it);
+    fresh.forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':'', body=window.__nrMsg?String(it.body||''):String(it.body||'').replace(/\n+/g,' · '), url=gFeedPage(it);
       if(pop.has(it)){ gNotifyLocal(t, body, k, 'feed|'+it.id); const el=$('island')&&$('island').lastElementChild; if(el&&url&&!el.dataset.go){ el.dataset.go='1'; el.style.pointerEvents='auto'; el.style.cursor='pointer'; el.onclick=()=>gOpenAt({url,id:it.id}); } }
       else S.history.unshift({kind:k, title:t, body, at:it.at});
       Object.assign(S.history[0],{fid:it.id, url, at:it.at}); });

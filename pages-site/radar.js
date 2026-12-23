@@ -1573,9 +1573,10 @@ function island(title, body, kind){
   const host=$('island'); if(!host) return toast(title,body);
   const el=document.createElement('div'); el.className='isl '+(kind||''); el.setAttribute('role','status');
   const ic = kind==='sell' ? '<path d="M7 7l10 10M17 8v9H8"/>' : kind==='buy' ? '<path d="M7 17L17 7M8 7h9v9"/>' : '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>';
-  el.innerHTML=`<span class="isli"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${ic}</svg></span><span class="islt"><b>${esc(title)}</b><span>${esc(body)}</span></span>`;
+  el.innerHTML=`<span class="isli"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${ic}</svg></span>${window.__nrMsg?`<span class="islt"><b>${esc(__nrMsg.title(title))}</b><span class="msg">${__nrMsg(body)}</span></span>`:`<span class="islt"><b>${esc(title)}</b><span>${esc(body)}</span></span>`}`;
   host.appendChild(el); requestAnimationFrame(()=>el.classList.add('open'));
-  setTimeout(()=>{ el.classList.remove('open'); setTimeout(()=>el.remove(),500); }, 4200);
+  const wide=!!window.__nrMsg && String(body||'').length>50; if(wide) while(host.children.length>2) host.firstElementChild.remove();
+  setTimeout(()=>{ el.classList.remove('open'); setTimeout(()=>el.remove(),500); }, wide?9000:4200);
 }
 function toast(title, body){ island(title, body, ''); }
 
@@ -5381,7 +5382,7 @@ async function gFeedPoll(){ if(!window.PUSH_WORKER||gFeedBusy) return; gFeedBusy
     if(!fresh.length) return;
     // shown on screen: the newest three of the last 30 minutes; the older ones only go into the alerts log
     const pop=new Set(seen==null?[]:fresh.filter(it=>Date.now()-it.at<18e5).slice(-3));
-    fresh.forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':'', body=String(it.body||'').replace(/\n+/g,' · '), url=gFeedPage(it);
+    fresh.forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':'', body=window.__nrMsg?String(it.body||''):String(it.body||'').replace(/\n+/g,' · '), url=gFeedPage(it);
       if(pop.has(it)){ gNotifyLocal(t, body, k, 'feed|'+it.id); const el=$('island')&&$('island').lastElementChild; if(el&&url&&!el.dataset.go){ el.dataset.go='1'; el.style.pointerEvents='auto'; el.style.cursor='pointer'; el.onclick=()=>gOpenAt({url,id:it.id}); } }
       else S.history.unshift({kind:k, title:t, body, at:it.at});
       Object.assign(S.history[0],{fid:it.id, url, at:it.at}); });
