@@ -1306,8 +1306,8 @@ async function newsTick(state, out, now) {
   if (+local >= 8 && !state.newsSent[briefId]) {
     state.newsSent[briefId] = now;
     out.push(todays.length
-      ? { id: briefId, title: "📅 أخبار اليوم القوية · " + todays.length, body: todays.slice(0, 6).map(e => hm(e.t) + " " + (FLAG[e.cur] || e.cur) + " " + evAr(e)).join("\n") }
-      : { id: briefId, title: "📅 أخبار اليوم", body: "لا توجد أخبار قوية اليوم على الدولار واليورو والباوند." });
+      ? { id: briefId, url: "/#agenda", title: "📅 أخبار اليوم القوية · " + todays.length, body: todays.slice(0, 6).map(e => hm(e.t) + " " + (FLAG[e.cur] || e.cur) + " " + evAr(e)).join("\n") }
+      : { id: briefId, url: "/#agenda", title: "📅 أخبار اليوم", body: "لا توجد أخبار قوية اليوم على الدولار واليورو والباوند." });
   }
   // Releases at the same minute (e.g. CPI m/m + core CPI) go out as one message.
   const groups = {};
@@ -1353,7 +1353,7 @@ async function newsTick(state, out, now) {
   if (hol.length && +local >= 7 && !state.newsSent[holId]) {
     state.newsSent[holId] = now;
     const us = hol.some(e => e.cur === "USD");
-    out.push({ id: holId, title: "🏖️ اليوم عطلة · " + Array.from(new Set(hol.map(e => CUR_AR[e.cur] || e.cur))).join(" / "),
+    out.push({ id: holId, url: "/#agenda", title: "🏖️ اليوم عطلة · " + Array.from(new Set(hol.map(e => CUR_AR[e.cur] || e.cur))).join(" / "),
       body: hol.slice(0, 4).map(e => (CUR_AR[e.cur] || e.cur) + ": " + holidayAr(e.title) + (holidayAr(e.title) !== e.title ? " (" + e.title + ")" : "")).join("\n") +
         "\n" + (us ? "السيولة ضعيفة اليوم والسوق الأمريكي مغلق أو يغلق مبكراً: حركات مفاجئة أو بطيئة، خفّف حجم صفقاتك." : "سيولة أقل على عملة هذا البلد اليوم.") + "\nالمصدر: Forex Factory" });
   }

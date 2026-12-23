@@ -1027,19 +1027,20 @@ const EVENTS=[]; S.newsState='loading';
 // News: the calendar (Forex Factory) and headlines (FXStreet) come from the monitor (/news), which also
 // sends the morning summary and the 15-minute warnings. /api/news is the fallback for the calendar.
 S.headlines=[]; S.newsSources=[];
-function pushEvent(t, cur, n, imp, f, p, act){
+function pushEvent(t, cur, n, imp, f, p, act, id){
   const d=new Date(t), dd=new Date(t), d0=new Date(); d0.setHours(0,0,0,0); dd.setHours(0,0,0,0);
   const day=Math.round((dd-d0)/864e5); if(day<0||day>2) return;
-  EVENTS.push({t, day, h:d.getUTCHours()+d.getUTCMinutes()/60, n:String(n||''), cur:String(cur||''), imp, f:f!=null&&f!==''?String(f):'—', p:p!=null&&p!==''?String(p):'—', a:act!=null&&act!==''?String(act):''});
+  EVENTS.push({id:id||'', t, day, h:d.getUTCHours()+d.getUTCMinutes()/60, n:String(n||''), cur:String(cur||''), imp, f:f!=null&&f!==''?String(f):'—', p:p!=null&&p!==''?String(p):'—', a:act!=null&&act!==''?String(act):''});
 }
+let newsAt=0, newsSig='';
 async function loadNews(){
-  let ok=false;
+  let ok=false; newsAt=Date.now();
   try{
     if(window.PUSH_WORKER){
       const r=await fetch(PUSH_WORKER+'/news',{cache:'no-store'}); const j=await r.json();
       if(r.ok){ S.headlines=(j.headlines||[]).filter(h=>/^https:\/\//.test(h.link)); S.newsSources=j.sources||[]; }
       if(r.ok && Array.isArray(j.calendar) && j.calendar.length){
-        EVENTS.length=0; j.calendar.forEach(e=>pushEvent(e.t, e.cur, e.title, e.imp, e.forecast, e.previous, e.actual)); ok=true;
+        EVENTS.length=0; j.calendar.forEach(e=>pushEvent(e.t, e.cur, e.title, e.imp, e.forecast, e.previous, e.actual, e.id)); ok=true;
       }
     }
   }catch(e){}
@@ -1052,7 +1053,8 @@ async function loadNews(){
     }catch(e){}
   }
   EVENTS.sort((x,y)=>x.t-y.t); S.newsState= ok?'ok':'err';
-  if(['agenda','home'].includes(S.route) && !document.querySelector('.sheetwrap') && !document.activeElement?.closest?.('input,textarea,select')) render();
+  const sig=S.newsState+JSON.stringify(EVENTS)+(S.headlines[0]?S.headlines[0].link:''), changed=sig!==newsSig; newsSig=sig;   // redraw only when something is new
+  if(changed && ['agenda','home'].includes(S.route) && !document.querySelector('.sheetwrap') && !document.activeElement?.closest?.('input,textarea,select')) render();
 }
 const NEWS_CUR=['USD','EUR','GBP','CNY','ALL'];
 const CUR_AR={USD:'الولايات المتحدة',EUR:'منطقة اليورو',GBP:'بريطانيا',JPY:'اليابان',CNY:'الصين',AUD:'أستراليا',CAD:'كندا',NZD:'نيوزيلندا',CHF:'سويسرا',ALL:'عالمي'};
@@ -5370,13 +5372,35 @@ try{ Object.assign(ASSETS.BTC,{sym:'BTC/USD', src:'bq', id:'BTCUSD'}); }catch(e)
    the server feed (/latest, the same messages as the phone pushes) is shown inside the app. ===== */
 const gNotifyLocal = notifyUser;
 notifyUser = function(title, body, kind, tag){ if(/^(إشارة جديدة|صفقة رابحة|صفقة خاسرة)/.test(String(title||'')) || /^x\|/.test(String(tag||''))) return; return gNotifyLocal.apply(this, arguments); };
-function gFeedPoll(){ if(!window.PUSH_WORKER) return;
-  fetch(PUSH_WORKER+'/latest',{cache:'no-store'}).then(r=>r.json()).then(j=>{ const items=(j&&j.items)||[]; const seen=store.get('feedSeen',null);
-    if(seen==null){ store.set('feedSeen', items.length? items[items.length-1].at : Date.now()); return; }
-    const fresh=items.filter(it=>it.at>seen && !/^test\||^tm\d/.test(it.id||'')); if(!fresh.length) return;
-    store.set('feedSeen', fresh[fresh.length-1].at);
-    fresh.slice(-3).forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':''; gNotifyLocal(t, String(it.body||'').replace(/\n/g,' · '), k, 'feed|'+it.id); });
-  }).catch(()=>{}); }
+const gFeedPage=it=>{ if(it.url&&it.url!=='/') return it.url; const id=String(it.id||''); return /^(brief|holiday|soon5?|after)\|/.test(id)?'/#agenda':/^(new|tp|exit)\|/.test(id)?'/#analysis':/^hm\|/.test(id)?'/#hamoody':/^m9\|/.test(id)?'/#m9':''; };
+let gFeedBusy=false;
+async function gFeedPoll(){ if(!window.PUSH_WORKER||gFeedBusy) return; gFeedBusy=true;
+  try{ let r=await fetch(await feedUrl('/latest'),{cache:'no-store'}); if(r.status===401) r=await fetch(await feedUrl('/latest',true),{cache:'no-store'}); if(!r.ok) return;
+    const j=await r.json(), items=((j&&j.items)||[]).filter(it=>it&&it.id&&!/^test\||^tm\d/.test(it.id)).sort((x,y)=>x.at-y.at), seen=store.get('feedSeen',null), have=new Set(S.history.map(h=>h.fid).filter(Boolean));
+    const fresh=items.filter(it=>it.at>(seen==null?Date.now()-864e5:seen) && !have.has(it.id)); if(items.length) store.set('feedSeen', items[items.length-1].at); else if(seen==null) store.set('feedSeen', Date.now());
+    if(!fresh.length) return;
+    // shown on screen: the newest three of the last 30 minutes; the older ones only go into the alerts log
+    const pop=new Set(seen==null?[]:fresh.filter(it=>Date.now()-it.at<18e5).slice(-3));
+    fresh.forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':'', body=String(it.body||'').replace(/\n+/g,' · '), url=gFeedPage(it);
+      if(pop.has(it)){ gNotifyLocal(t, body, k, 'feed|'+it.id); const el=$('island')&&$('island').lastElementChild; if(el&&url&&!el.dataset.go){ el.dataset.go='1'; el.style.pointerEvents='auto'; el.style.cursor='pointer'; el.onclick=()=>gOpenAt({url,id:it.id}); } }
+      else S.history.unshift({kind:k, title:t, body, at:it.at});
+      Object.assign(S.history[0],{fid:it.id, url, at:it.at}); });
+    S.history=S.history.sort((x,y)=>y.at-x.at).slice(0,40); saveAlerts(); if(S.route==='alerts' && S.alertsTab==='history') render();
+  }catch(e){} finally{ gFeedBusy=false; } }
+/* A tapped notification (phone, on-screen or from the alerts log) opens the place it is about. */
+function gOpenAt(o){ const h=(String(o.url||'').split('#')[1]||'alerts'), id=String(o.id||''), p=id.split('|');
+  document.querySelectorAll('.sheetwrap').forEach(x=>x.remove());
+  if(h==='alerts') S.alertsTab='history';
+  if(h==='agenda'){ S.agendaDay=0; S.newsGo={id, at:Date.now()}; loadNews(); }
+  if(h==='analysis'){ const k=o.asset||Object.keys(ASSETS).find(a=>a===p[1]||ASSETS[a].id===p[1]); if(k&&ASSETS[k]) S.asset=k; if(TFS[p[2]]) S.tf=p[2]; }
+  const same=location.hash==='#'+h; if(!same) location.hash='#'+h; else if($('view')&&$('view').querySelector('.screen')) route(); }
+let gGoAt=0;
+function gGoto(o){ if(!o||!o.url||o.at===gGoAt||Date.now()-o.at>6e5) return; gGoAt=o.at; gOpenAt(o); setTimeout(gFeedPoll,300); }
+async function gGotoCheck(){ try{ const c=await caches.open('baqer-shown'), r=await c.match('/goto'); if(!r) return; const o=await r.json(); await c.delete('/goto'); gGoto(o); }catch(e){} }
+gGotoCheck();
+if('serviceWorker' in navigator){ navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='goto'){ gGoto(e.data); caches.open('baqer-shown').then(c=>c.delete('/goto')).catch(()=>{}); } }); try{ navigator.serviceWorker.startMessages(); }catch(e){} }
+['visibilitychange','focus','pageshow'].forEach(n=>(n==='visibilitychange'?document:window).addEventListener(n,()=>{ if(!document.hidden){ gGotoCheck(); setTimeout(gGotoCheck,900); } }));
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hgo]'); if(!b) return; const h=S.history.find(x=>String(x.at)===b.dataset.hgo); if(h) gOpenAt(h.asset?{url:'/#analysis',asset:h.asset}:{url:h.url,id:h.fid}); });
 setTimeout(gFeedPoll, 4000); setInterval(()=>{ if(!document.hidden) gFeedPoll(); }, 60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) gFeedPoll(); });
 
@@ -5410,7 +5434,8 @@ loadAll((d,n)=>bootScreen('جارٍ تحميل الأسعار الحية… '+Ma
   if(S.prefs.push && 'Notification' in window && Notification.permission==='granted') enablePush();
   setInterval(tick,1500); setInterval(updateSess,30000);
   setInterval(refreshClosed,15000); setInterval(pollBinance,5000);
-  setInterval(()=>loadState(false),120000); setInterval(loadNews,10*60000);
+  setInterval(()=>loadState(false),120000); setInterval(()=>{ if(document.hidden) return; const n=Date.now(), near=EVENTS.some(e=>e.imp===3 && n>e.t-2*60000 && n<e.t+45*60000); if(n-newsAt>=(near?55000:10*60000)) loadNews(); },20000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden && Date.now()-newsAt>20000) loadNews(); });
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(S.route==='chart') chartDraw(); });
 });
 })();
