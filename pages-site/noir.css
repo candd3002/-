@@ -151,7 +151,7 @@ html.nr .g3pill a[data-r=analysis] .dkic{width:46px;height:36px;margin-top:-5px;
 
 /* ===== page changes ===== */
 html.nr #view:not(.g-calm) .pg>*{animation:pin .5s var(--ne) both}html.nr #view:not(.g-calm) .pg>:nth-child(n+3){animation-delay:.05s}html.nr #view:not(.g-calm) .pg>:nth-child(n+5){animation-delay:.1s}
-@keyframes pin{from{opacity:0;transform:translate3d(var(--px,0),var(--py,0),0)}}
+@keyframes pin{from{opacity:var(--po,0);transform:translate3d(var(--px,0),var(--py,0),0)}}
 html.nr[data-go=next]{--px:-26px}html.nr[data-go=prev]{--px:26px}html.nr[data-go=in]{--py:22px}html.nr[data-go=back]{--py:-10px}
 @media (max-width:360px){.nr .hp .big{font-size:44px}.nr .hseg button{min-width:54px}.nr .ap>div>b{font-size:30px}.nr #aCd{display:none}.nr .atf{justify-content:flex-start}.nr .full{margin-inline-start:auto}.nr .ptab.line{gap:16px}}
 
@@ -299,7 +299,7 @@ html.nr.nr .g3pill{--i:0;--s:1}html.nr.nr[dir=rtl] .g3pill{--s:-1}
 html.nr.nr .g3pill:has(a:nth-of-type(2)[aria-current=page]){--i:1}html.nr.nr .g3pill:has(a:nth-of-type(3)[aria-current=page]){--i:2}html.nr.nr .g3pill:has(a:nth-of-type(4)[aria-current=page]){--i:3}html.nr.nr .g3pill:has(a:nth-of-type(5)[aria-current=page]){--i:4}
 html.nr.nr .g3pill::before{content:""!important;display:block!important;position:absolute;inset:5px auto 5px auto;inset-inline-start:6px;width:calc((100% - 12px)/5);height:auto;border-radius:27px;background:linear-gradient(170deg,rgba(255,255,255,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.07);transform:translateX(calc(var(--i)*var(--s)*100%));transition:transform .7s var(--spr),scale .3s var(--ne);opacity:1;animation:none}
 html.nr.nr .g3pill.drag::before{scale:1.12 1.16;transition-duration:.22s,.3s;transition-timing-function:ease-out}
-html.nr.nr .g3pill a[aria-current=page] .dkic{animation:dkp .6s var(--spr)}@keyframes dkp{from{transform:translateY(5px) scale(.8)}}
+@keyframes dkp{from{transform:translateY(5px) scale(.8)}}
 #pcap{bottom:calc(88px + env(safe-area-inset-bottom,0px)*.55);border-radius:24px;transition:transform .7s var(--spr),opacity .25s,visibility .45s}html.nr.nr #pcap{background:linear-gradient(170deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 60%),color-mix(in srgb,color-mix(in srgb,var(--a3) 62%,var(--n0)) 88%,transparent)!important}
 #ptop{position:fixed;z-index:58;top:calc(8px + env(safe-area-inset-top,0px));left:50%;display:flex;align-items:center;gap:9px;height:44px;padding:0 16px 0 8px;border-radius:22px;color:var(--nt);font:700 16px var(--f-num);direction:ltr;white-space:nowrap;box-shadow:0 12px 28px -10px rgba(0,0,0,.7);transform:translate(-50%,-170%) scale(.8);opacity:0;pointer-events:none;transition:transform .7s var(--spr),opacity .25s}#ptop.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}#ptop small{font:600 12.5px var(--f-num)}
 html.nr.nr #view{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}html.nr.nr.has-cap #view{padding-bottom:calc(186px + env(safe-area-inset-bottom,0px))}
@@ -309,9 +309,9 @@ html.nr #view{transition:scale .55s var(--ne);transform-origin:50% var(--oy,40vh
 
 /* parts that move as the page opens */
 html.nr #view:not(.g-calm) .pg>*{animation:pin .75s var(--ne) both}
-@keyframes pin{from{opacity:0;transform:translate3d(var(--px,0),var(--py,18px),0) scale(.97)}}
+@keyframes pin{from{opacity:var(--po,0);transform:translate3d(var(--px,0),var(--py,18px),0) scale(.97)}}
 html.nr[data-go=next]{--px:-44px;--py:0}html.nr[data-go=prev]{--px:44px;--py:0}html.nr[data-go=in]{--py:46px}html.nr[data-go=back]{--py:-18px}
-#view:not(.g-calm) :is(.qa a,.grid3>a,.heat>a,.days3>button,.tf3>button,.mt-lot){animation:pop .7s var(--spr) both}@keyframes pop{from{opacity:0;transform:scale(.7)}}
+#view:not(.g-calm) :is(.qa a,.grid3>a,.heat>a,.days3>button,.tf3>button,.mt-lot){animation:pop .7s var(--spr) both}@keyframes pop{from{opacity:var(--po,0);transform:scale(.7)}}
 #view:not(.g-calm) :is(.qa,.grid3,.heat,.days3,.tf3)>:nth-child(2){animation-delay:.05s}#view:not(.g-calm) :is(.qa,.grid3,.heat,.tf3,.days3)>:nth-child(3){animation-delay:.1s}#view:not(.g-calm) :is(.qa,.grid3,.heat)>:nth-child(4){animation-delay:.15s}#view:not(.g-calm) :is(.grid3,.heat)>:nth-child(n+5){animation-delay:.2s}
 #view:not(.g-calm) :is(.vb i,.stepsx i,.mt i){animation:gx .7s var(--ne) both;transform-origin:100% 50%}#view:not(.g-calm) :is(.vb,.stepsx)>:nth-child(2){animation-delay:.08s}#view:not(.g-calm) :is(.vb,.stepsx)>:nth-child(3){animation-delay:.16s}#view:not(.g-calm) :is(.vb,.stepsx)>:nth-child(4){animation-delay:.24s}#view:not(.g-calm) :is(.vb,.stepsx)>:nth-child(n+5){animation-delay:.32s}@keyframes gx{from{transform:scaleX(0)}}
 #view:not(.g-calm) .ring{animation:rk 1.2s var(--ne) both}@keyframes rk{from{--k:0}}
@@ -453,5 +453,43 @@ html.vm::view-transition-group(*){animation-duration:.62s;animation-timing-funct
 .nin rect{fill:rgba(var(--argb),.3);transform-box:fill-box;transform-origin:50% 50%;animation:nir .6s cubic-bezier(.3,1.5,.5,1) both}.nin rect.d{fill:rgba(255,255,255,.09)}@keyframes nir{from{transform:scaleY(0)}}
 .nin circle{fill:#fff;transform-box:fill-box;transform-origin:center;animation:nic .7s 1s cubic-bezier(.3,1.8,.5,1) both;filter:drop-shadow(0 0 12px var(--a2))}@keyframes nic{from{transform:scale(0)}}
 .nin b{display:block;margin-top:26px;font:700 34px/1.3 var(--f-num);letter-spacing:-.02em;color:#fff;overflow:hidden}.nin b span{display:inline-block;animation:nib .6s cubic-bezier(.2,1,.3,1) both}@keyframes nib{from{transform:translateY(110%);opacity:0}}
+
+/* ===== icons: each has its own move ===== */
+.nr .gi{overflow:visible}
+.nr .gi.ig:is(.i-bell,.i-bellplus){animation:ii-bell 1s cubic-bezier(.35,.1,.25,1);transform-origin:50% 10%}@keyframes ii-bell{15%{rotate:20deg}35%{rotate:-17deg}55%{rotate:11deg}75%{rotate:-6deg}}
+.nr .gi.ig:is(.i-zap,.i-power){animation:ii-zap .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-zap{20%{scale:1.35;opacity:1}32%{opacity:.15}44%{opacity:1}56%{opacity:.25}68%{scale:1.15;opacity:1}}
+.nr .gi.ig:is(.i-candles,.i-markets,.i-bars,.i-wave){animation:ii-bars .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}@keyframes ii-bars{0%{scale:1 1}30%{scale:1 .25}65%{scale:1 1.2}}
+.nr .gi.ig:is(.i-swap,.i-clock,.i-scan,.i-arrows){animation:ii-spin 1s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-spin{60%{rotate:200deg;scale:1.12}100%{rotate:180deg}}
+.nr .gi.ig:is(.i-gear,.i-palette,.i-globe){animation:ii-gear 1.05s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-gear{100%{rotate:240deg}}
+.nr .gi.ig:is(.i-aim,.i-target,.i-gauge){animation:ii-aim .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-aim{30%{scale:1.5;rotate:45deg;opacity:.6}60%{scale:.82;rotate:90deg;opacity:1}100%{rotate:90deg}}
+.nr .gi.ig:is(.i-coins,.i-crown,.i-star,.i-wallet,.i-user){animation:ii-flip .9s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-flip{0%{rotate:y 0deg}50%{rotate:y 180deg;scale:1.18}100%{rotate:y 360deg}}
+.nr .gi.ig:is(.i-calendar,.i-news){animation:ii-page .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 0%}@keyframes ii-page{0%{rotate:x 0deg}45%{rotate:x 82deg}70%{rotate:x -18deg}100%{rotate:x 0deg}}
+.nr .gi.ig:is(.i-cap,.i-trophy,.i-flask){animation:ii-toss .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 60%}@keyframes ii-toss{30%{translate:0 -11px;rotate:-18deg}60%{translate:0 0;rotate:8deg;scale:1.1 .86}80%{translate:0 -3px;scale:1}}
+.nr .gi.ig:is(.i-scales,.i-lock,.i-mt5,.i-key){animation:ii-rock 1.05s cubic-bezier(.35,.1,.25,1);transform-origin:50% 8%}@keyframes ii-rock{20%{rotate:14deg}45%{rotate:-12deg}70%{rotate:7deg}}
+.nr .gi.ig:is(.i-pencil){animation:ii-write 1s cubic-bezier(.35,.1,.25,1);transform-origin:20% 90%}@keyframes ii-write{15%{rotate:-16deg;translate:-3px 2px}35%{rotate:10deg;translate:2px -1px}55%{rotate:-12deg;translate:0 2px}75%{rotate:6deg;translate:4px 0}}
+.nr .gi.ig:is(.i-home,.i-info,.i-phone,.i-temple,.i-stack){animation:ii-hop .75s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}@keyframes ii-hop{25%{translate:0 0;scale:1.16 .8}50%{translate:0 -9px;scale:.92 1.12}78%{translate:0 0;scale:1.08 .9}}
+.nr .gi.ig:is(.i-grid,.i-apps,.i-shield,.i-sound,.i-chat,.i-eye,.i-spark,.i-expand,.i-list,.i-plus,.i-check,.i-logout,.i-cpu,.i-send){animation:ii-beat .85s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-beat{25%{scale:1.3}45%{scale:.9}65%{scale:1.16}}
+.nr .gi.ig:is(.i-search){animation:ii-orbit .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-orbit{25%{translate:5px -4px}50%{translate:-5px -5px;scale:1.15}75%{translate:-3px 5px}}
+html.nr.nr.nr .g3pill a[data-r=home][aria-current=page] .dkic{animation:ii-hop .75s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}
+html.nr.nr.nr .g3pill a[data-r=markets][aria-current=page] .dkic{animation:ii-bars .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}
+html.nr.nr.nr .g3pill a[data-r=analysis][aria-current=page] .dkic{animation:ii-bars .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}
+html.nr.nr.nr .g3pill a[data-r=signals][aria-current=page] .dkic{animation:ii-aim .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}
+html.nr.nr.nr .g3pill a[data-r=more][aria-current=page] .dkic{animation:ii-beat .85s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}
+html.nr.nr.nr .g3pill .dkic .fl{clip-path:circle(0 at 50% 60%);transition:clip-path .55s var(--ne),opacity .2s}html.nr.nr.nr .g3pill a[aria-current=page] .dkic .fl{clip-path:circle(90% at 50% 60%)}
+html.nr.nr.nr .g3pill a{position:relative}html.nr.nr.nr .g3pill a[aria-current=page]::after{content:"";position:absolute;left:50%;top:18px;width:26px;height:26px;margin:-13px;border-radius:50%;border:2px solid var(--a2);opacity:0;animation:btr .75s ease-out;pointer-events:none}
+html.nr.nr.nr .g3pill a[aria-current=page] span{animation:dks .5s var(--spr)}@keyframes dks{from{translate:0 7px;opacity:0}}
+/* a tile's icon draws itself when its page opens */
+#view:not(.g-calm) :is(.grid3,.feat,.thl .b-i,.bento .b-i) .gi path{stroke:currentColor;stroke-width:7;stroke-dasharray:1900;animation:idr .95s .02s cubic-bezier(.5,0,.3,1) both}@keyframes idr{0%{stroke-dashoffset:1900;fill-opacity:0}45%{fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1;stroke-width:0}}
+#view:not(.g-calm) .grid3>a:nth-child(2) .gi path{animation-delay:0.10s}#view:not(.g-calm) .grid3>a:nth-child(3) .gi path{animation-delay:0.15s}#view:not(.g-calm) .grid3>a:nth-child(4) .gi path{animation-delay:0.20s}#view:not(.g-calm) .grid3>a:nth-child(5) .gi path{animation-delay:0.25s}#view:not(.g-calm) .grid3>a:nth-child(6) .gi path{animation-delay:0.30s}
+#view:not(.g-calm) .hd h1{animation:ttl .7s var(--ne) both}@keyframes ttl{from{clip-path:inset(0 0 100% 0);translate:0 26px}to{clip-path:inset(-10px);translate:0 0}}
+/* between pages */
+html[data-vn]{--po:1}html[data-vn].nr.nr #view :is(.screen,.pg){animation:none!important}html[data-vn].nr{--px:0px;--py:30px}html[data-vn].nr #view:not(.g-calm) :is(.hd h1,.sec){animation:none}
+html.vn #bnav{view-transition-name:dock}html.vn #pcap.on{view-transition-name:pcap}html.vn::view-transition-group(dock){z-index:9}html.vn::view-transition-group(pcap){z-index:8}html.vn::view-transition-group(coin){z-index:12;animation-duration:.62s;animation-timing-function:cubic-bezier(.3,.9,.2,1.05)}
+html.vn::view-transition-old(dock),html.vn::view-transition-old(coin){display:none}html.vn::view-transition-new(dock),html.vn::view-transition-new(coin){animation:none}
+html.vn::view-transition-old(root),html.vn::view-transition-new(root){mix-blend-mode:normal;animation-duration:.52s;animation-timing-function:cubic-bezier(.3,.85,.2,1);animation-fill-mode:both}html.vn::view-transition{background:var(--n0)}
+html[data-vn=next].vn::view-transition-old(root){animation-name:vno;--d:1}html[data-vn=next].vn::view-transition-new(root){animation-name:vnn;--d:1}html[data-vn=prev].vn::view-transition-old(root){animation-name:vno;--d:-1}html[data-vn=prev].vn::view-transition-new(root){animation-name:vnn;--d:-1}
+@keyframes vno{to{transform:perspective(1100px) translateX(calc(var(--d)*100%)) rotateY(calc(var(--d)*30deg)) scale(.9);opacity:.5}}@keyframes vnn{from{transform:perspective(1100px) translateX(calc(var(--d)*-100%)) rotateY(calc(var(--d)*-30deg)) scale(.9)}}
+html[data-vn=push].vn::view-transition-old(root),html[data-vn=tile].vn::view-transition-old(root){animation-name:vnu}@keyframes vnu{to{transform:scale(.9);filter:brightness(.35)}}html[data-vn=push].vn::view-transition-new(root){animation-name:vnp}@keyframes vnp{from{transform:translateX(-100%)}}html[data-vn=tile].vn::view-transition-new(root){animation:none}
+html[data-vn=back].vn::view-transition-old(root){z-index:2;animation-name:vnb}@keyframes vnb{to{transform:translateX(-100%)}}html[data-vn=back].vn::view-transition-new(root){animation-name:vnc}@keyframes vnc{from{transform:scale(.9);filter:brightness(.35)}}
 html.nr[data-axmotion="off"] :is(*,*::before,*::after){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){html.nr :is(*,*::before,*::after){animation:none!important;transition:none!important}}
