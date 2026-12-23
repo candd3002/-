@@ -19,7 +19,7 @@ self.addEventListener("push", function (e) {
   // A push that carries its own text (owner broadcast) is shown as is.
   var direct = null; try { direct = e.data && e.data.json(); } catch (err) {}
   if (direct && direct.title) {
-    e.waitUntil(self.registration.showNotification(direct.title, { body: direct.body || "", tag: direct.id || "bc", icon: "assets/apple-touch-icon.png?v=4", badge: "assets/badge.png?v=4", data: { url: direct.url || "/" } }));
+    e.waitUntil(self.registration.showNotification(direct.title, { body: direct.body || "", tag: direct.id || "bc", icon: "assets/apple-touch-icon.png?v=4", badge: "assets/badge.png?v=4", data: { url: pageOf(direct), id: direct.id || "" } }));
     return;
   }
   e.waitUntil((async function () {
@@ -38,28 +38,36 @@ self.addEventListener("push", function (e) {
       var it = fresh[i], key = "/shown/" + encodeURIComponent(it.id);
       if (await cache.match(key)) continue;
       await cache.put(key, new Response("1"));
-      await self.registration.showNotification(it.title, { body: it.body, tag: it.id, icon: "assets/apple-touch-icon.png?v=4", badge: "assets/badge.png?v=4", data: { url: it.url || "/" } });
+      await self.registration.showNotification(it.title, { body: it.body, tag: it.id, icon: "assets/apple-touch-icon.png?v=4", badge: "assets/badge.png?v=4", data: { url: pageOf(it), id: it.id } });
       shown++;
     }
     if (!shown) {
       // Nothing new (already shown, or the feed could not be read): one quiet summary, replaced each time.
-      await self.registration.showNotification("Baqer Sniper", { body: "تحديث جديد في التطبيق", tag: "baqer-update", renotify: false, icon: "assets/apple-touch-icon.png?v=4" });
+      await self.registration.showNotification("Baqer Sniper", { body: "تحديث جديد في التطبيق", tag: "baqer-update", renotify: false, icon: "assets/apple-touch-icon.png?v=4", data: { url: "/#alerts", id: "" } });
     }
   })());
 });
 
+// The page a message is about. Messages without a link of their own are matched by the start of their id.
+function pageOf(it) {
+  if (it.url && it.url !== "/") return it.url;
+  var id = String(it.id || "");
+  return /^(brief|holiday|soon5?|after)\|/.test(id) ? "/#agenda" : /^(new|tp|exit)\|/.test(id) ? "/#analysis" : /^hm\|/.test(id) ? "/#hamoody" : /^m9\|/.test(id) ? "/#m9" : "/#alerts";
+}
+
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  // Open the page the notification is about (for example "/#analysis" = the chart), in the open app if there is one.
-  var url = (e.notification.data && e.notification.data.url) || "/";
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+  // Tell the app which message was tapped. The open app is told directly; the note in the cache covers an app
+  // that was closed or asleep (iPhone may drop the link and open the app on its last page).
+  var d = e.notification.data || {}, go = { type: "goto", url: d.url || "/#alerts", id: d.id || "", at: Date.now() };
+  e.waitUntil((async function () {
+    try { var c = await caches.open(SHOWN); await c.put("/goto", new Response(JSON.stringify(go))); } catch (err) {}
+    var list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      if ("focus" in c) {
-        if (url !== "/" && "navigate" in c) return c.navigate(url).then(function (w) { return (w || c).focus(); }).catch(function () { return c.focus(); });
-        return c.focus();
-      }
+      if (!("focus" in list[i])) continue;
+      list[i].postMessage(go);
+      try { await list[i].focus(); return; } catch (err) {}
     }
-    return self.clients.openWindow(url);
-  }));
+    return self.clients.openWindow(go.url);
+  })());
 });

@@ -899,13 +899,35 @@ try{ Object.assign(ASSETS.BTC,{sym:'BTC/USD', src:'bq', id:'BTCUSD'}); }catch(e)
    the server feed (/latest, the same messages as the phone pushes) is shown inside the app. ===== */
 const gNotifyLocal = notifyUser;
 notifyUser = function(title, body, kind, tag){ if(/^(إشارة جديدة|صفقة رابحة|صفقة خاسرة)/.test(String(title||'')) || /^x\|/.test(String(tag||''))) return; return gNotifyLocal.apply(this, arguments); };
-function gFeedPoll(){ if(!window.PUSH_WORKER) return;
-  fetch(PUSH_WORKER+'/latest',{cache:'no-store'}).then(r=>r.json()).then(j=>{ const items=(j&&j.items)||[]; const seen=store.get('feedSeen',null);
-    if(seen==null){ store.set('feedSeen', items.length? items[items.length-1].at : Date.now()); return; }
-    const fresh=items.filter(it=>it.at>seen && !/^test\||^tm\d/.test(it.id||'')); if(!fresh.length) return;
-    store.set('feedSeen', fresh[fresh.length-1].at);
-    fresh.slice(-3).forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':''; gNotifyLocal(t, String(it.body||'').replace(/\n/g,' · '), k, 'feed|'+it.id); });
-  }).catch(()=>{}); }
+const gFeedPage=it=>{ if(it.url&&it.url!=='/') return it.url; const id=String(it.id||''); return /^(brief|holiday|soon5?|after)\|/.test(id)?'/#agenda':/^(new|tp|exit)\|/.test(id)?'/#analysis':/^hm\|/.test(id)?'/#hamoody':/^m9\|/.test(id)?'/#m9':''; };
+let gFeedBusy=false;
+async function gFeedPoll(){ if(!window.PUSH_WORKER||gFeedBusy) return; gFeedBusy=true;
+  try{ let r=await fetch(await feedUrl('/latest'),{cache:'no-store'}); if(r.status===401) r=await fetch(await feedUrl('/latest',true),{cache:'no-store'}); if(!r.ok) return;
+    const j=await r.json(), items=((j&&j.items)||[]).filter(it=>it&&it.id&&!/^test\||^tm\d/.test(it.id)).sort((x,y)=>x.at-y.at), seen=store.get('feedSeen',null), have=new Set(S.history.map(h=>h.fid).filter(Boolean));
+    const fresh=items.filter(it=>it.at>(seen==null?Date.now()-864e5:seen) && !have.has(it.id)); if(items.length) store.set('feedSeen', items[items.length-1].at); else if(seen==null) store.set('feedSeen', Date.now());
+    if(!fresh.length) return;
+    // shown on screen: the newest three of the last 30 minutes; the older ones only go into the alerts log
+    const pop=new Set(seen==null?[]:fresh.filter(it=>Date.now()-it.at<18e5).slice(-3));
+    fresh.forEach(it=>{ const t=String(it.title||''), k=/خسارة|❌|🔴|بيع/.test(t)?'sell':/ربح|✅|🟢|شراء/.test(t)?'buy':'', body=String(it.body||'').replace(/\n+/g,' · '), url=gFeedPage(it);
+      if(pop.has(it)){ gNotifyLocal(t, body, k, 'feed|'+it.id); const el=$('island')&&$('island').lastElementChild; if(el&&url&&!el.dataset.go){ el.dataset.go='1'; el.style.pointerEvents='auto'; el.style.cursor='pointer'; el.onclick=()=>gOpenAt({url,id:it.id}); } }
+      else S.history.unshift({kind:k, title:t, body, at:it.at});
+      Object.assign(S.history[0],{fid:it.id, url, at:it.at}); });
+    S.history=S.history.sort((x,y)=>y.at-x.at).slice(0,40); saveAlerts(); if(S.route==='alerts' && S.alertsTab==='history') render();
+  }catch(e){} finally{ gFeedBusy=false; } }
+/* A tapped notification (phone, on-screen or from the alerts log) opens the place it is about. */
+function gOpenAt(o){ const h=(String(o.url||'').split('#')[1]||'alerts'), id=String(o.id||''), p=id.split('|');
+  document.querySelectorAll('.sheetwrap').forEach(x=>x.remove());
+  if(h==='alerts') S.alertsTab='history';
+  if(h==='agenda'){ S.agendaDay=0; S.newsGo={id, at:Date.now()}; loadNews(); }
+  if(h==='analysis'){ const k=o.asset||Object.keys(ASSETS).find(a=>a===p[1]||ASSETS[a].id===p[1]); if(k&&ASSETS[k]) S.asset=k; if(TFS[p[2]]) S.tf=p[2]; }
+  const same=location.hash==='#'+h; if(!same) location.hash='#'+h; else if($('view')&&$('view').querySelector('.screen')) route(); }
+let gGoAt=0;
+function gGoto(o){ if(!o||!o.url||o.at===gGoAt||Date.now()-o.at>6e5) return; gGoAt=o.at; gOpenAt(o); setTimeout(gFeedPoll,300); }
+async function gGotoCheck(){ try{ const c=await caches.open('baqer-shown'), r=await c.match('/goto'); if(!r) return; const o=await r.json(); await c.delete('/goto'); gGoto(o); }catch(e){} }
+gGotoCheck();
+if('serviceWorker' in navigator){ navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='goto'){ gGoto(e.data); caches.open('baqer-shown').then(c=>c.delete('/goto')).catch(()=>{}); } }); try{ navigator.serviceWorker.startMessages(); }catch(e){} }
+['visibilitychange','focus','pageshow'].forEach(n=>(n==='visibilitychange'?document:window).addEventListener(n,()=>{ if(!document.hidden){ gGotoCheck(); setTimeout(gGotoCheck,900); } }));
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-hgo]'); if(!b) return; const h=S.history.find(x=>String(x.at)===b.dataset.hgo); if(h) gOpenAt(h.asset?{url:'/#analysis',asset:h.asset}:{url:h.url,id:h.fid}); });
 setTimeout(gFeedPoll, 4000); setInterval(()=>{ if(!document.hidden) gFeedPoll(); }, 60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) gFeedPoll(); });
 

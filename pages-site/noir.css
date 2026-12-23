@@ -468,5 +468,7 @@ html.nr.nr.nr body :is(.card,.gs-card,.rb-card,.h3-card,.pg .lst,.grid3>a){backg
 .nr #ptop.tt b,#ptop.tt b{font:600 15px var(--f-body);padding:0 10px}.nr .crd{font-size:11.5px!important;opacity:.7}
 /* ===== the globe on the home page (fx.js) ===== */
 .nr .hero{user-select:none;-webkit-user-select:none}.nr .hero .hp{touch-action:pan-y}.fx{position:absolute;z-index:-1;pointer-events:none;display:block;inset:0;width:100%;height:100%}.nr .hero:has(>.fx-globe) #hSess{display:none}
+.nr button.hsr{width:100%;background:none;border-inline:0;border-bottom:0;color:inherit;font:inherit;text-align:start;cursor:pointer}.nr button.hsr:first-child{border-top:0}
+.nr .ev.hit{border-radius:12px;outline:2px solid transparent;outline-offset:7px;animation:evhit 2.6s var(--ne)}@keyframes evhit{0%,60%{outline-color:var(--gold)}100%{outline-color:transparent}}
 html.nr[data-axmotion="off"] :is(*,*::before,*::after){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){html.nr :is(*,*::before,*::after){animation:none!important;transition:none!important}}
