@@ -378,5 +378,156 @@
   },
   "unit": "R after cost, OANDA 5m 2021-2026",
   "verdict": "applied on the owner's request (2026-12-23)"
+ },
+ {
+  "date": "2026-12-23",
+  "strategy": "M9 M5",
+  "cause": "wick hit the stop, candle closed back (2 trades today; wick is 30 of 43 logged losses)",
+  "fix": "stop further beyond the extreme (slPad 0.3 -> 0.5/0.8/1.2/1.6/2) or stop only on a candle close with a hard stop at 1.25/1.5/2R",
+  "before": {
+   "old": 6515,
+   "last180d": 13375,
+   "dd180": 843,
+   "Q": [
+    3861,
+    -112,
+    6257,
+    9885
+   ]
+  },
+  "after": {
+   "slPad 0.5": {
+    "old": 8040,
+    "last180d": 12381,
+    "dd180": 861
+   },
+   "slPad 1.2": {
+    "old": 8914,
+    "last180d": 12112,
+    "dd180": 1188
+   },
+   "close stop 1.25R": {
+    "old": 4453,
+    "last180d": 11888,
+    "dd180": 1003
+   },
+   "close stop 2R": {
+    "old": 6329,
+    "last180d": 10319,
+    "dd180": 1180
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: every setting is worse on the last 180 days"
+ },
+ {
+  "date": "2026-12-23",
+  "strategy": "M9 M5",
+  "cause": "yesterday's low between entry and target",
+  "fix": "skip the trade when yesterday's low/high is within 0.5/1/1.5/2/3R ahead",
+  "before": {
+   "old": 6515,
+   "last180d": 13375,
+   "dd180": 843,
+   "Q": [
+    3861,
+    -112,
+    6257,
+    9885
+   ]
+  },
+  "after": {
+   "0.5R": {
+    "old": 5081,
+    "last180d": 12642
+   },
+   "1.5R": {
+    "old": 6466,
+    "last180d": 10559
+   },
+   "3R": {
+    "old": 4600,
+    "last180d": 9641
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: worse on both parts at every level"
+ },
+ {
+  "date": "2026-12-23",
+  "strategy": "M9 M5",
+  "cause": "late entry (20:10 Helsinki) in a rising evening",
+  "fix": "last entry hour 18/19 UTC instead of 20",
+  "before": {
+   "old": 6515,
+   "last180d": 13375,
+   "dd180": 843,
+   "Q": [
+    3861,
+    -112,
+    6257,
+    9885
+   ]
+  },
+  "after": {
+   "18": {
+    "old": 6161,
+    "last180d": 14353,
+    "dd180": 719,
+    "n": 1385
+   },
+   "19": {
+    "old": 5592,
+    "last180d": 14373,
+    "dd180": 731
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: better on the last 180 days with a lower drawdown but worse on the older data; retest as data grows"
+ },
+ {
+  "date": "2026-12-23",
+  "strategy": "M9 BR",
+  "cause": "trade was +1.8R, then hit the stop, then reached the target",
+  "fix": "lock part of the trade (stop to -0.5R after 1.5R/2R, to entry after 2.5R, to +1R after 3R) or a wider stop (slPad 0.5/0.8/1.2)",
+  "before": {
+   "old": 8784,
+   "last180d": 4544,
+   "dd180": 881,
+   "Q": [
+    1473,
+    5027,
+    3840,
+    2988
+   ]
+  },
+  "after": {
+   "1.5R -> -0.5R": {
+    "old": 7131,
+    "last180d": 4794,
+    "dd180": 772
+   },
+   "2R -> -0.5R": {
+    "old": 7368,
+    "last180d": 4830,
+    "dd180": 838
+   },
+   "2.5R -> entry": {
+    "old": 6629,
+    "last180d": 4679
+   },
+   "slPad 0.5": {
+    "old": 8016,
+    "last180d": 5131,
+    "dd180": 921
+   },
+   "slPad 0.8": {
+    "old": 7837,
+    "last180d": 4721,
+    "dd180": 1110
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: small gain on the last 180 days, worse on the older data"
  }
 ]

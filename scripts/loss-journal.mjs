@@ -68,16 +68,16 @@ function analyze(o, B5, H1, cal) {
   const pdh = prev.length ? Math.max(...prev.map(b => b.h)) : null, pdl = prev.length ? Math.min(...prev.map(b => b.l)) : null;
   const wall = d > 0 ? (pdh != null && pdh > en && pdh - en < Math.abs(o.tp - en) * 0.5 ? pdh : null) : (pdl != null && pdl < en && en - pdl < Math.abs(o.tp - en) * 0.5 ? pdl : null);
   // news (medium/high impact on the traded currencies) from 30 min before entry to the stop
-  const news = cal.filter(e => (e.imp || 0) >= 2 && (CUR[o.sym] || ["USD"]).includes(e.cur) && e.t >= ft - 30 * 60e3 && e.t <= xt + 5 * 60e3).map(e => hhmm(e.t) + " " + e.cur + " " + e.title);
+  const newsEv = cal.filter(e => (e.imp || 0) >= 2 && (CUR[o.sym] || ["USD"]).includes(e.cur) && e.t >= ft - 30 * 60e3 && e.t <= xt + 5 * 60e3).sort((a, b) => (b.imp || 0) - (a.imp || 0)), news = newsEv.map(e => hhmm(e.t) + " " + e.cur + " " + e.title);
 
   const tags = [];
-  if (news.length) tags.push(["news", "خبر قوي وقت الصفقة: " + news.slice(0, 2).join(" · ")]);
+  if (news.length) tags.push(["news", (newsEv[0].imp >= 3 ? "خبر قوي" : "خبر متوسط") + " وقت الصفقة: " + news.slice(0, 2).join(" · ")]);
   if (afterTp) tags.push(["hunt", "بعد ضرب الوقف كمّل السعر ووصل الهدف: الوقف كان قريب من مستوى يُصاد"]);
   else if (wick) tags.push(["wick", "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى"]);
   if (trend === "against") tags.push(["trend", "الصفقة عكس اتجاه شارت الساعة (متوسط 50 نازل/صاعد ضدها)"]);
   if (big === "against" && trend !== "against") tags.push(["bigtrend", "عكس الاتجاه الكبير (متوسط 200 ساعة)"]);
   if (used >= 0.9) tags.push(["range", "الحركة اليومية كانت مستهلكة (" + Math.round(used * 100) + "% من المدى اليومي المعتاد) قبل/وقت الدخول"]);
-  if (wall != null) tags.push(["wall", (d > 0 ? "قمة أمس " : "قاع أمس ") + wall.toFixed(2) + " كانت بين الدخول والهدف وصدّت السعر"]);
+  if (wall != null) tags.push(["wall", (d > 0 ? "قمة أمس " : "قاع أمس ") + wall.toFixed(2) + " كانت بين الدخول والهدف"]);
   if (mfe >= R) tags.push(["gaveback", "الصفقة صارت رابحة " + (mfe / R).toFixed(1) + "R ثم رجعت للوقف"]);
   if (dur <= 15 && mfe < 0.3 * R) tags.push(["instant", "الوقف انضرب خلال " + dur + " دقيقة بدون أي ربح: دخول ضد زخم قوي"]);
   if (spike) tags.push(["spike", "شمعة عنيفة (أكبر من 2.5 مرة الحركة المعتادة) ضربت الوقف"]);
