@@ -103,7 +103,7 @@ function Chart(cv,o){ const me={mf:null,o,B:[],sel:null,k:1,cm:null,fx:o.ov?{...
         if(t){ x.font='600 10.5px "IBM Plex Sans Arabic",sans-serif'; const tw=x.measureText(t).width+14; x.fillStyle=bg; x.beginPath(); x.roundRect?x.roundRect(8,y-9,tw,18,6):x.rect(8,y-9,tw,18); x.fill(); x.fillStyle=fg; x.fillText(t,8+tw/2,y+.5); } };
       if(k===1&&mf==null){ tag(B[n-1].c,C.tx,C.bg,[2,3]); (o.lines&&fx.tr>0?o.lines():[]).sort((a,b)=>Math.abs(a.p-B[n-1].c)-Math.abs(b.p-B[n-1].c)).forEach(l=>tag(l.p,l.c==='up'?C.up:l.c==='dn'?C.dn:C.a2,C.bg,[5,4],l.t)); me.end=me.sel==null?[g.X(n-1),g.Y(B[n-1].c)]:null; o.end&&o.end(me.end); }
     } else { // line: smooth curve, soft fill, highest and lowest point of the period
-      const P=[]; for(let i=0;i<n;i++) { let y=g.Y(B[i].c); if(old){ const w=was(i,0); y=w+(y-w)*em; } P.push([g.X(i),y]); } me.P=P; if(k===1) SHAPE.l=P.map(q=>[q[1]]); x.save(); x.beginPath(); x.rect(0,0,W*k,H); x.clip();
+      const P=[]; for(let i=0;i<n;i++) { let y=g.Y(B[i].c); if(old){ const w=was(i,0); y=w+(y-w)*em; } P.push([g.X(i),y]); } if(k===1) SHAPE.l=P.map(q=>[q[1]]); x.save(); x.beginPath(); x.rect(0,0,W*k,H); x.clip();
       const path=()=>{ x.beginPath(); x.moveTo(P[0][0],P[0][1]); for(let i=1;i<n;i++){ const a=P[i-1],b=P[i],mx=(a[0]+b[0])/2; x.bezierCurveTo(mx,a[1],mx,b[1],b[0],b[1]); } };
       path(); x.lineTo(P[n-1][0],H); x.lineTo(0,H); x.closePath(); const G=x.createLinearGradient(0,g.top,0,H); G.addColorStop(0,alpha(C.a2,.34)); G.addColorStop(1,alpha(C.a2,0)); x.fillStyle=G; x.fill();
       const oy=g.Y(B[0].c); x.setLineDash([2,5]); x.strokeStyle=alpha(C.tx,.26); x.lineWidth=1; x.beginPath(); x.moveTo(0,oy); x.lineTo(W,oy); x.stroke(); x.setLineDash([]);
@@ -244,7 +244,7 @@ function homeFill(first){ if(!$('hPx')) return; if(HC&&!reading){ if(!HC.B.lengt
 const getSt=()=>fetch('/api/trade/ea',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&!j.error&&X.MT) X.MT.st=j; }).catch(()=>{});
 const loadM9=()=>{ const M=window.M9; return M&&M.load&&(!M.at||Date.now()-M.at>6e4)?M.load().catch(()=>{}):Promise.resolve(); };
 let stAt=0; const oldHome=AFTER.home;
-AFTER.home=function(){ if(oldHome) tf(()=>oldHome.apply(this,arguments)); sp=''; reading=false; const [,k,n]=SPAN[span]; HC=Chart($('hCv'),{a:'XAU',tf:k,n,read:heroHead,move:u=>beat('hLp',u),end:e=>{ const l=$('hLp'); if(!l) return; l.classList.toggle('on',!!e); if(e){ l.style.left=e[0]+'px'; l.style.top=e[1]+'px'; } }}); window.__nrHC=HC; if(HC.load()) HC.play(); homeFill(true); count(document.querySelector('#view .acc-b'));
+AFTER.home=function(){ if(oldHome) tf(()=>oldHome.apply(this,arguments)); sp=''; reading=false; const [,k,n]=SPAN[span]; HC=Chart($('hCv'),{a:'XAU',tf:k,n,read:heroHead,move:u=>beat('hLp',u),end:e=>{ const l=$('hLp'); if(!l) return; l.classList.toggle('on',!!e); if(e){ l.style.left=e[0]+'px'; l.style.top=e[1]+'px'; } }}); if(HC.load()) HC.play(); homeFill(true); count(document.querySelector('#view .acc-b'));
   qa('[data-span]').forEach(b=>b.onclick=()=>{ span=b.dataset.span; qa('[data-span]').forEach(q=>q.setAttribute('aria-pressed',q===b)); HC.o.tf=SPAN[span][1]; HC.o.n=SPAN[span][2]; if(HC.load()) HC.play(); heroHead(); });
   qa('[data-mk]').forEach(b=>b.onclick=()=>{ mk=b.dataset.mk; qa('[data-mk]').forEach(q=>q.setAttribute('aria-selected',q===b)); homeMk(); });
   loadM9().then(()=>{ if(S.route==='home') homeFill(); }); if(window.INV) INV.load().then(tools).catch(()=>{}); if(Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(auto); } };
