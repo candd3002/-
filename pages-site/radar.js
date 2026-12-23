@@ -4610,13 +4610,21 @@ hsHtml = function(){ const g=HS.sig[HS.sig.length-1];
 // Gold price card at the top of home (live).
 function gHero(){ const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return '';
   let ch=0, r={lo:px,hi:px}; try{ ch=change24(a); r=range24(a); }catch(e){}
-  const sp=(()=>{ try{ return sparkSVG(a,320,54,'#d4af37'); }catch(e){ return ''; } })();
-  return `<a class="ghero" href="#analysis"><div class="ghero-top"><span class="gs-coin">Au</span><div class="gs-t"><b>الذهب</b><small class="ltr">XAU / USD</small></div><span class="ghero-live"><i></i>LIVE</span></div>
-   <div class="ghero-px"><b class="num ltr" id="gHeroPx">${fp(a,px)}</b><span class="num ltr ${ch>=0?'up':'dn'}" id="gHeroCh">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</span></div>
-   <div class="ghero-sp">${sp}</div>
-   <div class="ghero-st"><div><small>أعلى اليوم</small><b class="num">${fp(a,r.hi)}</b></div><div><small>أدنى اليوم</small><b class="num">${fp(a,r.lo)}</b></div><div><small>الجلسة</small><b>${(()=>{ try{ const s=sessNow(); return s.kill?s.kill.n:(s.open&&s.open.length?s.open.map(x=>x.n).join(' + '):'هادئة'); }catch(e){ return '—'; } })()}</b></div></div></a>`; }
-setInterval(()=>{ if(S.route!=='home' || document.hidden) return; const e=$('gHeroPx'); if(!e) return; const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return; const t=fp(a,px); if(e.textContent!==t){ e.textContent=t; }
-  try{ const ch=change24(a), c=$('gHeroCh'); if(c){ c.textContent=(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%'; c.className='num ltr '+(ch>=0?'up':'dn'); } }catch(err){} }, 1500);
+  // new hero (design v2): moving light mesh, smooth glowing chart with a live end point, day range bar, chips
+  let line='', area='', ex=0, ey=0; const W=340, H=92;
+  try{ const s=series(a,'1H').c.slice(-48).map(d=>d.c); if(s.length>2){ const lo=Math.min(...s), hi=Math.max(...s), P=s.map((v,k)=>[k/(s.length-1)*W, H-6-(v-lo)/(hi-lo||1)*(H-16)]);
+    line='M'+P.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'); area=line+` L${W} ${H} L0 ${H} Z`; [ex,ey]=P[P.length-1]; } }catch(e){}
+  const pct=r.hi>r.lo?Math.max(2,Math.min(98,(px-r.lo)/(r.hi-r.lo)*100)):50;
+  let sess='—'; try{ const q=sessNow(); sess=q.kill?q.kill.n:(q.open&&q.open.length?q.open.map(x=>x.n).join(' + '):'هادئة'); }catch(e){}
+  return `<a class="nh" href="#analysis"><span class="nh-mesh" aria-hidden="true"><i></i><i></i><i></i></span><span class="nh-grain" aria-hidden="true"></span>
+   <div class="nh-top"><span class="gs-coin nh-coin">Au</span><div class="nh-t"><b>الذهب</b><small class="ltr">XAU / USD · SPOT</small></div><span class="nh-live"><i></i>LIVE</span></div>
+   <div class="nh-px"><b class="num ltr" id="gHeroPx">${fp(a,px)}</b><span class="num ltr nh-pill ${ch>=0?'up':'dn'}" id="gHeroCh">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</span></div>
+   ${line?`<svg class="nh-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" data-gkeep><defs><linearGradient id="nhA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient><linearGradient id="nhL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="l1"/><stop offset=".6" class="l2"/><stop offset="1" class="l3"/></linearGradient></defs>
+     <path class="nh-area" d="${area}"/><path class="nh-line" d="${line}"/><circle class="nh-pulse" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4"/><circle class="nh-dot" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4"/></svg>`:''}
+   <div class="nh-rng"><div><small>أدنى اليوم</small><b class="num">${fp(a,r.lo)}</b></div><div class="nh-bar"><span style="--p:${pct.toFixed(1)}%"></span><i style="--p:${pct.toFixed(1)}%"></i></div><div><small>أعلى اليوم</small><b class="num">${fp(a,r.hi)}</b></div></div>
+   <div class="nh-chips"><span><em class="nh-ic">◷</em>${sess}</span><span class="ltr">48H · H1</span><span class="nh-go">التحليل ‹</span></div></a>`; }
+setInterval(()=>{ if(S.route!=='home' || document.hidden) return; const e=$('gHeroPx'); if(!e) return; const a=ASSETS.XAU?'XAU':S.asset, px=last(a); if(!px) return; const t=fp(a,px); if(e.textContent!==t){ const up=parseFloat(t.replace(/,/g,''))>=parseFloat(e.textContent.replace(/,/g,'')); e.textContent=t; e.classList.remove('nh-up','nh-dn'); void e.offsetWidth; e.classList.add(up?'nh-up':'nh-dn'); }
+  try{ const ch=change24(a), c=$('gHeroCh'); if(c){ c.textContent=(ch>=0?'▲ ':'▼ ')+Math.abs(ch).toFixed(2)+'%'; c.className='num ltr nh-pill '+(ch>=0?'up':'dn'); } }catch(err){} }, 1500);
 function gHome(){}
 function gUnread(){ const seen=store.get('gSeenAt',0); return (S.history||[]).filter(h=>h.at>seen).length; }
 function gSchoolsRow(){ const A=S.analysis['XAU|'+S.tf]||S.analysis['XAU|1H']; const n=enabledIds().length;
