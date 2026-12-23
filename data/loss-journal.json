@@ -1244,6 +1244,42 @@
   ]
  },
  {
+  "id": "A9ejfte",
+  "day": "2026-12-22",
+  "src": "m",
+  "kind": "M5",
+  "sym": "XAUUSD",
+  "side": "BUY",
+  "type": "mkt",
+  "entry": 3606.586,
+  "stop": 3593.954,
+  "target": 3732.906,
+  "signal": 1797916800000,
+  "fill": 1797916800000,
+  "exit": 1797921600000,
+  "durMin": 80,
+  "R": 126,
+  "lossPips": -126,
+  "mfeR": 0.49,
+  "maeR": 0.88,
+  "afterTp": false,
+  "afterMaxR": 0,
+  "session": "آسيا",
+  "trendH1": "against",
+  "trendBig": "against",
+  "volRatio": 0.87,
+  "dayRangeUsed": 0.45,
+  "news": [],
+  "tags": [
+   "wick",
+   "trend"
+  ],
+  "why": [
+   "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى",
+   "الصفقة عكس اتجاه شارت الساعة (متوسط 50 نازل/صاعد ضدها)"
+  ]
+ },
+ {
   "id": "A9yhxzv",
   "day": "2026-12-22",
   "src": "h",
@@ -1405,6 +1441,188 @@
    "الحركة اليومية كانت مستهلكة (91% من المدى اليومي المعتاد) قبل/وقت الدخول",
    "الصفقة صارت رابحة 1.1R ثم رجعت للوقف",
    "شمعة عنيفة (أكبر من 2.5 مرة الحركة المعتادة) ضربت الوقف"
+  ]
+ },
+ {
+  "id": "A9bl0pk",
+  "day": "2026-12-22",
+  "src": "m",
+  "kind": "BR",
+  "sym": "XAUUSD",
+  "side": "SELL",
+  "type": "lmt",
+  "entry": 3595.8035,
+  "stop": 3599.057,
+  "target": 3587.543,
+  "signal": 1797960000000,
+  "fill": 1797968100000,
+  "exit": 1797972300000,
+  "durMin": 70,
+  "R": 33,
+  "lossPips": -33,
+  "mfeR": 2.11,
+  "maeR": 0.65,
+  "afterTp": true,
+  "afterMaxR": 2.61,
+  "session": "نيويورك",
+  "trendH1": "with",
+  "trendBig": "with",
+  "volRatio": 0.98,
+  "dayRangeUsed": 0.8,
+  "news": [],
+  "tags": [
+   "hunt",
+   "gaveback"
+  ],
+  "why": [
+   "بعد ضرب الوقف كمّل السعر ووصل الهدف: الوقف كان قريب من مستوى يُصاد",
+   "الصفقة صارت رابحة 2.1R ثم رجعت للوقف"
+  ]
+ },
+ {
+  "id": "A1prvyxh",
+  "day": "2026-12-22",
+  "src": "m",
+  "kind": "BR",
+  "sym": "XAUUSD",
+  "side": "SELL",
+  "type": "lmt",
+  "entry": 3594.4135,
+  "stop": 3598.211,
+  "target": 3582.775,
+  "signal": 1797970200000,
+  "fill": 1797971400000,
+  "exit": 1797972300000,
+  "durMin": 15,
+  "R": 38,
+  "lossPips": -38,
+  "mfeR": 0.65,
+  "maeR": 0.85,
+  "afterTp": false,
+  "afterMaxR": 2.05,
+  "session": "نيويورك",
+  "trendH1": "with",
+  "trendBig": "with",
+  "volRatio": 0.95,
+  "dayRangeUsed": 0.8,
+  "news": [],
+  "tags": [
+   "wick"
+  ],
+  "why": [
+   "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى"
+  ]
+ },
+ {
+  "id": "Ak2q1ai",
+  "day": "2026-12-23",
+  "src": "m",
+  "kind": "M5",
+  "sym": "XAUUSD",
+  "side": "SELL",
+  "type": "mkt",
+  "entry": 3605.352,
+  "stop": 3611.423,
+  "target": 3544.642,
+  "signal": 1798013400000,
+  "fill": 1798013400000,
+  "exit": 1798016100000,
+  "durMin": 45,
+  "R": 61,
+  "lossPips": -61,
+  "mfeR": 0.5,
+  "maeR": 0.9,
+  "afterTp": false,
+  "afterMaxR": 6.15,
+  "session": "لندن",
+  "trendH1": "with",
+  "trendBig": "with",
+  "volRatio": 0.9,
+  "dayRangeUsed": 0.41,
+  "news": [],
+  "tags": [
+   "wick"
+  ],
+  "why": [
+   "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى"
+  ]
+ },
+ {
+  "id": "A1wnubps",
+  "day": "2026-12-23",
+  "src": "m",
+  "kind": "BR",
+  "sym": "XAUUSD",
+  "side": "SELL",
+  "type": "lmt",
+  "entry": 3608.875,
+  "stop": 3612.534,
+  "target": 3599.461,
+  "signal": 1797995100000,
+  "fill": 1798011900000,
+  "exit": 1798016400000,
+  "durMin": 75,
+  "R": 37,
+  "lossPips": -37,
+  "mfeR": 1.79,
+  "maeR": 1.33,
+  "afterTp": true,
+  "afterMaxR": 3.86,
+  "session": "لندن",
+  "trendH1": "with",
+  "trendBig": "with",
+  "volRatio": 0.88,
+  "dayRangeUsed": 0.43,
+  "news": [],
+  "tags": [
+   "hunt",
+   "gaveback"
+  ],
+  "why": [
+   "بعد ضرب الوقف كمّل السعر ووصل الهدف: الوقف كان قريب من مستوى يُصاد",
+   "الصفقة صارت رابحة 1.8R ثم رجعت للوقف"
+  ]
+ },
+ {
+  "id": "A1eeogrd",
+  "day": "2026-12-23",
+  "src": "m",
+  "kind": "M5",
+  "sym": "XAUUSD",
+  "side": "SELL",
+  "type": "mkt",
+  "entry": 3603.035,
+  "stop": 3612.262,
+  "target": 3510.765,
+  "signal": 1798049400000,
+  "fill": 1798049400000,
+  "exit": 1798055400000,
+  "durMin": 100,
+  "R": 92,
+  "lossPips": -92,
+  "mfeR": 0.19,
+  "maeR": 0.92,
+  "afterTp": false,
+  "afterMaxR": 0,
+  "session": "نيويورك",
+  "trendH1": "with",
+  "trendBig": "with",
+  "volRatio": 0.99,
+  "dayRangeUsed": 0.63,
+  "news": [
+   "20:00 USD 20-Year Bond Auction",
+   "20:00 USD Baker Hughes US Oil Rig Count",
+   "20:00 USD Baker Hughes US Total Rig Count"
+  ],
+  "tags": [
+   "news",
+   "wick",
+   "wall"
+  ],
+  "why": [
+   "خبر متوسط وقت الصفقة: 20:00 USD 20-Year Bond Auction · 20:00 USD Baker Hughes US Oil Rig Count",
+   "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى",
+   "قاع أمس 3567.88 كانت بين الدخول والهدف"
   ]
  }
 ]

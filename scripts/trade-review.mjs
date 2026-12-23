@@ -51,7 +51,7 @@ function schoolWhy(o, B) {
   const profile = o.sym === "XAUUSD" ? "sniper" : o.tf === "15m" ? "scalp" : "balanced";
   const r = A.analyze(upTo, profile, null, { roundK: A.roundFor(o.sym === "XAUUSD" ? "XAU" : o.sym === "BTCUSD" ? "BTC" : o.sym, o.tf) }), list = (o.d > 0 ? r.longChecks : r.shortChecks) || [];
   const ok = list.filter(x => x.ok).map(x => ar(x.label)), score = o.d > 0 ? r.longScore : r.shortScore;
-  const lines = [`فريم ${({ "15m": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" })[o.tf] || o.tf} · الإشارة تطلع إذا تجمعت 6 نقاط تأكيد أو أكثر، ولازم يكون أكو كسر هيكل`,
+  const lines = [`${o.tf ? "فريم " + (({ "15m": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" })[o.tf] || o.tf) + " · " : ""}الإشارة تطلع إذا تجمعت 6 نقاط تأكيد أو أكثر، ولازم يكون أكو كسر هيكل`,
     `النقاط اللي تحققت (${score}): ` + (ok.join(" · ") || "—")];
   const miss = list.filter(x => !x.ok).map(x => ar(x.label)).filter(x => !/^No |not inside|unclear|unfavourable|False break/.test(x));
   if (r.trend) lines.push("هيكل السوق: " + (r.trend === "bull" ? "قمم وقيعان صاعدة" : "قمم وقيعان نازلة"));
@@ -92,11 +92,12 @@ function replay(o, B) {
   return { res: "open", ft: B[f].t };
 }
 
-const FIX = { bigtrend: "لا تاخذ الصفقة إذا متوسط 200 على فريم الساعة ضدها", trend: "انتظر يتعدل اتجاه فريم الساعة ويّا الصفقة",
-  gaveback: "إذا الصفقة وصلت +1.5R حرّك الوقف لسعر الدخول، أو سكّر نصها", wick: "الوقف جان على مكان السيولة بالضبط: بعّده شوية (0.3 ATR) أو ادخل بعد ما السيولة تنسحب",
-  hunt: "السعر ضرب الوقف ورجع للهدف: الفكرة صحيحة بس الوقف ضيق", news: "لا تدخل قبل خبر قوي بنص ساعة، ولا خلال 15 دقيقة بعده",
-  range: "السوق قطع أغلب حركته اليومية: تجنب الدخول بعد 100% من المدى اليومي", spike: "شمعة عنيفة: قلل الحجم وقت التذبذب العالي",
-  instant: "ضرب الوقف بسرعة بدون ربح: انتظر شمعة تأكيد قبل الدخول", wall: "أكو قمة/قاع أمس بطريق الصفقة: خلي الهدف قبلها", hivol: "التذبذب عالي: قلل الحجم" };
+// What the backtests say about the usual fix for each cause (data/fix-tests.json). No untested advice here.
+const FIX = { bigtrend: "جربنا نمنع الصفقات عكس الاتجاه الكبير: قلل الربح", trend: "نراقبه، بعده ما انجرب",
+  gaveback: "جربنا نقفل الربح أبكر: يضيع أرباح أكثر مما يحمي", wick: "جربنا وقف أبعد: ما نجح على كل البيانات",
+  hunt: "الفكرة جانت صحيحة بس الوقف انصاد. جربنا وقف أبعد: ما نجح", news: "وقت أخبار، وما عدنا أخبار قديمة كافية حتى نختبر المنع",
+  range: "جربنا نوقف بعد ما يخلص مدى اليوم: ما نجح على كل البيانات", spike: "نراقبه، بعده ما انجرب", instant: "نراقبه، بعده ما انجرب",
+  wall: "جربنا نترك الصفقة إذا قمة/قاع أمس قريبة بالطريق: قلل الربح", hivol: "نراقبه، بعده ما انجرب" };
 
 // ---- picture ----
 function chartSvg(o, B, r, W, H) {
@@ -125,7 +126,7 @@ function cardHtml(o, r, why, J, chart, k, n) {
   if (r.res === "loss" && J) {
     lossPart = `<div class="box bad"><div class="h">ليش خسرت</div>${J.why.map(w => `<div class="li">• ${esc(w)}</div>`).join("")}
       <div class="sm">أقصى ربح قبل الخسارة ${J.mfeR}R · بعد الوقف ${J.afterTp ? "وصل الهدف" : "ما وصل الهدف"} · المدى اليومي المستهلك ${Math.round(J.dayRangeUsed * 100)}%</div></div>
-      <div class="box good"><div class="h">شلون تتحسن</div>${[...new Set(J.tags.map(t => FIX[t]).filter(Boolean))].slice(0, 3).map(w => `<div class="li">• ${esc(w)}</div>`).join("") || '<div class="li">• ما أكو سبب واضح غير حركة السوق العادية</div>'}</div>`;
+      <div class="box good"><div class="h">شنو اختبرنا</div>${[...new Set(J.tags.map(t => FIX[t]).filter(Boolean))].slice(0, 3).map(w => `<div class="li">• ${esc(w)}</div>`).join("") || '<div class="li">• ما أكو سبب واضح غير حركة السوق العادية</div>'}</div>`;
   }
   const side = o.d > 0 ? "🟢 شراء" : "🔴 بيع";
   return `<div class="card"><div class="top"><span class="n">${k}/${n}</span><span class="t">${side} ${NAME[o.sym] || o.sym}</span><span class="s">${SRC[o.src]}${o.kind ? " · " + o.kind : ""}${o.tf ? " · " + o.tf : ""}</span></div>
