@@ -1288,13 +1288,8 @@ const EV_AR = [[/FOMC Press Conference|Press Conference/i, c => "المؤتمر 
   [/Manufacturing PMI/i, () => "مؤشر مديري المشتريات الصناعي"], [/Services PMI/i, () => "مؤشر مديري المشتريات الخدمي"], [/PMI/i, () => "مؤشر مديري المشتريات"], [/Existing Home Sales/i, () => "مبيعات المنازل القائمة"], [/New Home Sales/i, () => "مبيعات المنازل الجديدة"],
   [/Crude Oil/i, () => "مخزونات النفط الخام"], [/Consumer (Sentiment|Confidence)/i, () => "ثقة المستهلك"], [/Durable Goods/i, () => "طلبيات السلع المعمرة"], [/Trade Balance/i, () => "الميزان التجاري"], [/JOLTS|Job Openings/i, () => "فرص العمل JOLTS"], [/Average Hourly Earnings/i, () => "متوسط الأجر بالساعة"]];
 function evAr(e) { for (const [re, f] of EV_AR) if (re.test(e.title)) return f(e.cur).trim(); return e.title; }
-function evWhen(t) { const d = new Date(t), o = { timeZone: NEWS_TZ };
-  const day = d.toLocaleDateString("en-GB", Object.assign({ day: "numeric", month: "numeric", year: "numeric" }, o));
-  let [h, m] = d.toLocaleTimeString("en-GB", Object.assign({ hour: "2-digit", minute: "2-digit", hour12: false }, o)).split(":").map(Number);
-  const pm = h >= 12; h = h % 12 || 12; return day + "، " + h + ":" + String(m).padStart(2, "0") + (pm ? " م" : " ص") + " — بتوقيت فنلندا"; }
-// Plain explanation under a news warning: what it is, what it moves, what a higher or lower result means.
-function newsWhy(e) { const x = NEWSX.explain(e); return "\n\n📌 " + x.what + "\n🎯 يأثر على: " + x.affects + "\n↕️ " + x.higher + (x.lower ? "\n↕️ " + x.lower : ""); }
-function evLine(e) { const p = []; if (e.previous) p.push("السابق: " + e.previous); if (e.forecast) p.push("المتوقع: " + e.forecast); return p.join(" | "); }
+// Name with its period, so the monthly and yearly figures of one release are told apart.
+function evN(e) { const t = e.title || "", x = NEWSX.explain(e).name, a = x && x !== t ? x : evAr(e); return a === t ? a : a + (/m\/m|MoM/i.test(t) ? " · شهري" : /y\/y|YoY/i.test(t) ? " · سنوي" : /q\/q|QoQ/i.test(t) ? " · فصلي" : ""); }
 async function newsTick(state, out, now) {
   let cal;
   try { cal = await getCalendar(); } catch (e) { return; }
@@ -1318,9 +1313,10 @@ async function newsTick(state, out, now) {
     g.forEach(e => { state.newsSent[stage + e.id] = now; if (stage === "soon5|") state.newsSent["soon|" + e.id] = state.newsSent["soon|" + e.id] || now; });
     const lead = +t - now, mins = Math.max(1, Math.round(lead / 60e3)), e0 = g[0];
     const left = mins >= 25 ? "نصف ساعة" : mins === 1 ? "دقيقة واحدة" : mins === 2 ? "دقيقتان" : mins <= 10 ? mins + " دقائق" : mins + " دقيقة";
-    out.push({ id: id.slice(0, 180), url: "/#agenda", title: (mins <= 6 ? "⏳" : "⏰") + " باقي " + left + " على صدور الخبر",
-      body: g.slice(0, 3).map(e => (FLAG[e.cur] || "") + " " + evAr(e)).join("\n") + "\nسوف يصدر عن " + (CUR_NAME[e0.cur] || e0.cur) + ".\n⏰ " + evWhen(+t) +
-        g.slice(0, 3).map(evLine).filter(Boolean).map(x => "\n" + x).join("") + newsWhy(e0) });
+    const many = g.length > 1;
+    out.push({ id: id.slice(0, 180), url: "/#agenda", title: (mins <= 6 ? "⏳" : "⏰") + " خبر قوي بعد " + left,
+      body: g.slice(0, 4).map(e => (FLAG[e.cur] || "") + " " + evN(e)).join("\n") + "\n\n🕒 الساعة " + hm(+t) + " بتوقيت فنلندا" +
+        (!many && e0.forecast ? "\nالمتوقع: " + e0.forecast : "") + (!many && e0.previous ? "\nالسابق: " + e0.previous : "") + "\n\n💡 " + NEWSX.explain(e0).higher });
   }
   // After the release (5 to 30 min later): the result when the feed has it, and how gold, US500 and EUR/USD reacted.
   const after = {};
@@ -1330,13 +1326,12 @@ async function newsTick(state, out, now) {
     if (!g.some(e => e.actual) && ago < 20 * 60e3 && g.some(e => e.forecast || e.previous)) continue; // wait for the result
     if (!g.some(e => e.forecast || e.previous || e.actual) && ago < 5 * 60e3) continue; // speeches: report the move after 5 min
     g.forEach(e => { state.newsSent["after|" + e.id] = now; });
-    const curs = Array.from(new Set(g.map(e => e.cur))).join(" / ");
-    const res = g.slice(0, 4).map(e => {
-      if (!e.actual) return (FLAG[e.cur] || "") + " " + evAr(e) + (evLine(e) ? "\n" + evLine(e) : "");
-      const n = v => parseFloat(String(v).replace(/[^0-9.\-]/g, "")), a = n(e.actual), f = n(e.forecast);
-      const cmp = isFinite(a) && isFinite(f) ? (a > f ? " ⬆️ أعلى من المتوقع" : a < f ? " ⬇️ أقل من المتوقع" : " = مثل المتوقع") : "";
-      const x = NEWSX.explain(e);
-      return (FLAG[e.cur] || "") + " " + evAr(e) + "\nالنتيجة: " + e.actual + (e.forecast ? " | المتوقع: " + e.forecast : "") + (e.previous ? " | السابق: " + e.previous : "") + (cmp ? "\n" + cmp.trim() : "") + (x.result ? "\n💡 يعني: " + x.result.replace(/^النتيجة (أعلى|أقل) من المتوقع ← /, "").replace(/^النتيجة مثل المتوقع ← /, "") : ""); });
+    const n = v => parseFloat(String(v).replace(/[^0-9.\-]/g, ""));
+    const res = g.slice(0, 4).map(e => { const a = n(e.actual), f = n(e.forecast);
+      return (FLAG[e.cur] || "") + " " + evN(e) + "\n" + [e.actual ? "النتيجة: " + e.actual + (isFinite(a) && isFinite(f) ? (a > f ? " ⬆️" : a < f ? " ⬇️" : " ✔️") : "") : "", e.forecast ? "المتوقع: " + e.forecast : ""].filter(Boolean).join(" | "); });
+    // one meaning for the whole release; when its figures point to different sides, say so
+    const mean = Array.from(new Set(g.filter(e => e.actual).map(e => String(NEWSX.explain(e).result || "").replace(/^النتيجة (أعلى من|أقل من|مثل) المتوقع ← /, "")).filter(Boolean)));
+    const sides = mean.filter(x => /الذهب (يصعد|ينزل)/.test(x)), why = sides.length > 1 ? "النتائج مختلطة: جزء يدعم الذهب وجزء ضده" : sides[0] || mean[0] || "";
     const moves = [];
     for (const [sym, name, dg] of [["XAUUSD", "الذهب", 2], ["US500", "US500", 1], ["EURUSD", "EUR/USD", 5]]) {
       try { const r = await fetch("https://biquote.io/api/" + sym + "/ohlc?interval=1m&limit=40", { cache: "no-store" }); if (!r.ok) continue;
@@ -1345,7 +1340,7 @@ async function newsTick(state, out, now) {
         moves.push(name + " " + (d >= 0 ? "▲ +" : "▼ −") + Math.abs(d).toFixed(dg) + " (" + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2) + "%)"); } catch (e) {}
     }
     out.push({ id: ("after|" + g.map(e => e.id).join(",")).slice(0, 180), url: "/#agenda", title: "📊 صدر الخبر الآن",
-      body: res.join("\n") + (moves.length ? "\nحركة السوق منذ الخبر: " + moves.join(" · ") : "") });
+      body: res.join("\n\n") + (why ? "\n\n💡 " + why : "") + (moves.length ? "\n\nحركة السوق:\n" + moves.join("\n") : "") });
   }
   // Holidays today (Forex Factory "Holiday" rows): one message per day, e.g. US Thanksgiving.
   const hol = cal.filter(e => e.imp === 0 && dayKey(e.t) === today);
@@ -1595,18 +1590,18 @@ async function m9Tick(env, state, out, now, firstRun) {
     if (prev === g.st) continue;
     const pips = g.exit != null ? Math.round((g.exit - g.en) * g.d * 10) : 0;
     let title, body;
-    if (g.st === "open" && prev === "pending") { title = "▶️ XAUUSD · دخل الأمر"; body = "أمر " + side + " دخل عند " + f(g.en) + "\nالوقف " + f(g.sl0) + " · الهدف " + f(g.tp); }
-    else if (g.st === "win") { title = "✅ XAUUSD · ربح"; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت عند " + f(g.exit) + " · +" + pips + " بيب"; }
+    if (g.st === "open" && prev === "pending") { title = "▶️ XAUUSD · دخل الأمر"; body = "أمر " + side + " دخل عند " + f(g.en) + "\nالوقف: " + f(g.sl0) + "\nالهدف: " + f(g.tp); }
+    else if (g.st === "win") { title = "✅ XAUUSD · ربح"; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت عند " + f(g.exit) + "\nالربح: +" + pips + " بيب"; }
     else if (g.st === "be") { title = "⚪ XAUUSD · تعادل"; body = "صفقة " + side + " من " + f(g.en) + " أُغلقت على الدخول"; }
-    else if (g.st === "loss") { title = "❌ XAUUSD · خسارة"; body = "صفقة " + side + " من " + f(g.en) + " ضربت الوقف " + f(g.exit) + " · " + pips + " بيب"; }
-    else if (g.st === "cancel" || g.st === "expired") { title = "⏹ XAUUSD · أُلغي الأمر"; body = "السعر لم يصل " + f(g.en) + " · احذف الأمر إن وضعته"; }
+    else if (g.st === "loss") { title = "❌ XAUUSD · خسارة"; body = "صفقة " + side + " من " + f(g.en) + " ضربت الوقف " + f(g.exit) + "\nالخسارة: " + pips + " بيب"; }
+    else if (g.st === "cancel" || g.st === "expired") { title = "⏹ XAUUSD · أُلغي الأمر"; body = "السعر لم يصل " + f(g.en) + "\nاحذف الأمر إن وضعته"; }
     else continue;
     out.push({ id: "m9|" + key + "|" + g.st, url: "/#m9", title: title, body: "🤖 M9 · الذهب\n" + body });
   }
   // a pending order that ran out of time without filling drops out of the list: tell once that it is cancelled
   for (const k of Object.keys(S)) if (S[k] === "pending" && !K0[k] && !all.some(g => g.t + "|" + g.kind + "|" + g.d === k)) {
     S[k] = "cancel"; if (state.orders && state.orders["m|" + k]) { ORDN["m|" + k] = Object.assign({}, state.orders["m|" + k], { st: "done" }); } if (firstRun) continue;
-    out.push({ id: "m9|" + k + "|cancel", url: "/#m9", title: "⏹ XAUUSD · أُلغي الأمر", body: "🤖 M9 · الذهب\nالسعر لم يرجع لسعر الدخول خلال ساعتين · احذف الأمر إن وضعته" }); }
+    out.push({ id: "m9|" + k + "|cancel", url: "/#m9", title: "⏹ XAUUSD · أُلغي الأمر", body: "🤖 M9 · الذهب\nالسعر لم يرجع لسعر الدخول خلال ساعتين\nاحذف الأمر إن وضعته" }); }
 }
 
 // ---- Owner broadcast: messages queued in the app's owner panel go to every subscribed phone ----
@@ -1693,7 +1688,7 @@ async function investTick(state, out, now, firstRun) {
   if (ob.entry && !S[k2]) { S[k2] = now; S[k1] = S[k1] || now; if (firstRun) return;
     out.push({ id: k2, url: "/#invest", title: (sell ? "🔴 " : "🟢 ") + "تداول استثمار · " + side + " الآن", body: "📈 خطة الذهب · كل الشروط تحققت والسعر انرفض من الأوردر\nالدخول: " + f(edge) + "\nالوقف: " + f(stop) + "\nالهدف: " + f(tp) }); return; }
   if (!ob.entT && !S[k1]) { S[k1] = now; if (firstRun) return;
-    out.push({ id: k1, url: "/#invest", title: "⏳ تداول استثمار · ننتظر الدخول", body: "📈 خطة الذهب · كل الشروط تحققت\n" + side + " عند رجوع السعر لـ " + f(edge) + " وإغلاق شمعة ساعة " + (sell ? "تحته" : "فوقه") + "\nالوقف: " + f(stop) + " · الهدف: " + f(tp) }); }
+    out.push({ id: k1, url: "/#invest", title: "⏳ تداول استثمار · ننتظر الدخول", body: "📈 خطة الذهب · كل الشروط تحققت\n" + side + " عند رجوع السعر لـ " + f(edge) + " وإغلاق شمعة ساعة " + (sell ? "تحته" : "فوقه") + "\nالوقف: " + f(stop) + "\nالهدف: " + f(tp) }); }
 }
 
 async function run(env) {
