@@ -9,6 +9,7 @@ print(sum(not os.path.exists('build/ugc/'+hashlib.md5(x.encode()).hexdigest()+'.
 ids(){ python3 -c "import json;print(' '.join(w['id'] for w in json.load(open('ug.json')) if w['group']==$1))"; }
 for g in "$@"; do
   while [ "$(need $g)" != "0" ]; do sleep 300; done
+  while ! python3 -c "import json,sys;d=json.load(open('build/arnew.json'));sys.exit(0 if all(i in d for i in sys.argv[1:]) else 1)" $(ids $g); do sleep 120; done
   python3 build_ug.py intro $g; python3 build_ug.py test $g
   names="ug_intro_$g ug_test_$g"; for i in $(ids $g); do python3 build_ug.py word $i; names="$names ug_w_$i"; done
   printf '%s\n' $names | xargs -P 2 -I{} sh -c 'rm -f out/{}.mp4; ./encode.sh {}'
