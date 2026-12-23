@@ -21,7 +21,7 @@ const GT = {
   // language
   lNote:'يتغيّر التطبيق فوراً مع اتجاه الكتابة.', soon:'قريباً',
   // theme
-  tAcc:'لون التطبيق', gold:'ذهبي كلاسيك', rose:'ذهب وردي', plat:'بلاتيني', tPrev:'معاينة', tBuy:'شراء معلّق', tMotion:'الحركات', tMotionS:'حركات ناعمة في كل الشاشات',
+  tAcc:'لون التطبيق', gold:'ذهبي كلاسيك', rose:'ذهب وردي', plat:'بلاتيني', orange:'برتقالي كوني', deepblue:'أزرق عميق', titanium:'تيتانيوم', sage:'أخضر مريمي', emerald:'زمردي', sapphire:'ياقوتي', pink:'وردي', violet:'بنفسجي', tPrev:'معاينة', tBuy:'شراء معلّق', tMotion:'الحركات', tMotionS:'حركات ناعمة في كل الشاشات',
   // risk
   rBal:'رصيد الحساب ($)', rRisk:'المخاطرة لكل صفقة', rCalc:'حاسبة حجم اللوت · الذهب', rAmt:'المبلغ المعرّض', rStop:'مسافة الوقف ($)', rLot:'حجم اللوت', rNote:'مثال حسابي فقط: حجم اللوت = المبلغ المعرّض ÷ (مسافة الوقف × 100).',
   saved:'تم الحفظ', savedS:'الإعدادات محدّثة', cleared:'تم المسح', clearedS:'حُذفت كل الرسومات', resetT:'تمت الإعادة', resetS:'الإعدادات الافتراضية', outQ:'تسجيل الخروج من التطبيق؟'},
@@ -39,7 +39,7 @@ const GT = {
   nUnsup:'On iPhone: add the app to the Home Screen from Share, then open it from there', nDenied:'Notifications are blocked · allow them in browser settings',
   nOk:'Notifications on', nOkS:'Signals reach your phone even when the app is closed', nFail:'Could not turn on · check your connection', nTestT:'Test notification · Gold', nTestB:'Tap here to open the chart',
   lNote:'The whole app switches instantly, with text direction.', soon:'Soon',
-  tAcc:'App colour', gold:'Classic gold', rose:'Rose gold', plat:'Platinum', tPrev:'Preview', tBuy:'Buy limit', tMotion:'Motion', tMotionS:'Smooth animations on every screen',
+  tAcc:'App colour', gold:'Classic gold', rose:'Rose gold', plat:'Platinum', orange:'Cosmic orange', deepblue:'Deep blue', titanium:'Titanium', sage:'Sage', emerald:'Emerald', sapphire:'Sapphire', pink:'Pink', violet:'Violet', tPrev:'Preview', tBuy:'Buy limit', tMotion:'Motion', tMotionS:'Smooth animations on every screen',
   rBal:'Account balance ($)', rRisk:'Risk per trade', rCalc:'Lot size calculator · Gold', rAmt:'Amount at risk', rStop:'Stop distance ($)', rLot:'Lot size', rNote:'Example only: lot = amount at risk ÷ (stop distance × 100).',
   saved:'Saved', savedS:'Settings updated', cleared:'Cleared', clearedS:'All drawings removed', resetT:'Restored', resetS:'Default settings', outQ:'Log out of the app?'}
 };
@@ -48,7 +48,17 @@ const gL = k => (GT[G.lang]||GT.ar)[k] || GT.ar[k] || k;
 const GEN = {'الرئيسية':'Home','الأسواق':'Markets','التحليل':'Analysis','الإعدادات':'Settings','حسابي':'Account','الشارت':'Chart','المزيد':'More','التنبيهات':'Alerts','الصفقات':'Trades','صفقاتي':'My trades','السجل':'Journal','ربط الحساب':'Link account','الاستراتيجيات':'Strategies','عرض الكل':'View all','إجمالي الرصيد':'Total balance','تجريبي':'Demo','حقيقي':'Real','اليوم':'Today','شراء':'Buy','بيع':'Sell','دخول':'Entry','وقف':'Stop','هدف':'Target','الآن':'Now','الذهب':'Gold','الفضة':'Silver','خروج':'Log out','رجوع':'Back','حفظ':'Save','إلغاء':'Cancel','الروبوت السريع':'Fast robot','الماسح الذكي':'Smart scanner','المدارس والأطر':'Schools & frameworks','عن المحلل':'About the analyst','صفقات اليوم':"Today's trades",'المدى البعيد':'Long term','التداول اليومي':'Day trading','التداول الآلي':'Auto trading','لوحة التحكم':'Admin','مغلق':'Closed','مفتوح':'Open','انتظار':'Waiting','ربح':'Win','خسارة':'Loss'};
 const ACCS = { gold:{a1:'#fff4c8',a2:'#d4af37',a3:'#9c7a2b',at:'#f6e3a1',rgb:'212,175,55',atr:'246,227,161'},
   rose:{a1:'#ffe6d9',a2:'#e5a07e',a3:'#9a5a3d',at:'#f6c9b2',rgb:'229,160,126',atr:'246,201,178'},
-  plat:{a1:'#ffffff',a2:'#c9ced6',a3:'#6e7682',at:'#e6e9ee',rgb:'201,206,214',atr:'230,233,238'} };
+  plat:{a1:'#ffffff',a2:'#c9ced6',a3:'#6e7682',at:'#e6e9ee',rgb:'201,206,214',atr:'230,233,238'},
+  orange:{a1:'#ffe4d1',a2:'#ff7a2f',a3:'#c2410c',at:'#ffc39b',rgb:'255,122,47',atr:'255,195,155'},
+  deepblue:{a1:'#dbe5f7',a2:'#5b7cc0',a3:'#243b6b',at:'#b3c5ea',rgb:'91,124,192',atr:'179,197,234'},
+  titanium:{a1:'#f6efe2',a2:'#c9b79a',a3:'#8a7a62',at:'#e6dac4',rgb:'201,183,154',atr:'230,218,196'},
+  sage:{a1:'#e9f1e1',a2:'#9cb58a',a3:'#5f7a4f',at:'#cfe0c2',rgb:'156,181,138',atr:'207,224,194'},
+  emerald:{a1:'#d9fbe8',a2:'#34d399',a3:'#0f8a5f',at:'#a7f3d0',rgb:'52,211,153',atr:'167,243,208'},
+  sapphire:{a1:'#e0eaff',a2:'#5b8cff',a3:'#2346b8',at:'#b9cdff',rgb:'91,140,255',atr:'185,205,255'},
+  pink:{a1:'#ffe0ec',a2:'#f472b6',a3:'#a3245f',at:'#fbc3dc',rgb:'244,114,182',atr:'251,195,220'},
+  violet:{a1:'#efe6ff',a2:'#a78bfa',a3:'#5b3bb5',at:'#d6c8fe',rgb:'167,139,250',atr:'214,200,254'} };
+// the colour picker of the settings page (theme-ax.js) uses this; the glass theme follows R.dataset.axp
+try{ window.__gAcc = k=>{ if(!ACCS[k]) return; G.acc=k; gSave(); gApplyAccent(); navLinks(); render(); }; window.__gAccNow = ()=>G.acc; }catch(e){}
 function gSwap(s){ const A=ACCS[G.acc]; if(G.acc==='gold' || !s) return s;
   return s.replace(/#d4af37/gi,A.a2).replace(/#f6e3a1/gi,A.at).replace(/#9c7a2b/gi,A.a3).replace(/#fff4c8/gi,A.a1).replace(/#e8c766/gi,A.at).replace(/#c9a24a|#8a6a22/gi,A.a3)
     .replace(/rgba\(212,175,55,/g,'rgba('+A.rgb+',').replace(/rgba\(246,227,161,/g,'rgba('+A.atr+','); }
@@ -57,7 +67,7 @@ function gApplyAccent(){ const A=ACCS[G.acc]||ACCS.gold, R=document.documentElem
   document.querySelectorAll('style').forEach(st=>{ if(st.dataset.gorig==null) st.dataset.gorig='1', st._g=st.textContent; st.textContent=gSwap(st._g); });
   ['gold','buy'].forEach(k=>C[k]=gSwap(GORIG[k]));
   R.style.setProperty('--a1',A.a1); R.style.setProperty('--a2',A.a2); R.style.setProperty('--a3',A.a3); R.style.setProperty('--at',A.at); R.style.setProperty('--argb',A.rgb);
-  R.dataset.acc=G.acc; }
+  R.dataset.acc=G.acc; R.dataset.axp=G.acc; }
 function gFix(root){ if(!root) return;
   if(G.acc!=='gold') root.querySelectorAll('[style],[fill],[stroke],[stop-color]').forEach(e=>{ if(e.closest('[data-gkeep]')) return; ['style','fill','stroke','stop-color'].forEach(a=>{ const v=e.getAttribute(a); if(v){ const n=gSwap(v); if(n!==v) e.setAttribute(a,n); } }); });
   if(G.lang==='en'){ const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ const t=n.nodeValue.trim(); if(t && GEN[t]) n.nodeValue=n.nodeValue.replace(t, GEN[t]); } } }
@@ -305,7 +315,7 @@ AFTER['set-lang'] = function(){ $('view').querySelectorAll('[data-glang]').forEa
 /* ---------- appearance ---------- */
 VIEWS['set-theme'] = function(){ const A=ACCS[G.acc];
   return `<div class="gs">${gSub(gL('theme'))}<h2 class="gs-lbl">${gL('tAcc')}</h2>
-  <div class="gs-accs">${['gold','rose','plat'].map(k=>`<button class="gs-acc${G.acc===k?' sel':''}" data-gkeep data-gacc="${k}" style="--c1:${ACCS[k].a1};--c2:${ACCS[k].a2};--c3:${ACCS[k].a3}"><span class="gs-orb"></span><b>${gL(k)}</b><span class="gs-radio" aria-hidden="true"></span></button>`).join('')}</div>
+  <div class="gs-accs">${Object.keys(ACCS).map(k=>`<button class="gs-acc${G.acc===k?' sel':''}" data-gkeep data-gacc="${k}" style="--c1:${ACCS[k].a1};--c2:${ACCS[k].a2};--c3:${ACCS[k].a3}"><span class="gs-orb"></span><b>${gL(k)}</b><span class="gs-radio" aria-hidden="true"></span></button>`).join('')}</div>
   <section class="gs-sec"><div class="gs-card gs-prev"><small class="mut">${gL('tPrev')}</small><div class="gs-prow"><span class="gs-coin">Au</span><b class="num gs-pp">${(last('XAU')||3781.57).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div><span class="btn gs-cta">${gL('tBuy')}</span></div></section>
   ${gSec('',[gRow({ic:'spark', t:gL('tMotion'), s:gL('tMotionS'), end:gSw(!G.still,'id="gMotion"',gL('tMotion'))})])}</div>`; };
 AFTER['set-theme'] = function(){ const v=$('view');
