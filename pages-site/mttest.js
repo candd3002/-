@@ -4,7 +4,7 @@
    Everything is saved on the server (account autoEa) and read back from it, so the page always shows what runs. */
 (window.BS_PLUGINS=window.BS_PLUGINS||[]).push(function(app){ const {VIEWS,AFTER,ROUTES,S,render}=app;
 const T = window.__mtTest = window.__mtTest || { busy:false, save:false, msg:'', amsg:'', st:null, at:0 };
-const LOTS=[0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1];
+const LOTS=[0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1], DAYS=[20,30,50,70,100,150,200,300,500];
 const e=v=>String(v==null?'':v).replace(/[<>&"]/g,'');
 const f2=v=>v==null||isNaN(v)?'—':(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const I={
@@ -62,7 +62,9 @@ VIEWS.mt5=function(){ const st=ST();
        <button class="mt-risk ${lot?'':'on'}" data-mtlot="0" ${T.save?'disabled':''}>حسب المخاطرة · ${A.riskUsd||23}$ لكل صفقة</button>
        <p class="mt-p">${lot?`كل الصفقات تنفتح على <b class="num">${lot}</b> لوت بالضبط. على الذهب وقف 5$ = خسارة حوالي <b class="num">${lossAt5}$</b>.`:'اللوت يُحسب لكل صفقة من مبلغ المخاطرة.'}</p></div></div>
 
-   <div class="ax-g mt-card mt-row">${I.shield}<p class="mt-p">حد الخسارة اليومي <b class="num">${day}$</b> يبقى شغال: أي صفقة تخليك تعبره ما تنفتح.</p></div>
+   <div class="ax-sec"><h4>${I.shield}<span>حد الخسارة اليومي</span></h4>
+     <div class="ax-g mt-card"><div class="mt-lots">${DAYS.map(v=>`<button class="mt-lot num ${(+A.dayUsd||70)===v?'on':''}" data-mtday="${v}" ${T.save?'disabled':''}>${v}$</button>`).join('')}</div>
+       <p class="mt-p">إذا خسرت <b class="num">${day}$</b> باليوم يتوقف فتح الصفقات لباقي اليوم، وأي صفقة تخليك تعبره ما تنفتح.${(+A.dayUsd||70)>day?` الحد الجديد <b class="num">${A.dayUsd}$</b> يبدأ من باچر (الرفع ما يطبق نفس اليوم).`:''}</p></div></div>
    ${T.save?`<div class="mt-msg">⏳ جاري الحفظ…</div>`:T.amsg==='ok'?`<div class="mt-msg ok">✓ حُفظ على السيرفر</div>`:T.amsg?`<div class="mt-msg no">${e(T.amsg)}</div>`:''}
 
    <div class="ax-sec"><h4>${I.flask}<span>صفقة تجريبية على الذهب</span></h4>
@@ -75,6 +77,7 @@ VIEWS.mt5=function(){ const st=ST();
 AFTER.mt5=function(){ const v=document.getElementById('view')||document;
   v.querySelectorAll('[data-mtauto]').forEach(x=>x.onclick=()=>{ const on=x.dataset.mtauto==='1'; if(on && !confirm('سيفتح التداول التلقائي صفقات حقيقية على حسابك في MT5. متابعة؟')) return; saveAuto({on}); });
   v.querySelectorAll('[data-mtlot]').forEach(x=>x.onclick=()=>{ const n=+x.dataset.mtlot; if(n>=0.2 && !confirm(`لوت ${n} على الذهب: كل 1$ حركة = ${Math.round(n*100)}$ ربح أو خسارة. متابعة؟`)) return; saveAuto({lot:n}); });
+  v.querySelectorAll('[data-mtday]').forEach(x=>x.onclick=()=>{ const n=+x.dataset.mtday, A=(ST()&&ST().autoEa)||{}; saveAuto({dayUsd:n, riskUsd:Math.min(+A.riskUsd||23, n)}); });
   const b=document.getElementById('mtTestBtn'); if(b) b.onclick=testTrade;
   if(!T.st||Date.now()-T.at>15000) load(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='mt5') load(); },20000);
