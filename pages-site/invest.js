@@ -115,6 +115,8 @@ VIEWS.invest=function(){ const px=(S.price&&+S.price.XAU)||(IV.H.length?IV.H[IV.
     <div class="ax-g ax-hero"><div class="ax-ht"><span class="ax-logo">${LOGO}</span><div class="ax-tt"><b>تداول استثمار</b><small><i class="ax-live"></i>XAU/USD · H1</small></div>
       <div class="ax-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b>${chp!=null?`<small class="${chp>=0?'b':'s'}" dir="ltr">${chp>=0?'▲':'▼'} ${Math.abs(chp).toFixed(2)}% · 48h</small>`:''}</div></div>${chart()}</div>
     ${ivHtml()}${newsHtml()}${GLOSS}${PLAN}<p class="ax-note">تحليل من الشموع المغلقة والأخبار، وليس ضماناً للربح.</p></section>`; };
+/* live progress for other pages: how many of the six conditions are met */
+window.INV={ load:()=>(!IV.H.length||Date.now()-IV.at>60000)?ivLoad():Promise.resolve(), get:()=>{ if(!IV.H.length) return null; try{ const P=evalPlan(); return {ok:P.C.map(c=>!!c.ok), names:SH, all:!!P.all, d:P.ob?P.ob.d:0}; }catch(e){ return null; } } };
 AFTER.invest=function(){ if(!IV.H.length||Date.now()-IV.at>60000) ivLoad(); };
 setInterval(()=>{ if(!document.hidden&&S.route==='invest') ivLoad(); },60000);
 ROUTES.push({id:'invest',name:'تداول استثمار',icon:'',hidden:true});
