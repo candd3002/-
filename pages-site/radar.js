@@ -4574,7 +4574,7 @@ function gNoDisc(root){ if(!root) return; const w=document.createTreeWalker(root
   hit.forEach(t=>{ t.nodeValue=t.nodeValue.replace(GDISC,'').replace(/^\s*[·.]\s*|\s*[·]\s*$/g,''); let e=t.parentElement; while(e && e!==root && !e.textContent.trim() && !e.querySelector('img,svg,canvas,input,button')){ const p=e.parentElement; e.remove(); e=p; } }); }
 
 /* Entry page (v3 design) instead of the old photo portal. Shown once per app session. */
-splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){} if(seen) return;
+splash = function(){ let seen=false; try{ seen=sessionStorage.getItem('mr-welcome2')==='1'; }catch(e){} if(seen) return; if(gNoir()&&window.__nrIntro) return window.__nrIntro();
   const ar=G.lang==='ar', w=document.createElement('div'); w.className='gintro'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Baqer Sniper');
   const dust=[...Array(22)].map((_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*.6}s;animation-duration:${6+(i%5)}s;width:${2+(i%3)}px;height:${2+(i%3)}px"></i>`).join('');
   const candles=[...Array(18)].map((_,i)=>{ const h=18+((i*29)%46), y=70-((i*17)%30)-i*1.6, up=(i*7)%3!==0; return `<rect x="${6+i*21.5}" y="${y}" width="9" height="${h}" rx="2" fill="${up?'var(--a2)':'#6b5a30'}" opacity="${up?.55:.4}" style="animation-delay:${(i*.06).toFixed(2)}s"/>`; }).join('');
