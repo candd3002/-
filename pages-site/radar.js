@@ -103,16 +103,16 @@ function toBarsBQ(j){
     .filter(b=>isFinite(b.t)&&isFinite(b.o)&&isFinite(b.c)&&b.h>=b.l&&b.c>0).sort((x,y)=>x.t-y.t);
 }
 function dedupe(bars){ const out=[]; bars.forEach(b=>{ const L=out[out.length-1]; if(L&&L.t===b.t) out[out.length-1]=b; else out.push(b); }); return out; }
+// A price request sometimes hangs at the source. If there is no answer after 2.5 s one more is sent and the first good answer wins.
+function fetchSure(url){ const cs=[]; const one=()=>{ const c=new AbortController(); cs.push(c); return fetch(url,{cache:'no-store',signal:c.signal}).then(async r=>{ if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json(); return {c,j}; }); };
+  return new Promise((ok,no)=>{ let left=1, sent=false, t; const fail=e=>{ if(--left<=0){ clearTimeout(t); no(e); } }, win=x=>{ clearTimeout(t); ok(x.j); cs.forEach(c=>{ if(c!==x.c) c.abort(); }); };
+    t=setTimeout(()=>{ if(sent) return; sent=true; left++; one().then(win,fail); },2500); one().then(win,fail); setTimeout(()=>cs.forEach(c=>c.abort()),12000); }); }
 async function fetchBars(a, tf){
-  const A=ASSETS[a], iv=TF_IV[tf]; let r, bars;
+  const A=ALL_ASSETS[a]||ASSETS[a], iv=TF_IV[tf]; let bars;
   if(A.src==='bq'){
-    r=await fetch('https://biquote.io/api/'+A.id+'/ohlc?interval='+iv+'&limit=1000',{cache:'no-store'});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    bars=toBarsBQ(await r.json());
+    bars=toBarsBQ(await fetchSure('https://biquote.io/api/'+A.id+'/ohlc?interval='+iv+'&limit=1000'));
   } else {
-    r=await fetch('https://api.binance.com/api/v3/klines?symbol='+A.id+'&interval='+iv+'&limit=1000',{cache:'no-store'});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    bars=(await r.json()).map(k=>({t:+k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5]})).filter(b=>isFinite(b.c)&&b.c>0);
+    bars=(await fetchSure('https://api.binance.com/api/v3/klines?symbol='+A.id+'&interval='+iv+'&limit=1000')).map(k=>({t:+k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5]})).filter(b=>isFinite(b.c)&&b.c>0);
   }
   bars=dedupe(bars).slice(-1000);
   if(bars.length<62) throw new Error('not enough candles');
@@ -125,29 +125,37 @@ function setSeries(a, tf, bars){ if(!ASSETS[a]) return;
 }
 function series(a, tf){ return S.cache[a+'|'+tf]; }
 
-// Loads every asset on every timeframe. An asset whose data cannot be loaded is removed from the
-// app for this visit (never shown with made-up numbers).
-async function loadAll(onProgress){
-  const jobs=[]; Object.keys(ASSETS).forEach(a=>Object.keys(TFS).forEach(tf=>jobs.push([a,tf])));
-  const failed=new Set(); let done=0;
-  async function run(job){
-    const [a,tf]=job;
-    for(let k=0;k<3;k++){
-      try{ setSeries(a,tf,await Promise.race([fetchBars(a,tf), new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),15000))])); break; }
-      catch(e){ if(k===2) failed.add(a); else await sleep(700*(k+1)); }
-    }
-    done++; if(onProgress) onProgress(done, jobs.length);
-  }
-  const q=jobs.slice();
-  // never stay stuck on the loading screen: continue after 25s with whatever loaded
-  await Promise.race([Promise.all([0,1,2,3].map(async()=>{ while(q.length) await run(q.shift()); })), sleep(25000)]);
-  q.length=0; jobs.forEach(([a,tf])=>{ if(!S.cache[a+'|'+tf]) failed.add(a); });
-  failed.forEach(a=>{ delete ASSETS[a]; Object.keys(TFS).forEach(tf=>delete S.cache[a+'|'+tf]); });
-  S.favs=S.favs.filter(f=>ASSETS[f]); if(!S.favs.length) S.favs=Object.keys(ASSETS).slice(0,4);
-  if(!ASSETS[S.asset]) S.asset=Object.keys(ASSETS)[0];
-  S.loaded=true;
-  return Object.keys(ASSETS).length;
+// Loads every asset on every timeframe. The app opens as soon as gold is ready (at the latest after 10 s with
+// whatever has loaded); the other assets join as they arrive. An asset without data is not listed until its
+// candles are here (never shown with made-up numbers) and is tried again in the background.
+let ALL_ASSETS=ASSETS, ALL_KEYS=Object.keys(ASSETS), FAVS0=[], wantAsset='', fellBack='';
+const assetReady=a=>Object.keys(TFS).every(tf=>S.cache[a+'|'+tf]);
+function syncAssets(){ ALL_KEYS.forEach(a=>{ delete ASSETS[a]; }); ALL_KEYS.filter(assetReady).forEach(a=>{ ASSETS[a]=ALL_ASSETS[a]; }); }
+function loadAll(onAll){
+  ALL_ASSETS=Object.assign({},ASSETS); ALL_KEYS=Object.keys(ALL_ASSETS); FAVS0=S.favs.slice();
+  const jobs=[]; ['XAU',...ALL_KEYS.filter(a=>a!=='XAU')].forEach(a=>Object.keys(TFS).forEach(tf=>jobs.push([a,tf])));
+  const fetchJob=async([a,tf])=>{ let t; try{ const bars=await Promise.race([fetchBars(a,tf), new Promise((_,j)=>{ t=setTimeout(()=>j(new Error('timeout')),12000); })]); setSeriesAll(a,tf,bars); } finally{ clearTimeout(t); } };
+  return new Promise(open=>{
+    let opened=false; const t0=Date.now();
+    const check=()=>{
+      if(opened){ const add=ALL_KEYS.filter(a=>assetReady(a)&&!ASSETS[a]); if(add.length){ syncAssets(); add.forEach(a=>{ if(FAVS0.includes(a)&&!S.favs.includes(a)) S.favs.push(a); }); S.favs.sort((x,y)=>(FAVS0.indexOf(x)+99)%99-(FAVS0.indexOf(y)+99)%99); onAll&&onAll(false); } return; }
+      if(!assetReady('XAU') && !(Date.now()-t0>10000 && ALL_KEYS.some(assetReady))) return;
+      opened=true; syncAssets(); clearInterval(iv);
+      wantAsset=S.asset; if(!ASSETS[S.asset]) S.asset=fellBack=Object.keys(ASSETS)[0];
+      S.favs=FAVS0.filter(x=>ASSETS[x]); if(!S.favs.length) S.favs=Object.keys(ASSETS).slice(0,4);
+      S.loaded=true; open();
+    };
+    const iv=setInterval(check,1000);
+    (async()=>{ let q=jobs.slice(), round=0;
+      while(q.length){ const bad=[], w=q.slice();
+        await Promise.all([0,1,2,3,4,5].map(async()=>{ while(w.length){ const j=w.shift(); try{ await fetchJob(j); check(); }catch(e){ bad.push(j); } } }));
+        if(round===0 && opened) onAll&&onAll(true);
+        q=bad; round++; if(q.length) await sleep(Math.min(30000,1000*round*round)); }
+      if(round>1) onAll&&onAll(true);
+    })();
+  });
 }
+function setSeriesAll(a,tf,bars){ const had=ASSETS[a]; if(!had) ASSETS[a]=ALL_ASSETS[a]; try{ setSeries(a,tf,bars); } finally{ if(!had) delete ASSETS[a]; } }
 // After a candle closes, the provider's exact candle replaces the one built from ticks.
 let refreshing=false;
 async function refreshClosed(){
@@ -179,17 +187,17 @@ function applyTick(a, p, t){
     else if(t0>L.t){ c.push({t:t0, o:L.c, h:Math.max(L.c,p), l:Math.min(L.c,p), c:p, v:0}); if(c.length>500) c.shift(); derive(s); }
   });
 }
-function bqSymbols(){ return Object.keys(ASSETS).filter(a=>ASSETS[a].src==='bq'); }
-function bnSymbols(){ return Object.keys(ASSETS).filter(a=>ASSETS[a].src==='bn'); }
+function bqSymbols(){ return ALL_KEYS.filter(a=>ALL_ASSETS[a].src==='bq'); }
+function bnSymbols(){ return ALL_KEYS.filter(a=>ALL_ASSETS[a].src==='bn'); }
 function startBiquote(){
   if(!('WebSocket' in window) || !bqSymbols().length) return;
   let ws; try{ ws=new WebSocket('wss://biquote.io/hubs/tick'); }catch(e){ return; }
-  ws.onopen=()=>{ ws.send(JSON.stringify({protocol:'json',version:1})+'\u001e'); ws.send(JSON.stringify({type:1,target:'Subscribe',arguments:[bqSymbols().map(a=>ASSETS[a].id)]})+'\u001e'); };
+  ws.onopen=()=>{ ws.send(JSON.stringify({protocol:'json',version:1})+'\u001e'); ws.send(JSON.stringify({type:1,target:'Subscribe',arguments:[bqSymbols().map(a=>ALL_ASSETS[a].id)]})+'\u001e'); };
   ws.onmessage=ev=>{
     String(ev.data).split('\u001e').forEach(part=>{
       if(!part) return; let m; try{ m=JSON.parse(part); }catch(e){ return; }
       if(m.type!==1||m.target!=='ReceiveTick'||!m.arguments||!m.arguments[0]) return;
-      const t=m.arguments[0], a=bqSymbols().find(k=>ASSETS[k].id===t.symbol); if(!a) return;
+      const t=m.arguments[0], a=bqSymbols().find(k=>ALL_ASSETS[k].id===t.symbol); if(!a) return;
       S.live.bq=true; applyTick(a, +t.mid, Date.parse(t.timestamp)||Date.now());
     });
   };
@@ -198,10 +206,10 @@ function startBiquote(){
 }
 function startBinance(){
   if(!('WebSocket' in window) || !bnSymbols().length) return;
-  const streams=bnSymbols().map(a=>ASSETS[a].id.toLowerCase()+'@miniTicker').join('/');
+  const streams=bnSymbols().map(a=>ALL_ASSETS[a].id.toLowerCase()+'@miniTicker').join('/');
   let ws; try{ ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+streams); }catch(e){ return; }
   ws.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } const d=m&&m.data; if(!d||!d.s) return;
-    const a=bnSymbols().find(k=>ASSETS[k].id===d.s); if(!a) return; S.live.bn=true; applyTick(a, +d.c, +d.E||Date.now()); };
+    const a=bnSymbols().find(k=>ALL_ASSETS[k].id===d.s); if(!a) return; S.live.bn=true; applyTick(a, +d.c, +d.E||Date.now()); };
   ws.onclose=()=>{ S.live.bn=false; setTimeout(startBinance,4000); };
   ws.onerror=()=>{ try{ ws.close(); }catch(e){} };
 }
@@ -209,8 +217,8 @@ function startBinance(){
 async function pollBinance(){
   const list=bnSymbols(); if(!list.length) return;
   const quiet=list.every(a=>Date.now()-(S.lastTick[a]||0)>15000); if(!quiet) return;
-  try{ const r=await fetch('https://api.binance.com/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(list.map(a=>ASSETS[a].id))),{cache:'no-store'});
-    if(!r.ok) return; (await r.json()).forEach(x=>{ const a=list.find(k=>ASSETS[k].id===x.symbol); if(a) applyTick(a,+x.price,Date.now()); }); }catch(e){}
+  try{ const r=await fetch('https://api.binance.com/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(list.map(a=>ALL_ASSETS[a].id))),{cache:'no-store'});
+    if(!r.ok) return; (await r.json()).forEach(x=>{ const a=list.find(k=>ALL_ASSETS[k].id===x.symbol); if(a) applyTick(a,+x.price,Date.now()); }); }catch(e){}
 }
 const liveNow = ()=> S.live.bq || S.live.bn;
 
@@ -369,7 +377,7 @@ function backfillJournal(done){
   step();
 }
 function autoScan(){
-  if(!S.loaded) return;
+  if(!S.loaded || !settled) return;
   let changed=false; const now=Date.now();
   Object.keys(ASSETS).forEach(a=>Object.keys(TFS).forEach(tf=>{
     const c=closedC(a,tf); if(c.length<60) return;
@@ -5421,15 +5429,27 @@ if(!/(^|\.)baqersniper\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.ho
 navLinks(); updateSess(); startFx(); splash();
 bootScreen('جارٍ تحميل الأسعار الحية…');
 loadState(true);
-loadAll((d,n)=>bootScreen('جارٍ تحميل الأسعار الحية… '+Math.round(d/n*100)+'%')).then(n=>{
-  if(!n){ bootScreen('تعذّر تحميل بيانات الأسواق', true); return; }
-  buildTicker();
-  startBiquote(); startBinance();
-  backfillJournal(()=>{ Object.keys(S.analysis).forEach(k=>{ const [a,tf]=k.split('|'); analyze(a,tf); }); autoScan(); if(['home','chart','scanner'].includes(S.route) && !document.querySelector('.sheetwrap')) render(); });
-  rebuildJournal();
+// One failing step must never keep the app on the loading screen.
+const bootStep=f=>{ try{ return f(); }catch(e){ console.error('boot',e); } };
+const canDraw=()=>!document.querySelector('.sheetwrap') && !document.activeElement?.closest?.('input,textarea,select');
+let settled=false;
+function assetsJoined(all){   // more assets have loaded; all = the first full pass is over
+  if(!S.loaded) return;
+  const back=fellBack && S.asset===fellBack && ASSETS[wantAsset]; if(back){ S.asset=wantAsset; fellBack=''; }
+  bootStep(buildTicker);
+  if(all && !settled){ settled=true;
+    bootStep(()=>backfillJournal(()=>{ Object.keys(S.analysis).forEach(k=>{ const [a,tf]=k.split('|'); if(ASSETS[a]) analyze(a,tf); }); autoScan(); if(['home','chart','scanner'].includes(S.route) && canDraw()) render(); })); return; }
+  if((back || ['home','markets','scanner'].includes(S.route)) && canDraw()) bootStep(render);
+}
+const bootWait=setTimeout(()=>{ if(S.loaded) return; const v=$('view'); if(!v||v.querySelector('.bootslow')) return; const d=document.createElement('div'); d.className='bootslow';
+  d.style.cssText='position:fixed;inset-inline:20px;bottom:calc(120px + env(safe-area-inset-bottom,0px));z-index:20;text-align:center;font-size:15px;line-height:1.8;color:#cfc4b4';
+  d.innerHTML='<p style="margin:0 0 12px">الاتصال بمصدر الأسعار بطيء، نحاول من جديد.</p><button class="btn btnp" style="width:100%;min-height:50px" onclick="location.reload()">إعادة المحاولة</button>'; v.appendChild(d); },12000);
+loadAll(assetsJoined).then(()=>{
+  clearTimeout(bootWait);
   window.addEventListener('hashchange',route);
-  route();
-  cloudChanged(false);
+  bootStep(route); bootStep(buildTicker);
+  bootStep(startBiquote); bootStep(startBinance); bootStep(rebuildJournal);
+  bootStep(()=>cloudChanged(false));
   loadNews();
   loadServerOpen(); setInterval(loadServerOpen,60000);
   if(S.prefs.push && 'Notification' in window && Notification.permission==='granted') enablePush();
