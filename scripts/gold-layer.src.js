@@ -1,7 +1,7 @@
 /* ===== GOLD v3 LAYER: settings, language, app colour, motion, gold nav (built from the approved v3 design) ===== */
 const GI = __GI__;
 // the new design uses its own icon set (pro-icons.js): regular, and filled for the open tab
-function gPi(n,size,fill){ const d=window.PI&&PI[n]; return d?`<svg class="gi${fill?' fl':''}" width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${d[fill?1:0]}</svg>`:''; }
+function gPi(n,size,fill){ const d=window.PI&&PI[n]; return d?`<svg class="gi${fill?' fl':''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d[fill?1:0]}</svg>`:''; }
 function gic(n, size, sw){ if(gNoir()&&window.PI&&PI[n]) return gPi(n,size||22); const d=GI[n]; if(!d) return ''; size=size||22; return `<svg class="gi" width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${d}</svg>`; }
 const G = { lang: store.get('gLang','ar'), acc: store.get('gAcc','gold'), still: store.get('gStill',false),
   nt: Object.assign({entry:true, exit:true, school:true, daily:true, quiet:false, qs:0, qe:7}, store.get('gNt',{})) };

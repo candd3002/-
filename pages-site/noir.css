@@ -413,7 +413,7 @@ html.nr.nr.nr #ptop{box-shadow:0 10px 24px rgba(0,0,0,.5);background:var(--s2)!i
 /* ===== chart options, theme page, motion ===== */
 .nr .och{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px!important;padding:2px 16px}.nr .och::-webkit-scrollbar{display:none}
 .nr .och button{flex:none;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 14px;border:0;border-radius:14px;background:var(--s2);color:var(--nm);font:500 13.5px var(--f-body);transition:background .35s,color .35s,scale .4s var(--spr)}.nr .och button:active{scale:.93}
-.nr .och button[aria-pressed=true]{background:color-mix(in srgb,var(--a3) 62%,var(--s1));color:var(--nt)}.nr .och button[aria-pressed=true] .gi{color:var(--a2);animation:okk .6s var(--spr)}@keyframes okk{0%{transform:scale(.4) rotate(-40deg)}}
+.nr .och button[aria-pressed=true]{background:color-mix(in srgb,var(--a3) 62%,var(--s1));color:var(--nt)}.nr .och button[aria-pressed=true] .gi{color:var(--a2);}
 .nr .och-n{display:flex;align-items:center;gap:10px;margin:10px 0 0!important;font-size:12.5px;color:var(--nm)}.nr .och-n[hidden]{display:none}.nr .och-n i{flex:none;width:64px;height:8px;border-radius:4px;background:linear-gradient(270deg,color-mix(in srgb,var(--a3) 55%,var(--n0)),var(--a2),var(--a1))}
 .nr .thp{position:relative;overflow:hidden;border-radius:26px;padding:20px 18px 16px;background:linear-gradient(170deg,color-mix(in srgb,var(--a3) 78%,var(--n0)),color-mix(in srgb,var(--a3) 22%,var(--n0)))}.nr .thp-p{display:block;font:700 40px/1.2 var(--f-num);letter-spacing:-.03em;text-align:right;margin:8px 0 6px}
 .nr .thp svg:not(.gi){display:block;width:calc(100% + 36px);height:96px;margin:0 -18px}.nr .thp .f{fill:rgba(var(--argb),.2)}.nr .thp .l{fill:none;stroke:var(--a1);stroke-width:2.2;vector-effect:non-scaling-stroke}
@@ -424,23 +424,14 @@ html.nr.nr.nr #ptop{box-shadow:0 10px 24px rgba(0,0,0,.5);background:var(--s2)!i
 #view:not(.g-calm) .thg button{animation:pop .6s var(--spr) both}#view:not(.g-calm) .thg button:nth-child(3n+2){animation-delay:.05s}#view:not(.g-calm) .thg button:nth-child(3n){animation-delay:.1s}#view:not(.g-calm) .thp .l{animation:thl 1.3s var(--ne) both}@keyframes thl{from{clip-path:inset(-10px 100% -10px 0)}to{clip-path:inset(-10px 0 -10px 0)}}
 html.vt::view-transition-old(root),html.vt::view-transition-new(root){animation:none;mix-blend-mode:normal}html.vt #view *{animation:none!important}
 .nr .hero .hp{transform:translateY(calc(var(--sk,0)*54px)) scale(calc(1 - var(--sk,0)*.12));opacity:calc(1 - var(--sk,0)*.75);transform-origin:50% 0}.nr .hero .hch{transform:translateY(calc(var(--sk,0)*26px))}
-.nr .hx .ib:has(.bdg:not([hidden])) .gi{transform-origin:50% 12%;animation:bel 6s 1.4s infinite}@keyframes bel{0%,14%,100%{rotate:0deg}2%{rotate:17deg}5%{rotate:-14deg}8%{rotate:9deg}11%{rotate:-5deg}}
-#view:not(.g-calm) .qa a:nth-child(1) .gi{animation:q1 .8s .5s var(--spr) both;transform-origin:50% 90%}@keyframes q1{0%{transform:scaleY(0)}}
-#view:not(.g-calm) .qa a:nth-child(2) .gi{animation:bel 7s .7s both;transform-origin:50% 12%}
-#view:not(.g-calm) .qa a:nth-child(3) .gi{animation:q3 .9s .75s both}@keyframes q3{0%{transform:translateY(-16px) scale(1.3);opacity:0}30%{transform:none;opacity:1}42%{opacity:.15}54%{opacity:1}66%{opacity:.3}80%{opacity:1}}
-#view:not(.g-calm) .qa a:nth-child(4) .gi{animation:q4 .8s .85s var(--ne) both}@keyframes q4{0%{transform:perspective(120px) rotateX(-95deg)}}
-.nr .path-r i{overflow:hidden}.nr .path-r i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:flw 2.6s ease-in-out infinite}@keyframes flw{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
 #view:not(.g-calm) .sec{animation:secw .8s .12s var(--ne) both}@keyframes secw{from{clip-path:inset(0 0 0 100%);transform:translateX(24px)}to{clip-path:inset(0 0 0 0)}}
-.bst{position:fixed;z-index:9500;pointer-events:none}.bst i{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--a2);animation:bst .8s cubic-bezier(.1,.8,.3,1) both}.bst i:nth-child(2n){background:var(--a1);width:3px;height:3px}@keyframes bst{from{transform:rotate(var(--r)) translateX(8px) scale(1.4)}to{transform:rotate(var(--r)) translateX(var(--l)) scale(0)}}
-
 /* ===== signature motion ===== */
 .nr .hp .big .od{height:58px;overflow:hidden}.nr .hp .big .od i{display:block;font-style:normal;transform:translateY(calc(var(--v,0)*-58px));transition:transform .75s cubic-bezier(.2,1.1,.3,1)}.nr .hp .big .od b{display:block;height:58px;font-weight:inherit}.nr .hp .big.rd .od i{transition:none}
 .nr .hp .big.fu,.nr .hp .big.fd{animation-duration:1s}
 .nr .lp .bt{position:absolute;inset:0;border-radius:50%;border:2px solid var(--nup);animation:btr .9s ease-out both}.nr .lp .bt.dn{border-color:var(--ndn)}@keyframes btr{from{transform:scale(.6);opacity:1}to{transform:scale(4.6);opacity:0}}
 .nr .lp:has(.bt){animation:none!important;opacity:1}
 .nr .hh i{transition:transform .35s var(--spr),scale .18s ease-out;position:relative}
-html.nr.nr.nr.nr .hero::after{display:block;inset:-40px 0 30%;padding:0;z-index:-1;border-radius:0;-webkit-mask:none;mask:none;background:radial-gradient(46% 42% at 30% 40%,rgba(var(--argb),.24),transparent 72%),radial-gradient(40% 36% at 78% 24%,color-mix(in srgb,var(--a3) 80%,transparent),transparent 74%);animation:aur 11s ease-in-out infinite alternate}@keyframes aur{0%{transform:translate(-14%,-4%) scale(1)}50%{transform:translate(12%,8%) scale(1.25)}100%{transform:translate(20%,-8%) scale(1.08)}}
-@supports (animation-timeline:view()){#view.g-calm :is(.pg:not(.home)>.card,.stk>.card,.bento>.card,.grid3,.tm-r,.lst>.mrow,.heat>a,.thg>button){animation:leave linear both;animation-timeline:view();animation-range:exit 0% exit 100%}@keyframes leave{to{scale:.88;translate:0 34px;opacity:.15}}}
+html.nr.nr.nr.nr .hero::after{display:block;inset:-40px 0 30%;padding:0;z-index:-1;border-radius:0;-webkit-mask:none;mask:none;background:radial-gradient(46% 42% at 30% 40%,rgba(var(--argb),.24),transparent 72%),radial-gradient(40% 36% at 78% 24%,color-mix(in srgb,var(--a3) 80%,transparent),transparent 74%);}
 html.nr{overscroll-behavior-y:none}
 #ptr{position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top,0px));left:50%;width:46px;height:46px;opacity:0;pointer-events:none;transform:translate(-50%,-62px)}#ptr b{position:absolute;inset:6px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffe9a8,#d9a93a 55%,#a87920);color:#3d2a04;font:700 14px var(--f-num);transform:rotateY(var(--t,0deg))}
 #ptr i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--a2) calc(var(--p,0)*360deg),rgba(255,255,255,.1) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
@@ -454,42 +445,26 @@ html.vm::view-transition-group(*){animation-duration:.62s;animation-timing-funct
 .nin circle{fill:#fff;transform-box:fill-box;transform-origin:center;animation:nic .7s 1s cubic-bezier(.3,1.8,.5,1) both;filter:drop-shadow(0 0 12px var(--a2))}@keyframes nic{from{transform:scale(0)}}
 .nin b{display:block;margin-top:26px;font:700 34px/1.3 var(--f-num);letter-spacing:-.02em;color:#fff;overflow:hidden}.nin b span{display:inline-block;animation:nib .6s cubic-bezier(.2,1,.3,1) both}@keyframes nib{from{transform:translateY(110%);opacity:0}}
 
-/* ===== icons: each has its own move ===== */
-.nr .gi{overflow:visible}
-.nr .gi.ig:is(.i-bell,.i-bellplus){animation:ii-bell 1s cubic-bezier(.35,.1,.25,1);transform-origin:50% 10%}@keyframes ii-bell{15%{rotate:20deg}35%{rotate:-17deg}55%{rotate:11deg}75%{rotate:-6deg}}
-.nr .gi.ig:is(.i-zap,.i-power){animation:ii-zap .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-zap{20%{scale:1.35;opacity:1}32%{opacity:.15}44%{opacity:1}56%{opacity:.25}68%{scale:1.15;opacity:1}}
-.nr .gi.ig:is(.i-candles,.i-markets,.i-bars,.i-wave){animation:ii-bars .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}@keyframes ii-bars{0%{scale:1 1}30%{scale:1 .25}65%{scale:1 1.2}}
-.nr .gi.ig:is(.i-swap,.i-clock,.i-scan,.i-arrows){animation:ii-spin 1s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-spin{60%{rotate:200deg;scale:1.12}100%{rotate:180deg}}
-.nr .gi.ig:is(.i-gear,.i-palette,.i-globe){animation:ii-gear 1.05s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-gear{100%{rotate:240deg}}
-.nr .gi.ig:is(.i-aim,.i-target,.i-gauge){animation:ii-aim .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-aim{30%{scale:1.5;rotate:45deg;opacity:.6}60%{scale:.82;rotate:90deg;opacity:1}100%{rotate:90deg}}
-.nr .gi.ig:is(.i-coins,.i-crown,.i-star,.i-wallet,.i-user){animation:ii-flip .9s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-flip{0%{rotate:y 0deg}50%{rotate:y 180deg;scale:1.18}100%{rotate:y 360deg}}
-.nr .gi.ig:is(.i-calendar,.i-news){animation:ii-page .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 0%}@keyframes ii-page{0%{rotate:x 0deg}45%{rotate:x 82deg}70%{rotate:x -18deg}100%{rotate:x 0deg}}
-.nr .gi.ig:is(.i-cap,.i-trophy,.i-flask){animation:ii-toss .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 60%}@keyframes ii-toss{30%{translate:0 -11px;rotate:-18deg}60%{translate:0 0;rotate:8deg;scale:1.1 .86}80%{translate:0 -3px;scale:1}}
-.nr .gi.ig:is(.i-scales,.i-lock,.i-mt5,.i-key){animation:ii-rock 1.05s cubic-bezier(.35,.1,.25,1);transform-origin:50% 8%}@keyframes ii-rock{20%{rotate:14deg}45%{rotate:-12deg}70%{rotate:7deg}}
-.nr .gi.ig:is(.i-pencil){animation:ii-write 1s cubic-bezier(.35,.1,.25,1);transform-origin:20% 90%}@keyframes ii-write{15%{rotate:-16deg;translate:-3px 2px}35%{rotate:10deg;translate:2px -1px}55%{rotate:-12deg;translate:0 2px}75%{rotate:6deg;translate:4px 0}}
-.nr .gi.ig:is(.i-home,.i-info,.i-phone,.i-temple,.i-stack){animation:ii-hop .75s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}@keyframes ii-hop{25%{translate:0 0;scale:1.16 .8}50%{translate:0 -9px;scale:.92 1.12}78%{translate:0 0;scale:1.08 .9}}
-.nr .gi.ig:is(.i-grid,.i-apps,.i-shield,.i-sound,.i-chat,.i-eye,.i-spark,.i-expand,.i-list,.i-plus,.i-check,.i-logout,.i-cpu,.i-send){animation:ii-beat .85s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-beat{25%{scale:1.3}45%{scale:.9}65%{scale:1.16}}
-.nr .gi.ig:is(.i-search){animation:ii-orbit .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}@keyframes ii-orbit{25%{translate:5px -4px}50%{translate:-5px -5px;scale:1.15}75%{translate:-3px 5px}}
-html.nr.nr.nr .g3pill a[data-r=home][aria-current=page] .dkic{animation:ii-hop .75s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}
-html.nr.nr.nr .g3pill a[data-r=markets][aria-current=page] .dkic{animation:ii-bars .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}
-html.nr.nr.nr .g3pill a[data-r=analysis][aria-current=page] .dkic{animation:ii-bars .8s cubic-bezier(.35,.1,.25,1);transform-origin:50% 100%}
-html.nr.nr.nr .g3pill a[data-r=signals][aria-current=page] .dkic{animation:ii-aim .95s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}
-html.nr.nr.nr .g3pill a[data-r=more][aria-current=page] .dkic{animation:ii-beat .85s cubic-bezier(.35,.1,.25,1);transform-origin:50% 50%}
-html.nr.nr.nr .g3pill .dkic .fl{clip-path:circle(0 at 50% 60%);transition:clip-path .55s var(--ne),opacity .2s}html.nr.nr.nr .g3pill a[aria-current=page] .dkic .fl{clip-path:circle(90% at 50% 60%)}
-html.nr.nr.nr .g3pill a{position:relative}html.nr.nr.nr .g3pill a[aria-current=page]::after{content:"";position:absolute;left:50%;top:18px;width:26px;height:26px;margin:-13px;border-radius:50%;border:2px solid var(--a2);opacity:0;animation:btr .75s ease-out;pointer-events:none}
-html.nr.nr.nr .g3pill a[aria-current=page] span{animation:dks .5s var(--spr)}@keyframes dks{from{translate:0 7px;opacity:0}}
-/* a tile's icon draws itself when its page opens */
-#view:not(.g-calm) :is(.grid3,.feat,.thl .b-i,.bento .b-i) .gi path{stroke:currentColor;stroke-width:7;stroke-dasharray:1900;animation:idr .95s .02s cubic-bezier(.5,0,.3,1) both}@keyframes idr{0%{stroke-dashoffset:1900;fill-opacity:0}45%{fill-opacity:0}100%{stroke-dashoffset:0;fill-opacity:1;stroke-width:0}}
-#view:not(.g-calm) .grid3>a:nth-child(2) .gi path{animation-delay:0.10s}#view:not(.g-calm) .grid3>a:nth-child(3) .gi path{animation-delay:0.15s}#view:not(.g-calm) .grid3>a:nth-child(4) .gi path{animation-delay:0.20s}#view:not(.g-calm) .grid3>a:nth-child(5) .gi path{animation-delay:0.25s}#view:not(.g-calm) .grid3>a:nth-child(6) .gi path{animation-delay:0.30s}
-#view:not(.g-calm) .hd h1{animation:ttl .7s var(--ne) both}@keyframes ttl{from{clip-path:inset(0 0 100% 0);translate:0 26px}to{clip-path:inset(-10px);translate:0 0}}
 /* between pages */
-html[data-vn]{--po:1}html[data-vn].nr.nr #view :is(.screen,.pg){animation:none!important}html[data-vn].nr{--px:0px;--py:30px}html[data-vn].nr #view:not(.g-calm) :is(.hd h1,.sec){animation:none}
+html[data-vn]{--po:1}html[data-vn].nr.nr #view :is(.screen,.pg){animation:none!important}html[data-vn].nr{--px:0px;--py:14px}html[data-vn].nr #view:not(.g-calm) :is(.hd h1,.sec){animation:none}
 html.vn #bnav{view-transition-name:dock}html.vn #pcap.on{view-transition-name:pcap}html.vn::view-transition-group(dock){z-index:9}html.vn::view-transition-group(pcap){z-index:8}html.vn::view-transition-group(coin){z-index:12;animation-duration:.62s;animation-timing-function:cubic-bezier(.3,.9,.2,1.05)}
 html.vn::view-transition-old(dock),html.vn::view-transition-old(coin){display:none}html.vn::view-transition-new(dock),html.vn::view-transition-new(coin){animation:none}
 html.vn::view-transition-old(root),html.vn::view-transition-new(root){mix-blend-mode:normal;animation-duration:.52s;animation-timing-function:cubic-bezier(.3,.85,.2,1);animation-fill-mode:both}html.vn::view-transition{background:var(--n0)}
 html[data-vn=next].vn::view-transition-old(root){animation-name:vno;--d:1}html[data-vn=next].vn::view-transition-new(root){animation-name:vnn;--d:1}html[data-vn=prev].vn::view-transition-old(root){animation-name:vno;--d:-1}html[data-vn=prev].vn::view-transition-new(root){animation-name:vnn;--d:-1}
-@keyframes vno{to{transform:perspective(1100px) translateX(calc(var(--d)*100%)) rotateY(calc(var(--d)*30deg)) scale(.9);opacity:.5}}@keyframes vnn{from{transform:perspective(1100px) translateX(calc(var(--d)*-100%)) rotateY(calc(var(--d)*-30deg)) scale(.9)}}
+@keyframes vno{to{transform:translateX(calc(var(--d)*26%));opacity:0}}@keyframes vnn{from{transform:translateX(calc(var(--d)*-26%));opacity:0}}
 html[data-vn=push].vn::view-transition-old(root),html[data-vn=tile].vn::view-transition-old(root){animation-name:vnu}@keyframes vnu{to{transform:scale(.9);filter:brightness(.35)}}html[data-vn=push].vn::view-transition-new(root){animation-name:vnp}@keyframes vnp{from{transform:translateX(-100%)}}html[data-vn=tile].vn::view-transition-new(root){animation:none}
 html[data-vn=back].vn::view-transition-old(root){z-index:2;animation-name:vnb}@keyframes vnb{to{transform:translateX(-100%)}}html[data-vn=back].vn::view-transition-new(root){animation-name:vnc}@keyframes vnc{from{transform:scale(.9);filter:brightness(.35)}}
+
+/* ===== quiet finish: icons stand still, surfaces hold their place ===== */
+html.nr.nr.nr.nr.nr .gi,html.nr.nr.nr.nr.nr .dkic,html.nr.nr.nr.nr.nr .dkic .gi{animation:none!important}
+.nr .gi [opacity]{opacity:.62}
+html.nr.nr.nr.nr .prs{transform:scale(.975)!important;transition:transform .16s ease-out}
+html.nr.nr.nr #view:not(.g-calm) :is(.qa a,.grid3>a,.heat>a,.days3>button,.tf3>button,.mt-lot,.thg>button,.thd i,.tm-r a){animation-name:sft}@keyframes sft{from{opacity:var(--po,0);transform:translateY(12px)}}
+html.nr.nr.nr body :is(.card,.gs-card,.rb-card,.h3-card,.pg .lst,.grid3>a){background:linear-gradient(180deg,color-mix(in srgb,var(--s2) 70%,var(--s1)),var(--s1))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.022)!important}
+#view:not(.g-calm) .hero .hp{animation:foc .9s cubic-bezier(.2,.7,.2,1) both}#view:not(.g-calm) .hd h1,html[data-vn].nr #view:not(.g-calm) .hd h1{animation:foc .7s cubic-bezier(.2,.7,.2,1) both}@keyframes foc{from{filter:blur(10px);opacity:.2}to{filter:blur(0)}}
+#view:not(.g-calm) .path-r{animation:trk 1.1s .15s cubic-bezier(.3,.7,.1,1) both}@keyframes trk{from{clip-path:inset(-14px 100% -14px -14px)}to{clip-path:inset(-14px -14px -14px -14px)}}
+@property --ed{syntax:"<angle>";inherits:false;initial-value:0deg}
+.nr .hero~.stk>.card:first-child,.nr #sLive>.card:first-child{position:relative}html.nr.nr.nr.nr #view:not(.g-calm) :is(#hTrade,#sLive)>.card:first-child::after{content:""!important;display:block!important;position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:conic-gradient(from var(--ed),transparent 72%,var(--a2) 88%,#fff 94%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;transform:none;animation:edg 1.5s .25s cubic-bezier(.5,0,.3,1) both}@keyframes edg{0%{--ed:0deg;opacity:0}15%,75%{opacity:1}100%{--ed:380deg;opacity:0}}
+.nr #ptop.tt b,#ptop.tt b{font:600 15px var(--f-body);padding:0 10px}.nr .crd{font-size:11.5px!important;opacity:.7}
 html.nr[data-axmotion="off"] :is(*,*::before,*::after){animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){html.nr :is(*,*::before,*::after){animation:none!important;transition:none!important}}
