@@ -120,7 +120,7 @@ function chartSvg(o, B, r, W, H) {
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 function cardHtml(o, r, why, J, chart, k, n) {
   const pts = o.pts != null ? ptsOf(o.sym, o.pts) : r.ex != null ? ptsOf(o.sym, (r.ex - o.en) * o.d) : null, live = r.res === "open" && r.now != null ? ptsOf(o.sym, (r.now - o.en) * o.d) : null;
-  const RES = { win: ["✅ ربحت", "#3ddc84"], loss: ["❌ خسرت", "#ff5a5a"], be: ["➖ على الدخول", "#aaa"], cancel: ["⏹ ما انفتحت (أُلغي الأمر)", "#aaa"], open: ["⏳ مفتوحة", "#f6c945"] }[r.res] || ["؟", "#aaa"];
+  const RES = { win: ["✅ ربحت", "#3ddc84"], loss: ["❌ خسرت", "#ff5a5a"], be: ["➖ على الدخول", "#aaa"], cancel: ["⏹ ما انفتحت (أُلغي الأمر)", "#aaa"], open: ["⏳ مفتوحة", "#f6c945"], expired: ["⌛ انتهت مدتها", "#aaa"] }[r.res] || ["؟", "#aaa"];
   const res = RES[0] + (pts != null ? ` · ${pts > 0 ? "+" : ""}${pts} ${UNIT(o.sym)}` : live != null ? ` · الآن ${live > 0 ? "+" : ""}${live} ${UNIT(o.sym)}` : "");
   let lossPart = "";
   if (r.res === "loss" && J) {
@@ -152,7 +152,10 @@ if (!feed) { console.log("تعذّر الوصول لسيرفر التنبيها�
 const J = fs.existsSync("data/loss-journal.json") ? JSON.parse(fs.readFileSync("data/loss-journal.json", "utf8")) : [];
 const JB = Object.fromEntries(J.map(x => [x.id, x]));
 const C5 = {}, CT = {};
-const trades = (feed.orders || []).filter(o => dayOf(o.et || o.t) === DAY || (o.st !== "done" && dayOf(o.t) === DAY)).sort((a, b) => a.t - b.t);
+// The public feed hides the last hour, so a day runs from 22:40 to 22:40: a trade that ends late shows up the next day.
+// Orders recorded long after their candle were never sent to anyone: left out.
+const SHIFT = 80 * 60e3;
+const trades = (feed.orders || []).filter(o => !(o.at - o.t > 10 * 60e3) && dayOf((o.et || (o.st === "done" ? o.u : o.t) || o.t) + SHIFT) === DAY).sort((a, b) => a.t - b.t);
 fs.mkdirSync(OUT, { recursive: true });
 const { chromium } = require("playwright");
 const F = path.resolve("..", "my-video/public/fonts");
@@ -164,7 +167,7 @@ for (const o of trades) {
   if (o.src === "s" && o.tf && o.tf !== "5m") { const key = o.sym + o.tf; if (!CT[key]) CT[key] = await bq(o.sym, o.tf, o.tf === "15m" ? 500 : 600); B = CT[key]; }
   let r = { res: o.res || null, ex: o.ex, et: o.et, ft: o.ft };
   const RB = B5.length && B5[0].t <= o.t ? B5 : B;
-  if (!r.res || (r.res && r.ex == null)) { const p = replay(o, RB); r = Object.assign({}, p, r.res ? { res: r.res } : {}); if (r.ex == null && o.ex != null) r.ex = o.ex; }
+  if (!r.res || (r.res && r.ex == null)) { const p = replay(o, RB); r = Object.assign({}, p, r.res && !(r.res === "expired" && p.res === "win") ? { res: r.res } : {}); if (o.hit >= 2) { r.res = "win"; r.ex = o.tp; } if (r.ex == null && o.ex != null) r.ex = o.ex; }
   if (o.st !== "done" && !o.res) r = Object.assign(replay(o, RB), {});
   if (o.k !== "lmt") r.ft = o.t;
   if (J.length && JB[o.id]) { r.ft = JB[o.id].fill || r.ft; r.et = r.et || JB[o.id].exit; }

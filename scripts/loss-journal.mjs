@@ -104,7 +104,7 @@ if (!feed) { console.log("تعذّر الوصول لسيرفر التنبيها�
 const news = await getJ(WORKER + "/news"), cal = (news && news.calendar) || [];
 const J = fs.existsSync(JOURNAL) ? JSON.parse(fs.readFileSync(JOURNAL, "utf8")) : [];
 const have = new Set(J.map(x => x.id)), C5 = {}, CH = {};
-const done = (feed.orders || []).filter(o => o.st === "done");
+const done = (feed.orders || []).filter(o => o.st === "done" && !(o.at - o.t > 10 * 60e3));   // Orders recorded long after their candle were never sent
 let wins = 0, losses = 0, be = 0;
 for (const o of done) {
   if (!C5[o.sym]) { C5[o.sym] = await bars5(o.sym); CH[o.sym] = await bq(o.sym, "1h", 600); }
@@ -114,7 +114,7 @@ for (const o of done) {
   losses++;
   if (have.has(o.id)) continue;
   const A = analyze(o, C5[o.sym], CH[o.sym], cal); if (!A) continue;
-  J.push(Object.assign({ id: o.id, day: dayOf(A.exit), src: o.src, kind: o.kind || null, sym: o.sym, side: o.d > 0 ? "BUY" : "SELL", type: o.k, entry: o.en, stop: o.sl0 != null ? o.sl0 : o.sl, target: o.tp, signal: o.t }, A));
+  J.push(Object.assign({ id: o.id, day: dayOf(A.exit + 80 * 60e3), src: o.src, kind: o.kind || null, sym: o.sym, side: o.d > 0 ? "BUY" : "SELL", type: o.k, entry: o.en, stop: o.sl0 != null ? o.sl0 : o.sl, target: o.tp, signal: o.t }, A));
   have.add(o.id);
 }
 J.sort((a, b) => a.exit - b.exit);
