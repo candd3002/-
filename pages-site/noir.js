@@ -454,6 +454,33 @@ document.addEventListener('click',e=>{ if(e.target.closest('[data-search]')) sea
 
 const openTick=()=>{ if(!document.hidden) loadOpen().then(()=>{ if(S.route==='home') ocHome(); else if(S.route==='signals') ocSync($('sLive'),empty); }); }; setTimeout(openTick,600); setInterval(openTick,30000); document.addEventListener('visibilitychange',openTick);
 
+/* ===================== a waiting order goes to the linked MT5 account, then MetaTrader opens =====================
+   MetaTrader takes no order from another app, so the order goes through the linked account; without one the numbers are copied. */
+const MTL=[.01,.02,.05,.1,.2,.5,1], MTC={XAU:100,XAG:5000,EUR:1e5,GBP:1e5,BTC:1,SOL:1}, MTOPEN='metatrader5://';
+const MTE={signed_out:'سجّل الدخول من جديد.',no_mt_account:'ماكو حساب MT5 مربوط.',no_symbol:'الوسيط ما عنده هذا الأصل.',bad_asset:'هذا الأصل ما ينرسل إلى MT5 حالياً.',levels_passed:'السعر تعدّى الوقف أو الهدف، فالأمر ما انحط.',day_limit:'الأمر يتجاوز حد الخسارة اليومي مالك، فما انحط.',min_lot_risk:'اللوت أصغر من المسموح عند الوسيط.',no_broker_price:'الوسيط ما أعطى سعر هسه. جرّب بعد شوي.',metaapi_error:'ما كدرنا نوصل للوسيط.',trade_rejected:'الوسيط رفض الأمر.'};
+window.__mtOrder=async(a,o)=>{ const d=o.s?-1:1, name=esc(AS[a].name), txt=`${AS[a].sym} ${o.s?'SELL LIMIT':'BUY LIMIT'} ${fpx(a,o.e)}\nSL ${fpx(a,o.sl)}\nTP ${o.tp.map(t=>fpx(a,t)).join(' / ')}`;
+  const head=`<div class="sh-t">${dirIc(d,52)}<div class="tx"><b>${d>0?'شراء':'بيع'} معلّق، ${name}</b><small class="num ltr">${d>0?'Buy Limit':'Sell Limit'}</small></div></div>`, rows=t=>`<dl class="kv"><div><dt>الدخول</dt><dd class="num">${fpx(a,o.e)}</dd></div><div><dt>الوقف</dt><dd class="num dn">${fpx(a,o.sl)}</dd></div>${t?`<div><dt>الهدف</dt><dd class="num up">${fpx(a,t)}</dd></div>`:''}</dl>`;
+  sheet(`${head}<div id="mto"><p class="mto-w">جارٍ فحص حسابك…</p></div>`,{label:'إرسال الأمر إلى MT5'}); const box=$('mto'), copy=()=>navigator.clipboard?navigator.clipboard.writeText(txt).then(()=>true,()=>false):Promise.resolve(false);
+  let st=null, bad=false; try{ const c=new AbortController(), k=setTimeout(()=>c.abort(),20000), r=await fetch('/api/trade/ea',{credentials:'same-origin',cache:'no-store',signal:c.signal}); clearTimeout(k); st=await r.json(); if(!r.ok){ bad=st.error!=='no_mt_account'; st=null; } else if(X.MT) X.MT.st=st; }catch(e){ bad=true; st=null; }
+  if(!box.isConnected) return;
+  const manual=why=>{ box.innerHTML=`${rows(o.tp[1])}<p class="mto-w">${why}</p><div class="row2"><button class="btnp" data-mo>انسخ وافتح MT5</button><a class="btng" href="#link">اربط الحساب</a></div>`; const b=box.querySelector('[data-mo]'); b.onclick=async()=>{ const ok=await copy(); b.textContent=ok?'تم النسخ':'ما انّسخ، اكتب الأرقام يدوي'; location.href=MTOPEN; }; };
+  if(bad) return manual('ما كدرنا نفحص حسابك هسه. تكدر تنسخ الأرقام وتحط الأمر بنفسك بـ MT5.');
+  if(!st) return manual('حتى ينحط الأمر وحده، لازم تربط حساب MT5 بالتطبيق أول مرة. برنامج MT5 ما يقبل أمر جاهز من تطبيق ثاني.');
+  if(st.oanda||!MTC[a]) return manual(st.oanda?'الأوامر المعلّقة ما تنرسل لحساب OANDA حالياً.':'هذا الأصل ما ينرسل إلى MT5 حالياً. انسخ الأرقام وحطها بنفسك.');
+  if(!st.connected) return manual('حسابك مربوط بس مو متصل هسه.');
+  const au=st.autoEa||{}, cloud=!!st.cloud&&!st.host; let lot=+au.lot||.01, ti=1, busy=false; const L=[...new Set([...MTL,lot])].sort((x,y)=>x-y), usd=(p,l)=>Math.abs(p-o.e)*MTC[a]*l, riskUsd=+au.riskUsd||23;
+  const draw=(err='')=>{ box.innerHTML=`${rows()}<div class="mto-l">الهدف</div><div class="mto-c">${o.tp.map((t,i)=>`<button data-mt="${i}" aria-pressed="${i===ti}"><b class="num">${fpx(a,t)}</b></button>`).join('')}</div>
+    ${cloud?`<div class="mto-l">اللوت</div><div class="mto-c">${L.map(l=>`<button data-ml="${l}" aria-pressed="${l===lot}"><b class="num">${l}</b></button>`).join('')}</div><p class="mto-r"><span>الخسارة تقريباً <b class="num dn">${f2(usd(o.sl,lot),0)}$</b></span><span>الربح تقريباً <b class="num up">${f2(usd(o.tp[ti],lot),0)}$</b></span></p>`:`<p class="mto-r"><span>المخاطرة تقريباً <b class="num">${riskUsd}$</b></span></p>`}
+    ${err?`<p class="mto-e">${err}</p>`:''}<button class="btnp mto-b" data-ms ${busy?'disabled':''}>${busy?'جارٍ الإرسال…':`حط الأمر على ${st.demo?'الحساب التجريبي':'حسابي'}`}</button><p class="mto-w">الأمر يلتغي وحده بعد 24 ساعة إذا السعر ما وصل للدخول.</p>`;
+    box.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{ if(!busy){ ti=+b.dataset.mt; draw(); } }); box.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{ if(!busy){ lot=+b.dataset.ml; draw(); } }); box.querySelector('[data-ms]').onclick=send; };
+  const send=async()=>{ if(busy) return; const px=X.last(a); if(px&&(px-o.e)*d<=0) return draw('السعر وصل للدخول أو تعدّاه، فالأمر ما يصير معلّق. ارجع للصفحة وشوف المناطق الجديدة.'); busy=true; draw(); let j=null, net=false; try{ const r=await fetch('/api/trade/signal',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({asset:a,side:d>0?'BUYL':'SELLL',px:o.e,sl:o.sl,tp:o.tp[ti],exp:86400,riskUsd,...(cloud?{lot}:{})})}); j=await r.json(); }catch(e){ net=true; } busy=false; if(!box.isConnected) return;
+    if(net) return done('ما وصلنا جواب','ممكن الأمر انحط وممكن لا. شوف قائمة الأوامر بـ MT5 قبل ما ترسله مرة ثانية.',false);
+    if(!j||!j.ok) return draw((MTE[j&&j.error]||'ما انحط الأمر.')+(j&&j.detail?` <span class="ltr num">${esc(String(j.detail).slice(0,60))}</span>`:''));
+    if(j.queued) done('الأمر انرسل','ينتظر حسابك يستلمه. تأكد منه بقائمة الأوامر بـ MT5.',true); else if(j.limit===false) done('الصفقة انفتحت','السعر وصل للدخول وقت الإرسال، فانفتحت بسعر السوق.',true); else done('الأمر انحط',`${j.volume?`لوت <b class="num">${j.volume}</b> على `:'على '}<b class="num">${fpx(a,o.e)}</b>. تلكاه بقائمة الأوامر بـ MT5.`,true);
+    if(j.ok) setTimeout(()=>{ if(box.isConnected&&!document.hidden) location.href=MTOPEN; },1100); };
+  const done=(t,x,ok)=>{ box.innerHTML=`<div class="mto-d ${ok?'ok':''}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path d="${ok?'M20 33l8.5 8.5L45 24':'M32 18v18M32 45v.5'}" pathLength="1"/></svg><b>${t}</b><p>${x}</p></div><a class="btnp" href="${MTOPEN}">افتح MT5</a>`; };
+  draw(); };
+
 /* ===================== trade capsule above the dock ===================== */
 const cap=document.createElement('button'); cap.id='pcap'; cap.type='button'; cap.setAttribute('aria-label','الصفقة الآن'); document.body.appendChild(cap); let capG=null;
 const NOCAP={signals:1,analysis:1,chart:1,hamoody:1,m9:1,invest:1};
