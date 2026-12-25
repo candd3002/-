@@ -27,8 +27,6 @@ const read=(all,n)=>{ const c=all, N=c.length, from=Math.max(0,N-n), K=3; let at
   let sw=null; for(let i=N-1;i>=Math.max(from,N-45)&&!sw;i--) for(const s of vis){ if(s.i+K>i) continue; const past=c.slice(s.i+1,i), up=s.k==='h'; if(past.some(b=>up?b.h>s.p:b.l<s.p)) continue; if((up?c[i].h>s.p+at*.05&&c[i].c<s.p:c[i].l<s.p-at*.05&&c[i].c>s.p)&&!c.slice(i+1).some(b=>up?b.c>s.p:b.c<s.p)){ sw={a:s.i,b:i,p:s.p,x:up?c[i].h:c[i].l,d:up?1:-1}; break; } }
   return {c,N,from,at,px,trend,sw:vis.slice(-9),br:B.filter(b=>b.a>=from),R:pack('h'),S:pack('l'),swp:sw}; };
 
-/* the words of a price: gold and S&P to the unit, bitcoin and the indices to the hundred; other markets are only shown */
-const words=(a,p)=>{ if(a==='XAU'||a==='US500'){ const r=Math.round(p), h=Math.floor(r/100); return h>=20&&h<80?['n'+h,...(r%100?['t'+r%100]:[])]:[]; } if(a==='BTC'||a==='US30'||a==='US100'){ const r=Math.round(p/100), k=Math.floor(r/10); return k>=20&&k<=130?['k'+k,...(r%10?['c'+r%10]:[])]:[]; } return []; };
 
 /* what is true for this chart now, in the order it is told: sentence, prices, where the pointer goes, what is drawn, how close the view is */
 const plan=(a,D,o={})=>{ const b=D['4H'], h=D['1H'], m=D['15m'], L=[], T=(i,p)=>({i,p}), last=(x,n=1)=>x.br.slice(-n), dirOf=t=>t>0?'up':t<0?'dn':'mix', near=(x,i,j)=>[Math.max(x.from,Math.min(i,j)-22),Math.min(x.N-1,Math.max(i,j)+18)];
@@ -49,13 +47,11 @@ const plan=(a,D,o={})=>{ const b=D['4H'], h=D['1H'], m=D['15m'], L=[], T=(i,p)=>
   const t1=[m.R.far&&m.R.far.p,h.R.lo,h.R.far&&h.R.far.p].find(p=>p&&p>m.R.hi+m.at*.8), t2=[m.S.far&&m.S.far.p,h.S.hi,h.S.far&&h.S.far.p].find(p=>p&&p<m.S.lo-m.at*.8);
   add('15m','sc_up',T(m.N+2,m.R.hi),[...z,{t:'go',k:'h',p:m.R.hi}],{pr:[m.R.hi],to2:t1,cam:end}); add('15m','sc_dn',T(m.N+2,m.S.lo),[...z,{t:'go',k:'l',p:m.S.lo}],{pr:[m.S.lo],to2:t2,cam:end}); add('15m','end',T(m.N-1,m.px),[],{cam:end});
   return L; };
-// the clips of one sentence: the sentence, then "at" and the price in words, then the next target
-const speech=(a,s)=>{ const o=[s.id], w=s.pr&&!s.q?words(a,s.pr[0]):[]; if(w.length) o.push(...(s.id==='px'?[]:['at']),...w); if(w.length&&s.to2){ const g=words(a,s.to2); if(g.length) o.push('to',...g); } return o; };
 // a simple reading of a question, used when the server cannot be reached
 const WORDS=[['XAU',/ذهب|كولد|gold/i],['XAG',/فض[ةه]|silver/i],['BTC',/بي?ت ?كوين|bitcoin|btc/i],['SOL',/سولانا|solana/i],['EUR',/يورو|euro/i],['GBP',/باوند|استرليني|pound/i],['US30',/داو|dow/i],['US100',/ناسداك|nasdaq/i],['US500',/[اإ]س ?(اند|ان|أند) ?بي|500/i]];
 const assetOf=t=>(WORDS.find(w=>w[1].test(t))||[])[0];
 const local=t=>/^\s*(هلا|هلو|سلام|السلام|مرحبا)/.test(t)?['hello']:/شلون|كيف حال|اخبار[كج]/.test(t)?['howru']:/شكر|تسلم/.test(t)?['thanks']:/منو ان|من ان[تي]/.test(t)?['who']:/مقاوم|دعم/.test(t)?['res','sup']:/سيول/.test(t)?['eql','ssl','eqh','bsl']:/سيناريو|هدف|توقع/.test(t)?['sc_up','sc_dn']:/لوت/.test(t)?['lot','risk']:/وقف/.test(t)?['sl']:/خسر|خساره|خسارة/.test(t)?['loss']:/خبر|اخبار|أخبار/.test(t)?['news_soon','news_no']:/سعر/.test(t)?['px']:/يصعد|ينزل|يهبط|اتجاه|صاعد|هابط|خلاص/.test(t)?['h_*','m_*','v_*']:/ادخل|أدخل|اشتري|ابيع|أبيع|صفق/.test(t)?['v_*','wait']:/حلل|تحليل|شارت|شوف|كامل/.test(t)?'full':null;
-window.__voice={read,plan,words,speech,local,asset:assetOf};
+window.__voice={read,plan,local,asset:assetOf};
 if(!R.classList.contains('nr')) return;
 
 const MIC_D=['M12 2.500a3.700 3.700 0 0 0-3.700 3.700v5.600a3.700 3.700 0 0 0 7.400 0V6.200A3.700 3.700 0 0 0 12 2.500z','M5.900 10.600a1 1 0 0 1 1 1 5.100 5.100 0 0 0 10.200 0 1 1 0 0 1 2 0 7.100 7.100 0 0 1-6.100 7V20.500a1 1 0 0 1-2 0v-1.900a7.100 7.100 0 0 1-6.100-7 1 1 0 0 1 1-1z'].map(d=>`<path d="${d}"/>`).join('');
@@ -108,8 +104,8 @@ const put=(b,s='')=>{ const q=document.createElement('div'); q.className='va-car
    an end: when the phone does not play it, it is tried once more, and then the text goes on by itself. ---------- */
 const SILENT=(()=>{ const n=800, u=new Uint8Array(44+n).fill(128), d=new DataView(u.buffer), w=(p,s)=>[...s].forEach((c,i)=>u[p+i]=c.charCodeAt(0)); w(0,'RIFF'); d.setUint32(4,36+n,true); w(8,'WAVEfmt '); d.setUint32(16,16,true); d.setUint16(20,1,true); d.setUint16(22,1,true); d.setUint32(24,8000,true); d.setUint32(28,8000,true); d.setUint16(32,1,true); d.setUint16(34,8,true); w(36,'data'); d.setUint32(40,n,true); return u; })();
 function wake(){ const v=V; if(v.au) return; try{ const au=v.au=new Audio(); au.setAttribute('playsinline',''); au.muted=v.mute; session('playback'); v.url=URL.createObjectURL(new Blob([SILENT],{type:'audio/wav'})); au.src=v.url; const p=au.play(); if(p) p.catch(()=>{}); }catch(e){ v.au=null; } }
-const clip=(v,id)=>v.buf[id]||(v.buf[id]=fetch('voice/'+id+'.mp3?v=5').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(()=>{ delete v.buf[id]; return null; }));
-const envOf=id=>VOICE_LINES[id]?VOICE_LINES[id][1]:VOICE_NUM[id]||'';
+const clip=(v,id)=>v.buf[id]||(v.buf[id]=fetch('voice/'+id+'.mp3?v=6').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(()=>{ delete v.buf[id]; return null; }));
+const envOf=id=>VOICE_LINES[id]?VOICE_LINES[id][1]:'';
 const hush=v=>{ if(v.au) try{ v.au.pause(); }catch(e){} if(window.speechSynthesis) speechSynthesis.cancel(); };
 async function say(v,run,ids){ const B=v.au?await Promise.race([Promise.all(ids.map(i=>clip(v,i))),wait(4000)]):null; if(v.run!==run) return false; const len=ids.map(i=>envOf(i).length*.05), all=len.reduce((a,b)=>a+b,0), T=v.talk={env:ids.map(envOf),len,pos:0}, au=v.au; let snd=!!(B&&B.every(Boolean)), still=0, tries=0, spent=0, seen=0, over=false;
   const play=()=>{ const p=au.play(); if(p) p.catch(e=>{ if(v.run===run&&e.name==='NotAllowedError') snd=false; }); };
@@ -125,7 +121,7 @@ function full(){ const v=V; stop(); if(!readAll()) return noData(); head(); v.cu
 
 /* tells the steps one by one: caption, pointer, drawing, voice */
 async function tell(L,after,keep){ const v=V, run=v.run; state('play'); if(!L.length) return state('done'); if(L[0].tf&&(L[0].tf!==v.tf||!keep)) show(L[0].tf);
-  for(let i=0;i<L.length;i++){ const s=L[i], ids=speech(v.a,s); if(s.tf&&s.tf!==v.tf) show(s.tf); if(v.au) [1,2].forEach(k=>L[i+k]&&speech(v.a,L[i+k]).forEach(x=>clip(v,x)));
+  for(let i=0;i<L.length;i++){ const s=L[i], ids=[s.id]; if(s.tf&&s.tf!==v.tf) show(s.tf); if(v.au) [1,2].forEach(k=>L[i+k]&&[L[i+k].id].forEach(x=>clip(v,x)));
     const p=s.rg||(s.pr?[...s.pr,...(s.to2?[s.to2]:[])]:null), q=document.createElement('div'); q.className='va-l'; q.innerHTML=`<p>${esc(VOICE_LINES[s.id][0])}</p>${p?`<span class="num ltr">${p.map(x=>X.fp(v.a,x)).join(s.to2?' → ':' – ')}</span>`:''}`; $('vaS').replaceChildren(q);
     const n=performance.now(), ms=ids.reduce((a,x)=>a+envOf(x).length*50,0); if(s.tf){ v.camTo=s.cam||null; v.it.forEach(o=>o.hot=0); if(s.to) move(s.to,ms); s.d.forEach(d=>{ if(!v.it.some(o=>o.t===d.t&&o.p===d.p&&o.i===d.i&&o.a===d.a&&o.b===d.b&&o.k===d.k)) v.it.push({...d,hot:1,at:n+300+(d.w||0)*1000}); }); }
     if(!await say(v,run,ids)) return; await wait(160); if(v.run!==run) return; while(v.st==='pause'){ await wait(80); if(v.run!==run) return; } }
