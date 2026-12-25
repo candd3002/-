@@ -1004,6 +1004,8 @@ async function voiceRoute(req, env, url) {
   let heard = cut(b.text, 200);
   try { if (!heard && typeof b.audio === "string" && /^[A-Za-z0-9+/=]+$/.test(b.audio)) heard = await voiceHear(env, b.audio); } catch (e) { return json({ error: "ear" }, 502); }
   if (!heard) return json({ error: "silent" });
+  // someone in real distress gets a person's answer, never a chart
+  if (/انتحر|انتحار|[أا]قتل نفسي|[أا]موت نفسي|[أا]ريد [أا]موت|[أا]نهي حياتي/.test(heard)) return json({ heard, say: [], text: "أنت أهم من أي حساب وأي خسارة. لا تبقى وحدك هسه، احچي ويا شخص قريب منك، وإذا الخطر قريب اتصل بالطوارئ 112.", asset: "", full: false, calm: true });
   const a = await voiceThink(env, b, heard);
   return json(Object.assign({ heard }, a || { error: "brain" }));
 }
