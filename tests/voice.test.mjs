@@ -13,12 +13,15 @@ for (let r = 0; r < 400; r++) { let p = 100 + rnd() * 4000; const v = p * .002, 
   for (const e of [m.R.eq, m.S.eq]) if (e) assert.ok(e.a < e.b);
   for (const s of plan("XAU", { "4H": m, "1H": m, "15m": m }, { px: m.px, news: r % 2 })) { assert.ok(L[s.id], s.id); used.add(s.id); } }
 assert.equal(local("حلل شارت الذهب تحليل كامل"), "full"); assert.equal(asset("شوف البتكوين"), "BTC"); assert.equal(asset("بيتكوين"), "BTC");
-// the server: only sentences from the list come back, whatever the model writes
+// the server: free answers, but no price that nobody gave her, and only drawings and cards that exist
 const src = fs.readFileSync(new URL("../worker/monitor-body.js", import.meta.url), "utf8"), w = { crypto, TextEncoder, URL, JSON, Date, Promise, setTimeout }; vm.createContext(w);
-vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceParse,voiceThink,voicePrompt}", w);
-const B = { cat: { res: "x", sup: "y" }, assets: ["XAU"], facts: {} }, P = t => JSON.parse(JSON.stringify(w.T.voiceParse(t, B)));
-assert.deepEqual(P('```json {"say":["res","buy_now","constructor"],"text":"اشتر","asset":"DOGE","full":true}```'), { say: ["res"], text: "", asset: "", full: false });
-assert.equal(P("no json"), null); assert.equal(P('{"say":[]}'), null);
-const env = { AI: { run: async m => { if (m.includes("gemma")) throw new Error("down"); return { response: { say: ["sup"], text: "", asset: "", full: false } }; } } };
-assert.deepEqual([...(await w.T.voiceThink(env, B, "?")).say], ["sup"]);   // the second model answers when the first is down
+vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceParse,voiceThink,voicePrompt,voiceNumbers}", w);
+const B = { cat: { res: "x [3656.06]", sup: "y" }, assets: ["XAU"], facts: { "الأسعار": "الذهب 3636.67، يورو 1.07041" } }, P = (t, q) => JSON.parse(JSON.stringify(w.T.voiceParse(t, B, q)));
+const a1 = P('```json {"text":"الذهب عند 3636.67. راح يوصل 3710 باچر. المقاومة 3656.","show":["res","buy_now","constructor"],"card":"pip","calc":{"lot":0.5,"pips":-3,"risk":900},"asset":"DOGE","full":false,"next":["a"]}```');
+assert.deepEqual(a1, { text: "الذهب عند 3636.67. المقاومة 3656.", show: ["res"], card: "pip", calc: { lot: .5 }, asset: "", full: false, next: ["a"] });
+assert.equal(P('{"text":"من 3700 يعني 20 بيب."}', "دخلت من 3700").text, "من 3700 يعني 20 بيب.");      // a price the user said himself may be repeated
+assert.equal(P('{"text":"البيب 0.10$، ورصيد 1000$ بمخاطرة 2% يعني 20$."}').text, "البيب 0.10$، ورصيد 1000$ بمخاطرة 2% يعني 20$.");
+assert.equal(P("no json"), null); assert.equal(P('{"show":["res"]}'), null);
+const env = { AI: { run: async m => { if (m.includes("gemma")) throw new Error("down"); return { response: { text: "هلا", show: ["sup"], card: "none", asset: "", full: false, next: [] } }; } } };
+assert.equal((await w.T.voiceThink(env, B, "?")).text, "هلا");   // the second model answers when the first is down
 console.log("voice: ok,", used.size, "sentences used");
