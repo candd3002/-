@@ -22,9 +22,9 @@ async function cfgCached(env) {
   return CFG;
 }
 
-// Browser protections on every answer: HTTPS only, no framing by other sites, no MIME guessing, no camera/mic/geo.
+// Browser protections on every answer: HTTPS only, no framing by other sites, no MIME guessing, no camera/geo; the microphone only for this app (voice analyst).
 const SEC = { "strict-transport-security": "max-age=31536000; includeSubDomains", "x-frame-options": "DENY", "x-content-type-options": "nosniff",
-  "referrer-policy": "same-origin", "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()", "cross-origin-opener-policy": "same-origin" };
+  "referrer-policy": "same-origin", "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()", "cross-origin-opener-policy": "same-origin" };
 export async function onRequest(context) {
   const res = await handle(context);
   try { const out = new Response(res.body, res); for (const [k, v] of Object.entries(SEC)) if (!out.headers.has(k)) out.headers.set(k, v); return out; }
