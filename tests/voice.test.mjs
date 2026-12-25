@@ -29,4 +29,5 @@ assert.equal(Q("عندي 1000 دولار واريد اخاطر 2 بالمية و
 assert.deepEqual(Q("ربحت ٣٥ بيب بالذهب بلوت 0.2 شكد يطلع"), { card: "pip", calc: { lot: .2, pips: 35 }, asset: "XAU", line: "35 بيب على الذهب بلوت 0.2 = 70$ (قيمة البيب 2$)" });
 assert.equal(Q("شكد كلفة السبريد 3 بيب على نص لوت يورو دولار").line, "3 بيب على اليورو بلوت 0.5 = 15$ (قيمة البيب 5$)");
 assert.deepEqual([Q("شلون أحسب حجم اللوت").card, Q("شنو أخبار اليوم").card, Q("شنو رأي المدارس").card, Q("رافعة 500 شكد مارجن لوت واحد").calc.leverage, Q("شلون اخبارك").card, Q("رصيدي 5,000 مخاطرة 1%").calc.balance], ["lot", "news", "schools", 500, "", 5000]);
+assert.equal(P('{"text":"هلا"}', "حللي البتكوين").full, true); assert.equal(P('{"text":"هلا"}', "شلون أتعلم التحليل").full, false);
 console.log("voice: ok,", used.size, "sentences used");
