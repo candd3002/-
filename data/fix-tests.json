@@ -529,5 +529,143 @@
   },
   "unit": "pips after cost",
   "verdict": "keep: small gain on the last 180 days, worse on the older data"
+ },
+ {
+  "date": "2026-12-24",
+  "strategy": "M9 M5 + BR",
+  "cause": "against the big trend (1h EMA200), 3 losses today, 10 in the journal",
+  "fix": "skip trades against the 1h EMA200, or only when price is more than 5/10/20/40$ on the other side (retest of 2026-12-18)",
+  "before": {
+   "M5": {
+    "old": 6515,
+    "last180d": 13465,
+    "dd180": 843,
+    "n": 1516
+   },
+   "BR": {
+    "old": 8784,
+    "last180d": 4496,
+    "dd180": 928,
+    "n": 667
+   }
+  },
+  "after": {
+   "M5 all": {
+    "old": 5348,
+    "last180d": 4777,
+    "dd180": 1341
+   },
+   "M5 >40$": {
+    "old": 4323,
+    "last180d": 8919,
+    "dd180": 934
+   },
+   "BR all": {
+    "old": 4448,
+    "last180d": 1118
+   },
+   "BR >40$": {
+    "old": 5004,
+    "last180d": 3133
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: every setting loses pips on both parts"
+ },
+ {
+  "date": "2026-12-24",
+  "strategy": "M9 M5 + BR",
+  "cause": "wick hit the stop, candle closed back (top repeated cause)",
+  "fix": "wider stop, retest of 2026-12-23 with one more day (BR slPad 0.5/0.8/1.2)",
+  "before": {
+   "old": 8784,
+   "last180d": 4496,
+   "dd180": 928,
+   "n": 667
+  },
+  "after": {
+   "0.5": {
+    "old": 8016,
+    "last180d": 5081,
+    "dd180": 970
+   },
+   "0.8": {
+    "old": 7837,
+    "last180d": 4669,
+    "dd180": 1110
+   },
+   "1.2": {
+    "old": 8223,
+    "last180d": 4099,
+    "dd180": 1305
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: worse on the older data, higher drawdown"
+ },
+ {
+  "date": "2026-12-24",
+  "strategy": "M9 M5",
+  "cause": "late entries",
+  "fix": "last entry hour 18/19 UTC instead of 20 (retest)",
+  "before": {
+   "old": 6515,
+   "last180d": 13465,
+   "dd180": 843,
+   "n": 1516
+  },
+  "after": {
+   "18": {
+    "old": 6161,
+    "last180d": 14443,
+    "dd180": 719
+   },
+   "19": {
+    "old": 5592,
+    "last180d": 14463,
+    "dd180": 731
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: still worse on the older data; retest as data grows"
+ },
+ {
+  "date": "2026-12-24",
+  "strategy": "Schools (gold 4h)",
+  "cause": "trade was +1.2R, then came back to the stop",
+  "fix": "move the stop to entry (or -0.5R / +1R) after 1R/1.2R/1.5R/2R",
+  "before": {
+   "old": -661,
+   "last180d": 6476,
+   "dd180": 723,
+   "n": 21
+  },
+  "after": {
+   "1R -> entry": {
+    "old": 158,
+    "last180d": 3604,
+    "dd180": 678
+   },
+   "1R -> -0.5R": {
+    "old": -158,
+    "last180d": 4840,
+    "dd180": 982
+   },
+   "2R -> entry": {
+    "old": -290,
+    "last180d": 5535,
+    "dd180": 723
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: worse on the last 180 days; only 21 trades, too few to judge"
+ },
+ {
+  "date": "2026-12-24",
+  "strategy": "Order feed (recording only)",
+  "cause": "5 M9 trades of 2026-12-23 were recorded 2-21 h late and never sent; a school trade that reached its target stayed open until its time limit",
+  "fix": "late M9 orders are not recorded; school orders carry hit:2 once the target is reached",
+  "check": "last 40 days replayed live: 168 of 169 M5 trades are the same as in the backtest, none disappeared while open",
+  "verdict": "applied: no trading rule changed"
  }
 ]

@@ -610,6 +610,8 @@ async function m9Tick(env, state, out, now, firstRun) {
     S[key] = g.st;
     if (K[key]) continue;   // not sent: it was against an open schools gold trade
     if (!prev && !firstRun && now - (g.t + 5 * 60e3) <= 10 * 60e3 && goldAgainst(state, g.d)) { K[key] = now; continue; }
+    // first seen long after its candle (the candle window moved on and the count came out differently): nobody was told, so it is not a trade
+    if (!prev && !firstRun && now - (g.t + 5 * 60e3) > 10 * 60e3) { K[key] = now; continue; }
     ordAdd("m|" + key, "m", "XAUUSD", g.d > 0 ? 1 : -1, g.st === "pending" ? "pending" : g.st === "open" ? "open" : "done", g.st === "pending" ? "lmt" : "mkt", g.en, g.sl != null ? g.sl : g.sl0, g.tp, g.t + 5 * 60e3,
       ["win", "loss", "be", "cancel"].includes(g.st) ? { res: g.st, ex: g.exit != null ? r5(g.exit) : null, et: g.et || null, ft: g.ft || null, sl0: r5(g.sl0), kind: g.kind } : { kind: g.kind });
     if (firstRun) continue;
@@ -809,7 +811,7 @@ async function run(env) {
   try { await investTick(state, out, now, firstRun); } catch (e) { skipped.push("invest: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   for (const id of Object.keys(state.open)) { const tr = state.open[id], inst = INSTR.find(x => x.id === tr.inst); if (!inst) continue;
-    ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, "open", "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0)); }
+    ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, "open", "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0), tr.tpHits >= 2 ? { hit: 2 } : null); }   // hit: the order's target was reached (the school's trade itself runs on to target 3)
   try { ordMerge(state, now); } catch (e) { skipped.push("orders: " + e.message); }
   state.init = true;
   if (histDue) state.histAt = now;
