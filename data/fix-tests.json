@@ -667,5 +667,17 @@
   "fix": "late M9 orders are not recorded; school orders carry hit:2 once the target is reached",
   "check": "last 40 days replayed live: 168 of 169 M5 trades are the same as in the backtest, none disappeared while open",
   "verdict": "applied: no trading rule changed"
+ },
+ {
+  "date": "2026-12-25",
+  "strategy": "Baqer indicator (US500/US100)",
+  "cause": "US half day (24 Dec, close 13:00 New York): the 15:55 exit never came, so no close message was sent; US100 gave back its profit and ended at -2.5 points",
+  "fix": "on half days close at 12:55 New York",
+  "before": {
+   "half_days_in_data": 0
+  },
+  "after": null,
+  "check": "5-minute history at hand (22 May-17 Aug and 20 Nov-22 Dec 2026, 54 trades) holds no trade cut short by an early close",
+  "verdict": "not applied: cannot be tested on this data; needs the owner's go-ahead"
  }
 ]
