@@ -27,6 +27,8 @@ const UNIT = sym => ["US30", "US500", "USTEC"].includes(sym) ? "نقطة" : "ب�
 const ptsOf = (sym, x) => ["US30", "US500", "USTEC"].includes(sym) ? +x.toFixed(1) : Math.round(x / (PIP[sym] || 0.1));
 const TFMS = { "5m": 3e5, "15m": 9e5, "1h": 36e5 };
 
+const NYF = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const nyP = t => Object.fromEntries(NYF.formatToParts(new Date(t)).map(x => [x.type, x.value])), nyDay = t => { const p = nyP(t); return p.year + p.month + p.day; }, nyMin = t => { const p = nyP(t); return +p.hour * 60 + +p.minute; };
 const getJ = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u, { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) {} await new Promise(r => setTimeout(r, 1500)); } return null; };
 const bq = async (sym, iv, n) => { const j = await getJ(`https://biquote.io/api/${sym}/ohlc?interval=${iv}&limit=${n}`);
   return ((j && j.bars) || []).filter(b => !b.isOpen).map(b => ({ t: Date.parse(b.openTime), o: +b.open, h: +b.high, l: +b.low, c: +b.close })).filter(b => isFinite(b.t) && b.c > 0).sort((a, b) => a.t - b.t); };
@@ -131,7 +133,7 @@ function cardHtml(o, r, why, J, chart, k, n) {
   const side = o.d > 0 ? "🟢 شراء" : "🔴 بيع";
   return `<div class="card"><div class="top"><span class="n">${k}/${n}</span><span class="t">${side} ${NAME[o.sym] || o.sym}</span><span class="s">${SRC[o.src]}${o.kind ? " · " + o.kind : ""}${o.tf ? " · " + o.tf : ""}</span></div>
   <div class="res" style="color:${RES[1]}">${res}</div>
-  <div class="meta">الإشارة ${hhmm(o.t)}${r.ft && r.ft !== o.t ? " · انفتحت " + hhmm(r.ft) : ""}${r.et ? " · سكّرت " + hhmm(r.et) : ""} · ${o.k === "lmt" ? "أمر معلّق" : "دخول مباشر"}</div>
+  <div class="meta">الإشارة ${hhmm(o.t)}${r.ft && r.ft !== o.t ? " · انفتحت " + hhmm(r.ft) : ""}${r.et ? " · سكّرت " + hhmm(r.et) + (r.eod ? " (نهاية الجلسة)" : "") : ""} · ${o.k === "lmt" ? "أمر معلّق" : "دخول مباشر"}</div>
   ${chart}
   <div class="grid"><div>الدخول<b>${fx(o.sym, o.en)}</b></div><div>الوقف<b class="x">${fx(o.sym, o.sl0 ?? o.sl)}</b></div><div>الهدف<b class="g">${fx(o.sym, o.tp)}</b></div></div>
   <div class="box"><div class="h">ليش التطبيق دخل</div>${why.lines.map(w => `<div class="li">• ${esc(w)}</div>`).join("")}</div>${lossPart}</div>`;
@@ -169,6 +171,10 @@ for (const o of trades) {
   const RB = B5.length && B5[0].t <= o.t ? B5 : B;
   if (!r.res || (r.res && r.ex == null)) { const p = replay(o, RB); r = Object.assign({}, p, r.res && !(r.res === "expired" && p.res === "win") ? { res: r.res } : {}); if (o.hit >= 2) { r.res = "win"; r.ex = o.tp; } if (r.ex == null && o.ex != null) r.ex = o.ex; }
   if (o.st !== "done" && !o.res) r = Object.assign(replay(o, RB), {});
+  if (o.src === "s" && o.et) r.et = o.et;              // the server saw the final target; the replay above stops at the first one
+  // An index trade the server closed by its time limit: the rule is out 5 minutes before New York closes (15:55, or 12:55 on a half day).
+  if (o.src === "h" && o.sym !== "XAUUSD" && o.res === "closed") { const D = B5.filter(b => b.t >= o.t && nyDay(b.t) === nyDay(o.t)), last = D[D.length - 1];
+    const x = last && D.find(b => nyMin(b.t) >= (nyMin(last.t) >= 955 ? 955 : 775)); if (x && r.et == null) { r.ex = x.o; r.et = x.t; r.res = (x.o - o.en) * o.d > 0 ? "win" : "loss"; r.eod = true; } }
   if (o.k !== "lmt") r.ft = o.t;
   if (J.length && JB[o.id]) { r.ft = JB[o.id].fill || r.ft; r.et = r.et || JB[o.id].exit; }
   if (r.res === "open") r.now = B5[B5.length - 1].c;
