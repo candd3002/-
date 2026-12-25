@@ -1991,6 +1991,12 @@ async function voiceThink(env, b, heard, log, models) {
   const messages = [{ role: "system", content: voicePrompt(b, voiceCalc(heard, b.asset).line) }];
   for (const h of (Array.isArray(b.hist) ? b.hist : []).slice(-4)) { messages.push({ role: "user", content: cut(h && h.q, 300) || "-" }, { role: "assistant", content: cut(h && h.a, 500) || "-" }); }
   messages.push({ role: "user", content: heard });
+  // with the Google key its model thinks first; Cloudflare's own models stay behind it
+  if (!models && env.GEMINI_KEY) try {
+    const t = Date.now(), r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", { method: "POST", signal: AbortSignal.timeout(9000), headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: messages[0].content }] }, contents: messages.slice(1).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })), generationConfig: { temperature: 0.5, responseMimeType: "application/json" } }) }), j = await r.json();
+    const c = (((j.candidates || [])[0] || {}).content || {}).parts || [], a = voiceParse(c.filter(p => p.text && !p.thought).map(p => p.text).join(""), b, heard);
+    if (log) log.push(["google", a ? "ok" : r.status + " " + cut(j.error && j.error.message, 160), Date.now() - t]); if (a) return a;
+  } catch (e) { if (log) log.push(["google", cut(e && e.message, 200)]); }
   for (const [m, i] of models || VOICE_MODELS) {
     try {
       const t = Date.now(), r = await Promise.race([env.AI.run(m, Object.assign({ messages }, i)), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 11000))]);
@@ -2011,6 +2017,44 @@ async function voiceNews(b) {
   try { (await getHeadlines()).slice(0, 6).forEach((h, i) => { F["عنوان خبر " + (i + 1)] = at(h.t) + " " + cut(h.title, 160); }); } catch (e) {}
   return ev;
 }
+// ---- her voice for free answers: Google's speech model, with the key saved as the secret GEMINI_KEY. Without the key answers stay written.
+const SAY_STYLE = "Read this aloud as a warm, confident young Iraqi woman from Baghdad, a market analyst talking to a friend. Baghdadi Iraqi Arabic accent only, natural speed, clear words. Say only the text:\n";
+const SAY_VOICES = ["Kore", "Leda", "Aoede", "Sulafat", "Despina", "Achernar"], SAY_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview"];
+function pcmWav(b64, rate) {
+  const s = atob(b64), n = s.length, u = new Uint8Array(44 + n), d = new DataView(u.buffer), w = (p, t) => { for (let i = 0; i < t.length; i++) u[p + i] = t.charCodeAt(i); };
+  if (s.slice(0, 4) === "RIFF") { const o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = s.charCodeAt(i); return o; }
+  w(0, "RIFF"); d.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, "data"); d.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) u[44 + i] = s.charCodeAt(i); return u;
+}
+async function voiceSpeak(env, text, voice) {
+  let err = "";
+  for (const m of SAY_MODELS) for (const vc of [{ prebuiltVoiceConfig: { voiceName: voice } }, { voice }]) {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: SAY_STYLE + text }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: vc } } }) });
+    const j = await r.json().catch(() => ({})), p = (((((j.candidates || [])[0] || {}).content || {}).parts || []).find(x => x.inlineData) || {}).inlineData;
+    if (p && p.data) return pcmWav(p.data, +((p.mimeType || "").match(/rate=(\d+)/) || [])[1] || 24000);
+    err = m + " " + r.status + " " + cut(j.error && j.error.message, 160); if (r.status !== 400 && r.status !== 404) break;
+  }
+  throw new Error(err);
+}
+// only a text this server wrote itself may be spoken
+async function saySig(env, text) { const k = await feedKey(env); if (!k) return ""; return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", new TextEncoder().encode(k), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), new TextEncoder().encode("say|" + text)))); }
+const WAV = b => new Response(b, { headers: { "content-type": "audio/wav", "access-control-allow-origin": "*", "cache-control": "private, max-age=3600" } });
+async function voiceSay(req, env, url) {
+  if (!(await feedOk(url, env))) return NO_FEED(); if (!env.GEMINI_KEY) return json({ error: "off" }, 503);
+  let b; try { b = JSON.parse((await req.text()).slice(0, 8000)); } catch (e) { return json({ error: "bad json" }, 400); }
+  const text = String(b.text || ""), sig = text && await saySig(env, text); if (!sig || sig !== b.sig) return json({ error: "text" }, 403);
+  const key = new Request("https://say.cache/" + sig); try { const hit = await caches.default.match(key); if (hit) return WAV(await hit.arrayBuffer()); } catch (e) {}
+  try { const w = await voiceSpeak(env, text, SAY_VOICES.includes(env.VOICE_NAME) ? env.VOICE_NAME : SAY_VOICES[0]); try { await caches.default.put(key, new Response(w, { headers: { "cache-control": "max-age=3600" } })); } catch (e) {} return WAV(w); } catch (e) { return json({ error: "voice" }, 502); }
+}
+// One fixed sentence in each voice, made once and kept, so a voice can be chosen by ear.
+async function voiceSample(env, url) {
+  const v = SAY_VOICES[+url.searchParams.get("n") || 0]; if (!v) return json({ error: "n" }, 400); if (!env.GEMINI_KEY) return json({ key: false });
+  const k = "voice:sample1:" + v, old = await env.MONITOR_KV.get(k, "arrayBuffer"); if (old && old.byteLength > 1000) return WAV(old); if (old) return json({ error: new TextDecoder().decode(old) }, 502);
+  await env.MONITOR_KV.put(k, "busy", { expirationTtl: 60 });
+  try { const w = await voiceSpeak(env, "هلا بيك، شلونك اليوم؟ الذهب هسه واگف يم المقاومة، وإذا سكرت الشمعة فوگها راح يقوى الصعود. البيب بالذهب عشر سنتات، يعني إذا تحرك دولار واحد، هاي عشرة بيب.", v); await env.MONITOR_KV.put(k, w.buffer); return WAV(w); } catch (e) { const m = cut(e && e.message, 200) || "failed"; await env.MONITOR_KV.put(k, m, { expirationTtl: 60 }); return json({ error: m }, 502); }
+}
+// said when the page opens: a greeting made from what the market is doing now
+const VOICE_HI = "سلّمي علي بكلمتين وگوليلي بجملة وحدة أو جملتين (أقل من 28 كلمة) شنو أهم شي بالسوق هسه: وضع الذهب أو الأصل المفتوح ومنو متفق ويا منو، أو خبر قوي قريب. إذا السوق مغلق گولي. وتاليها اسأليني شنو أحب أعرف.";
 async function voiceRoute(req, env, url) {
   if (!(await feedOk(url, env))) return NO_FEED();
   if (!env.AI) return json({ error: "off" }, 503);
@@ -2018,13 +2062,13 @@ async function voiceRoute(req, env, url) {
   let b; try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad json" }, 400); }
   const who = b64u(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("v|" + (req.headers.get("cf-connecting-ip") || ""))))).slice(0, 10);
   if (!(await voiceTake(env, who))) return json({ error: "limit" }, 429);
-  let heard = cut(b.text, 400);
+  let heard = b.hi === true ? VOICE_HI : cut(b.text, 400);
   try { if (!heard && typeof b.audio === "string" && /^[A-Za-z0-9+/=]+$/.test(b.audio)) heard = await voiceHear(env, b.audio); } catch (e) { return json({ error: "ear" }, 502); }
   if (!heard) return json({ error: "silent" });
   // someone in real distress gets a person's answer, never a chart
   if (/انتحر|انتحار|[أا]قتل نفسي|[أا]موت نفسي|[أا]ريد [أا]موت|[أا]نهي حياتي/.test(heard)) return json({ heard, show: [], text: "أنت أهم من أي حساب وأي خسارة. لا تبقى وحدك هسه، احچي ويا شخص قريب منك، وإذا الخطر قريب اتصل بالطوارئ 112.", asset: "", full: false, calm: true });
   const ev = await voiceNews(b), a = await voiceThink(env, b, heard);
-  return json(Object.assign({ heard }, a || { error: "brain" }, a && a.card === "news" ? { ev } : {}));
+  return json(Object.assign({ heard: b.hi === true ? "" : heard }, a || { error: "brain" }, a && a.card === "news" ? { ev } : {}, a && a.text && env.GEMINI_KEY ? { sig: await saySig(env, a.text) } : {}));
 }
 // Does the voice analyst work? One fixed recording and question, at most once an hour; the last result is shown.
 async function voiceCheck(env) {
@@ -2068,6 +2112,8 @@ export default {
       return json({ at: Date.now(), orders: all.filter(o => o.st === "done" && Date.now() - (o.u || o.et || o.t || 0) > 3600e3) }); }
     if (url.pathname === "/voice" && req.method === "POST") return voiceRoute(req, env, url);
     if (url.pathname === "/voice-check") return voiceCheck(env);
+    if (url.pathname === "/voice-say" && req.method === "POST") return voiceSay(req, env, url);
+    if (url.pathname === "/voice-sample") return voiceSample(env, url);
     if (url.pathname === "/latest") { if (!(await feedOk(url, env))) return NO_FEED(); const st = (await loadState(env)).state; return json({ at: Date.now(), items: st.feed || [] }); }
     if (url.pathname === "/unsubscribe" && req.method === "POST") {
       let sub; try { sub = await req.json(); } catch (e) { return json({ error: "bad json" }, 400); }
