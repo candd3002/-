@@ -15,13 +15,18 @@ for (let r = 0; r < 400; r++) { let p = 100 + rnd() * 4000; const v = p * .002, 
 assert.equal(local("حلل شارت الذهب تحليل كامل"), "full"); assert.equal(asset("شوف البتكوين"), "BTC"); assert.equal(asset("بيتكوين"), "BTC");
 // the server: free answers, but no price that nobody gave her, and only drawings and cards that exist
 const src = fs.readFileSync(new URL("../worker/monitor-body.js", import.meta.url), "utf8"), w = { crypto, TextEncoder, URL, JSON, Date, Promise, setTimeout }; vm.createContext(w);
-vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceParse,voiceThink,voicePrompt,voiceNumbers}", w);
+vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceParse,voiceThink,voicePrompt,voiceNumbers,voiceCalc}", w);
 const B = { cat: { res: "x [3656.06]", sup: "y" }, assets: ["XAU"], facts: { "الأسعار": "الذهب 3636.67، يورو 1.07041" } }, P = (t, q) => JSON.parse(JSON.stringify(w.T.voiceParse(t, B, q)));
-const a1 = P('```json {"text":"الذهب عند 3636.67. راح يوصل 3710 باچر. المقاومة 3656.","show":["res","buy_now","constructor"],"card":"pip","calc":{"lot":0.5,"pips":-3,"risk":900},"asset":"DOGE","full":false,"next":["a"]}```');
-assert.deepEqual(a1, { text: "الذهب عند 3636.67. المقاومة 3656.", show: ["res"], card: "pip", calc: { lot: .5 }, asset: "", full: false, next: ["a"] });
+const a1 = P('```json {"text":"الذهب عند 3636.67. راح يوصل 3710 باچر. المقاومة 3656.","show":["res","buy_now","constructor"],"card":"price","asset":"DOGE","full":false,"next":["a"]}```');
+assert.deepEqual(a1, { text: "الذهب عند 3636.67. المقاومة 3656.", show: ["res"], card: "price", calc: {}, asset: "", full: false, next: ["a"] });
 assert.equal(P('{"text":"من 3700 يعني 20 بيب."}', "دخلت من 3700").text, "من 3700 يعني 20 بيب.");      // a price the user said himself may be repeated
 assert.equal(P('{"text":"البيب 0.10$، ورصيد 1000$ بمخاطرة 2% يعني 20$."}').text, "البيب 0.10$، ورصيد 1000$ بمخاطرة 2% يعني 20$.");
 assert.equal(P("no json"), null); assert.equal(P('{"show":["res"]}'), null);
 const env = { AI: { run: async m => { if (m.includes("gemma")) throw new Error("down"); return { response: { text: "هلا", show: ["sup"], card: "none", asset: "", full: false, next: [] } }; } } };
 assert.equal((await w.T.voiceThink(env, B, "?")).text, "هلا");   // the second model answers when the first is down
+const Q = (q, a) => JSON.parse(JSON.stringify(w.T.voiceCalc(q, a || "XAU")));
+assert.equal(Q("عندي 1000 دولار واريد اخاطر 2 بالمية ووقفي 50 بيب شكد لوت؟").line, "المخاطرة 20$، وحجم اللوت على الذهب = 20 ÷ (50 بيب × 10$) = 0.04 لوت");
+assert.deepEqual(Q("ربحت ٣٥ بيب بالذهب بلوت 0.2 شكد يطلع"), { card: "pip", calc: { lot: .2, pips: 35 }, asset: "XAU", line: "35 بيب على الذهب بلوت 0.2 = 70$ (قيمة البيب 2$)" });
+assert.equal(Q("شكد كلفة السبريد 3 بيب على نص لوت يورو دولار").line, "3 بيب على اليورو بلوت 0.5 = 15$ (قيمة البيب 5$)");
+assert.deepEqual([Q("شلون أحسب حجم اللوت").card, Q("شنو أخبار اليوم").card, Q("شنو رأي المدارس").card, Q("رافعة 500 شكد مارجن لوت واحد").calc.leverage, Q("شلون اخبارك").card, Q("رصيدي 5,000 مخاطرة 1%").calc.balance], ["lot", "news", "schools", 500, "", 5000]);
 console.log("voice: ok,", used.size, "sentences used");
