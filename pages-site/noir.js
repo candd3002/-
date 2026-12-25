@@ -362,7 +362,7 @@ VIEWS.signals=function(){ const all=signals().filter(g=>g.st!=='open'&&g.st!=='w
 AFTER.signals=function(){ ocSync($('sLive'),empty); qa('[data-fi]').forEach(b=>b.onclick=()=>{ fi=b.dataset.fi; render(); }); qa('[data-fs]').forEach(b=>b.onclick=()=>{ fs=b.dataset.fs; render(); }); loadM9().then(()=>{ if(S.route==='signals') render(); }); };
 
 /* ===================== tools ===================== */
-const TOOLS=()=>[['الذهب والتداول',[['voice','mic','المحلل الصوتي'],['m9','scales','M9'],['hamoody','aim','مؤشر باقر'],['schools','cap','المدارس الخمس'],['chart','pencil','الرسم على الشارت'],['trades','bars','سجل الصفقات'],['link','mt5','ربط الحساب']]],
+const TOOLS=()=>[['الذهب والتداول',[['voice','mic','المحللة الصوتية'],['m9','scales','M9'],['hamoody','aim','مؤشر باقر'],['schools','cap','المدارس الخمس'],['chart','pencil','الرسم على الشارت'],['trades','bars','سجل الصفقات'],['link','mt5','ربط الحساب']]],
   ['السوق',[['scanner','gauge','الماسح الذكي'],['daily','trophy','التداول اليومي'],['agenda','calendar','الأخبار']]],
   ['التطبيق',[['prefs','gear','الإعدادات'],['account','user','حسابي'],['alerts','bell','التنبيهات'],['set-notif','sound','الإشعارات'],['set-risk','shield','المخاطرة'],['about','info','عن المحلل']]]];
 VIEWS.more=function(){ return PAGE('tl',`${head('الأدوات')}<button class="srch w" data-search>${ic('search',19)}<span>ابحث عن أداة أو أصل أو إعداد</span></button>
