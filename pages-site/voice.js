@@ -1,10 +1,11 @@
 /* The voice analyst: opens the live chart, moves a pointer over it, draws the structure step by step and explains it aloud in Arabic.
-   Every line drawn and every sentence chosen comes from the closed candles of the chart (rules below); nothing is sample data.
-   The spoken clips are in voice/*.mp3, their text and loudness in voice/lines.js. Only in the new design. */
+   It also listens: the question goes to the worker (/voice), which understands it and chooses the answer from the sentences that are true
+   for this chart. Every line drawn and every price said comes from the closed candles (rules below); nothing is sample data.
+   The clips are in voice/*.mp3, their text and loudness in voice/lines.js. Only in the new design. */
 (function(){
 'use strict';
 const R=document.documentElement; 
-const MS={'1H':36e5,'15m':9e5}, NAME={'1H':'الساعة','15m':'15 دقيقة'};
+const MS={'4H':144e5,'1H':36e5,'15m':9e5};
 
 /* ---------- reading the candles ---------- */
 const read=(all,n)=>{ const c=all, N=c.length, from=Math.max(0,N-n), K=3; let at=0; for(let i=N-50;i<N;i++) at+=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)); at/=50;
@@ -26,132 +27,185 @@ const read=(all,n)=>{ const c=all, N=c.length, from=Math.max(0,N-n), K=3; let at
   let sw=null; for(let i=N-1;i>=Math.max(from,N-45)&&!sw;i--) for(const s of vis){ if(s.i+K>i) continue; const past=c.slice(s.i+1,i), up=s.k==='h'; if(past.some(b=>up?b.h>s.p:b.l<s.p)) continue; if((up?c[i].h>s.p+at*.05&&c[i].c<s.p:c[i].l<s.p-at*.05&&c[i].c>s.p)&&!c.slice(i+1).some(b=>up?b.c>s.p:b.c<s.p)){ sw={a:s.i,b:i,p:s.p,x:up?c[i].h:c[i].l,d:up?1:-1}; break; } }
   return {c,N,from,at,px,trend,sw:vis.slice(-9),br:B.filter(b=>b.a>=from),R:pack('h'),S:pack('l'),swp:sw}; };
 
-/* what is said and drawn, in order */
-const plan=(a,h,m)=>{ const L=[], add=(tf,id,to,d)=>L.push({tf,id,to:to||null,d:d||[]}), T=(k,p)=>({i:k,p}), last=o=>o.br[o.br.length-1];
-  const labels=o=>o.sw.map((s,j)=>({t:'pt',...s,w:j*.14})), path=o=>o.sw.length>1?[{t:'zz',s:o.sw}]:[];
-  const br=b=>({t:'br',...b,n:b.ch?'CHoCH':'BOS'}), dirOf=t=>t>0?'up':t<0?'dn':'mix';
-  add('1H',VOICE_LINES['i_'+a]?'i_'+a:'i_any'); add('1H','h_open',T(h.N-1,h.px));
-  add('1H','h_'+dirOf(h.trend),h.sw.map(s=>T(s.i,s.p)),[...path(h),...labels(h)]);
-  const hb=last(h); if(hb) add('1H',`h_${hb.ch?'ch':'bos'}_${hb.d>0?'up':'dn'}`,T(hb.b,hb.p),[br(hb)]);
-  if(h.S.eq) add('1H','eql',[T(h.S.eq.a,h.S.eq.p),T(h.S.eq.b,h.S.eq.p)],[{t:'eq',...h.S.eq,n:'EQL',k:'l'}]); else if(h.S.far) add('1H','ssl',T(h.S.far.i,h.S.far.p),[{t:'liq',i:h.S.far.i,p:h.S.far.p,n:'SSL',k:'l'}]);
-  if(h.R.eq) add('1H','eqh',[T(h.R.eq.a,h.R.eq.p),T(h.R.eq.b,h.R.eq.p)],[{t:'eq',...h.R.eq,n:'EQH',k:'h'}]); else if(h.R.far) add('1H','bsl',T(h.R.far.i,h.R.far.p),[{t:'liq',i:h.R.far.i,p:h.R.far.p,n:'BSL',k:'h'}]);
-  add('1H','res',T(h.R.i,(h.R.lo+h.R.hi)/2),[{t:'zone',...h.R,k:'h',n:'مقاومة'}]); add('1H','sup',T(h.S.i,(h.S.lo+h.S.hi)/2),[{t:'zone',...h.S,k:'l',n:'دعم'}]);
-  const up=h.R.lo-h.px, dn=h.px-h.S.hi; add('1H',up<h.at*.7&&up<=dn?'near_res':dn<h.at*.7?'near_sup':'mid',T(h.N-1,h.px),[{t:'ring',i:h.N-1,p:h.px}]);
-  add('15m','m_open',T(m.N-1,m.px)); add('15m','m_'+dirOf(m.trend),m.sw.map(s=>T(s.i,s.p)),[...path(m),...labels(m)]);
-  m.br.slice(-2).forEach((b,i,q)=>{ const id=`m_${b.ch?'ch':'bos'}_${b.d>0?'up':'dn'}`; if(i&&L[L.length-1].id===id) L[L.length-1].d.push(br(b)); else add('15m',id,T(b.b,b.p),[br(b)]); });
-  if(m.swp) add('15m',m.swp.d>0?'sw_hi':'sw_lo',T(m.swp.b,m.swp.x),[{t:'swp',...m.swp}]);
-  const z=[{t:'zone',...m.R,k:'h',n:'مقاومة'},{t:'zone',...m.S,k:'l',n:'دعم'}];
-  add('15m',h.trend&&h.trend===m.trend?(h.trend>0?'ag_up':'ag_dn'):h.trend&&m.trend?'ag_no':'ag_mix',T(m.N-1,m.px),z);
-  add('15m','sc_up',T(m.N+2,m.R.hi),[{t:'go',k:'h',p:m.R.hi}]); add('15m','sc_dn',T(m.N+2,m.S.lo),[{t:'go',k:'l',p:m.S.lo}]); add('15m','end',T(m.N-1,m.px));
+/* the words of a price: gold and S&P to the unit, bitcoin and the indices to the hundred; other markets are only shown */
+const words=(a,p)=>{ if(a==='XAU'||a==='US500'){ const r=Math.round(p), h=Math.floor(r/100); return h>=20&&h<80?['n'+h,...(r%100?['t'+r%100]:[])]:[]; } if(a==='BTC'||a==='US30'||a==='US100'){ const r=Math.round(p/100), k=Math.floor(r/10); return k>=20&&k<=130?['k'+k,...(r%10?['c'+r%10]:[])]:[]; } return []; };
+
+/* what is true for this chart now, in the order it is told: sentence, prices, where the pointer goes, what is drawn, how close the view is */
+const plan=(a,D,o={})=>{ const b=D['4H'], h=D['1H'], m=D['15m'], L=[], T=(i,p)=>({i,p}), last=(x,n=1)=>x.br.slice(-n), dirOf=t=>t>0?'up':t<0?'dn':'mix', near=(x,i,j)=>[Math.max(x.from,Math.min(i,j)-22),Math.min(x.N-1,Math.max(i,j)+18)];
+  const add=(tf,id,to,d,x={})=>L.push({tf,id,to:to||null,d:d||[],pr:null,...x});
+  const st=x=>[...(x.sw.length>1?[{t:'zz',s:x.sw}]:[]),...x.sw.map((s,j)=>({t:'pt',...s,w:j*.14}))], br=(x,z)=>({t:'br',...z,n:z.ch?'CHoCH':'BOS'}), zone=(z,k)=>({t:'zone',...z,k,n:k==='h'?'مقاومة':'دعم'});
+  add('1H',VOICE_LINES['i_'+a]?'i_'+a:'i_any'); if(o.closed) add('1H','closed',T(h.N-1,h.px)); else add('1H','px',T(h.N-1,o.px||h.px),[],{pr:[o.px||h.px]});
+  if(b) add('4H','b_'+dirOf(b.trend),b.sw.map(s=>T(s.i,s.p)),st(b));
+  add('1H','h_'+dirOf(h.trend),h.sw.map(s=>T(s.i,s.p)),st(h)); last(h).forEach(z=>add('1H',`h_${z.ch?'ch':'bos'}_${z.d>0?'up':'dn'}`,[T(z.a,z.p),T(z.b,z.p)],[br(h,z)],{pr:[z.p],q:1,cam:near(h,z.a,z.b)}));
+  if(h.S.eq) add('1H','eql',[T(h.S.eq.a,h.S.eq.p),T(h.S.eq.b,h.S.eq.p)],[{t:'eq',...h.S.eq,n:'EQL',k:'l'}],{pr:[h.S.eq.p],q:1}); else if(h.S.far) add('1H','ssl',T(h.S.far.i,h.S.far.p),[{t:'liq',i:h.S.far.i,p:h.S.far.p,n:'SSL',k:'l'}],{pr:[h.S.far.p],q:1});
+  if(h.R.eq) add('1H','eqh',[T(h.R.eq.a,h.R.eq.p),T(h.R.eq.b,h.R.eq.p)],[{t:'eq',...h.R.eq,n:'EQH',k:'h'}],{pr:[h.R.eq.p],q:1}); else if(h.R.far) add('1H','bsl',T(h.R.far.i,h.R.far.p),[{t:'liq',i:h.R.far.i,p:h.R.far.p,n:'BSL',k:'h'}],{pr:[h.R.far.p],q:1});
+  add('1H','res',T(h.R.i,h.R.lo),[zone(h.R,'h')],{pr:[h.R.lo],rg:[h.R.lo,h.R.hi]}); add('1H','sup',T(h.S.i,h.S.hi),[zone(h.S,'l')],{pr:[h.S.hi],rg:[h.S.lo,h.S.hi]});
+  const up=h.R.lo-h.px, dn=h.px-h.S.hi, pos=(h.px-h.S.lo)/((h.R.hi-h.S.lo)||1), hf=(h.R.hi+h.S.lo)/2; if(up<h.at*.7&&up<=dn) add('1H','near_res',T(h.N-1,h.px),[{t:'ring',i:h.N-1,p:h.px}]); else if(dn<h.at*.7) add('1H','near_sup',T(h.N-1,h.px),[{t:'ring',i:h.N-1,p:h.px}]); else if(pos>.6||pos<.4) add('1H',pos>.6?'prem':'disc',T(h.N-1,h.px),[{t:'half',p:hf}]); else add('1H','mid',T(h.N-1,h.px),[{t:'ring',i:h.N-1,p:h.px}]);
+  add('15m','m_'+dirOf(m.trend),m.sw.map(s=>T(s.i,s.p)),st(m)); last(m,2).forEach((z,i,q)=>{ const id=`m_${z.ch?'ch':'bos'}_${z.d>0?'up':'dn'}`, P=L[L.length-1]; if(i&&P.id===id){ P.d.push(br(m,z)); P.to.push(T(z.b,z.p)); P.pr=null; P.cam=near(m,q[0].a,z.b); } else add('15m',id,[T(z.a,z.p),T(z.b,z.p)],[br(m,z)],{pr:[z.p],q:1,cam:near(m,z.a,z.b)}); });
+  if(m.swp) add('15m',m.swp.d>0?'sw_hi':'sw_lo',[T(m.swp.a,m.swp.p),T(m.swp.b,m.swp.x)],[{t:'swp',...m.swp}],{pr:[m.swp.p],q:1,cam:near(m,m.swp.a,m.swp.b)});
+  const mv=(m.px-m.c[m.N-9].c)/m.at, end=[m.N-46,m.N-1]; add('15m',mv>1.4?'mom_up':mv<-1.4?'mom_dn':'mom_no',T(m.N-1,m.px),[{t:'mom',i:m.N-9,j:m.N-1}],{cam:end});
+  if(o.news) add('15m','news_soon',null,[],{cam:end});
+  const s=(b?b.trend:0)+h.trend+m.trend, z=[zone(m.R,'h'),zone(m.S,'l')]; add('15m',s===3?'v_up3':s===-3?'v_dn3':s===2||(s===1&&mv>1.4)?'v_up':s===-2||(s===-1&&mv<-1.4)?'v_dn':'v_no',T(m.N-1,m.px),z,{cam:end});
+  const t1=[m.R.far&&m.R.far.p,h.R.lo,h.R.far&&h.R.far.p].find(p=>p&&p>m.R.hi+m.at*.8), t2=[m.S.far&&m.S.far.p,h.S.hi,h.S.far&&h.S.far.p].find(p=>p&&p<m.S.lo-m.at*.8);
+  add('15m','sc_up',T(m.N+2,m.R.hi),[...z,{t:'go',k:'h',p:m.R.hi}],{pr:[m.R.hi],to2:t1,cam:end}); add('15m','sc_dn',T(m.N+2,m.S.lo),[...z,{t:'go',k:'l',p:m.S.lo}],{pr:[m.S.lo],to2:t2,cam:end}); add('15m','end',T(m.N-1,m.px),[],{cam:end});
   return L; };
-const price=s=>{ const d=s.d.find(x=>x.t!=='zz'&&x.t!=='pt'&&x.t!=='ring'); return s.d.length&&d&&!s.id.startsWith('ag')?(d.t==='zone'?[d.lo,d.hi]:[d.p]):null; };
-window.__voice={read,plan,price};
+// the clips of one sentence: the sentence, then "at" and the price in words, then the next target
+const speech=(a,s)=>{ const o=[s.id], w=s.pr&&!s.q?words(a,s.pr[0]):[]; if(w.length) o.push(...(s.id==='px'?[]:['at']),...w); if(w.length&&s.to2){ const g=words(a,s.to2); if(g.length) o.push('to',...g); } return o; };
+// a simple reading of a question, used when the server cannot be reached
+const WORDS=[['XAU',/ذهب|كولد|gold/i],['XAG',/فض[ةه]|silver/i],['BTC',/بي?ت ?كوين|bitcoin|btc/i],['SOL',/سولانا|solana/i],['EUR',/يورو|euro/i],['GBP',/باوند|استرليني|pound/i],['US30',/داو|dow/i],['US100',/ناسداك|nasdaq/i],['US500',/[اإ]س ?(اند|ان|أند) ?بي|500/i]];
+const assetOf=t=>(WORDS.find(w=>w[1].test(t))||[])[0];
+const local=t=>/^\s*(هلا|هلو|سلام|السلام|مرحبا)/.test(t)?['hello']:/شلون|كيف حال|اخبار[كج]/.test(t)?['howru']:/شكر|تسلم/.test(t)?['thanks']:/منو ان|من ان[تي]/.test(t)?['who']:/مقاوم|دعم/.test(t)?['res','sup']:/سيول/.test(t)?['eql','ssl','eqh','bsl']:/سيناريو|هدف|توقع/.test(t)?['sc_up','sc_dn']:/لوت/.test(t)?['lot','risk']:/وقف/.test(t)?['sl']:/خسر|خساره|خسارة/.test(t)?['loss']:/خبر|اخبار|أخبار/.test(t)?['news_soon','news_no']:/سعر/.test(t)?['px']:/يصعد|ينزل|يهبط|اتجاه|صاعد|هابط|خلاص/.test(t)?['h_*','m_*','v_*']:/ادخل|أدخل|اشتري|ابيع|أبيع|صفق/.test(t)?['v_*','wait']:/حلل|تحليل|شارت|شوف|كامل/.test(t)?'full':null;
+window.__voice={read,plan,words,speech,local,asset:assetOf};
 if(!R.classList.contains('nr')) return;
 
-if(window.PI){ const m='<path d="M12 2.500a3.700 3.700 0 0 0-3.700 3.700v5.600a3.700 3.700 0 0 0 7.400 0V6.200A3.700 3.700 0 0 0 12 2.500z"/><path d="M5.900 10.600a1 1 0 0 1 1 1 5.100 5.100 0 0 0 10.200 0 1 1 0 0 1 2 0 7.100 7.100 0 0 1-6.100 7V20.500a1 1 0 0 1-2 0v-1.900a7.100 7.100 0 0 1-6.100-7 1 1 0 0 1 1-1z"/>'; PI.mic=[m,m]; }
+const MIC_D=['M12 2.500a3.700 3.700 0 0 0-3.700 3.700v5.600a3.700 3.700 0 0 0 7.400 0V6.200A3.700 3.700 0 0 0 12 2.500z','M5.900 10.600a1 1 0 0 1 1 1 5.100 5.100 0 0 0 10.200 0 1 1 0 0 1 2 0 7.100 7.100 0 0 1-6.100 7V20.500a1 1 0 0 1-2 0v-1.900a7.100 7.100 0 0 1-6.100-7 1 1 0 0 1 1-1z'].map(d=>`<path d="${d}"/>`).join('');
+if(window.PI) PI.mic=[MIC_D,MIC_D];
 (window.BS_PLUGINS=window.BS_PLUGINS||[]).push(function(app){ const {VIEWS,AFTER,ROUTES,S}=app, X=window.__rx&&window.__rx.api; if(!X) return;
-const $=id=>document.getElementById(id), ic=(n,z,f)=>window.PI&&PI[n]?`<svg class="gi" width="${z}" height="${z}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${PI[n][f?1:0]}</svg>`:'';
-const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=k=>1-Math.pow(1-cl(k,0,1),3), calm=()=>R.dataset.axmotion==='off'||R.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SVG=(d,z=22)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const MIC=SVG('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'), SND=SVG('<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'), MUT=SVG('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>'), PLAY='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a1 1 0 0 0 1.500.860l11-6.800a1 1 0 0 0 0-1.720l-11-6.800A1 1 0 0 0 8 5.200z"/></svg>', PAUSE='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.200" height="14" rx="1.400"/><rect x="13.800" y="5" width="4.200" height="14" rx="1.400"/></svg>', XX=SVG('<path d="M6 6l12 12M18 6L6 18"/>');
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=k=>1-Math.pow(1-cl(k,0,1),3), wait=ms=>new Promise(k=>setTimeout(k,ms));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const calm=()=>R.dataset.axmotion==='off'||R.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F=(d,z=24)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`, O=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MIC=F(MIC_D,26), PLAY=F('<path d="M8 5.200v13.600a1 1 0 0 0 1.500.860l11-6.800a1 1 0 0 0 0-1.720l-11-6.800A1 1 0 0 0 8 5.200z"/>'), PAUSE=F('<rect x="6" y="5" width="4.200" height="14" rx="1.400"/><rect x="13.800" y="5" width="4.200" height="14" rx="1.400"/>'), SEND=O('<path d="M12 19V5M6 11l6-6 6 6"/>'), SND=O('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'), MUT=O('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>'), XX=O('<path d="M6 6l12 12M18 6L6 18"/>');
 let V=null;   // the open page: everything that has to stop when it closes
 
 VIEWS.voice=()=>'<section class="pg va-h"></section>';
-ROUTES.push({id:'voice',name:'المحلل الصوتي',icon:'',hidden:true});
-const close=()=>{ if(!V) return; const v=V; V=null; v.run++; cancelAnimationFrame(v.raf); v.au.pause(); v.au.removeAttribute('src'); if(v.rec) try{ v.rec.abort(); }catch(e){} Object.values(v.blob).forEach(p=>p.then(u=>u&&URL.revokeObjectURL(u))); v.el.remove(); document.body.classList.remove('va-on'); };
+ROUTES.push({id:'voice',name:'المحللة الصوتية',icon:'',hidden:true});
+const close=()=>{ if(!V) return; const v=V; V=null; v.run++; cancelAnimationFrame(v.raf); hush(v); micOff(v); if(v.ctx) v.ctx.close().catch(()=>{}); v.el.remove(); document.body.classList.remove('va-on'); session('auto'); };
 addEventListener('hashchange',()=>{ if(location.hash!=='#voice') close(); });
+const session=t=>{ try{ if(navigator.audioSession) navigator.audioSession.type=t; }catch(e){} };   // iPhone: play like music, also when the ring switch is off
 
-const ask=`<div class="va-card"><b>شلون أساعدك؟</b><small>أفتح الشارت، أرسم عليه وأشرحلك بالصوت.</small></div>`;
-AFTER.voice=function(){ close(); const el=document.createElement('div'); el.className='va'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','المحلل الصوتي');
-  const A0=X.ASSETS[S.asset]?S.asset:'XAU';
-  el.innerHTML=`<header class="va-t"><button class="ib" data-v="x" aria-label="إغلاق">${XX}</button><div class="va-n"><b id="vaN"></b><small class="num" id="vaP"></small></div><button class="ib" data-v="mute" aria-label="الصوت">${SND}</button></header>
-   <div class="va-tf" id="vaTf"><span data-t="1H">الساعة</span><span data-t="15m">15 دقيقة</span></div>
-   <div class="va-c"><canvas id="vaC" aria-label="الشارت مع الرسم"></canvas></div>
-   <div class="va-b"><canvas id="vaW" aria-hidden="true"></canvas><div class="va-s" id="vaS" aria-live="polite">${ask}</div><i class="va-pr"><u id="vaPr"></u></i>
-    <div class="va-a" id="vaA">${Object.keys(X.ASSETS).map(a=>`<button data-as="${a}">${String(X.ASSETS[a].name).replace(/[<>&]/g,'')}</button>`).join('')}</div>
-    <div class="va-k">${SR?`<button class="va-m" data-v="mic" aria-label="احچي وياي">${MIC}</button>`:''}<button class="va-go" data-v="go"><i>${PLAY}</i><span>حلل الشارت كامل</span></button></div></div>`;
+const ASKS=[['حلل الشارت كامل','full'],['وين الدعم والمقاومة؟','q'],['شنو الاتجاه؟','q'],['وين السيولة؟','q'],['شنو السيناريوهات؟','q'],['أشتري هسه لو أنتظر؟','q']];
+const hi=()=>`<div class="va-card"><b>هلا، شنو أحللك اليوم؟</b><small>اضغط المايك واحچي وياي، أو اختار سؤال.</small></div>`;
+AFTER.voice=function(){ close(); const el=document.createElement('div'); el.className='va'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','المحللة الصوتية'); const A0=X.ASSETS[S.asset]?S.asset:'XAU';
+  el.innerHTML=`<header class="va-t"><button class="ib" data-v="x" aria-label="إغلاق">${XX}</button><button class="va-n" data-v="as" aria-expanded="false"><b id="vaN"></b><small class="num" id="vaP"></small></button><button class="ib" data-v="mute" aria-label="الصوت">${SND}</button></header>
+   <div class="va-a" id="vaA" hidden>${Object.keys(X.ASSETS).map(a=>`<button data-as="${a}">${esc(X.ASSETS[a].name)}</button>`).join('')}</div>
+   <div class="va-c"><canvas id="vaC" aria-label="الشارت مع الرسم"></canvas><div class="va-tf" id="vaTf"><span data-t="4H">4h</span><span data-t="1H">1h</span><span data-t="15m">15m</span></div></div>
+   <div class="va-b"><canvas id="vaW" aria-hidden="true"></canvas><div class="va-s" id="vaS" aria-live="polite">${hi()}</div>
+    <div class="va-q">${ASKS.map((q,i)=>`<button data-q="${i}"${i?'':' class="on"'}>${q[0]}</button>`).join('')}</div>
+    <form class="va-k" id="vaF"><button type="button" class="va-r" data-v="go" aria-label="تشغيل">${PLAY}</button><label class="va-i"><input id="vaI" type="text" placeholder="اكتب سؤالك…" autocomplete="off" enterkeyhint="send" maxlength="200" aria-label="سؤالك"><button aria-label="إرسال">${SEND}</button></label><button type="button" class="va-m" data-v="mic" aria-label="احچي وياي">${MIC}</button></form></div>`;
   document.body.appendChild(el); document.body.classList.add('va-on');
-  const v=V={el,a:A0,tf:'1H',run:0,au:new Audio(),blob:{},it:[],cur:null,st:'idle',mute:false,lv:null,lt0:0,raf:0,tfAt:performance.now(),d:{},dirty:true}; v.au.preload='auto'; v.au.setAttribute('playsinline','');
-  el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||V!==v) return; const k=b.dataset.v; if(b.dataset.as) pick(b.dataset.as); else if(k==='x') (history.length>1?history.back():location.hash='#home', setTimeout(()=>{ if(location.hash==='#voice') location.hash='#home'; },400)); else if(k==='mute'){ v.mute=!v.mute; v.au.muted=v.mute; b.innerHTML=v.mute?MUT:SND; b.classList.toggle('on',v.mute); } else if(k==='mic') listen(); else if(k==='go') go(); });
-  pick(A0); clip(VOICE_LINES['i_'+A0]?'i_'+A0:'i_any'); clip('h_open'); loop(); };
+  const v=V={el,a:A0,tf:'1H',run:0,ctx:null,buf:{},src:[],it:[],cur:null,st:'idle',mute:false,talk:null,raf:0,tfAt:performance.now(),d:{},dirty:true,hist:[],mic:null,lvl:0};
+  el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||V!==v) return; const k=b.dataset.v; if(b.dataset.as){ wake(); pick(b.dataset.as); assets(false); } else if(b.dataset.q){ const q=ASKS[b.dataset.q]; wake(); q[1]==='full'?full():ask({text:q[0]}); }
+    else if(k==='x'){ const to=()=>{ if(location.hash==='#voice') location.hash='#home'; }; if(history.length>1){ history.back(); setTimeout(to,400); } else to(); } else if(k==='mute'){ v.mute=!v.mute; if(v.gain) v.gain.gain.value=v.mute?0:1; b.innerHTML=v.mute?MUT:SND; b.classList.toggle('on',v.mute); } else if(k==='as') assets(); else if(k==='mic'){ wake(); v.mic?micEnd(v):listen(); } else if(k==='go'){ wake(); go(); } });
+  $('vaF').onsubmit=e=>{ e.preventDefault(); const i=$('vaI'), t=i.value.trim(); if(!t) return; i.value=''; i.blur(); wake(); ask({text:t}); };
+  pick(A0); loop(); };
+const assets=on=>{ const a=$('vaA'); a.hidden=on===undefined?!a.hidden:!on; V.el.querySelector('[data-v=as]').setAttribute('aria-expanded',!a.hidden); V.dirty=true; };
 
-const data=(a,tf)=>{ const s=X.series(a,tf); if(!s||!s.c) return null; const now=Date.now(), c=s.c.filter(b=>b.t+MS[tf]<=now); return c.length<70?null:c; };
-function look(tf){ const v=V, c=data(v.a,tf); return c?read(c,tf==='1H'?80:84):null; }
-function pick(a){ const v=V; stop(); v.a=a; v.d={'1H':look('1H'),'15m':look('15m')}; v.it=[]; v.cur=null; show('1H'); $('vaS').innerHTML=ask; $('vaPr').style.width='0'; v.el.querySelectorAll('[data-as]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.as===a)); head(); }
-function head(){ const v=V, A=X.ASSETS[v.a], d=v.d['15m']; $('vaN').textContent=A.name; const old=d&&Date.now()-d.c[d.N-1].t>3*36e5; $('vaP').innerHTML=`<bdi dir="ltr">${X.fp(v.a,X.last(v.a))}</bdi>${old?' <em>السوق مغلق</em>':''}`; }
-function show(tf){ const v=V; v.tf=tf; v.tfAt=performance.now(); v.scale=null; v.it=[]; v.dirty=true; $('vaTf').querySelectorAll('span').forEach(s=>s.classList.toggle('on',s.dataset.t===tf)); }
-function state(s){ const v=V; v.st=s; v.dirty=true; v.el.dataset.st=s; const b=v.el.querySelector('[data-v="go"]'); b.innerHTML=`<i>${s==='play'?PAUSE:PLAY}</i><span>${s==='play'?'إيقاف مؤقت':s==='pause'?'كمّل':s==='done'?'أعد التحليل':'حلل الشارت كامل'}</span>`; }
+const N={'4H':64,'1H':74,'15m':74};
+const data=(a,tf)=>{ const s=X.series(a,tf); if(!s||!s.c) return null; const now=Date.now(), c=s.c.filter(b=>b.t+MS[tf]<=now); return c.length<80?null:c; };
+const look=tf=>{ const c=data(V.a,tf); return c?read(c,N[tf]):null; };
+const readAll=()=>{ V.d={'4H':look('4H'),'1H':look('1H'),'15m':look('15m')}; return V.d['1H']&&V.d['15m']; };
+const isOld=()=>{ const d=V.d['15m']; return !!d&&Date.now()-d.c[d.N-1].t>108e5; };
+const soon=()=>{ try{ const n=Date.now(), C={XAU:['USD'],XAG:['USD'],EUR:['EUR','USD'],GBP:['GBP','USD']}[V.a]||['USD']; return (X.events()||[]).filter(e=>e.imp===3&&C.includes(e.cur)&&e.t>n&&e.t<n+4*36e5).slice(0,3); }catch(e){ return []; } };
+const steps=()=>plan(V.a,V.d,{closed:isOld(),px:X.last(V.a),news:soon().length>0});
+function pick(a){ const v=V; stop(); v.a=a; v.hist=[]; readAll(); v.it=[]; v.cur=v.mv=null; show('1H'); $('vaS').innerHTML=hi(); v.el.querySelectorAll('[data-as]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.as===a)); head(); }
+function head(){ const v=V, A=X.ASSETS[v.a], h=`<bdi dir="ltr">${X.fp(v.a,X.last(v.a))}</bdi>${isOld()?' <em>السوق مغلق</em>':''}`; if($('vaN').textContent!==A.name) $('vaN').textContent=A.name; if(v.ph!==h){ v.ph=h; $('vaP').innerHTML=h; } }
+function show(tf){ const v=V; v.tf=tf; v.tfAt=performance.now(); v.cam=v.camTo=null; v.it=[]; v.mv=null; v.dirty=true; $('vaTf').querySelectorAll('span').forEach(s=>s.classList.toggle('on',s.dataset.t===tf)); }
+function state(s){ const v=V; v.st=s; v.dirty=true; v.el.dataset.st=s; const b=v.el.querySelector('[data-v="go"]'); b.innerHTML=s==='play'?PAUSE:PLAY; b.setAttribute('aria-label',s==='play'?'إيقاف مؤقت':'تشغيل'); }
+const put=(b,s='')=>{ const q=document.createElement('div'); q.className='va-card'; q.innerHTML=`<b>${esc(b)}</b><small>${esc(s)}</small>`; $('vaS').replaceChildren(q); };
 
-/* ---------- voice ---------- */
-const clip=id=>{ const v=V; return v.blob[id]||(v.blob[id]=fetch('voice/'+id+'.mp3?v=1').then(r=>r.ok?r.blob():null).then(b=>b&&b.size>500?URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})):null).catch(()=>{ delete v.blob[id]; return null; })); };
-// says one sentence; ends with the clip, or after its length when the phone cannot play it
-async function say(v,run,id){ const env=VOICE_LINES[id][1], len=env.length*50; let u=await Promise.race([clip(id),new Promise(k=>setTimeout(()=>k(null),3500))]); if(v.run!==run) return false; const au=v.au; let ended=false, bad=!u, t=0, last=performance.now(), seen=-1, stuck=0;
-  if(u){ au.onended=()=>ended=true; au.onerror=()=>bad=true; au.src=u; au.muted=v.mute; if(v.st==='play') au.play().catch(e=>{ if(v.run===run&&v.st==='play'&&e.name!=='AbortError') bad=true; }); }
-  v.lv={env,t:()=>bad?t/1000:au.currentTime};
-  for(;;){ await new Promise(k=>setTimeout(k,50)); if(v.run!==run) return false; const n=performance.now(), dt=Math.min(300,n-last); last=n; if(v.st!=='play') continue; t+=dt;
-    if(!bad&&!ended){ if(au.currentTime===seen){ stuck+=dt; if(stuck>2500){ bad=true; t=seen*1000; au.pause(); } } else { stuck=0; seen=au.currentTime; } }
-    if(ended||(bad&&t>=len)) break; }
-  v.lv=null; return true; }
-function stop(){ const v=V; v.run++; v.au.pause(); v.lv=null; if(v.rec){ try{ v.rec.abort(); }catch(e){} v.rec=null; } state('idle'); }
-function go(){ const v=V; if(v.st==='play'){ state('pause'); v.au.pause(); return; } if(v.st==='pause'){ state('play'); if(v.au.src&&!v.au.ended) v.au.play().catch(()=>{}); return; } start(); }
-async function start(only){ const v=V; stop(); const run=v.run; v.au.src=SILENT; v.au.play().catch(()=>{});   // the tap itself allows sound on iPhone
-  v.d={'1H':look('1H'),'15m':look('15m')}; const h=v.d['1H'], m=v.d['15m']; head(); if(!h||!m){ $('vaS').innerHTML='<p>شموع هذا الأصل بعدها ما وصلت. جرّب بعد شوي.</p>'; return; }
-  let L=plan(v.a,h,m); if(only) L=L.filter((s,i)=>only.test(s.id)); state('play'); v.cur=null; show(L[0].tf); L.forEach((s,i)=>i<4&&clip(s.id));
-  for(let i=0;i<L.length;i++){ const s=L[i]; if(s.tf!==v.tf) show(s.tf); [1,2,3].forEach(k=>L[i+k]&&clip(L[i+k].id));
-    const p=price(s), q=document.createElement('div'); q.className='va-l'; q.innerHTML=`<p>${VOICE_LINES[s.id][0]}</p>${p?`<span class="num ltr">${p.map(x=>X.fp(v.a,x)).join(' – ')}</span>`:''}`; $('vaS').replaceChildren(q); $('vaPr').style.width=((i+1)/L.length*100)+'%';
-    const n=performance.now(); if(s.to) move(s.to,VOICE_LINES[s.id][1].length*50); s.d.forEach(d=>v.it.push({...d,at:n+350+(d.w||0)*1000}));
-    if(!await say(v,run,s.id)) return; await new Promise(k=>setTimeout(k,220)); if(v.run!==run) return; while(v.st==='pause'){ await new Promise(k=>setTimeout(k,80)); if(v.run!==run) return; } }
-  state('done'); }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&V&&V.st==='play') go(); });
+/* ---------- voice: Web Audio, so sentences and numbers follow each other without a gap ---------- */
+function wake(){ const v=V; try{ if(!v.ctx){ const C=window.AudioContext||window.webkitAudioContext; v.ctx=new C(); v.gain=v.ctx.createGain(); v.gain.gain.value=v.mute?0:1; v.gain.connect(v.ctx.destination); } if(!v.mic) session('playback'); if(v.ctx.state!=='running') v.ctx.resume().catch(()=>{}); const s=v.ctx.createBufferSource(); s.buffer=v.ctx.createBuffer(1,1,22050); s.connect(v.ctx.destination); s.start(0); }catch(e){} }
+const clip=(v,id)=>v.buf[id]||(v.buf[id]=fetch('voice/'+id+'.mp3?v=4').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>new Promise((ok,no)=>{ const p=v.ctx.decodeAudioData(b,ok,no); if(p&&p.catch) p.catch(no); })).catch(()=>{ delete v.buf[id]; return null; }));
+const envOf=id=>VOICE_LINES[id]?VOICE_LINES[id][1]:VOICE_NUM[id]||'';
+const hush=v=>{ v.src.forEach(s=>{ try{ s.onended=null; s.stop(); }catch(e){} }); v.src=[]; if(window.speechSynthesis) speechSynthesis.cancel(); };
+// says the clips one after another; without sound (blocked, no network) the text stays for as long as it would take to say it
+async function say(v,run,ids){ const B=v.ctx?await Promise.race([Promise.all(ids.map(i=>clip(v,i))),wait(4000)]):null; if(v.run!==run) return false; const ok=B&&B.every(Boolean), len=ids.map((id,i)=>ok?B[i].duration+.03:envOf(id).length*.05), all=len.reduce((a,b)=>a+b,0), T=v.talk={env:ids.map(envOf),len,pos:0,on:false,at:0};
+  const play=()=>{ hush(v); T.on=false; if(!ok||v.ctx.state!=='running') return; let t=v.ctx.currentTime+.04, skip=T.pos; T.at=t-T.pos; B.forEach((b,i)=>{ if(skip>=len[i]){ skip-=len[i]; return; } const s=v.ctx.createBufferSource(); s.buffer=b; s.connect(v.gain); s.start(t,skip); t+=len[i]-skip; skip=0; v.src.push(s); }); T.on=true; }; if(v.st==='play') play();
+  let last=performance.now(), ps=v.st; for(;;){ await wait(40); if(v.run!==run) return false; const n=performance.now(), dt=Math.min(250,n-last)/1000; last=n; if(v.st!==ps){ ps=v.st; if(ps==='play') play(); else hush(v); } if(v.st!=='play') continue;
+    if(T.on){ const p=v.ctx.currentTime-T.at; if(p>T.pos+.001){ T.pos=p; T.still=0; } else if((T.still=(T.still||0)+dt)>1.6){ T.still=0; T.on=false; } } else { T.pos+=dt; if(ok&&v.ctx.state==='running') play(); }
+    if(T.pos>=all) break; }
+  v.talk=null; v.src=[]; return true; }
+function stop(){ const v=V; v.run++; hush(v); v.talk=null; micOff(v); state('idle'); }
+function go(){ const v=V; if(v.st==='play') state('pause'); else if(v.st==='pause') state('play'); else full(); }
+const noData=()=>put('شموع هذا الأصل بعدها ما وصلت','جرّب بعد شوي.');
+function full(){ const v=V; stop(); if(!readAll()) return noData(); head(); v.cur=null; tell(steps().filter(s=>s.id!=='mom_no'),'done'); }
 
-/* ---------- the user speaks ---------- */
-const WORDS=[['XAU',/ذهب|كولد|gold/i],['XAG',/فض[ةه]|silver/i],['BTC',/بت ?كوين|بيت ?كوين|bitcoin|btc/i],['SOL',/سولانا|solana/i],['EUR',/يورو|euro/i],['GBP',/باوند|استرليني|pound/i],['US30',/داو|dow/i],['US100',/ناسداك|nasdaq/i],['US500',/اس ?(اند|ان) ?بي|500/i]];
-const intent=t=>/وقف|اسكت|سكت|بس\s*$/.test(t)?'stop':/مقاوم|دعم/.test(t)?/^(res|sup|near_|mid)/:/سيول/.test(t)?/^(eq|bsl|ssl|sw_)/:/يصعد|ينزل|يهبط|اتجاه|صاعد|هابط|خلاص/.test(t)?/^(h_(up|dn|mix)|m_(up|dn|mix)|ag_|sc_|end)/:null;
-window.__voice.intent=intent; window.__voice.asset=t=>(WORDS.find(w=>w[1].test(t))||[])[0];
-function listen(){ const v=V; if(v.rec){ v.rec.stop(); return; } stop(); let done=false, txt=''; const r=v.rec=new SR(), out=$('vaS'), put=(b,s)=>{ out.innerHTML='<div class="va-card"><b></b><small></small></div>'; out.querySelector('b').textContent=b; out.querySelector('small').textContent=s; };
-  r.lang='ar-SA'; r.interimResults=true; r.maxAlternatives=1; state('hear'); put('أسمعك…','قول مثلاً: حلل شارت الذهب تحليل كامل'); v.au.src=SILENT; v.au.play().catch(()=>{});
-  r.onresult=e=>{ txt=[...e.results].map(x=>x[0].transcript).join(' '); if(V===v&&v.rec===r) put(txt,'أسمعك…'); };
-  r.onerror=e=>{ if(V!==v||v.rec!==r||e.error==='aborted') return; done=true; v.rec=null; state('idle'); put(e.error==='not-allowed'||e.error==='service-not-allowed'?'المايكروفون مقفول':'ما سمعتك زين',e.error==='not-allowed'||e.error==='service-not-allowed'?'اسمح للمايكروفون من إعدادات الهاتف، أو اضغط زر التحليل.':'جرّب مرة ثانية، أو اضغط زر التحليل.'); };
-  r.onend=()=>{ if(done||V!==v||v.rec!==r) return; v.rec=null; state('idle'); const t=txt.trim(); if(!t) return put('ما سمعتك زين','جرّب مرة ثانية، أو اضغط زر التحليل.'); const a=window.__voice.asset(t), k=intent(t); if(k==='stop') return put('تمام','إذا تحتاجني، أنا هنا.'); if(!a&&!k&&!/حلل|تحليل|شارت|شوف|كامل/.test(t)) return put(t,'أفهم طلبات الشارت: حلل الذهب، وين الدعم والمقاومة، شنو الاتجاه.'); if(a&&X.ASSETS[a]&&a!==v.a) pick(a); start(k||undefined); };
-  try{ r.start(); }catch(e){ v.rec=null; state('idle'); } }
+/* tells the steps one by one: caption, pointer, drawing, voice */
+async function tell(L,after,keep){ const v=V, run=v.run; state('play'); if(!L.length) return state('done'); if(L[0].tf&&(L[0].tf!==v.tf||!keep)) show(L[0].tf);
+  for(let i=0;i<L.length;i++){ const s=L[i], ids=speech(v.a,s); if(s.tf&&s.tf!==v.tf) show(s.tf); if(v.ctx) [1,2].forEach(k=>L[i+k]&&speech(v.a,L[i+k]).forEach(x=>clip(v,x)));
+    const p=s.rg||(s.pr?[...s.pr,...(s.to2?[s.to2]:[])]:null), q=document.createElement('div'); q.className='va-l'; q.innerHTML=`<p>${esc(VOICE_LINES[s.id][0])}</p>${p?`<span class="num ltr">${p.map(x=>X.fp(v.a,x)).join(s.to2?' → ':' – ')}</span>`:''}`; $('vaS').replaceChildren(q);
+    const n=performance.now(), ms=ids.reduce((a,x)=>a+envOf(x).length*50,0); if(s.tf){ v.camTo=s.cam||null; v.it.forEach(o=>o.hot=0); if(s.to) move(s.to,ms); s.d.forEach(d=>{ if(!v.it.some(o=>o.t===d.t&&o.p===d.p&&o.i===d.i&&o.a===d.a&&o.b===d.b&&o.k===d.k)) v.it.push({...d,hot:1,at:n+300+(d.w||0)*1000}); }); }
+    if(!await say(v,run,ids)) return; await wait(160); if(v.run!==run) return; while(v.st==='pause'){ await wait(80); if(v.run!==run) return; } }
+  state(after||'done'); }
+
+/* ---------- the user speaks: the sound is taken from the microphone, ends by itself after a silence, and goes to the server ---------- */
+const micOff=v=>{ const m=v.mic; if(!m) return; v.mic=null; clearTimeout(m.t); try{ m.n.onaudioprocess=null; m.n.disconnect(); m.s.disconnect(); }catch(e){} m.st.getTracks().forEach(t=>t.stop()); v.lvl=0; session('playback'); };
+const micMsg=e=>{ const n=e&&e.name; put(n==='NotAllowedError'||n==='SecurityError'?'المايكروفون مقفول':n==='NotFoundError'?'ما لقيت مايكروفون':'المايكروفون ما اشتغل',n==='NotAllowedError'||n==='SecurityError'?'اسمحله من إعدادات الهاتف، أو اكتب سؤالك جوّه.':'اكتب سؤالك جوّه وأجاوبك بالصوت.'); };
+async function listen(){ const v=V; stop(); const run=v.run; state('hear'); put('أسمعك، تفضّل…','مثلاً: شنو رأيك بالذهب؟'); if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!v.ctx){ state('idle'); return micMsg(); }
+  let st; try{ session('play-and-record'); st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }catch(e){ session('playback'); if(v.run===run){ state('idle'); micMsg(e); } return; }
+  if(v.run!==run||V!==v){ st.getTracks().forEach(t=>t.stop()); return; } try{ await v.ctx.resume(); }catch(e){}
+  try{ const s=v.ctx.createMediaStreamSource(st), n=v.ctx.createScriptProcessor(4096,1,1), z=v.ctx.createGain(), m=v.mic={st,s,n,pcm:[],len:0,rate:v.ctx.sampleRate,spoke:0,quiet:0,base:.006,at:performance.now()}; z.gain.value=0; s.connect(n); n.connect(z); z.connect(v.ctx.destination);
+    n.onaudioprocess=e=>{ if(v.mic!==m) return; const b=new Float32Array(e.inputBuffer.getChannelData(0)); m.pcm.push(b); m.len+=b.length; let q=0; for(let i=0;i<b.length;i+=4) q+=b[i]*b[i]; const r=Math.sqrt(q/(b.length/4)), dt=b.length/m.rate; v.lvl=cl(r*9,0,1); if(!m.spoke) m.base=Math.min(.03,m.base*.8+r*.2); const loud=r>Math.max(.012,m.base*2.2); if(loud){ m.spoke+=dt; m.quiet=0; } else m.quiet+=dt; if(m.spoke>.25&&m.quiet>1.2||m.len/m.rate>14||!m.spoke&&m.len/m.rate>7) micEnd(v); };
+    m.t=setTimeout(()=>{ if(v.mic===m&&!m.len){ micOff(v); state('idle'); micMsg(); } },4000); }catch(e){ st.getTracks().forEach(t=>t.stop()); v.mic=null; state('idle'); micMsg(e); } }
+function micEnd(v){ const m=v.mic; if(!m) return; const has=m.spoke>.2; micOff(v); if(!has){ state('idle'); return put('ما سمعت شي','قرّب الهاتف واضغط المايك مرة ثانية، أو اكتب سؤالك.'); } ask({audio:wav(m)}); }
+// 16 kHz mono WAV, base64
+const wav=m=>{ const k=m.rate/16000, all=new Float32Array(m.len); let o=0; m.pcm.forEach(b=>{ all.set(b,o); o+=b.length; }); let pk=.02; for(let i=0;i<all.length;i++) pk=Math.max(pk,Math.abs(all[i])); const g=Math.min(12,.9/pk), n=Math.floor(m.len/k), u=new Uint8Array(44+n*2), d=new DataView(u.buffer), w=(p,s)=>[...s].forEach((c,i)=>u[p+i]=c.charCodeAt(0)); w(0,'RIFF'); d.setUint32(4,36+n*2,true); w(8,'WAVEfmt '); d.setUint32(16,16,true); d.setUint16(20,1,true); d.setUint16(22,1,true); d.setUint32(24,16000,true); d.setUint32(28,32000,true); d.setUint16(32,2,true); d.setUint16(34,16,true); w(36,'data'); d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){ let s=0,c=0; for(let j=Math.floor(i*k);j<Math.floor((i+1)*k)&&j<all.length;j++){ s+=all[j]; c++; } d.setInt16(44+i*2,cl((c?s/c:0)*g,-1,1)*32767,true); } let t=''; for(let i=0;i<u.length;i+=8192) t+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(t); };
+
+/* ---------- the answer ---------- */
+const TR=t=>t>0?'صاعد':t<0?'هابط':'بدون اتجاه';
+function facts(L){ const v=V, d=v.d, f=p=>X.fp(v.a,p); return {'الأصل':X.ASSETS[v.a].name,'السعر':f(X.last(v.a)),'السوق':isOld()?'مغلق':'مفتوح','اتجاه 4 ساعات':d['4H']?TR(d['4H'].trend):'غير معروف','اتجاه الساعة':TR(d['1H'].trend),'اتجاه الربع ساعة':TR(d['15m'].trend),'مقاومة الساعة':f(d['1H'].R.lo)+' - '+f(d['1H'].R.hi),'دعم الساعة':f(d['1H'].S.lo)+' - '+f(d['1H'].S.hi),'مقاومة الربع ساعة':f(d['15m'].R.hi),'دعم الربع ساعة':f(d['15m'].S.lo),'أخبار قوية خلال 4 ساعات':soon().map(e=>e.n+' '+new Date(e.t).toTimeString().slice(0,5)).join('، ')||'ماكو'}; }
+const TALK=()=>Object.keys(VOICE_LINES).filter(k=>/^(hello|howru|thanks|bye|who|yes|no|notget|why_|wait|buy_how|sell_how|noguar|when|risk|lot|sl|loss|win|over|calm|d_|news_)/.test(k)&&k!=='news_soon');
+async function ask(q){ const v=V; stop(); if(!readAll()) return noData(); head(); const run=v.run, L=steps(), by={}; L.forEach(s=>by[s.id]=s); state('play'); put(q.text||'لحظة…',q.text?'لحظة…':''); const said=say(v,run,['look']);
+  const cat={}; L.forEach(s=>{ if(!/^i_|^end$/.test(s.id)) cat[s.id]=VOICE_LINES[s.id][0]+(s.pr?' ['+s.pr.concat(s.to2||[]).map(x=>X.fp(v.a,x)).join(' ثم ')+']':''); }); TALK().forEach(k=>{ if((k==='news_no'&&soon().length)||(k.startsWith('why_')&&k!=='why_'+(v.d['1H'].trend>0?'up':v.d['1H'].trend<0?'dn':'mix'))) return; cat[k]=VOICE_LINES[k][0]; });
+  let r=null; try{ const u=await X.feed('/voice'); if(u){ const c=new AbortController(), t=setTimeout(()=>c.abort(),14000), a=await fetch(u,{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({audio:q.audio,text:q.text,facts:facts(L),cat,assets:Object.keys(X.ASSETS),asset:v.a,hist:v.hist.slice(-3)})}); clearTimeout(t); r=await a.json().catch(()=>null); if(r&&r.error&&!r.heard) r={bad:r.error}; } }catch(e){}
+  if(v.run!==run) return; const heard=(q.text||(r&&r.heard)||'').trim(); if(!await said) return; if(!heard) return state('idle'), r&&r.bad==='limit'?put('خلصت أسئلة اليوم','ترجع باچر. زر التحليل الكامل يشتغل عادي.'):r&&r.bad==='silent'?tell([{id:'notget',d:[]}]):put('ما گدرت أوصل للسيرفر','اكتب سؤالك أو اضغط تحليل كامل.');
+  let ids=r&&Array.isArray(r.say)?r.say.filter(i=>cat[i]):[], text=r&&r.text||'', asset=r&&r.asset, all=r&&r.full; if(!r||r.bad||(!ids.length&&!text&&!all&&!asset)){ const g=local(heard); asset=assetOf(heard); if(g==='full'||asset&&!g) all=true; else if(g){ ids=g.flatMap(x=>x.endsWith('*')?Object.keys(by).filter(i=>i.startsWith(x.slice(0,2))&&/_(up|dn|mix|no)3?$/.test(i)&&!/bos|ch_|mom/.test(i)):cat[x]?[x]:[]).slice(0,4); } if(!all&&!ids.length) ids=['notget']; }
+  if(asset&&X.ASSETS[asset]&&asset!==v.a){ v.a=asset; readAll(); v.it=[]; v.cur=null; v.el.querySelectorAll('[data-as]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.as===asset)); head(); if(!v.d['1H']||!v.d['15m']) return state('idle'),noData(); const L2=steps(); Object.keys(by).forEach(k=>delete by[k]); L2.forEach(s=>by[s.id]=s); if(!all){ const want=ids.map(i=>i.replace(/_(up|dn|mix|no)3?$/,'')); const said=ids.filter(i=>!L2.some(s=>s.id===i)&&TALK().includes(i)&&!i.startsWith('why_')); ids=[...L2.filter(s=>want.some(w=>s.id===w||s.id.startsWith(w+'_')||(w.startsWith('v_')&&s.id.startsWith('v_')))).map(s=>s.id),...said].slice(0,4); if(!ids.length) all=true; } }
+  v.hist.push({q:heard,a:ids.map(i=>VOICE_LINES[i][0]).join(' ')||text||'تحليل كامل'}); if(all){ v.cur=null; return tell(steps().filter(s=>s.id!=='mom_no')); }
+  if(ids.length){ const T=ids.map(i=>by[i]||{id:i,d:[]}); return tell(T); }
+  // an answer with no recorded sentence: shown, and read by a woman's Arabic voice when the phone has one
+  put(heard,''); const q2=document.createElement('div'); q2.className='va-l'; q2.innerHTML=`<p>${esc(text)}</p>`; $('vaS').replaceChildren(q2); const vo=window.speechSynthesis&&speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang)&&/laila|layla|salma|zariyah|hoda|amina|mariam|female|noura/i.test(x.name)); if(vo&&!v.mute){ const m=new SpeechSynthesisUtterance(text); m.voice=vo; m.lang=vo.lang; speechSynthesis.speak(m); } else if(!await say(v,run,['written'])) return; state('done'); }
+document.addEventListener('visibilitychange',()=>{ if(!V) return; if(document.hidden){ if(V.mic){ micOff(V); state('idle'); } else if(V.st==='play') state('pause'); } else V.dirty=true; });
 
 /* ---------- drawing ---------- */
-let C=null,Ck=''; const cols=()=>{ const k=R.dataset.acc+''; if(C&&Ck===k) return C; Ck=k; const s=getComputedStyle(R), g=n=>s.getPropertyValue(n).trim(); return C={bg:g('--n0'),l:g('--nl'),l2:g('--nl2'),t:g('--nt'),m:g('--nm'),a1:g('--a1'),a2:g('--a2'),up:g('--nup'),dn:g('--ndn'),rgb:g('--argb'),ink:g('--nink')}; };
-const fit=cv=>{ const z=Math.min(2.5,devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight; if(cv.width!==Math.round(w*z)||cv.height!==Math.round(h*z)){ cv.width=Math.round(w*z); cv.height=Math.round(h*z); V.dirty=true; } const x=cv.getContext('2d'); x.setTransform(z,0,0,z,0,0); return [x,w,h]; };
-function move(to,ms){ const v=V, L=Array.isArray(to)?to:[to]; v.mv={L,t:performance.now(),ms:Math.max(500,Math.min(ms*.8,L.length*420+300)),from:v.cur}; }
-function loop(){ const v=V; if(!v) return; v.raf=requestAnimationFrame(loop); const n=performance.now(), q=calm(); if(document.hidden) return; if(v.st==='idle'||v.st==='done'){ if(!v.dirty&&n-(v.pn||0)<(q?1000:60)) return; } else if(n-(v.pn||0)<(q?200:15)) return; v.pn=n; v.dirty=false; if(n-(v.hn||0)>2000){ v.hn=n; head(); } wave(n,q); chart(n,q); }
-function wave(n,q){ const v=V, [x,w,h]=fit($('vaW')), c=cols(); x.clearRect(0,0,w,h); let lv=.06; if(v.lv&&v.st==='play'){ const f=v.lv.t()*20, i=Math.floor(f), e=v.lv.env, a=+e[i]||0, b=+e[i+1]||0; lv=Math.max(.06,(a+(b-a)*(f-i))/9); } else if(v.st==='hear') lv=q?.35:.3+.16*Math.sin(n/170); v.sm=(v.sm||0)+(lv-(v.sm||0))*(q?1:.28); const s=v.sm, N=Math.floor(w/7), mid=(N-1)/2; x.lineCap='round'; x.lineWidth=3.2;
-  const g=x.createLinearGradient(0,0,w,0); g.addColorStop(0,`rgba(${c.rgb},.15)`); g.addColorStop(.5,c.a1); g.addColorStop(1,`rgba(${c.rgb},.15)`); x.strokeStyle=g; x.shadowColor=`rgba(${c.rgb},.7)`; x.shadowBlur=s>.15?12:0; x.beginPath();
-  for(let i=0;i<N;i++){ const d=Math.abs(i-mid)/mid, bell=Math.pow(1-d*d,1.4), k=q?.7:.55+.45*Math.sin(i*1.7+n/95+Math.sin(i*.6)*2), y=Math.max(1.2,bell*k*s*h*.46), X0=w/2+(i-mid)*7; x.moveTo(X0,h/2-y); x.lineTo(X0,h/2+y); } x.stroke(); x.shadowBlur=0; }
-function chart(n,q){ const v=V, [x,W,H]=fit($('vaC')), c=cols(), d=v.d[v.tf]; x.clearRect(0,0,W,H); x.textBaseline='middle'; if(!d){ x.fillStyle=c.m; x.font='500 14px "IBM Plex Sans Arabic"'; x.textAlign='center'; x.fillText('جارٍ تحميل الشموع…',W/2,H/2); v.dirty=true; if(n-(v.rt||0)>1000){ v.rt=n; v.d[v.tf]=look(v.tf); } return; }
-  const AX=54, w=W-AX, pad=11, B=d.c.slice(d.from), step=w/(B.length+pad), dec=(X.ASSETS[v.a]||{}).dec||2; if(!v.scale){ let lo=1/0,hi=-1/0; B.forEach(b=>{ lo=Math.min(lo,b.l); hi=Math.max(hi,b.h); }); const p=(hi-lo)*.1; v.scale=[lo-p,hi+p]; } const [lo,hi]=v.scale, Y=p=>(hi-p)/(hi-lo)*H, X0=i=>(i-d.from+.5)*step+4, on=q?1:cl((n-v.tfAt)/900,0,1);
-  x.font='500 10.5px "IBM Plex Sans"'; x.textAlign='left'; const raw=(hi-lo)/6, mg=Math.pow(10,Math.floor(Math.log10(raw))), st=[1,2,2.5,5,10].map(k=>k*mg).find(k=>k>=raw); for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){ const y=Y(p); if(y<10||y>H-10) continue; x.strokeStyle=c.l; x.lineWidth=1; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.fillStyle=c.m; x.fillText(X.fp(v.a,p),w+6,y); }
-  const age=o=>q?1:cl((n-o.at)/650,0,1), txt=(s,X1,y,col,o={})=>{ x.font=`${o.b||600} ${o.z||11}px "IBM Plex Sans","IBM Plex Sans Arabic"`; x.textAlign=o.al||'center'; if(o.bg){ const tw=x.measureText(s).width+12, L=o.al==='left'?X1-6:o.al==='right'?X1-tw+6:X1-tw/2; x.fillStyle=o.bg; x.beginPath(); x.roundRect(L,y-9.5,tw,19,6); x.fill(); } x.fillStyle=col; x.fillText(s,X1,y); };
-  // zones lie under the candles
-  v.it.forEach(o=>{ if(o.t!=='zone') return; const k=ease(age(o)), X1=X0(o.i), y1=Y(o.hi), y2=Y(o.lo), col=o.k==='h'?c.dn:c.up; if(!k) return; x.save(); x.globalAlpha=.2*k; x.fillStyle=col; x.fillRect(X1,y1,(w-X1)*k,Math.max(4,y2-y1)); x.globalAlpha=.75*k; x.strokeStyle=col; x.lineWidth=1; x.beginPath(); const e=o.k==='h'?y1:y2; x.moveTo(X1,e); x.lineTo(X1+(w-X1)*k,e); x.stroke(); x.restore(); });
-  const N=B.length; B.forEach((b,i)=>{ const a=cl(on*(N+14)-i,0,14)/14; if(a<=0) return; const up=b.c>=b.o, X1=X0(d.from+i), col=up?c.up:c.dn, m=Y((b.o+b.c)/2), yy=p=>m+(Y(p)-m)*ease(a); x.globalAlpha=a; x.strokeStyle=x.fillStyle=col; x.lineWidth=1; x.beginPath(); x.moveTo(X1,yy(b.h)); x.lineTo(X1,yy(b.l)); x.stroke(); const t=Math.min(yy(b.o),yy(b.c)); x.fillRect(X1-step*.34,t,step*.68,Math.max(1.2,Math.abs(yy(b.c)-yy(b.o)))); }); x.globalAlpha=1;
-  { const p=X.last(v.a), y=cl(Y(p),10,H-10); x.setLineDash([2,4]); x.strokeStyle=c.a2; x.globalAlpha=.6; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.setLineDash([]); x.globalAlpha=1; x.fillStyle=c.a2; x.beginPath(); x.roundRect(w+1,y-10,AX-3,20,6); x.fill(); txt(X.fp(v.a,p),w+AX/2,y,c.ink,{z:10.5,b:700}); }
-  const old=v.it.some(o=>o.t==='go'), tags=[];   // labels keep away from each other
-  const tag=(s,X1,y,col,o,dy)=>{ x.font='600 11px "IBM Plex Sans"'; const tw=x.measureText(s).width+(o.bg?12:2), th=o.bg?19:13; X1=cl(X1,tw/2+2,w-tw/2-2); const free=y1=>y1>8&&y1<H-9&&!tags.some(t=>Math.abs(t[0]-X1)<(t[2]+tw)/2&&Math.abs(t[1]-y1)<(t[3]+th)/2), g=Math.sign(dy)*5; let Y1=cl(y,11,H-11); for(const k of [0,1,2,3,4,5,-6,-7,-8,-9]) if(free(y+k*g)){ Y1=y+k*g; break; } tags.push([X1,Y1,tw,th]); txt(s,X1,Y1,col,o); };
-  v.it.forEach(o=>{ const k=ease(age(o)); if(k<=0||o.t==='zone') return; x.save(); x.globalAlpha=k; x.lineWidth=1.6; const line=(X1,y1,X2,y2)=>{ x.beginPath(); x.moveTo(X1,y1); x.lineTo(X1+(X2-X1)*k,y1+(y2-y1)*k); x.stroke(); };
-    if(o.t==='zz'){ const z=q?1:cl((n-o.at)/(o.s.length*140),0,1)*(o.s.length-1); x.globalAlpha=old?.3:.7; x.strokeStyle=c.t; x.lineWidth=1.3; x.beginPath(); o.s.forEach((s,i)=>{ const X1=X0(s.i), y=Y(s.p); if(!i) return x.moveTo(X1,y); const r=q?1:cl(z-i+1,0,1); if(r>0){ const p=o.s[i-1]; x.lineTo(X0(p.i)+(X1-X0(p.i))*r,Y(p.p)+(y-Y(p.p))*r); } }); x.stroke(); }
-    else if(o.t==='pt'){ const X1=X0(o.i), y=Y(o.p), up=o.k==='h'; x.fillStyle=c.a1; x.beginPath(); x.arc(X1,y,2.8*k,0,7); x.fill(); if(o.n) tag(o.n,X1,y+(up?-13:13),/HH|HL/.test(o.n)?c.up:c.dn,{},up?-15:15); }
-    else if(o.t==='br'){ const y=Y(o.p), X1=X0(o.a), X2=X0(o.b), col=o.d>0?c.up:c.dn; x.strokeStyle=col; line(X1,y,X2,y); x.beginPath(); x.arc(X2,y,3.2,0,7); x.fillStyle=col; x.fill(); if(k>.4) tag(o.n,(X1+X2)/2,y+(o.d>0?-12:12),c.bg,{bg:col,b:700},o.d>0?-19:19); }
-    else if(o.t==='eq'||o.t==='liq'){ const y=Y(o.p), X1=X0(o.t==='eq'?o.a:o.i), X2=w; x.strokeStyle=c.a1; x.setLineDash([5,4]); line(X1,y,X2,y); x.setLineDash([]); if(o.t==='eq') [o.a,o.b].forEach(i=>{ x.beginPath(); x.arc(X0(i),y,4,0,7); x.stroke(); }); if(k>.4) tag(o.n,X1+(w-X1)*.62,y+(o.k==='h'?-13:13),c.ink,{bg:c.a1,b:700},o.k==='h'?-19:19); }
-    else if(o.t==='swp'){ const y=Y(o.p), X1=X0(o.a), X2=X0(o.b), yx=Y(o.x); x.strokeStyle=c.a1; x.setLineDash([3,3]); line(X1,y,X2+8,y); x.setLineDash([]); x.lineWidth=2; x.beginPath(); x.arc(X2,yx,7*k,0,7); x.stroke(); if(k>.4) tag('سحب سيولة',X2,yx+(o.d>0?-20:20),c.ink,{bg:c.a1,b:600},o.d>0?-19:19); }
-    else if(o.t==='ring'){ const r=q?7:7+4*Math.sin(n/260), X1=X0(o.i), y=Y(o.p); x.strokeStyle=c.a1; x.lineWidth=2; x.beginPath(); x.arc(X1,y,r,0,7); x.stroke(); }
-    else if(o.t==='go'){ const X1=X0(d.N-1), y1=Y(d.px), up=o.k==='h', yB=Y(o.p), yE=cl(yB+(up?-1:1)*H*.07,12,H-12), X2=w-step*5, X3=w-step*1.2, col=up?c.up:c.dn, z=q?1:cl((n-o.at)/1100,0,1); x.strokeStyle=col; x.lineWidth=2.2; x.setLineDash([5,4]); x.beginPath(); x.moveTo(X1,y1); const r=Math.min(1,z*1.6), r2=cl((z-.62)/.38,0,1); x.lineTo(X1+(X2-X1)*r,y1+(yB-y1)*r); if(r2) x.lineTo(X2+(X3-X2)*r2,yB+(yE-yB)*r2); x.stroke(); x.setLineDash([]); if(z===1){ const a=Math.atan2(yE-yB,X3-X2); x.fillStyle=col; x.beginPath(); x.moveTo(X3+5*Math.cos(a),yE+5*Math.sin(a)); [2.500,-2.500].forEach(g=>x.lineTo(X3+9*Math.cos(a+g),yE+9*Math.sin(a+g))); x.fill(); } }
+const C={bg:'#0d1424',ln:'rgba(148,170,215,.10)',tx:'#8f9bb3',w:'#f4f6fb',up:'#ffffff',dn:'#f79a3c',or:'#ff9a2e',teal:'#6fd0e6',res:'196,96,66',sup:'62,170,140'}, FN='"IBM Plex Sans","IBM Plex Sans Arabic"';
+const fit=cv=>{ const z=Math.min(2,devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight; if(cv.width!==Math.round(w*z)||cv.height!==Math.round(h*z)){ cv.width=Math.round(w*z); cv.height=Math.round(h*z); } const x=cv._x||(cv._x=cv.getContext('2d')); x.setTransform(z,0,0,z,0,0); return [x,w,h]; };
+const MW=new Map(), tw=(x,s,f)=>{ const k=f+s; let w=MW.get(k); if(w==null){ if(MW.size>600) MW.clear(); x.font=f; MW.set(k,w=x.measureText(s).width); } return w; };
+function move(to,ms){ const v=V, L=Array.isArray(to)?to:[to]; v.mv={L,t:performance.now(),ms:cl(L.length*430,650,Math.max(700,ms*.8)),from:v.cur}; }
+function loop(){ const v=V; if(!v) return; v.raf=requestAnimationFrame(loop); if(document.hidden) return; const n=performance.now(), q=calm(), rest=v.st==='idle'||v.st==='done', busy=n-v.tfAt<1300||v.camOn; if(n-(v.pn||0)<(q?160:31)) return; if(n-(v.hn||0)>3000){ v.hn=n; head(); v.dirty=true; } if(rest&&!v.dirty&&!busy) return; v.pn=n; v.dirty=false; wave(n,q); chart(n,q); }
+function wave(n,q){ const v=V, [x,w,h]=fit($('vaW')); x.clearRect(0,0,w,h); let lv=.05; const T=v.talk; if(T&&v.st==='play'){ let p=T.pos, i=0; while(i<T.len.length-1&&p>=T.len[i]) p-=T.len[i++]; const e=T.env[i]||'', f=p*20, j=Math.floor(f), a=+e[j]||0, b=+e[j+1]||0; lv=Math.max(.07,(a+(b-a)*(f-j))/9); } else if(v.st==='hear') lv=.1+v.lvl*.9; else if(v.st==='play') lv=.14; v.sm=(v.sm||.05)+(lv-(v.sm||.05))*(q?1:.35); const s=v.sm, t=q?0:n/1000, P=34;
+  const g=x.createLinearGradient(0,0,w,0); g.addColorStop(0,'rgba(255,130,20,0)'); g.addColorStop(.2,'#ff8a1c'); g.addColorStop(.6,'#ffc24a'); g.addColorStop(.85,'#fff3d6'); g.addColorStop(1,'rgba(255,243,214,0)'); x.globalCompositeOperation='lighter'; x.strokeStyle=g; x.lineJoin='round';
+  for(let k=0;k<8;k++){ x.beginPath(); for(let i=0;i<=P;i++){ const u=i/P, hump=.55*Math.exp(-Math.pow((u-.3-.05*Math.sin(t*.9))/.13,2))+Math.exp(-Math.pow((u-.62+.05*Math.sin(t*.7))/.15,2)), y=h/2+Math.sin(u*(11+k*.8)+t*(3+k*.35)+k*.8)*hump*s*h*.46*(1-k*.09); i?x.lineTo(u*w,y):x.moveTo(u*w,y); } if(k<3){ x.globalAlpha=.1; x.lineWidth=9; x.stroke(); x.globalAlpha=.16; x.lineWidth=4; x.stroke(); } x.globalAlpha=.8-k*.06; x.lineWidth=1.3; x.stroke(); } x.globalAlpha=1; x.globalCompositeOperation='source-over'; }
+const NICE=[1,2,2.5,5,10];
+function chart(n,q){ const v=V, [x,W,H]=fit($('vaC')), d=v.d[v.tf], AX=52, BX=22, w=W-AX, B=H-BX, TP=52; x.clearRect(0,0,W,H); x.textBaseline='middle'; if(!d){ x.fillStyle=C.tx; x.font='500 14px '+FN; x.textAlign='center'; x.fillText('جارٍ تحميل الشموع…',W/2,H/2); if(n-(v.rt||0)>1000){ v.rt=n; v.d[v.tf]=look(v.tf); } v.dirty=true; return; }
+  // the view glides to the part being explained
+  const pad=8, want=v.camTo?[Math.max(0,v.camTo[0]),v.camTo[1]]:[d.from,d.N-1]; { const wide=Math.max(38,want[1]-want[0]+1); want[0]=Math.max(0,want[1]-wide+1); } let lo=1/0,hi=-1/0; for(let i=want[0];i<=want[1]&&i<d.N;i++){ lo=Math.min(lo,d.c[i].l); hi=Math.max(hi,d.c[i].h); } v.it.forEach(o=>{ if(o.t==='zone'&&o.hot){ if(o.hi-hi<d.at*5) hi=Math.max(hi,o.hi); if(lo-o.lo<d.at*5) lo=Math.min(lo,o.lo); } }); const gp=(hi-lo)*.09, to=[want[0],want[1]+pad,lo-gp,hi+gp]; if(!v.cam||q) v.cam=to; else { let far=0; v.cam=v.cam.map((c,i)=>{ const g=to[i]-c; far=Math.max(far,Math.abs(g)/((i>1?hi-lo:60)||1)); return c+g*.16; }); v.camOn=far>.002; if(!v.camOn) v.cam=to; }
+  const [c0,c1,pl,ph]=v.cam, step=w/(c1-c0+1), X0=i=>(i-c0+.5)*step, Y=p=>TP+(ph-p)/(ph-pl)*(B-TP-6), P=y=>ph-(y-TP)/(B-TP-6)*(ph-pl), on=q?1:cl((n-v.tfAt)/900,0,1), f=p=>X.fp(v.a,p), fa=p=>p>=1e4?Math.round(p).toLocaleString('en-US'):f(p);
+  const txt=(s,a,b,col,o={})=>{ const fo=`${o.b||600} ${o.z||12}px ${FN}`; if(o.bg){ const t=tw(x,s,fo)+(o.px||10), L=o.al==='left'?a-5:a-t/2; x.fillStyle=o.bg; x.beginPath(); x.roundRect(L,b-(o.h||18)/2,t,o.h||18,o.r==null?5:o.r); x.fill(); if(o.br){ x.strokeStyle=o.br; x.lineWidth=1.2; x.stroke(); } } x.font=fo; x.textAlign=o.al||'center'; x.fillStyle=col; x.fillText(s,a,b+.5); };
+  // price and time grid
+  const raw=(ph-pl)/6, mg=Math.pow(10,Math.floor(Math.log10(raw))), st=NICE.map(k=>k*mg).find(k=>k>=raw); x.lineWidth=1; for(let p=Math.ceil(pl/st)*st;p<ph;p+=st){ const y=Math.round(Y(p))+.5; if(y<TP||y>B-8) continue; x.strokeStyle=C.ln; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); txt(fa(p),w+AX/2,y,C.tx,{z:10.5,b:500}); }
+  const ms=MS[v.tf], tick=v.tf==='15m'?(c1-c0<50?3:6)*36e5:v.tf==='1H'?(c1-c0<50?12:24)*36e5:5*864e5, off=new Date().getTimezoneOffset()*6e4; let lx=-99; for(let i=Math.max(0,Math.ceil(c0));i<d.N&&i<=c1;i++){ const t=d.c[i].t-off; if(t%tick>=ms) continue; const a=X0(i); if(a<16||a>w-16||a-lx<44) continue; lx=a; x.strokeStyle=C.ln; x.beginPath(); x.moveTo(a,TP); x.lineTo(a,B); x.stroke(); const D=new Date(d.c[i].t); txt(D.getHours()<(ms/36e5||1)&&v.tf!=='15m'||D.getHours()===0?`${D.getDate()}/${D.getMonth()+1}`:String(D.getHours()).padStart(2,'0')+':00',a,B+11,C.tx,{z:10.5,b:500}); }
+  x.save(); x.beginPath(); x.rect(0,0,w,B); x.clip(); const age=o=>q?1:cl((n-o.at)/650,0,1);
+  v.it.forEach(o=>{ if(o.t!=='zone') return; const k=ease(age(o)); if(!k) return; const a=Math.max(0,X0(o.i)), y1=Y(o.hi), y2=Y(o.lo), z=o.k==='h'?C.res:C.sup; x.fillStyle=`rgba(${z},${.3*k})`; x.fillRect(a,y1,(w-a)*k,Math.max(5,y2-y1)); x.strokeStyle=`rgba(${z},${.9*k})`; x.lineWidth=1; const e=Math.round(o.k==='h'?y1:y2)+.5; x.beginPath(); x.moveTo(a,e); x.lineTo(a+(w-a)*k,e); x.stroke(); });
+  const i0=Math.max(0,Math.floor(c0)), i1=Math.min(d.N-1,Math.ceil(c1)), cnt=i1-i0+1; for(const up of [true,false]){ x.fillStyle=x.strokeStyle=up?C.up:C.dn; x.lineWidth=cl(step*.16,1,1.8); x.beginPath(); for(let i=i0;i<=i1;i++){ const b=d.c[i]; if((b.c>=b.o)!==up||(i-i0)>on*(cnt+1)) continue; const a=X0(i); x.moveTo(a,Y(b.h)); x.lineTo(a,Y(b.l)); } x.stroke(); for(let i=i0;i<=i1;i++){ const b=d.c[i]; if((b.c>=b.o)!==up||(i-i0)>on*(cnt+1)) continue; const y=Y(Math.max(b.o,b.c)); x.fillRect(X0(i)-step*.36,y,step*.72,Math.max(1.4,Y(Math.min(b.o,b.c))-y)); } }
+  { const y=Math.round(Y(X.last(v.a)))+.5; x.setLineDash([2,4]); x.strokeStyle='rgba(244,246,251,.45)'; x.lineWidth=1; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); x.setLineDash([]); }
+  // drawings: thin white lines with their name on the line; the one being explained is brighter and shows its handles
+  const tags=[], tag=(s,a,y,o,dir)=>{ const fo=`600 12px ${FN}`, t=tw(x,s,fo)+4; a=cl(a,t/2+3,w-t/2-3); let y1=cl(y,TP+4,B-8); const free=z=>z>TP-4&&z<B-6&&!tags.some(g=>Math.abs(g[0]-a)<(g[2]+t)/2&&Math.abs(g[1]-z)<14); for(const k of [0,1,2,3,-4,-5,-6]) if(free(y1+k*5*dir)){ y1+=k*5*dir; break; } tags.push([a,y1,t]); txt(s,a,y1,o.hot?C.w:'rgba(244,246,251,.72)',o.on?{bg:C.bg,h:14,r:2,px:8}:{}); }, dotAt=(a,y)=>{ x.fillStyle=C.bg; x.strokeStyle=C.teal; x.lineWidth=1.8; x.beginPath(); x.arc(a,y,3.6,0,7); x.fill(); x.stroke(); };
+  const go=v.it.some(o=>o.t==='go'); v.it.forEach(o=>{ const k=ease(age(o)); if(k<=0||o.t==='zone') return; x.save(); x.globalAlpha=k*(o.hot?1:.62); x.strokeStyle=C.w; x.lineWidth=o.hot?1.6:1.1; const line=(a,y,b,z)=>{ x.beginPath(); x.moveTo(a,y); x.lineTo(a+(b-a)*k,y+(z-y)*k); x.stroke(); };
+    if(o.t==='zz'){ if(go) x.globalAlpha=.25; const z=q?99:(n-o.at)/140; x.lineWidth=1.1; x.beginPath(); o.s.forEach((s,i)=>{ const a=X0(s.i), y=Y(s.p); if(!i) return x.moveTo(a,y); const r=cl(z-i+1,0,1), p=o.s[i-1]; if(r>0) x.lineTo(X0(p.i)+(a-X0(p.i))*r,Y(p.p)+(y-Y(p.p))*r); }); x.stroke(); }
+    else if(o.t==='pt'){ const a=X0(o.i), y=Y(o.p), up=o.k==='h'; if(o.hot) dotAt(a,y); if(o.n&&a>0) tag(o.n,a,y+(up?-13:13),o,up?-1:1); }
+    else if(o.t==='br'){ const y=Y(o.p), a=X0(o.a), b=X0(o.b); line(a,y,b,y); if(o.hot){ dotAt(a,y); if(k>.9) dotAt(b,y); } if(k>.4) tag(o.n,(a+b)/2,b-a>70?y:y+(o.d>0?-12:12),{hot:o.hot,on:b-a>70},o.d>0?-1:1); }
+    else if(o.t==='eq'||o.t==='liq'){ const y=Y(o.p), a=X0(o.t==='eq'?o.a:o.i); line(a,y,w,y); if(o.hot) (o.t==='eq'?[o.a,o.b]:[o.i]).forEach(i=>dotAt(X0(i),y)); if(k>.4) tag(o.n,Math.max(a,0)+(w-Math.max(a,0))*.62,y,{hot:o.hot,on:1},o.k==='h'?-1:1); }
+    else if(o.t==='half'){ const y=Y(o.p); x.setLineDash([6,5]); line(0,y,w,y); x.setLineDash([]); tag('50%',28,y,{hot:o.hot,on:1},-1); }
+    else if(o.t==='swp'){ const y=Y(o.p), a=X0(o.a), b=X0(o.b), z=Y(o.x); line(a,y,b+step,y); x.strokeStyle=C.or; x.lineWidth=2; x.beginPath(); x.arc(b,z,9*k,0,7); x.stroke(); if(k>.4) tag('سحب سيولة',b,z+(o.d>0?-20:20),o,o.d>0?-1:1); }
+    else if(o.t==='ring'){ if(!o.hot) return x.restore(); const r=q?9:9+4*Math.sin(n/260); x.strokeStyle=C.or; x.lineWidth=2; x.beginPath(); x.arc(X0(o.i),Y(o.p),r,0,7); x.stroke(); }
+    else if(o.t==='mom'){ if(!o.hot) return x.restore(); let t=1/0,b=-1/0; for(let i=o.i;i<=o.j;i++){ t=Math.min(t,Y(d.c[i].h)); b=Math.max(b,Y(d.c[i].l)); } x.strokeStyle=C.or; x.setLineDash([4,4]); x.beginPath(); x.roundRect(X0(o.i)-step*.7,t-7,(o.j-o.i+1.4)*step,b-t+14,7); x.stroke(); x.setLineDash([]); }
+    else if(o.t==='go'){ const a=X0(d.N-1), y1=Y(d.px), up=o.k==='h', yB=Y(o.p), yE=cl(yB+(up?-26:26),TP+4,B-10), b=w-step*4.2, c=w-step*1.3-6, z=q?1:cl((n-o.at)/1100,0,1), r=Math.min(1,z*1.6), r2=cl((z-.62)/.38,0,1); x.strokeStyle=x.fillStyle=up?'#7fe3bd':'#ff9b86'; x.lineWidth=2.4; x.setLineDash([6,5]); x.beginPath(); x.moveTo(a,y1); x.lineTo(a+(b-a)*r,y1+(yB-y1)*r); if(r2) x.lineTo(b+(c-b)*r2,yB+(yE-yB)*r2); x.stroke(); x.setLineDash([]); if(z===1){ const g=Math.atan2(yE-yB,c-b); x.beginPath(); x.moveTo(c+6*Math.cos(g),yE+6*Math.sin(g)); [2.5,-2.5].forEach(e=>x.lineTo(c+10*Math.cos(g+e),yE+10*Math.sin(g+e))); x.fill(); } }
     x.restore(); });
-  v.it.forEach(o=>{ if(o.t==='zone'&&age(o)>.4) tag(o.n,Math.min(w-34,X0(o.i)+36),(Y(o.hi)+Y(o.lo))/2+(o.k==='h'?-1:1)*(Math.max(4,Math.abs(Y(o.lo)-Y(o.hi)))/2+12),o.k==='h'?c.dn:c.up,{bg:c.bg},o.k==='h'?-19:19); });
-  // the pointer
-  if(v.mv&&v.st!=='idle'){ const M=v.mv, P=M.L.map(p=>[X0(p.i),cl(Y(p.p),6,H-6)]), z=q?1:cl((n-M.t)/M.ms,0,1), f=v.cur&&M.from||[W*.8,H*.9], Q=[f,...P], u=(M.L.length>1?z:ease(z))*(Q.length-1), i=Math.min(Q.length-2,Math.floor(u)), r=u-i, sm=r*r*(3-2*r); v.cur=[Q[i][0]+(Q[i+1][0]-Q[i][0])*sm,Q[i][1]+(Q[i+1][1]-Q[i][1])*sm];
-    if(v.st!=='done'){ const [a,b]=v.cur; x.strokeStyle=c.l2; x.lineWidth=1; x.setLineDash([3,4]); x.beginPath(); x.moveTo(a,0); x.lineTo(a,H); x.moveTo(0,b); x.lineTo(w,b); x.stroke(); x.setLineDash([]); const pr=hi-b/H*(hi-lo); x.fillStyle=c.t; x.beginPath(); x.roundRect(w+1,b-9,AX-3,18,5); x.fill(); txt(X.fp(v.a,pr),w+AX/2,b,c.bg,{z:10,b:600});
-      x.fillStyle=c.a1; x.strokeStyle=c.bg; x.lineWidth=1.5; x.beginPath(); x.moveTo(a,b); x.lineTo(a+4.500,b+15); x.lineTo(a+8,b+9); x.lineTo(a+14.500,b+7); x.closePath(); x.fill(); x.stroke(); const side=a>w-76; txt('المحلل',side?a-8:a+18,b+20,c.ink,{bg:c.a1,z:11,al:side?'right':'left'}); } } }
+  v.it.forEach(o=>{ if(o.t==='zone'&&age(o)>.4){ const y=(Y(o.hi)+Y(o.lo))/2; tag(o.n,Math.max(30,X0(o.i)+40),Math.abs(Y(o.lo)-Y(o.hi))>15?y:y+(o.k==='h'?-14:14),{hot:1},o.k==='h'?-1:1); } }); x.restore();
+  { const p=X.last(v.a), y=cl(Y(p),TP,B-10); txt(fa(p),w+AX/2,y,'#0d1424',{bg:'#fff',z:10.5,b:700,px:8,h:19,r:4}); }
+  // the pointer with its cross, the price on the right and the time below
+  let at=d.N-1; if(v.mv&&v.st!=='idle'){ const M=v.mv, Q=[M.from||[W*.75,B*.9],...M.L.map(p=>[cl(X0(p.i),4,w-4),cl(Y(p.p),TP,B-6)])], z=q?1:cl((n-M.t)/M.ms,0,1), u=(M.L.length>1?z:ease(z))*(Q.length-1), i=Math.min(Q.length-2,Math.floor(u)), r=u-i, m=r*r*(3-2*r), a=Q[i][0]+(Q[i+1][0]-Q[i][0])*m, b=Q[i][1]+(Q[i+1][1]-Q[i][1])*m; v.cur=[a,b]; at=cl(Math.round(a/step+c0-.5),0,d.N-1);
+    if(v.st!=='done'){ x.strokeStyle='rgba(244,246,251,.42)'; x.lineWidth=1; x.beginPath(); x.moveTo(Math.round(a)+.5,TP); x.lineTo(Math.round(a)+.5,B); x.moveTo(0,Math.round(b)+.5); x.lineTo(w,Math.round(b)+.5); x.stroke(); txt(fa(P(b)),w+AX/2,b,C.w,{bg:'#2b3550',z:10.5,px:8,h:19,r:4}); const D=new Date(d.c[at].t); txt(`${D.getDate()}/${D.getMonth()+1} ${String(D.getHours()).padStart(2,'0')}:${String(D.getMinutes()).padStart(2,'0')}`,cl(a,40,w-40),B+11,C.w,{bg:'#2b3550',z:10.5,px:10,h:19,r:4});
+      x.fillStyle='#fff'; x.strokeStyle='#0d1424'; x.lineWidth=1.4; x.beginPath(); x.moveTo(a,b); x.lineTo(a+4.6,b+16); x.lineTo(a+8.2,b+9.6); x.lineTo(a+15,b+7.4); x.closePath(); x.fill(); x.stroke(); const s='المحللة', L=tw(x,s,`600 12px ${FN}`)+16, sx=a+16+L>w?a-L/2-4:a+16+L/2; txt(s,sx,b+25>B?b-18:b+24,C.or,{bg:'#1b1510',br:C.or,z:12,px:16,h:22,r:8}); } }
+  // name and candle values, as on any trading chart
+  const b=d.c[at], up=b.c>=b.o, A=X.ASSETS[v.a]; x.direction='ltr'; txt(String(A.sym).replace('/',''),12,15,C.w,{al:'left',z:13,b:700}); let px=12; [['O',b.o],['H',b.h],['L',b.l],['C',b.c]].forEach(([k,p])=>{ const s=k+' '+f(p), fo=`500 10.5px ${FN}`; txt(s,px,35,up?C.w:C.dn,{al:'left',z:10.5,b:500}); px+=tw(x,s,fo)+8; }); }
 
 /* ways in */
-const card=`<a class="card link1 va-in" href="#voice"><i class="b-i">${ic('mic',22,1)}</i><span class="tx"><b>المحلل الصوتي</b><small>يرسم على الشارت ويشرحلك بالصوت</small></span><span class="va-e" aria-hidden="true">${'<i></i>'.repeat(5)}</span></a>`;
+const ic=(n,z)=>window.PI&&PI[n]?F(PI[n][1],z):'';
+const card=`<a class="card link1 va-in" href="#voice"><i class="b-i">${ic('mic',22)}</i><span class="tx"><b>المحللة الصوتية</b><small>احچي وياها، وترسملك على الشارت</small></span><span class="va-e" aria-hidden="true">${'<i></i>'.repeat(5)}</span></a>`;
 const hv=VIEWS.home; VIEWS.home=function(){ const h=hv.apply(this,arguments); return h.includes('class="qa"')?h.replace(/(<nav class="qa">[\s\S]*?<\/nav>)/,'$1'+card.replace(/\$/g,'$$$$')):h; };
 });
 })();
