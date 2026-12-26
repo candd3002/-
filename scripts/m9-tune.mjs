@@ -72,7 +72,7 @@ function tune() {
   for (const c of candidates(P)) {
     const s = score(B, c.P, cut);
     const ok = s.train.pips >= base.train.pips * 1.03 + 50 && s.test.pips >= base.test.pips * 1.03 + 20 &&
-      s.test.dd <= base.test.dd * 1.1 + 20 && s.test.n >= 30 && s.test.pips > 0 &&
+      s.test.dd <= base.test.dd && s.test.n >= Math.max(30, base.test.n * 0.8) && s.test.pips > 0 &&
       s.q.filter((v, i) => v >= base.q[i]).length >= 3;   // better in at least 3 of the 4 quarters, not one lucky stretch
     console.log((ok ? "✓ " : "  ") + c.g + "." + c.k + " " + c.from + "→" + c.to + ": train " + s.train.pips + ", test " + s.test.pips + " (dd " + s.test.dd + ", n " + s.test.n + ") · quarters " + s.q.join("/"));
     if (ok && (!best || s.train.pips + s.test.pips > best.s.train.pips + best.s.test.pips)) best = { c, s };
