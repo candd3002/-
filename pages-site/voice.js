@@ -148,7 +148,7 @@ function state(s){ const v=V; v.st=s; v.dirty=true; v.el.dataset.st=s; const b=v
 const SILENT=(()=>{ const n=800, u=new Uint8Array(44+n).fill(128), d=new DataView(u.buffer), w=(p,s)=>[...s].forEach((c,i)=>u[p+i]=c.charCodeAt(0)); w(0,'RIFF'); d.setUint32(4,36+n,true); w(8,'WAVEfmt '); d.setUint32(16,16,true); d.setUint16(20,1,true); d.setUint16(22,1,true); d.setUint32(24,8000,true); d.setUint32(28,8000,true); d.setUint16(32,1,true); d.setUint16(34,8,true); w(36,'data'); d.setUint32(40,n,true); return u; })();
 function mkAudio(){ try{ const au=new Audio(); au.setAttribute('playsinline',''); session('playback'); au.src=URL.createObjectURL(new Blob([SILENT],{type:'audio/wav'})); const p=au.play(); if(p) p.catch(()=>{}); return au; }catch(e){ return null; } }
 function wake(){ const v=V; if(v.au) return; v.au=mkAudio(); if(v.au){ v.au.muted=v.mute; v.url=v.au.src; } }
-const clip=(v,id)=>v.buf[id]||(v.buf[id]=fetch('voice/'+id+'.mp3?v=8').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(()=>{ delete v.buf[id]; return null; }));
+const clip=(v,id)=>v.buf[id]||(v.buf[id]=fetch('voice/'+id+'.mp3?v=9').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(()=>{ delete v.buf[id]; return null; }));
 const envOf=id=>VOICE_LINES[id]?VOICE_LINES[id][1]:'';
 const hush=v=>{ if(v.au) try{ v.au.pause(); }catch(e){} if(window.speechSynthesis) speechSynthesis.cancel(); };
 async function say(v,run,ids){ const B=v.au?await Promise.race([Promise.all(ids.map(i=>clip(v,i))),wait(4000)]):null; if(v.run!==run) return false; const len=ids.map(i=>envOf(i).length*.05), all=len.reduce((a,b)=>a+b,0), T=v.talk={env:ids.map(envOf),len,pos:0}, au=v.au; let snd=!!(B&&B.every(Boolean)), still=0, tries=0, spent=0, seen=0, over=false;
