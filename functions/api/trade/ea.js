@@ -2,13 +2,16 @@
 import { json, readSession } from "../../../lib/auth.js";
 import { getAccount, saveAccount } from "../../../lib/account.js";
 import { eaState, eaSave, eaConnected, newEaToken } from "../../../lib/ea-bridge.js";
-import { maInfo, maPositions, maState, maFind, maDeploy, maPrice } from "../../../lib/metaapi.js";
+import { maInfo, maPositions, maOrders, maState, maFind, maDeploy, maPrice } from "../../../lib/metaapi.js";
 import { flushCloud, cloudSignal, report, brokerSymbol } from "../../../lib/cloud-trade.js";
 import { oandaInfo } from "../../../lib/oanda.js";
 import { loadKeys } from "../../../lib/broker-real.js";
 import { getJSON } from "../../../lib/app-store.js";
 import { autoList } from "../../../lib/cloud-auto.js";
 import { dayLimit, setDayLimit } from "../../../lib/ea-auto.js";
+// The broker's real prices for the app's own trades, by the app's order id: { id: price }.
+const byId = l => { const o = {}; for (const x of l || []) { const m = /^BS_(\w+)/.exec(x.clientId || x.comment || ""); if (m && +x.openPrice > 0) o[m[1]] = +x.openPrice; } return o; };
+const eaFills = rep => { const o = {}; for (const r of rep || []) if (r.ok && r.id && +r.price > 0 && /^(market )?[\d.]+ lots$/.test(r.msg || "") && !o[r.id]) o[r.id] = +r.price; return o; };
 export async function onRequest(ctx) {
   try { return await handle(ctx); } catch (e) { return json({ error: "server_error", detail: String(e && e.message || e).slice(0, 200) }, 500); }
 }
@@ -55,10 +58,10 @@ async function handle({ request, env }) {
       }
     }
     try {
-      const [i, p] = await Promise.all([maInfo(env, a.broker), maPositions(env, a.broker)]);
+      const [i, p, w] = await Promise.all([maInfo(env, a.broker), maPositions(env, a.broker), maOrders(env, a.broker).catch(() => [])]);
       if (a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
       if ((st.cq || []).length) { await flushCloud(env, s.email, a); st = await eaState(env, s.email); }
-      return json({ ok: true, cloud: true, connected: true, autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), autoNote: (st.auto && st.auto.note) || "", hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
+      return json({ ok: true, cloud: true, connected: true, autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: /demo/i.test(a.broker.server || ""), autoNote: (st.auto && st.auto.note) || "", hb: { t: Date.now(), bal: i.balance, eq: i.equity, cur: i.currency, lev: i.leverage, pos: p.filter(x => /^(BS_|BaqerSniper)/.test(x.clientId || x.comment || "") || x.magic === 20260).length }, fills: byId(p), waits: byId(w), queued: 0, reports: (st.rep || []).slice(0, 10), token: null });
     } catch (e) {
       let state = "", m = {}; try { m = await maState(env, a.broker.maId); state = (m.state || "") + "/" + (m.connectionStatus || ""); } catch (x) {}
       if (m.state === "UNDEPLOYED") await maDeploy(env, a.broker.maId);
@@ -76,9 +79,9 @@ async function handle({ request, env }) {
     const hs = await getJSON(env, "host:status", {}), state = ((hs.acc || {})[a.broker.login + "@" + a.broker.server]) || "starting";
     const conn = eaConnected(st);
     if (conn && a.broker.status !== "active") { a.broker.status = "active"; await saveAccount(env, a); }
-    return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
+    return json({ ok: true, cloud: true, host: true, connected: conn, hb: st.hb, fills: eaFills(st.rep), state: conn ? "running" : state, error: /login_failed|bad_password|failed/.test(state) ? (state === "login_failed" ? "bad_credentials" : "host_error") : undefined, hostOnline: !!hs.seen && Date.now() - hs.seen < 120000, reports: (st.rep || []).slice(0, 10), token: null });
   }
-  return json({ ok: true, connected: eaConnected(st), hb: st.hb, autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: !!(st.hb && /demo/i.test(st.hb.srv || "")), autoNote: (st.auto && st.auto.note) || "", queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
+  return json({ ok: true, connected: eaConnected(st), hb: st.hb, fills: eaFills(st.rep), autoEa: Object.assign({ on: false, risk: 1 }, a.autoEa, { today: dayLimit(a.autoEa) }), demo: !!(st.hb && /demo/i.test(st.hb.srv || "")), autoNote: (st.auto && st.auto.note) || "", queued: (st.q || []).filter(o => (o.t || 0) > (st.cur || 0)).length, reports: (st.rep || []).slice(0, 30), token: a.broker.eaToken || null });
 }
 
 // POST {test:"XAU"}: one gold test trade on the linked MT5 account, through the same lot code as auto-trading:

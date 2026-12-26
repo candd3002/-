@@ -66,3 +66,28 @@ assert.deepStrictEqual(JSON.parse(kv.get("autoea:list")), []);
   ok = false; TRADES = []; FEED.push({ id: "Anq", sym: "XAUUSD", d: -1, st: "open", en: 2650, sl: 2655, tp: 2600, t: n - 170e3, at: n - 150e3 }); await R(); assert.strictEqual(TRADES.length, 0); assert.ok(/no price from broker/.test(reps()));
   ok = true; await R(); assert.strictEqual(TRADES.length, 0, "too late: not opened"); globalThis.fetch = F; }
 console.log("cloud-auto tests passed");
+
+// A market signal whose price has already run away (over 100% of the stop distance) waits at the signal's price.
+{ for (const k of [...kv.keys()]) if (k !== "acct:cu@x.com") kv.delete(k);
+  { const c = JSON.parse(kv.get("acct:cu@x.com")); c.broker.syms.BTCUSD = "BTCUSD"; kv.set("acct:cu@x.com", JSON.stringify(c)); }
+  await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: true, dayUsd: 70, riskUsd: 30, lot: 0.05 } }), env });
+  const F = globalThis.fetch; let ask = 49547, fail = false; globalThis.fetch = async (u, o) => { u = String(u);
+    if (u.includes("/specification")) return new Response(JSON.stringify({ contractSize: 1, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100, digits: 2 }));
+    if (u.includes("/current-price")) return new Response(JSON.stringify({ bid: ask - 10, ask }));
+    if (fail && u.endsWith("/trade")) return new Response(JSON.stringify({ numericCode: 10031, stringCode: "TRADE_RETCODE_CONNECTION" })); return F(u, o); };
+  const n = Date.now(), sig = id => ({ id, src: "s", sym: "BTCUSD", d: 1, st: "open", k: "mkt", en: 49347.22, sl: 49164.63, tp: 49803.7, t: n - 60e3, at: n - 10e3 });
+  const seen = () => JSON.parse(kv.get("eas:cu@x.com")).auto.seen, age = id => { const j = JSON.parse(kv.get("eas:cu@x.com")); j.auto.seen[id].w -= 3 * 3600e3; kv.set("eas:cu@x.com", JSON.stringify(j)); };
+  POS = []; ORD = []; TRADES = []; FEED = [sig("Ab1")]; await R();
+  assert.strictEqual(TRADES.length, 1); assert.strictEqual(TRADES[0].actionType, "ORDER_TYPE_BUY_LIMIT"); assert.strictEqual(TRADES[0].openPrice, 49347.22); assert.strictEqual(TRADES[0].volume, 0.05);
+  // still waiting: nothing more; after two hours the order is removed (a refused cancel is tried again) and its amount is free
+  ORD = [{ id: "o9", clientId: "BS_Ab1", symbol: "BTCUSD", openPrice: 49347.22 }]; TRADES = []; await R(); assert.strictEqual(TRADES.length, 0);
+  const st = await (await ea.onRequest({ request: new Request("https://app.test/api/trade/ea", { headers: { cookie: ck } }), env })).json(); assert.deepStrictEqual([st.fills, st.waits], [{}, { Ab1: 49347.22 }]);
+  age("Ab1"); fail = true; await R(); fail = false; assert.strictEqual(TRADES.length, 0); await R(); assert.deepStrictEqual(TRADES, [{ actionType: "ORDER_CANCEL", orderId: "o9" }]); assert.strictEqual(seen().Ab1.r, 0);
+  // target reached without us: removed at once. Filled meanwhile: the position is left alone and still followed
+  ORD = []; FEED = [sig("Ab2")]; TRADES = []; await R(); ORD = [{ id: "o10", clientId: "BS_Ab2" }]; FEED = [Object.assign(sig("Ab2"), { hit: 2 })]; TRADES = []; await R(); assert.deepStrictEqual(TRADES, [{ actionType: "ORDER_CANCEL", orderId: "o10" }]);
+  ORD = []; FEED = [sig("Ab3")]; await R(); POS = [{ id: "p3", clientId: "BS_Ab3", symbol: "BTCUSD", openPrice: 49347.5 }]; age("Ab3"); TRADES = []; await R(); assert.strictEqual(TRADES.length, 0);
+  const s3 = await (await ea.onRequest({ request: new Request("https://app.test/api/trade/ea", { headers: { cookie: ck } }), env })).json(); assert.deepStrictEqual(s3.fills, { Ab3: 49347.5 });
+  FEED = [Object.assign(sig("Ab3"), { st: "done" })]; await R(); assert.deepStrictEqual(TRADES, [{ actionType: "POSITION_CLOSE_ID", positionId: "p3" }]);
+  // close to the signal's price: market, as before
+  POS = []; ask = 49360; FEED = [sig("Ab4")]; TRADES = []; await R(); assert.strictEqual(TRADES[0].actionType, "ORDER_TYPE_BUY");
+  globalThis.fetch = F; console.log("price moved away: waits at the signal ok"); }
