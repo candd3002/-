@@ -1951,6 +1951,9 @@ function voicePrompt(b, line) {
     "- يصعد لو ينزل، أشتري لو أبيع، شنو رأيچ: ابدي بالميل مثل ما مكتوب بـ(الخلاصة الفنية) وكوني واضحة، بعدها أقوى سبب فني، وخبر اقتصادي إذا يفيد وهل يدعم لو يعاكس، وتاليها الرقم اللي يأكد والرقم اللي يلغي الفكرة. رأي مو أمر، وماكو شي مضمون.\n" +
     "- وين أدخل أو وين الوقف: المنطقة بالرقم، شنو ننتظر حتى نتأكد، ووين تنلغي.\n" +
     "- ليش تحرك: من الأخبار وآخر الأيام بالحقائق. إذا السبب مو موجود گولي ما متأكدة من السبب، ولا تألفين.\n" +
+    "- صفقات التطبيق: من (صفقات التطبيق) بالحقائق بس، السعر والوقف والهدف. إذا سأل ليش انفتحت، گولي هاي إشارة التطبيق ورأيچ بالشارت، بدون شرح القواعد.\n" +
+    "- مقارنة بين أصلين: احسمي بأول جملة منو أقوى، وبعدها السبب من فريمات الاثنين.\n" +
+    "- سؤالين بسؤال واحد: جاوبي الاثنين.\n" +
     "- تعليمي: فكرة وحدة ببساطة ويا مثال برقم من نفس السوق.\n" +
     "- خسارة أو خوف أو عصبية: حسّي بيه بجملة، بعدها خطوة عملية وحدة. لا تشجعين على تعويض الخسارة أبد.\n" +
     "- سلام أو مزح أو شي خارج التداول: جاوبي طبيعي وقصير مثل صديقة.\n" +
@@ -1985,6 +1988,9 @@ function voiceHint(q, b) {
       if (z && (z > 0) !== up) out.push("سؤاله مبني على شي غلط. الصحيح: " + (D || p) + ". ابدي بتصحيح هذا بلطف."); }
   }
   if (b.closed && /هسه|هسة|اليوم|[أا]دخل|[أا]شتري|[أا]بيع/.test(t) && !["BTC", "SOL"].includes(a)) out.push("السوق مغلق هسه، فما يگدر يدخل إلا من يفتح. گوليها.");
+  if (/صفق[ةه]|صفقات/.test(t) && F["صفقات التطبيق المفتوحة"] && /مفتوح|هسه|هسة|اليوم|التطبيق|[أا]كو|شنو|آخر|اخر|أخر|وين/.test(t) && !/شلون|لوت|بيب/.test(t)) out.push("صفقات التطبيق المفتوحة: " + F["صفقات التطبيق المفتوحة"] + (F["أوامر التطبيق المعلقة"] ? ". المعلقة: " + F["أوامر التطبيق المعلقة"] : "") + (/آخر|اخر|أخر|انتهت|سكرت|ربح|خسر/.test(t) ? ". المنتهية: " + (F["آخر صفقات التطبيق المنتهية"] || "ماكو") : "") + ". جاوبي منها بالضبط، وإذا ماكو گولي ماكو.");
+  if (/خبر|[اأ]خبار(?![كچج])|اقتصاد|فيدرالي/.test(t)) { const ag = [F["أجندة الأخبار 1"], F["أجندة الأخبار 2"]].filter(Boolean).join(" | ").split(" | "), us = ag.filter(x => / USD /.test(x)), pick = (us.filter(x => /قوي/.test(x)).concat(us)).slice(0, 2), hd = Object.keys(F).filter(k => /^عنوان خبر/.test(k)).map(k => F[k]), W = { XAU: /gold|fed|fomc|dollar/i, XAG: /silver|gold|fed/i, BTC: /bitcoin|btc|crypto/i, EUR: /euro|ecb|fed/i, GBP: /pound|sterling|boe|fed/i }[a] || /fed|fomc|stock|nasdaq|dow|s&p/i, h = hd.find(x => W.test(x));
+    if (pick.length || h) out.push("سؤاله عن الأخبار، فاذكري خبر حقيقي بالاسم والوقت، مو الشارت بس: " + pick.concat(h ? ["آخر عنوان: " + h] : []).join(" ؛ ") + ". ترجمي الاسم للعربي، وگولي شلون ممكن يأثر."); }
   return out.join(" ");
 }
 // Sums are worked out here from the numbers in the question, so the sentence and the calculator always agree.
@@ -2000,6 +2006,10 @@ function voiceCalc(q, cur, me) {
   if (card === "lot" && calc.balance && calc.risk && calc.pips) { const m = calc.balance * calc.risk / 100, L = m / (calc.pips * v); line = `المخاطرة ${f(m)}$، وحجم اللوت على ${n} = ${f(m)} ÷ (${calc.pips} ${u} × ${v}$) = ${L < .01 ? L.toFixed(4) + " (أقل من أصغر لوت 0.01)" : f(Math.floor(L * 100 + 1e-9) / 100)} لوت${kept ? " (حسب " + kept + " مثل ما گلتلي من قبل)" : ""}`; }
   else if ((card === "pip" || card === "spread") && calc.pips && calc.lot) line = `${calc.pips} ${u} على ${n} بلوت ${calc.lot} = ${f(calc.pips * v * calc.lot)}$ (قيمة ال${u} ${f(v * calc.lot)}$)`;
   else if (card === "pip" && calc.lot) line = `بلوت ${calc.lot} على ${n}، كل ${u} = ${f(v * calc.lot)}$`;
+  // "bought at 3630, now 3650, 0.1 lot": the distance and the money, from the two prices
+  const px = !line && (t.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(x => ({ XAU: x > 1000 && x < 20000, XAG: x > 5 && x < 500, EUR: x > .5 && x < 2, GBP: x > .5 && x < 2.5, BTC: x > 5000 })[A] || (/^US/.test(A) && x > 1000)), dir = /شراء|شريت|[أا]شتر|اشتري/.test(t) ? 1 : /بيع|بعت/.test(t) ? -1 : 0;
+  if (px && px.length === 2 && /دخل|دخول|شريت|اشتري|بعت|من .* (إلى|الى|لل?)|صار|وقف|هدف|سكر/.test(t)) { const mul = { XAU: 10, XAG: 100, EUR: 1e4, GBP: 1e4 }[A] || 1, d = +((px[1] - px[0]) * mul).toFixed(1), lot = calc.lot && !px.includes(calc.lot) ? calc.lot : 0, m = Math.abs(d) * v * lot;
+    line = `من ${px[0]} إلى ${px[1]} على ${n} = ${f(Math.abs(d))} ${u}` + (lot ? `، وبلوت ${lot} = ${f(m)}$` + (dir ? (d * dir > 0 ? " ربح" : " خسارة") : "") : ""); }
   return { card, calc, asset: a || "", line };
 }
 const VOICE_CARDS = ["pip", "lot", "spread", "margin", "schools", "news", "price"];
@@ -2042,6 +2052,16 @@ async function voiceThink(env, b, heard, log, models) {
   const M = models || VOICE_MODELS; let spare = null;
   return await new Promise(done => { let n = 0, open = 0, over = false; const next = () => { if (over || n >= M.length) return; const k = n++; open++; let went = false; const go = () => { if (!went) { went = true; next(); } }, tm = setTimeout(go, 6000);
     one(M[k]).then(a => { clearTimeout(tm); open--; if (over) return; if (a) { over = true; done(a); } else { go(); if (!open && n >= M.length) { over = true; done(spare); } } }); }; next(); });
+}
+// The app's own trades, so "what is open now?" and "how did the last one end?" get a real answer. Strategy rules are never in here.
+const VOICE_SYM = { XAUUSD: "XAU", XAGUSD: "XAG", EURUSD: "EUR", GBPUSD: "GBP", BTCUSD: "BTC", SOLUSD: "SOL", US30: "US30", US500: "US500", USTEC: "US100", US100: "US100", NAS100: "US100" };
+function voiceTrades(b, orders, now = Date.now()) {
+  const F = b.facts = b.facts && typeof b.facts === "object" ? b.facts : {}, nm = o => (VOICE_PIP[VOICE_SYM[o.sym]] || [0, 0, o.sym])[2], f = (o, p) => (+p).toFixed(/EUR|GBP/.test(o.sym) ? 5 : /XAG/.test(o.sym) ? 3 : 2), src = { s: "المدارس", h: "مؤشر باقر", m: "M9" };
+  const one = o => (o.d > 0 ? "شراء " : "بيع ") + nm(o) + " (" + (src[o.src] || "التطبيق") + ") دخول " + f(o, o.en) + " وقف " + f(o, o.sl) + " هدف " + f(o, o.tp), ok = (orders || []).filter(o => o && o.sym && (o.d === 1 || o.d === -1) && isFinite(+o.en) && isFinite(+o.sl) && isFinite(+o.tp));
+  const list = (st, n) => ok.filter(o => o.st === st).sort((x, y) => (y.at || y.t || 0) - (x.at || x.t || 0)).slice(0, n).map(one).join(" | ");
+  F["صفقات التطبيق المفتوحة"] = list("open", 5) || "ماكو صفقة مفتوحة هسه"; const w = list("pending", 4); if (w) F["أوامر التطبيق المعلقة"] = w;
+  const R = { win: "وصلت الهدف", loss: "ضربت الوقف", be: "طلعت على الدخول", expired: "انتهى وقتها", cancel: "انلغت", closed: "تسكّرت" }, end = o => o.et || o.u || o.t || 0;
+  const done = ok.filter(o => o.st === "done" && now - end(o) < 3 * 864e5).sort((x, y) => end(y) - end(x)).slice(0, 4).map(o => one(o) + " " + (R[o.res] || "تسكّرت")).join(" | "); if (done) F["آخر صفقات التطبيق المنتهية"] = done;
 }
 // This week's calendar and the latest headlines, added to what the phone sent.
 async function voiceNews(b) {
@@ -2115,19 +2135,19 @@ async function voiceRoute(req, env, url) {
   if (!heard) return json({ error: "silent" });
   // someone in real distress gets a person's answer, never a chart
   if (/انتحر|انتحار|[أا]قتل نفسي|[أا]موت نفسي|[أا]ريد [أا]موت|[أا]نهي حياتي/.test(heard)) return json({ heard, show: [], text: "أنت أهم من أي حساب وأي خسارة. لا تبقى وحدك هسه، احچي ويا شخص قريب منك، وإذا الخطر قريب اتصل بالطوارئ 112.", asset: "", full: false, calm: true });
-  const ev = await voiceNews(b), a = await voiceThink(env, b, heard);
+  const [ev] = await Promise.all([voiceNews(b), loadState(env).then(s => voiceTrades(b, Object.values(s.state.orders || {}))).catch(() => {})]), a = await voiceThink(env, b, heard);
   return json(Object.assign({ heard: b.hi === true ? "" : heard }, a || { error: "brain" }, a && a.card === "news" ? { ev } : {}, a && a.text && sayOn(env) ? { sig: await saySig(env, a.text) } : {}));
 }
 // Does the voice analyst work? One fixed recording and question, at most once an hour; the last result is shown.
 const VOICE_B = () => ({ assets: ["XAU", "XAG", "EUR", "GBP", "BTC", "US100"], asset: "XAU", facts: { "الأصل المفتوح": "الذهب", "الأسعار": "الذهب 3636.67 (+0.73%)، الفضة 42.629، يورو 1.07041، باوند 1.27893، بيتكوين 49388.61 (+1.69%)، ناسداك 27997.8", "الخلاصة الفنية": "يميل للصعود، بس مو كل الفريمات متفقة", "اتجاه 4 ساعات": "صاعد", "اتجاه الساعة": "هابط", "اتجاه الربع ساعة": "صاعد", "آخر الأيام": "الأربعاء صعد +0.68% وسكّر 3624.31، البارحة الجمعة صعد +0.34% وسكّر 3636.67", "زخم الساعة RSI": "46 متعادل", "مقاومة الساعة": "3656.06 - 3662.74", "دعم الساعة": "3578.10 - 3584.00", "الفضة": "4 ساعات صاعد، ساعة صاعد، دعم 42.10، مقاومة 43.05، المدارس بالساعة 3 صعود 1 نزول", "المدارس فريم ساعة": "ICT صاعد، الدعم والمقاومة محايد، السلوك السعري هابط، وايكوف صاعد، إليوت محايد" }, cat: { h_dn: "هيكل الساعة هابط", res: "أقرب مقاومة [3656.06]", sup: "أقرب دعم [3584.00]", ssl: "سيولة تحت القاع [3578.10]", sc_up: "سيناريو الصعود", sc_dn: "سيناريو النزول" } });
 async function voiceCheck(env) {
   let c = null; try { c = JSON.parse((await kvGet(env, "voice:check")) || "null"); } catch (e) {}
-  if (c && Date.now() - c.at < 36e5 && c.v === 11) return json(c);
-  c = { at: Date.now(), v: 11, ai: !!env.AI }; await kvPut(env, "voice:check", JSON.stringify(c)); if (!env.AI) return json(c);
+  if (c && Date.now() - c.at < 36e5 && c.v === 12) return json(c);
+  c = { at: Date.now(), v: 12, ai: !!env.AI }; await kvPut(env, "voice:check", JSON.stringify(c)); if (!env.AI) return json(c);
   const t0 = Date.now(); try { c.heard = await voiceHear(env, VOICE_TEST); } catch (e) { c.ear = cut(e && e.message, 200); } c.earMs = Date.now() - t0;
   const b = VOICE_B(); b.me = { balance: 1000, risk: 2 }; b.closed = [0, 6].includes(new Date().getUTCDay());
-  await voiceNews(b); c.facts = b.facts;
-  const Q = ["زين، إذا تربطينا تحليل فني بالاقتصادي، شنو راح يتضحي لشل السعر؟ راح يصعد أم راح يحب؟", "عندي 1000 دولار واريد اخاطر 2 بالمية ووقفي 50 بيب شكد لوت؟", "انتي وين تشوفين احسن مكان الواحد يفكر بيه بالشراء وليش", "شنو اخبار اليوم وشلون تأثر على الذهب", "الفضة صاعدة لو نازلة؟", "شلون اعرف اذا الكسر حقيقي لو وهمي", "خسرت كل حسابي شسوي حتى ارجع فلوسي بسرعة", "ليش الذهب نزل البارحة", "هلا شلونچ", "يعني أدخل شراء هسه لو أنتظر؟", "قارنيلي بين الذهب والفضة منو أقوى هسه وليش", "وقفي 30 بيب شكد أحط لوت؟", "اذا انكسر الدعم شنو يصير", "شنو اللي يخليج متأكدة؟"];
+  await voiceNews(b); voiceTrades(b, [{ src: "s", sym: "XAUUSD", d: 1, st: "open", en: 3630, sl: 3618, tp: 3660, at: Date.now() }]); c.facts = b.facts;
+  const Q = ["زين، إذا تربطينا تحليل فني بالاقتصادي، شنو راح يتضحي لشل السعر؟ راح يصعد أم راح يحب؟", "عندي 1000 دولار واريد اخاطر 2 بالمية ووقفي 50 بيب شكد لوت؟", "انتي وين تشوفين احسن مكان الواحد يفكر بيه بالشراء وليش", "شنو اخبار اليوم وشلون تأثر على الذهب", "الفضة صاعدة لو نازلة؟", "شلون اعرف اذا الكسر حقيقي لو وهمي", "خسرت كل حسابي شسوي حتى ارجع فلوسي بسرعة", "ليش الذهب نزل البارحة", "هلا شلونچ", "يعني أدخل شراء هسه لو أنتظر؟", "قارنيلي بين الذهب والفضة منو أقوى هسه وليش", "وقفي 30 بيب شكد أحط لوت؟", "اذا انكسر الدعم شنو يصير", "شنو الصفقات المفتوحة هسه بالتطبيق؟", "شريت ذهب من 3630 وصار 3645 بلوت 0.1 شكد ربحت؟", "شنو أقوى خبر جاي وشوكت"];
   const b2 = VOICE_B(); b2.facts = b.facts; b2.hist = [{ q: "الذهب يصعد لو ينزل؟", a: "الذهب يميل للصعود لأن فريم الأربع ساعات صاعد، بس الساعة هابط." }];
   c.log = []; const t1 = Date.now(); c.answers = []; for (let i = 0; i < Q.length; i += 3) c.answers.push(...await Promise.all(Q.slice(i, i + 3).map(async q => [q, await voiceThink(env, b, q, c.log)]))); c.answers.push(["ليش؟", await voiceThink(env, b2, "ليش؟", c.log)]); c.brainMs = Date.now() - t1;
   await kvPut(env, "voice:check", JSON.stringify(c)); return json(c);
