@@ -14,7 +14,7 @@ for (let r = 0; r < 400; r++) { let p = 100 + rnd() * 4000; const v = p * .002, 
   for (const s of plan("XAU", { "4H": m, "1H": m, "15m": m }, { px: m.px, news: r % 2 })) { assert.ok(L[s.id], s.id); used.add(s.id); } }
 assert.equal(local("حلل شارت الذهب تحليل كامل"), "full"); assert.equal(asset("شوف البتكوين"), "BTC"); assert.equal(asset("بيتكوين"), "BTC");
 // the server: free answers, but no price that nobody gave her, and only drawings and cards that exist
-const src = fs.readFileSync(new URL("../worker/monitor-body.js", import.meta.url), "utf8"), w = { crypto, TextEncoder, URL, JSON, Date, Promise, setTimeout }; vm.createContext(w);
+const src = fs.readFileSync(new URL("../worker/monitor-body.js", import.meta.url), "utf8"), w = { crypto, TextEncoder, URL, JSON, Date, Promise, setTimeout, clearTimeout }; vm.createContext(w);
 vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceParse,voiceThink,voicePrompt,voiceNumbers,voiceCalc}", w);
 const B = { cat: { res: "x [3656.06]", sup: "y" }, assets: ["XAU"], facts: { "الأسعار": "الذهب 3636.67، يورو 1.07041" } }, P = (t, q) => JSON.parse(JSON.stringify(w.T.voiceParse(t, B, q)));
 const a1 = P('```json {"text":"الذهب عند 3636.67. راح يوصل 3710 باچر. المقاومة 3656.","show":["res","buy_now","constructor"],"card":"price","asset":"DOGE","full":false,"next":["a"]}```');
@@ -29,5 +29,11 @@ assert.equal(Q("عندي 1000 دولار واريد اخاطر 2 بالمية و
 assert.deepEqual(Q("ربحت ٣٥ بيب بالذهب بلوت 0.2 شكد يطلع"), { card: "pip", calc: { lot: .2, pips: 35 }, asset: "XAU", line: "35 بيب على الذهب بلوت 0.2 = 70$ (قيمة البيب 2$)" });
 assert.equal(Q("شكد كلفة السبريد 3 بيب على نص لوت يورو دولار").line, "3 بيب على اليورو بلوت 0.5 = 15$ (قيمة البيب 5$)");
 assert.deepEqual([Q("شلون أحسب حجم اللوت").card, Q("شنو أخبار اليوم").card, Q("شنو رأي المدارس").card, Q("رافعة 500 شكد مارجن لوت واحد").calc.leverage, Q("شلون اخبارك").card, Q("رصيدي 5,000 مخاطرة 1%").calc.balance], ["lot", "news", "schools", 500, "", 5000]);
-assert.equal(P('{"text":"هلا"}', "حللي البتكوين").full, true); assert.equal(P('{"text":"هلا"}', "شلون أتعلم التحليل").full, false);
+const lab = P("السؤال: راح يصعد لو يهبط؟\nالجواب: يميل للصعود.\nلأن الأربع ساعات صاعد.\nالرسم: res, foo\nالبطاقة: schools\nالأصل: XAU\nبعدها: ليش؟ | وين الوقف؟");
+assert.deepEqual(lab, { text: "يميل للصعود. لأن الأربع ساعات صاعد.", show: ["res"], card: "schools", calc: {}, asset: "XAU", full: false, next: ["ليش؟", "وين الوقف؟"], q: "راح يصعد لو يهبط؟" });
+assert.equal(w.T.voiceParse("الجواب: يميل للصعود.", { ...B, hist: [{ q: "؟", a: "يميل للصعود." }] }, "ليش"), null);   // never the same answer twice
+// what is said to her: commands, terms with a recorded answer, and everything else for the server
+{ const c = fs.readFileSync(new URL("../pages-site/voice.js", import.meta.url), "utf8"), z = { has: () => true }; vm.createContext(z); vm.runInContext(c.slice(c.indexOf("const KB=[["), c.indexOf("const MKT=")) + ";globalThis.known=known;globalThis.CMD=CMD", z);
+  for (const [q, a] of [["توقفي", "stop"], ["وگفي هسه", "stop"], ["بس خلاص", "stop"], ["عيدي", "again"], ["عيدي الجواب مرة ثانية", "again"], ["حللي البيتكوين", "full"], ["حلل الشارت كامل", "full"], ["حلللي الذهب على الساعة", "full"], ["إذا تربطين تحليل فني بالاقتصادي شنو يصير", ""], ["بس شنو رأيج بالذهب", ""], ["شنو ستوب لوس", ""]]) assert.equal(z.CMD(q), a, q);
+  for (const [q, a] of [["شنو السبريد؟", "k_spread"], ["كيف أحسب البيب والنقاط؟", "k_pip"], ["شلون أحسب حجم اللوت المناسب لرصيدي؟", "k_lotcalc"], ["شنو يعني RSI", "k_rsi"], ["اشرحيلي الاوردر بلوك", "k_ob"], ["شنو الفرق بين الليمت والستوب", ""], ["شنو سعر الذهب", ""], ["وين الدعم", ""], ["ربحت 35 بيب شكد يطلع", ""], ["شنو رأي المدارس؟", ""], ["ليش السبريد يكبر", ""]]) assert.equal(z.known(q), a, q); }
 console.log("voice: ok,", used.size, "sentences used");
