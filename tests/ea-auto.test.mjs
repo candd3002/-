@@ -5,7 +5,7 @@ import * as poll from "../functions/api/ea/poll.js";
 import * as ea from "../functions/api/trade/ea.js";
 import { sign } from "../lib/auth.js";
 import { newEaToken } from "../lib/ea-bridge.js";
-import { autoStep } from "../lib/ea-auto.js";
+import { autoStep, maxEntry } from "../lib/ea-auto.js";
 
 const kv = new Map();
 const env = { AUTH_SECRET: "test-secret-0123456789", OWNER_EMAIL: "owner@x.com",
@@ -37,7 +37,7 @@ assert.deepStrictEqual(await P(), ["OK"]);
 FEED.push({ id: "Am1", src: "m", sym: "XAUUSD", d: -1, st: "open", k: "mkt", en: 2650, sl: 2655, tp: 2600, t: now - 60e3, at: now - 20e3 });
 FEED.push({ id: "Ah1", src: "h", sym: "US30", d: 1, st: "pending", k: "lmt", en: 44000, sl: 43900, tp: 44300, t: now - 60e3, at: now - 20e3 });
 let L = await P();
-assert.deepStrictEqual(L, ["OK", "Am1;XAUUSD;SELL;2;2655;2600", "Ah1;US30;BUYL;2;43900;44300;44000;21600"], "20$ of a 1000$ balance = 2%");
+assert.deepStrictEqual(L, ["OK", "Am1;XAUUSD;SELLL;2;2655;2600;2647.5;7200", "Ah1;US30;BUYL;2;43900;44300;44000;21600"], "20$ of a 1000$ balance = 2%");
 assert.deepStrictEqual(await P(), ["OK"], "sent once");
 // stop moves with the app, then the M9 trade ends and the indicator's limit is cancelled
 FEED[1] = Object.assign({}, FEED[1], { sl: 2650.1 });
@@ -48,11 +48,11 @@ assert.deepStrictEqual(await P(), ["OK"]);
 // an old EA gets nothing; a live account is traded like a demo one (the customer switched it on)
 FEED.push({ id: "Am2", src: "m", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2645, tp: 2700, t: now, at: now });
 assert.deepStrictEqual(await P("srv=Broker-Demo"), ["OK"], "EA v1: no auto trades");
-assert.deepStrictEqual(await P("srv=Broker-Live&v=2"), ["OK", "Am2;XAUUSD;BUY;2;2645;2700"], "live account traded");
+assert.deepStrictEqual(await P("srv=Broker-Live&v=2"), ["OK", "Am2;XAUUSD;BUYL;2;2645;2700;2652.5;7200"], "live account traded");
 // daily limit 70$ with 20$ a trade: three trades open at once (60$ at risk), the fourth would pass 70$
 const mk = id => ({ id, src: "m", sym: "XAUUSD", d: 1, st: "open", k: "mkt", en: 2650, sl: 2645, tp: 2700, t: now, at: now });
 FEED.push(mk("Am3"), mk("Am4"));
-assert.deepStrictEqual(await P(), ["OK", "Am3;XAUUSD;BUY;2;2645;2700", "Am4;XAUUSD;BUY;2;2645;2700"]);
+assert.deepStrictEqual(await P(), ["OK", "Am3;XAUUSD;BUYL;2;2645;2700;2652.5;7200", "Am4;XAUUSD;BUYL;2;2645;2700;2652.5;7200"]);
 FEED.push(mk("Am5"));
 assert.deepStrictEqual(await P(), ["OK"], "limit reached");
 // switched off: nothing
@@ -96,3 +96,11 @@ console.log("ea-auto tests passed");
   assert.deepStrictEqual(q.cmds.map(c => c.id), ["z1"]); assert.deepStrictEqual(q.skips.map(k => [k.id, k.why]), [["z2", "day_budget"], ["z3", "late"]]);
   q = autoStep(b, { bal: 60, eq: 60 }, [O("z4", n)], n); assert.deepStrictEqual(q.skips.map(k => k.why), ["daily_lock"]); }
 console.log("hard daily limit ok"); }
+
+// the worst accepted price: under half the stop distance away and a target of at least twice the loss
+{ const o = { d: 1, en: 49347.22, sl: 49164.63, tp: 49803.7 }, m = maxEntry(o);
+  assert.strictEqual(m, 49377.65333); assert.ok(Math.abs((o.tp - m) / (m - o.sl) - 2) < 1e-3, "exactly 2:1 at the limit"); assert.ok(m < 49547);
+  assert.strictEqual(maxEntry({ d: -1, en: 100, sl: 110, tp: 40 }), 95, "sell: half the stop"); assert.strictEqual(maxEntry({ d: 1, en: 100, sl: 90, tp: 120 }), 100, "planned 2:1: never worse than the signal");
+  assert.strictEqual(maxEntry({ d: -1, en: 100, sl: 110, tp: 80 }), 100);
+  const t = Date.now(), r = autoStep({ riskUsd: 20, dayUsd: 70 }, { bal: 100, eq: 100 }, [Object.assign({ id: "hit", sym: "BTCUSD", st: "open", t, at: t, hit: 2 }, o)], t); assert.deepStrictEqual(r.cmds, [], "target already reached: not opened");
+  console.log("late price ok"); }

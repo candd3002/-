@@ -150,8 +150,12 @@ const pips=g=>g.x!=null&&/win|loss|be/.test(g.st)?move$(g,g.x):g.st==='open'?mov
    Until it is here, or without it, the gold trades this phone works out itself. */
 const FA={XAUUSD:'XAU',XAGUSD:'XAG',EURUSD:'EUR',GBPUSD:'GBP',BTC:'BTC',BTCUSD:'BTC',BTCUSDT:'BTC',SOLUSD:'SOL',SOLUSDT:'SOL',US30:'US30',US500:'US500',USTEC:'US100',US100:'US100'}, FS={h:['مؤشر باقر','#hamoody'],m:['M9','#m9'],s:['المدارس','#schools']};
 let OF=null, ofBusy=false, ofTry=false;
+/* prices of the linked account for the app's trades: the card shows the broker's real entry, not the signal's */
+const FILL={}; let WAITS={};
+function fills(){ const st=A().MT&&A().MT.st; if(st&&st.connected){ if(st.fills) Object.assign(FILL,st.fills); WAITS=st.waits||{}; }
+  (OF||[]).forEach(g=>{ const id=g.k.slice(1); if(g.st==='wait'&&g.sg&&!WAITS[id]) g.st='open'; if(FILL[id]>0){ g.sg=g.sg||g.en; g.en=FILL[id]; } else if(g.st==='open'&&WAITS[id]>0){ g.sg=g.sg||g.en; g.en=WAITS[id]; g.st='wait'; } }); }
 async function loadOpen(){ if(ofBusy||!A().feed) return; ofBusy=true; try{ const u=await A().feed('/signals'); if(!u) return; const c=new AbortController(), k=setTimeout(()=>c.abort(),12000), r=await fetch(u,{cache:'no-store',signal:c.signal}); clearTimeout(k); if(!r.ok) return; const j=await r.json();
-  OF=(j.orders||[]).filter(o=>FA[o.sym]&&A().ASSETS[FA[o.sym]]&&isFinite(o.en)&&isFinite(o.sl)&&isFinite(o.tp)).map(o=>{ const q=FS[o.src]||['التطبيق','#signals']; return {k:'o'+o.id,a:FA[o.sym],src:q[0],href:q[1],d:o.d,en:o.en,sl:o.sl0||o.sl,csl:o.sl,tp:o.tp,t:o.t,ft:o.ft,st:o.hit>=2?'win':o.st==='open'?'open':o.st==='pending'?'wait':/^(win|loss|be)$/.test(o.res)?o.res:'off',x:o.ex!=null?o.ex:o.hit>=2?o.tp:null,pts:o.pts}; }); }catch(e){} finally{ ofBusy=false; ofTry=true; } }
+  OF=(j.orders||[]).filter(o=>FA[o.sym]&&A().ASSETS[FA[o.sym]]&&isFinite(o.en)&&isFinite(o.sl)&&isFinite(o.tp)).map(o=>{ const q=FS[o.src]||['التطبيق','#signals']; return {k:'o'+o.id,a:FA[o.sym],src:q[0],href:q[1],d:o.d,en:o.en,sl:o.sl0||o.sl,csl:o.sl,tp:o.tp,t:o.t,ft:o.ft,st:o.hit>=2?'win':o.st==='open'?'open':o.st==='pending'?'wait':/^(win|loss|be)$/.test(o.res)?o.res:'off',x:o.ex!=null?o.ex:o.hit>=2?o.tp:null,pts:o.pts}; }); fills(); }catch(e){} finally{ ofBusy=false; ofTry=true; } }
 const openAll=()=>(OF?OF.filter(g=>g.st==='open'||g.st==='wait'):signals().filter(g=>g.st==='open'||g.st==='wait')).sort((a,b)=>(b.st==='open')-(a.st==='open')||b.t-a.t);
 const dirIc=(d,z=40)=>`<span class="dir ${d>0?'up':'dn'}" style="--z:${z}px">${ic(d>0?'upr':'dnr',z*.52)}</span>`;
 /* the path of a trade from its stop to its target, with the price on it */
@@ -162,14 +166,14 @@ const liveCard=g=>{ const p=pips(g); return `<button class="card trade" data-sig
 function sigSheet(g){ if(!g) return; const p=pips(g), rr=Math.abs((g.tp-g.en)/((g.en-g.sl)||1)), won=/win|loss|be|off/.test(g.st);
   sheet(`<div class="sh-t">${dirIc(g.d,52)}<div class="tx"><b>${g.d>0?'شراء':'بيع'} ${nm(g)}</b><small>${g.src}</small></div><span class="pill ${g.st}">${ST[g.st]}</span></div>
    ${p!=null?`<div class="sh-big ${cls(p)}"><b class="num">${sgn(p)}</b><span>${unit(g)}</span></div>`:''}${path(g,true)}
-   <dl class="kv"><div><dt>وقت الإشارة</dt><dd>${day(g.t)} <span class="num">${hm(g.t)}</span></dd></div><div><dt>المسافة للهدف</dt><dd class="num">${f2(Math.abs(move$(g,g.tp)),0)} ${unit(g)}</dd></div><div><dt>المسافة للوقف</dt><dd class="num">${f2(Math.abs(move$(g,g.sl)),0)} ${unit(g)}</dd></div><div><dt>الربح مقابل المخاطرة</dt><dd class="num ltr">1 : ${rr.toFixed(1)}</dd></div>${won&&g.x!=null?`<div><dt>سعر الخروج</dt><dd class="num">${fpx(aOf(g),g.x)}</dd></div>`:''}</dl>
+   <dl class="kv"><div><dt>وقت الإشارة</dt><dd>${day(g.t)} <span class="num">${hm(g.t)}</span></dd></div>${g.sg&&g.sg!==g.en?`<div><dt>سعر الإشارة</dt><dd class="num">${fpx(aOf(g),g.sg)}</dd></div>`:''}<div><dt>المسافة للهدف</dt><dd class="num">${f2(Math.abs(move$(g,g.tp)),0)} ${unit(g)}</dd></div><div><dt>المسافة للوقف</dt><dd class="num">${f2(Math.abs(move$(g,g.sl)),0)} ${unit(g)}</dd></div><div><dt>الربح مقابل المخاطرة</dt><dd class="num ltr">1 : ${rr.toFixed(1)}</dd></div>${won&&g.x!=null?`<div><dt>سعر الخروج</dt><dd class="num">${fpx(aOf(g),g.x)}</dd></div>`:''}</dl>
    <div class="row2"><a class="btnp" href="#analysis" data-a="${aOf(g)}">شوفها على الشارت</a><a class="btng" href="${g.href}">صفحة ${g.src}</a></div>`,{label:'تفاصيل الصفقة'}); }
 
 /* ---------- open trade cards: built once, then only what changed is written, so nothing restarts ---------- */
 const ocNew=g=>{ const e=document.createElement('button'); e.type='button'; e.className='card trade oc '+(g.d>0?'buy':'sell'); e.dataset.sig=e._k=g.k;
   e.innerHTML=`<span class="trade-h"><span class="oc-c"><i></i>${coin(aOf(g),46)}<span class="oc-d ${g.d>0?'up':'dn'}"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="${g.d>0?'M6 10V2M2.5 5.5L6 2l3.5 3.5':'M6 2v8M2.5 6.5L6 10l3.5-3.5'}" fill="none" stroke="#14070d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="tx"><b>${g.d>0?'شراء':'بيع'} ${nm(g)}</b><small><bdi>${g.src}</bdi>، <span data-f="age"></span></small></span><span class="pl" data-f="pl"></span></span>
    <span class="oc-g" dir="ltr"><svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path class="ar"/><path class="en"/><path class="ln" pathLength="1"/></svg><i class="pt"></i></span>
-   <span class="path" dir="ltr"><span class="path-r"><i></i><u></u><s hidden></s><em hidden></em></span><span class="path-l"><span><small>الوقف</small><b class="num" data-f="sl"></b></span><span><small>الدخول</small><b class="num">${fpx(aOf(g),g.en)}</b></span><span><small>الهدف</small><b class="num">${fpx(aOf(g),g.tp)}</b></span></span></span>
+   <span class="path" dir="ltr"><span class="path-r"><i></i><u></u><s hidden></s><em hidden></em></span><span class="path-l"><span><small>الوقف</small><b class="num" data-f="sl"></b></span><span><small>الدخول</small><b class="num" data-f="en"></b></span><span><small>الهدف</small><b class="num">${fpx(aOf(g),g.tp)}</b></span></span></span>
    <span class="oc-n" data-f="note"></span>`; return e; };
 function ocSpark(e,g){ const px=pxOf(g), now=Date.now(); if(e._sp===px&&now-e._st<6e4) return; e._sp=px; e._st=now; const s=tf(()=>A().series(aOf(g),'15m')); if(!s||!s.c||s.c.length<4) return; const age=Math.ceil((now-(g.ft||g.t))/9e5), V=s.c.slice(-clamp(age+8,24,96)).map(b=>b.c); V[V.length-1]=px;
   const lo=Math.min(g.en,...V), hi=Math.max(g.en,...V), r=(hi-lo)||1, X=i=>i/(V.length-1)*286+2, Y=v=>62-(v-lo)/r*54, P=V.map((v,i)=>X(i).toFixed(1)+' '+Y(v).toFixed(1)), y=Y(g.en).toFixed(1), q=c=>e.querySelector('.oc-g '+c);
@@ -177,7 +181,7 @@ function ocSpark(e,g){ const px=pxOf(g), now=Date.now(); if(e._sp===px&&now-e._s
 function ocPut(e,g){ const F=k=>e.querySelector(`[data-f="${k}"]`), px=pxOf(g), sp=(g.tp-g.sl)||1, at=v=>clamp((v-g.sl)/sp,0,1)*100, k=at(px), en=at(g.en), open=g.st==='open', p=pips(g), good=open&&p>0, bad=open&&p<0, stop=g.csl||g.sl, safe=(stop-g.en)*g.d>=0;
   e.classList.toggle('open',open); e.classList.toggle('wait',!open); e.classList.toggle('good',good); e.classList.toggle('bad',bad);
   const pl=F('pl'); if(open){ const h=`<b class="num ${cls(p)}">${sgn(p)}</b><small>${unit(g)}</small>`; if(pl._h!==h){ const o=e._p; set(pl,h); if(o!=null&&o!==p&&!calm()) tf(()=>pl.firstChild.animate([{transform:`translateY(${p>o?9:-9}px)`,opacity:.35},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'})); } e._p=p; } else set(pl,'<span class="pill wt"><i></i>معلقة</span>');
-  set(F('age'),open?`<span class="num">${left(Date.now()-(g.ft||g.t))}</span>`:`${day(g.t)} <span class="num">${hm(g.t)}</span>`); set(F('sl'),fpx(aOf(g),stop));
+  set(F('age'),open?`<span class="num">${left(Date.now()-(g.ft||g.t))}</span>`:`${day(g.t)} <span class="num">${hm(g.t)}</span>`); set(F('sl'),fpx(aOf(g),stop)); set(F('en'),fpx(aOf(g),g.en)); if(e._en!==g.en){ e._en=g.en; e._sp=null; }
   const R0=e.querySelector('.path-r'), [bar,u,s,em]=R0.children; bar.className=good?'up':'dn'; bar.hidden=!open; bar.style.left=Math.min(k,en).toFixed(1)+'%'; bar.style.width=Math.abs(k-en).toFixed(1)+'%'; u.style.left=en.toFixed(1)+'%'; s.hidden=stop===g.sl; s.style.left=at(stop).toFixed(1)+'%'; em.hidden=false; em.style.left=k.toFixed(1)+'%';
   const to=Math.round(clamp(Math.abs(px-g.en)/Math.abs((good?g.tp:g.sl)-g.en||1),0,1)*100);
   set(F('note'),!open?`<span>تنفتح إذا وصل السعر <b class="num ltr">${fpx(aOf(g),g.en)}</b></span><span>باقي <b class="num">${f2(Math.abs(move$(g,px)),0)}</b> ${unit(g)}</span>`:good?`<span>قطعت <b class="num ltr">${to}%</b> من طريق الهدف</span>${safe?'<span class="ok">الوقف مؤمّن</span>':''}`:safe?'<span class="ok">الوقف مؤمّن على الدخول</span>':`<span>بعدها <b class="num ltr">${100-to}%</b> ويوصل الوقف</span>`); ocSpark(e,g); }
@@ -290,7 +294,7 @@ const nextCard=()=>{ const n=nextNews(); if(!n) return ''; const m=(n.t-Date.now
 function homeFill(first){ if(!$('hPx')) return; if(HC&&!reading){ if(!HC.B.length){ if(HC.load()) HC.play(); } else HC.tick(); heroHead(); if(!HC.B.length&&X.last('XAU')) big(X.last('XAU')); }
   const q=tf(()=>X.sess()); if(q) set($('hSess'),isOpen('XAU')?(q.open&&q.open.length?'<i></i>'+q.open.map(o=>o.n).join(' + '):'<i></i>مفتوح'):'السوق مغلق');
   const un=tf(()=>X.unread())||0, u=$('hUn'); u.hidden=!un; u.textContent=un>9?'9+':un; ocHome(); auto(); tools(); homeMk(); homeMaps(); prices(first); set($('hNews'),nextCard()); }
-const getSt=()=>fetch('/api/trade/ea',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&!j.error&&X.MT) X.MT.st=j; }).catch(()=>{});
+const getSt=()=>fetch('/api/trade/ea',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&!j.error&&X.MT){ X.MT.st=j; fills(); } }).catch(()=>{});
 const ocHome=()=>{ ocSync($('hTrade'),empty); ocSync($('hWait')); };
 const loadM9=()=>{ const M=window.M9; return M&&M.load&&(!M.at||Date.now()-M.at>6e4)?M.load().catch(()=>{}):Promise.resolve(); };
 let stAt=0; const oldHome=AFTER.home;
@@ -299,7 +303,7 @@ AFTER.home=function(){ if(oldHome) tf(()=>oldHome.apply(this,arguments)); sp='';
   { const b=document.querySelector('.mvo'); if(b) b.onclick=moveOn; }
   qa('[data-gt]').forEach(b=>b.onclick=()=>{ gt=b.dataset.gt; qa('[data-gt]').forEach(q=>q.setAttribute('aria-selected',q===b)); qa('[data-gp]').forEach(q=>{ q.hidden=q.dataset.gp!==gt;  if(!q.hidden&&!calm()) (q.matches('.bento')?[...q.children]:[q]).forEach((x,i)=>x.animate([{transform:'perspective(800px) rotateX(-58deg) translateY(30px)',opacity:0},{transform:'perspective(800px) rotateX(9deg)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:760,delay:i*90,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'})); }); qa('[data-gl]').forEach(q=>{ q.hidden=q.dataset.gl!==gt; }); });
   qa('[data-mk]').forEach(b=>b.onclick=()=>{ mk=b.dataset.mk; qa('[data-mk]').forEach(q=>q.setAttribute('aria-selected',q===b)); homeMk(); });
-  loadM9().then(()=>{ if(S.route==='home') homeFill(); }); if(window.INV) INV.load().then(tools).catch(()=>{}); if(Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(auto); } };
+  loadM9().then(()=>{ if(S.route==='home') homeFill(); }); if(window.INV) INV.load().then(tools).catch(()=>{}); if(Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(()=>{ auto(); if(S.route==='home') ocHome(); }); } };
 
 /* ===================== markets ===================== */
 const CAT={all:'الكل',fav:'المفضلة',fx:'المعادن والعملات',idx:'المؤشرات',crypto:'الكريبتو'}; let cat='all', mv=store('mv')||'list', sort='';
@@ -461,7 +465,7 @@ function search(){ const sh=sheet(`<label class="srch in">${ic('search',19)}<inp
   q.oninput=draw; q.onkeydown=e=>{ if(e.key==='Enter'){ const f=sh.body.querySelector('#pr a'); if(f) f.click(); } }; draw(); setTimeout(()=>q.focus({preventScroll:true}),260); }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-search]')) search(); });
 
-const openTick=()=>{ if(!document.hidden) loadOpen().then(()=>{ if(S.route==='home') ocHome(); else if(S.route==='signals') ocSync($('sLive'),empty); }); }; setTimeout(openTick,600); setInterval(openTick,30000); document.addEventListener('visibilitychange',openTick);
+const openTick=()=>{ if(!document.hidden) loadOpen().then(()=>{ if(S.route==='home') ocHome(); else if(S.route==='signals') ocSync($('sLive'),empty); if(X.mt()!=='off'&&Date.now()-stAt>6e4){ stAt=Date.now(); getSt().then(()=>{ if(S.route==='home'){ auto(); ocHome(); } else if(S.route==='signals') ocSync($('sLive'),empty); }); } }); }; setTimeout(openTick,600); setInterval(openTick,30000); document.addEventListener('visibilitychange',openTick);
 
 /* ===================== a waiting order goes to the linked MT5 account, then MetaTrader opens =====================
    MetaTrader takes no order from another app, so the order goes through the linked account; without one the numbers are copied. */
