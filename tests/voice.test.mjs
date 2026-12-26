@@ -44,4 +44,6 @@ const hb = { asset: "XAU", facts: { "الأسعار": "الذهب 3636.67 (+0.73
 assert.match(T.voiceHint("ليش الذهب نزل البارحة", hb), /صعد \+0.34/); assert.equal(T.voiceHint("ليش الذهب صعد البارحة", hb), ""); assert.match(T.voiceHint("ليش الفضة صعدت", hb), /-1.20/); assert.equal(T.voiceHint("ليش؟", hb), ""); assert.equal(T.voiceHint("وين الدعم", hb), "");
 assert.match(T.voiceHint("أدخل شراء هسه؟", { ...hb, closed: true }), /مغلق/); assert.equal(T.voiceHint("أشتري بيتكوين هسه؟", { ...hb, closed: true }), "");
 assert.match(T.voiceCalc("وقفي 50 بيب شكد أحط لوت", "XAU", { balance: 1000, risk: 2 }).line, /0.04 لوت.*من قبل/); assert.equal(T.voiceCalc("وقفي 50 بيب شكد أحط لوت", "XAU").line, "");
+assert.equal(T.voiceBad("إذا انكسر الدعم 3584، الذهب راح يميل للصعود.", bf, "اذا انكسر الدعم شنو يصير", "XAU"), ""); assert.equal(T.voiceBad("إذا سكّر فوگ يميل للصعود. هسه يميل للنزول.", bf, "شنو رأيج", "XAU"), ""); assert.equal(T.voiceBad("لو تسألني، زين. الذهب يميل للصعود.", bf, "شنو رأيج", "XAU"), "against");
+assert.equal(T.voiceSaid("لا حبيبي، نكدر نكول جان صاعد والدخول نظيف ومضمون."), "لا، نگدر نگول چان صاعد والدخول نظيف.");
 console.log("voice: ok,", used.size, "sentences used");
