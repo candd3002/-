@@ -1004,9 +1004,9 @@ function voicePrompt(b, line) {
     "بعدها: 3 أسئلة كاملة قصيرة ممكن يسألها بعد هذا الجواب، بينها |" + (last && last.a ? "\n\nجوابچ السابق كان: «" + cut(last.a, 200) + "». لا تعيديه." : "");
 }
 // Her words are checked before they are said: no answer against the reading of the chart, no other dialect. A bad answer goes to the next model.
-const voiceBad = (text, b, q, asset) => { const v = String((b.facts || {})["الخلاصة الفنية"] || ""), up = /للصعود|صاعد/.test(v), dn = /للنزول|للهبوط|هابط/.test(v), m = text.match(/(?:يميل|ميله|الميل|ميل)[^.،]{0,14}?(صعود|صاعد|نزول|هبوط|هابط|نازل)/);
-  if (m && up !== dn && (!asset || asset === b.asset) && !/لو|إذا|اذا/.test(m[0]) && /^(صعود|صاعد)/.test(m[1]) !== up) return "against"; return /دلوقتي|عايز|النهارده|هلأ|كتير|بتقدر|[\u3040-\u9fff\u0400-\u04ff]/.test(text) ? "dialect" : ""; };
-const VOICE_SAY = [[/(^|[\s،.])(?:حالياً|حاليا|الآن|الان)(?=[\s،.؟!]|$)/g, "$1هسه"], [/(^|\s)تبي(?=\s|$)/g, "$1تريد"], [/(^|\s)(و|ف)?(?:إنتي|انتي|أنتي|أنتِ|إنتِ)(?=\s|$)/g, "$1$2إنت"], [/(^|\s)(و|ف|ل|حتى )?(تنتبه|تدخل|تشوف|تريد|تحتاج|تعرف|تنتظر|تفتح|تخاطر|تگدر|تسأل|تراقب|تسكّر|تحسب|تبيع|تشتر|تخسر|تربح|تستعجل|تلتزم)ين(?=[\s،.؟!]|$)/g, (m, a, p, w) => a + (p || "") + (w === "تشتر" ? "تشتري" : w)], [/(^|\s)(?:غداً|غدا|بكرة|باجر)(?=[\s،.]|$)/g, "$1باچر"], [/فوق(?=\s)/g, "فوگ"], [/(^|\s)قريب من(?=\s)/g, "$1يم"]];
+const voiceBad = (text, b, q, asset) => { const v = String((b.facts || {})["الخلاصة الفنية"] || ""), up = /للصعود|صاعد/.test(v), dn = /للنزول|للهبوط|هابط/.test(v), m = /إذا|اذا|(^|\s)لو (انكسر|كسر|سكّر|نزل|صعد)/.test(q) ? null : text.split(/[.؟!]/).filter(x => !/إذا|اذا|(^|\s)لو\s/.test(x)).join(". ").match(/(?:يميل|ميله|الميل|ميل)[^.،]{0,14}?(صعود|صاعد|نزول|هبوط|هابط|نازل)/);
+  if (m && up !== dn && (!asset || asset === b.asset) && /^(صعود|صاعد)/.test(m[1]) !== up) return "against"; return /دلوقتي|عايز|النهارده|هلأ|كتير|بتقدر|[\u3040-\u9fff\u0400-\u04ff]/.test(text) ? "dialect" : ""; };
+const VOICE_SAY = [[/(^|\s)(و|ف|ما )?(ن|ي|ت|أ|ا)ك(ول|در)(?=[\s،.؟!و]|$)/g, "$1$2$3گ$4"], [/(^|\s)(و|ف)?جان(ت|وا)?(?=[\s،.]|$)/g, "$1$2چان$3"], [/ ?و(?:مضمون|مضمونة)(?=[\s،.]|$)/g, ""], [/،? (?:حبيبي|عزيزي|عيوني)(?=[\s،.]|$)/g, ""], [/(^|[\s،.])(?:حالياً|حاليا|الآن|الان)(?=[\s،.؟!]|$)/g, "$1هسه"], [/(^|\s)تبي(?=\s|$)/g, "$1تريد"], [/(^|\s)(و|ف)?(?:إنتي|انتي|أنتي|أنتِ|إنتِ)(?=\s|$)/g, "$1$2إنت"], [/(^|\s)(و|ف|ل|حتى )?(تنتبه|تدخل|تشوف|تريد|تحتاج|تعرف|تنتظر|تفتح|تخاطر|تگدر|تسأل|تراقب|تسكّر|تحسب|تبيع|تشتر|تخسر|تربح|تستعجل|تلتزم)ين(?=[\s،.؟!]|$)/g, (m, a, p, w) => a + (p || "") + (w === "تشتر" ? "تشتري" : w)], [/(^|\s)(?:غداً|غدا|بكرة|باجر)(?=[\s،.]|$)/g, "$1باچر"], [/فوق(?=\s)/g, "فوگ"], [/(^|\s)قريب من(?=\s)/g, "$1يم"]];
 const voiceSaid = t => VOICE_SAY.reduce((x, [a, b]) => x.replace(a, b), t);
 // What the question takes for granted is compared with the candles first: "why did it fall yesterday?" on a day that rose is put right.
 function voiceHint(q, b) {
@@ -1155,8 +1155,8 @@ async function voiceRoute(req, env, url) {
 const VOICE_B = () => ({ assets: ["XAU", "XAG", "EUR", "GBP", "BTC", "US100"], asset: "XAU", facts: { "الأصل المفتوح": "الذهب", "الأسعار": "الذهب 3636.67 (+0.73%)، الفضة 42.629، يورو 1.07041، باوند 1.27893، بيتكوين 49388.61 (+1.69%)، ناسداك 27997.8", "الخلاصة الفنية": "يميل للصعود، بس مو كل الفريمات متفقة", "اتجاه 4 ساعات": "صاعد", "اتجاه الساعة": "هابط", "اتجاه الربع ساعة": "صاعد", "آخر الأيام": "الأربعاء صعد +0.68% وسكّر 3624.31، البارحة الجمعة صعد +0.34% وسكّر 3636.67", "زخم الساعة RSI": "46 متعادل", "مقاومة الساعة": "3656.06 - 3662.74", "دعم الساعة": "3578.10 - 3584.00", "الفضة": "4 ساعات صاعد، ساعة صاعد، دعم 42.10، مقاومة 43.05، المدارس بالساعة 3 صعود 1 نزول", "المدارس فريم ساعة": "ICT صاعد، الدعم والمقاومة محايد، السلوك السعري هابط، وايكوف صاعد، إليوت محايد" }, cat: { h_dn: "هيكل الساعة هابط", res: "أقرب مقاومة [3656.06]", sup: "أقرب دعم [3584.00]", ssl: "سيولة تحت القاع [3578.10]", sc_up: "سيناريو الصعود", sc_dn: "سيناريو النزول" } });
 async function voiceCheck(env) {
   let c = null; try { c = JSON.parse((await kvGet(env, "voice:check")) || "null"); } catch (e) {}
-  if (c && Date.now() - c.at < 36e5 && c.v === 10) return json(c);
-  c = { at: Date.now(), v: 10, ai: !!env.AI }; await kvPut(env, "voice:check", JSON.stringify(c)); if (!env.AI) return json(c);
+  if (c && Date.now() - c.at < 36e5 && c.v === 11) return json(c);
+  c = { at: Date.now(), v: 11, ai: !!env.AI }; await kvPut(env, "voice:check", JSON.stringify(c)); if (!env.AI) return json(c);
   const t0 = Date.now(); try { c.heard = await voiceHear(env, VOICE_TEST); } catch (e) { c.ear = cut(e && e.message, 200); } c.earMs = Date.now() - t0;
   const b = VOICE_B(); b.me = { balance: 1000, risk: 2 }; b.closed = [0, 6].includes(new Date().getUTCDay());
   await voiceNews(b); c.facts = b.facts;
