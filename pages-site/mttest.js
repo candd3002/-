@@ -21,6 +21,13 @@ const ERR={no_mt_account:'لا يوجد حساب MT5 مربوط', ea_offline:'ا
   signed_out:'سجّل الدخول أولاً', levels_passed:'السعر تحرّك عن الوقف أو الهدف، جرّب مرة ثانية', no_tick_value:'الوسيط لم يعطِ قيمة الذهب', server_error:'خطأ في السيرفر', bad_request:'طلب غير صحيح'};
 const RC={TRADE_RETCODE_MARKET_CLOSED:'السوق مغلق عند الوسيط', TRADE_RETCODE_CLIENT_DISABLES_AT:'التداول الآلي مقفل بالحساب', TRADE_RETCODE_TRADE_DISABLED:'التداول على الذهب مقفل بهذا الحساب',
   TRADE_RETCODE_INVALID_STOPS:'الوسيط رفض مكان الوقف أو الهدف', TRADE_RETCODE_INVALID_VOLUME:'الوسيط رفض اللوت', TRADE_RETCODE_NO_MONEY:'الرصيد لا يكفي', TRADE_RETCODE_INVALID_FILL:'نوع التنفيذ غير مقبول عند الوسيط'};
+// a broker report in plain Arabic: which trade, and why it did not open
+const PAIR={XAU:'الذهب',XAG:'الفضة',BTC:'البيتكوين',EUR:'اليورو',GBP:'الباوند',US30:'الداو',DJ:'الداو',US500:'إس آند بي',SPX:'إس آند بي',USTEC:'الناسداك',US100:'الناسداك',NAS:'الناسداك'};
+const WHY=[[/day limit (\d+)\$ > ([\d.]+)\$/,m=>`خسارتها الممكنة توصلك ${m[1]}$ باليوم، وحدك ${m[2]}$`],[/min lot risk (\d+)\$ > ([\d.]+)\$/,m=>`أصغر لوت يخاطر ${m[1]}$، ومبلغك ${m[2]}$`],[/day_budget/,()=>'ما بقى مجال بحد الخسارة اليومي'],[/daily_lock/,()=>'وصلت حد الخسارة اليومي'],[/: late/,()=>'وصلت للحساب متأخرة، فما انفتحت'],
+  [/symbol not offered/,()=>'الوسيط ما عنده هذا الزوج'],[/price already past/,()=>'السعر عبر الوقف أو الهدف قبل الفتح'],[/no tick value/,()=>'الوسيط ما أعطى قيمة الحركة'],[/no stop on broker/,()=>'الوسيط ما قبل الوقف، فانسدت للأمان'],[/no stop\/target/,()=>'الصفقة بدون وقف أو هدف'],[/smallest lot over/,()=>'أصغر لوت يخاطر أكثر من المسموح']];
+const repTx=r=>{ const s=String(r.msg||''), k=Object.keys(PAIR).find(x=>s.toUpperCase().includes(x)), side=/BUY/.test(s)?'شراء ':/SELL/.test(s)?'بيع ':''; if(!k) return ''; const n=side+PAIR[k];
+  if(r.ok) return /close/i.test(s)?'انسدت صفقة '+PAIR[k]:/auto stop/.test(s)?'تحرك وقف '+PAIR[k]:side?'انفتحت '+n:''; const w=WHY.map(([re,f])=>{ const m=s.match(re); return m&&f(m); }).find(Boolean)||RC[(s.match(/TRADE_RETCODE_\w+/)||[])[0]]; return w?`ما انفتحت ${n}: ${w}`:''; };
+const repAt=t=>{ const d=new Date(t), h=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); return d.toDateString()===new Date().toDateString()?h:d.getDate()+'/'+(d.getMonth()+1)+' '+h; };
 const mt=()=>window.__rx&&window.__rx.MT;
 const ST=()=>T.st||(mt()&&mt().st)||null;
 async function call(body){ const r=await fetch('/api/trade/ea',body?{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{credentials:'same-origin',cache:'no-store'});
@@ -48,7 +55,7 @@ VIEWS.mt5=function(){ const st=ST();
   if(!st.connected) return `<section class="ax"><span class="ax-bl a"></span><span class="ax-bl b"></span>${head('MT5 · غير متصل',false)}</div><p class="mt-p">${st.error==='no_mt_account'||st.error?'اربط حساب MT5 أولاً.':'الحساب يتصل الآن، انتظر دقيقة.'}</p><a class="mt-btn" href="#link">${I.link}<span>ربط الحساب</span></a></div></section>`;
   const A=st.autoEa||{}, on=!!A.on, lot=+A.lot||0, hb=st.hb||{}, day=A.today||A.dayUsd||70;
   const lossAt5 = lot ? Math.round(lot*100*5) : null;
-  const reps=(st.reports||[]).slice(0,6).map(r=>`<div class="mt-rep ${r.ok?'ok':'no'}"><i></i><span dir="ltr">${e(r.msg)}</span><small class="num">${new Date(r.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join('');
+  const reps=(st.reports||[]).slice(0,20).map(r=>{ const t=repTx(r); return `<div class="mt-rep ${r.ok?'ok':'no'}"><i></i><span class="${t?'ar':''}" dir="${t?'rtl':'ltr'}">${e(t||r.msg)}</span><small class="num">${repAt(r.t)}</small></div>`; }).join('');
   return `<section class="ax"><span class="ax-bl a"></span><span class="ax-bl b"></span><span class="ax-bl c"></span>
    ${head((st.demo?'DEMO':'REAL')+' · '+(st.cloud?'ربط سحابي':'EA'),true)}
      <div class="ax-px"><b class="num">${f2(hb.eq!=null?hb.eq:hb.bal)}</b><small class="b" dir="ltr">${e(hb.cur||'USD')} · equity</small></div></div>
@@ -72,7 +79,7 @@ VIEWS.mt5=function(){ const st=ST();
        <button class="mt-btn" id="mtTestBtn" ${T.busy?'disabled':''}>${I.flask}<span>${T.busy?'جاري الإرسال…':'أرسل صفقة تجريبية'}</span></button>
        ${T.msg?`<div class="mt-res">${T.msg}</div>`:''}</div></div>
 
-   ${reps?`<div class="ax-sec"><h4>${I.list}<span>آخر تقارير الوسيط</span></h4><div class="ax-g mt-card">${reps}</div></div>`:''}
+   ${reps?`<div class="ax-sec"><h4>${I.list}<span>الصفقات على حسابك</span></h4><div class="ax-g mt-card">${reps}</div></div>`:''}
    <p class="ax-note">التداول فيه مخاطرة، والنتائج السابقة ما تضمن الربح.</p></section>`; };
 AFTER.mt5=function(){ const v=document.getElementById('view')||document;
   v.querySelectorAll('[data-mtauto]').forEach(x=>x.onclick=()=>{ const on=x.dataset.mtauto==='1'; if(on && !confirm('سيفتح التداول التلقائي صفقات حقيقية على حسابك في MT5. متابعة؟')) return; saveAuto({on}); });
@@ -110,6 +117,6 @@ const css=document.createElement('style'); css.textContent=`
 .mt-res{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.3);display:grid;gap:6px;font-size:12.5px;color:#cdbf9a}.mt-res .ok{color:var(--up)}.mt-res .no{color:var(--dn)}.mt-res .mt-kv{margin-top:4px}
 .mt-msg{margin:0 6px;padding:10px 12px;border-radius:12px;font-size:12.5px;background:rgba(var(--axr,240,199,94),.08);color:#cdbf9a}.mt-msg.ok{color:var(--up);background:rgba(52,211,153,.1)}.mt-msg.no{color:var(--dn);background:rgba(251,113,133,.1)}
 .mt-rep{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(var(--axr,240,199,94),.07);font-size:11.5px;color:#cdbf9a}.mt-rep:last-child{border:0}
-.mt-rep i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--up)}.mt-rep.no i{background:var(--dn)}.mt-rep span{flex:1;font-family:Inter,Arial,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-rep small{color:var(--mu)}
+.mt-rep i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--up)}.mt-rep.no i{background:var(--dn)}.mt-rep span{flex:1;font-family:Inter,Arial,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-rep .ar{font-family:inherit;white-space:normal;line-height:1.7;text-align:right}.mt-rep small{color:var(--mu)}
 `; document.head.appendChild(css);
 });

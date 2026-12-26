@@ -89,4 +89,10 @@ console.log("ea-auto tests passed");
   // equity down by the full amount: locked for everyone
   a = { on: true, riskUsd: 20, dayUsd: 50, day: { d: D, eq0: 1000 } };
   r = autoStep(a, { bal: 950, eq: 950 }, [o("d1", "h")], t); assert.deepStrictEqual(r.cmds, []); assert.strictEqual(r.note, "daily_lock");
-  console.log("hard daily limit ok"); }
+  // an entry that is not opened says why; old entries met at switch-on stay silent
+{ const n = Date.now(), O = (id, at) => ({ id, sym: "BTCUSD", d: -1, st: "open", en: 100, sl: 110, tp: 80, t: at, at }); let b = { riskUsd: 20, dayUsd: 30, lot: 0.01 };
+  let q = autoStep(b, { bal: 100, eq: 100 }, [O("z0", n - 10 * 60e3)], n); assert.deepStrictEqual(q.skips, []);
+  q = autoStep(b, { bal: 100, eq: 100 }, [O("z1", n), O("z2", n), O("z3", n - 10 * 60e3)], n);
+  assert.deepStrictEqual(q.cmds.map(c => c.id), ["z1"]); assert.deepStrictEqual(q.skips.map(k => [k.id, k.why]), [["z2", "day_budget"], ["z3", "late"]]);
+  q = autoStep(b, { bal: 60, eq: 60 }, [O("z4", n)], n); assert.deepStrictEqual(q.skips.map(k => k.why), ["daily_lock"]); }
+console.log("hard daily limit ok"); }
