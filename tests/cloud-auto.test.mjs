@@ -56,4 +56,13 @@ assert.strictEqual(TRADES.length, 0, "a third 30$ would pass 70$");
 // switched off: off the list
 await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: false } }), env });
 assert.deepStrictEqual(JSON.parse(kv.get("autoea:list")), []);
+// the broker has no price at the moment of the entry: asked again, then in the next run; never called "past the stop"
+{ for (const k of [...kv.keys()]) if (k !== "acct:cu@x.com") kv.delete(k); await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: true, dayUsd: 70, riskUsd: 30 } }), env }); env.PRICE_WAIT = 0; const F = globalThis.fetch; let ok = false, asked = 0;
+  globalThis.fetch = async (u, o) => { if (String(u).includes("/current-price") && !ok) { asked++; return new Response("{}"); } return F(u, o); };
+  const n = Date.now(); POS = []; ORD = []; TRADES = []; FEED = [{ id: "Anp", sym: "XAUUSD", d: -1, st: "open", en: 2650, sl: 2655, tp: 2600, t: n - 30e3, at: n - 20e3 }];
+  const reps = () => JSON.stringify([...kv]);
+  await R(); assert.strictEqual(TRADES.length, 0); assert.ok(asked >= 4); assert.ok(!/past stop|no price/.test(reps()));
+  ok = true; await R(); assert.strictEqual(TRADES.length, 1, "opened in the next run"); await R(); assert.strictEqual(TRADES.length, 1, "once only");
+  ok = false; TRADES = []; FEED.push({ id: "Anq", sym: "XAUUSD", d: -1, st: "open", en: 2650, sl: 2655, tp: 2600, t: n - 170e3, at: n - 150e3 }); await R(); assert.strictEqual(TRADES.length, 0); assert.ok(/no price from broker/.test(reps()));
+  ok = true; await R(); assert.strictEqual(TRADES.length, 0, "too late: not opened"); globalThis.fetch = F; }
 console.log("cloud-auto tests passed");
