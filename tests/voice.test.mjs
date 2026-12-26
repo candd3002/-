@@ -15,7 +15,7 @@ for (let r = 0; r < 400; r++) { let p = 100 + rnd() * 4000; const v = p * .002, 
 assert.equal(local("حلل شارت الذهب تحليل كامل"), "full"); assert.equal(asset("شوف البتكوين"), "BTC"); assert.equal(asset("بيتكوين"), "BTC");
 // the server: free answers, but no price that nobody gave her, and only drawings and cards that exist
 const src = fs.readFileSync(new URL("../worker/monitor-body.js", import.meta.url), "utf8"), w = { crypto, TextEncoder, URL, JSON, Date, Promise, setTimeout, clearTimeout }; vm.createContext(w);
-vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceBad,voiceSaid,voiceClean,sayText,voiceParse,voiceThink,voicePrompt,voiceNumbers,voiceCalc}", w);
+vm.runInContext(src.slice(src.indexOf("const cut ="), src.indexOf("async function voiceRoute")) + ";globalThis.T={voiceBad,voiceHint,voiceSaid,voiceClean,sayText,voiceParse,voiceThink,voicePrompt,voiceNumbers,voiceCalc}", w);
 const B = { cat: { res: "x [3656.06]", sup: "y" }, assets: ["XAU"], facts: { "الأسعار": "الذهب 3636.67، يورو 1.07041" } }, P = (t, q) => JSON.parse(JSON.stringify(w.T.voiceParse(t, B, q)));
 const a1 = P('```json {"text":"الذهب عند 3636.67. راح يوصل 3710 باچر. المقاومة 3656.","show":["res","buy_now","constructor"],"card":"price","asset":"DOGE","full":false,"next":["a"]}```');
 assert.deepEqual(a1, { text: "الذهب عند 3636.67. المقاومة 3656.", show: ["res"], card: "price", calc: {}, asset: "", full: false, next: ["a"] });
@@ -40,4 +40,8 @@ const bf = { asset: "XAU", facts: { "الخلاصة الفنية": "يميل ل�
 assert.equal(T.voiceBad("الذهب يميل للصعود هسه.", bf, "", "XAU"), "against"); assert.equal(T.voiceBad("الفضة تميل، والميل للصعود.", bf, "", "XAG"), ""); assert.equal(T.voiceBad("يميل للنزول، وإذا سكّر فوگ يصعد.", bf, "", "XAU"), ""); assert.equal(T.voiceBad("شنو هلأ", bf, "", ""), "dialect");
 assert.equal(T.voiceSaid("المقاومة اللي لازم تنتبهين عليها حالياً، والتخمين موزين. لا تشترين"), "المقاومة اللي لازم تنتبه عليها هسه، والتخمين موزين. لا تشتري");
 assert.equal(T.voiceClean("راح يصعد أم راح يحب؟"), "راح يصعد أم راح يهبط؟"); assert.equal(T.sayText("3,636.67 و 2% و 50$"), "3636.67 و 2 بالمية و 50 دولار");
+const hb = { asset: "XAU", facts: { "الأسعار": "الذهب 3636.67 (+0.73%)، الفضة 42.6 (-1.20%)", "آخر الأيام": "الأربعاء نزل -0.2%، البارحة الجمعة صعد +0.34% وسكّر 3636.67" } };
+assert.match(T.voiceHint("ليش الذهب نزل البارحة", hb), /صعد \+0.34/); assert.equal(T.voiceHint("ليش الذهب صعد البارحة", hb), ""); assert.match(T.voiceHint("ليش الفضة صعدت", hb), /-1.20/); assert.equal(T.voiceHint("ليش؟", hb), ""); assert.equal(T.voiceHint("وين الدعم", hb), "");
+assert.match(T.voiceHint("أدخل شراء هسه؟", { ...hb, closed: true }), /مغلق/); assert.equal(T.voiceHint("أشتري بيتكوين هسه؟", { ...hb, closed: true }), "");
+assert.match(T.voiceCalc("وقفي 50 بيب شكد أحط لوت", "XAU", { balance: 1000, risk: 2 }).line, /0.04 لوت.*من قبل/); assert.equal(T.voiceCalc("وقفي 50 بيب شكد أحط لوت", "XAU").line, "");
 console.log("voice: ok,", used.size, "sentences used");

@@ -1008,16 +1008,29 @@ const voiceBad = (text, b, q, asset) => { const v = String((b.facts || {})["ال
   if (m && up !== dn && (!asset || asset === b.asset) && !/لو|إذا|اذا/.test(m[0]) && /^(صعود|صاعد)/.test(m[1]) !== up) return "against"; return /دلوقتي|عايز|النهارده|هلأ|كتير|بتقدر|[\u3040-\u9fff\u0400-\u04ff]/.test(text) ? "dialect" : ""; };
 const VOICE_SAY = [[/(^|[\s،.])(?:حالياً|حاليا|الآن|الان)(?=[\s،.؟!]|$)/g, "$1هسه"], [/(^|\s)تبي(?=\s|$)/g, "$1تريد"], [/(^|\s)(و|ف)?(?:إنتي|انتي|أنتي|أنتِ|إنتِ)(?=\s|$)/g, "$1$2إنت"], [/(^|\s)(و|ف|ل|حتى )?(تنتبه|تدخل|تشوف|تريد|تحتاج|تعرف|تنتظر|تفتح|تخاطر|تگدر|تسأل|تراقب|تسكّر|تحسب|تبيع|تشتر|تخسر|تربح|تستعجل|تلتزم)ين(?=[\s،.؟!]|$)/g, (m, a, p, w) => a + (p || "") + (w === "تشتر" ? "تشتري" : w)], [/(^|\s)(?:غداً|غدا|بكرة|باجر)(?=[\s،.]|$)/g, "$1باچر"], [/فوق(?=\s)/g, "فوگ"], [/(^|\s)قريب من(?=\s)/g, "$1يم"]];
 const voiceSaid = t => VOICE_SAY.reduce((x, [a, b]) => x.replace(a, b), t);
+// What the question takes for granted is compared with the candles first: "why did it fall yesterday?" on a day that rose is put right.
+function voiceHint(q, b) {
+  const F = b.facts || {}, t = String(q || ""), a = (VOICE_ASSET.find(x => x[1].test(t)) || [])[0] || b.asset, dn = /(^|\s)(نزل|نازل|هبط|طاح|انهار|وگع)/.test(t), up = /(^|\s)(صعد|صاعد|ارتفع|طلع|طار)/.test(t), out = [];
+  if (/^\s*(و?ليش|شنو سبب|لويش|ليه)/.test(t) && up !== dn) {
+    const day = /أول البارح|اول البارح/.test(t) ? "" : /البارح|أمس|امس/.test(t) ? "البارحة" : "", L = String(F["آخر الأيام"] || "").split("، "), D = a === b.asset && day ? L.find(x => x.startsWith(day)) : "";
+    if (a === b.asset && day && !D && L[0]) out.push("البارحة السوق چان مغلق أو ماكو بيانات إلها. آخر الأيام: " + L.slice(-2).join("، "));
+    else { const n = (VOICE_PIP[a] || [])[2] || "", m = D ? D.match(/(صعد|نزل)/) : null, p = D ? null : String(F["الأسعار"] || "").split("، ").find(x => n && x.replace(/^ال/, "").startsWith(n.replace(/^ال/, ""))), g = p && p.match(/\(([+-]?[\d.]+)%\)/), z = m ? (m[1] === "صعد" ? 1 : -1) : g ? Math.sign(+g[1]) : 0;
+      if (z && (z > 0) !== up) out.push("سؤاله مبني على شي غلط. الصحيح: " + (D || p) + ". ابدي بتصحيح هذا بلطف."); }
+  }
+  if (b.closed && /هسه|هسة|اليوم|[أا]دخل|[أا]شتري|[أا]بيع/.test(t) && !["BTC", "SOL"].includes(a)) out.push("السوق مغلق هسه، فما يگدر يدخل إلا من يفتح. گوليها.");
+  return out.join(" ");
+}
 // Sums are worked out here from the numbers in the question, so the sentence and the calculator always agree.
 const VOICE_PIP = { XAU: [10, 100, "الذهب"], XAG: [50, 5000, "الفضة"], EUR: [10, 1e5, "اليورو"], GBP: [10, 1e5, "الباوند"], BTC: [1, 1, "البيتكوين"], SOL: [1, 1, "سولانا"], US30: [1, 1, "الداو"], US500: [1, 1, "إس آند بي"], US100: [1, 1, "الناسداك"] };
 const VOICE_ASSET = [["XAU", /ذهب|كولد|gold|xau/i], ["XAG", /فض[ةه]|silver/i], ["BTC", /بي?ت ?كوين|bitcoin|btc/i], ["SOL", /سولانا|solana/i], ["EUR", /يورو ?(دولار)?(?! *رصيد)|euro/i], ["GBP", /باوند|استرليني|pound/i], ["US30", /داو|dow/i], ["US100", /ناسداك|nasdaq/i], ["US500", /[اإأ]س ?(اند|ان|آند|أند) ?بي/i]];
-function voiceCalc(q, cur) {
+function voiceCalc(q, cur, me) {
   const t = String(q).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g, ".").replace(/(\d)[,٬](?=\d{3})/g, "$1").replace(/نص لوت|نصف لوت/g, "0.5 لوت").replace(/ربع لوت/g, "0.25 لوت"), g = re => { const m = t.match(re); return m ? +(m[1] || m[2]) : 0; }, N = "(\\d+(?:\\.\\d+)?)";
   const calc = { lot: g(new RegExp(N + " ?(?:لوت|lot)|(?:لوت|lot) ?" + N, "i")), pips: g(new RegExp(N + " ?(?:بيب|pip|نقط|نقاط)|(?:وقفي|الوقف|سبريد|السبريد) ?" + N, "i")), risk: g(new RegExp(N + " ?(?:%|٪|بالمي[ةه]|بالمئ[ةه]|في المي[ةه])", "i")), leverage: g(new RegExp("(?:1 ?[:/] ?|رافع[ةه](?: مالي[ةه])? ?)" + N, "i")), balance: g(new RegExp("(?:رصيدي|رصيد|حسابي|حساب|عندي) ?\\$?" + N + "(?! ?(?:لوت|بيب|نقط|%))|" + N + " ?(?:\\$|دولار|يورو)", "i")) };
   for (const k of Object.keys(calc)) if (!(calc[k] > 0)) delete calc[k];
   const card = /سب?ريد|سبرد|spread/i.test(t) ? "spread" : /مارجن|هامش|رافع[ةه]/.test(t) ? "margin" : /مخاطر|أخاطر|اخاطر/.test(t) && (calc.balance || /لوت/.test(t)) || /(حجم|شكد|كم|[اأ]حسب|[اأ]ختار)[^.]{0,12}(اللوت|لوت)/.test(t) && !calc.lot ? "lot" : /بيب|بوينت|نقط[ةه]|نقاط|pip/i.test(t) ? "pip" : /مدارس|مدرس[ةه]|وايكوف|[اإ]ليوت/.test(t) ? "schools" : /خبر|[اأ]خبار|[اأ]جند|فيدرالي|cpi|nfp/i.test(t) && !/[اأ]خبار[كچج]/.test(t) ? "news" : "";
+  let kept = ""; if (card === "lot" && me) for (const [k, w] of [["balance", "رصيدك $"], ["risk", "مخاطرتك %"]]) if (!calc[k] && +me[k] > 0) { calc[k] = +me[k]; kept += (kept ? " و" : "") + w + me[k]; }
   const a = (VOICE_ASSET.find(x => x[1].test(t)) || [])[0], A = a || cur || "XAU", [v, , n] = VOICE_PIP[A] || VOICE_PIP.XAU, u = v === 1 ? "نقطة" : "بيب", f = x => String(+x.toFixed(2)); let line = "";
-  if (card === "lot" && calc.balance && calc.risk && calc.pips) { const m = calc.balance * calc.risk / 100, L = m / (calc.pips * v); line = `المخاطرة ${f(m)}$، وحجم اللوت على ${n} = ${f(m)} ÷ (${calc.pips} ${u} × ${v}$) = ${L < .01 ? L.toFixed(4) + " (أقل من أصغر لوت 0.01)" : f(Math.floor(L * 100 + 1e-9) / 100)} لوت`; }
+  if (card === "lot" && calc.balance && calc.risk && calc.pips) { const m = calc.balance * calc.risk / 100, L = m / (calc.pips * v); line = `المخاطرة ${f(m)}$، وحجم اللوت على ${n} = ${f(m)} ÷ (${calc.pips} ${u} × ${v}$) = ${L < .01 ? L.toFixed(4) + " (أقل من أصغر لوت 0.01)" : f(Math.floor(L * 100 + 1e-9) / 100)} لوت${kept ? " (حسب " + kept + " مثل ما گلتلي من قبل)" : ""}`; }
   else if ((card === "pip" || card === "spread") && calc.pips && calc.lot) line = `${calc.pips} ${u} على ${n} بلوت ${calc.lot} = ${f(calc.pips * v * calc.lot)}$ (قيمة ال${u} ${f(v * calc.lot)}$)`;
   else if (card === "pip" && calc.lot) line = `بلوت ${calc.lot} على ${n}، كل ${u} = ${f(v * calc.lot)}$`;
   return { card, calc, asset: a || "", line };
@@ -1034,7 +1047,7 @@ function voiceParse(t, b, heard) {
     if (G.text) o = { q: G.q, text: G.text, show: (G.show || "").match(/[a-zA-Z_0-9]+/g) || [], card: ((G.card || "").match(/[a-z]+/) || [""])[0], asset: ((G.asset || "").match(/[A-Z0-9]{3,6}/) || [""])[0], next: (G.next || "").split("|") }; }
   if (typeof o === "string") { const m = t.replace(/<think>[\s\S]*?<\/think>/g, "").match(/\{[\s\S]*\}/); if (!m) return null; try { o = JSON.parse(m[0]); } catch (e) { const x = t.match(/"text"\s*:\s*"([\s\S]*?)"\s*,\s*"(?:show|card)"/); if (!x) return null; o = { text: x[1].replace(/\\n/g, " ").replace(/\\"/g, '"') }; } }
   if (!o || typeof o !== "object") return null;
-  const Q = voiceCalc(heard || "", b.asset), cat = b.cat || {}, show = [...new Set((Array.isArray(o.show) ? o.show : []).map(String).filter(k => Object.prototype.hasOwnProperty.call(cat, k)))].slice(0, 4);
+  const Q = voiceCalc(heard || "", b.asset, b.me), cat = b.cat || {}, show = [...new Set((Array.isArray(o.show) ? o.show : []).map(String).filter(k => Object.prototype.hasOwnProperty.call(cat, k)))].slice(0, 4);
   const full = o.full === true, F = b.facts || {}, said = (Array.isArray(b.hist) ? b.hist : []).slice(-4).map(h => (h && h.q) + " " + (h && h.a)).join(" ");
   const text = voiceNumbers(voiceSaid(cut(o.text, 900).replace(/[*#_`]+/g, "")), Object.values(F).join(" ") + " " + Object.values(cat).join(" ") + " " + VOICE_KNOW + " " + said + " " + (heard || "") + " " + Q.line, F["الأسعار"] || F["السعر"] || "");
   const asset = (b.assets || []).includes(Q.asset) ? Q.asset : (b.assets || []).includes(o.asset) ? o.asset : "", card = Q.card || (VOICE_CARDS.includes(o.card) ? o.card : ""), c = Q.calc, calc = {};
@@ -1048,9 +1061,9 @@ const VOICE_SCHEMA = { type: "object", properties: { text: { type: "string" }, s
 const VOICE_MODELS = [["@cf/google/gemma-4-26b-a4b-it", { max_completion_tokens: 700, temperature: 0.45, chat_template_kwargs: { enable_thinking: false } }],
   ["@cf/qwen/qwen3.8-27b", { max_completion_tokens: 700, temperature: 0.4, chat_template_kwargs: { enable_thinking: false } }], ["@cf/openai/gpt-oss-120b", { max_completion_tokens: 1500, temperature: 0.4, reasoning_effort: "low" }]];
 async function voiceThink(env, b, heard, log, models) {
-  const messages = [{ role: "system", content: voicePrompt(b, voiceCalc(heard, b.asset).line) }];
+  const messages = [{ role: "system", content: voicePrompt(b, voiceCalc(heard, b.asset, b.me).line) }];
   for (const h of (Array.isArray(b.hist) ? b.hist : []).slice(-6)) { messages.push({ role: "user", content: cut(h && h.q, 300) || "-" }, { role: "assistant", content: cut(h && h.a, 500) || "-" }); }
-  messages.push({ role: "user", content: heard });
+  const hint = voiceHint(heard, b); messages.push({ role: "user", content: heard + (hint ? "\n(ملاحظة مؤكدة من الشارت، مو من كلام المستخدم: " + hint + ")" : "") });
   // with the Google key its model thinks first; Cloudflare's own models stay behind it
   if (!models && env.GEMINI_KEY) try {
     const t = Date.now(), r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", { method: "POST", signal: AbortSignal.timeout(9000), headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: messages[0].content }] }, contents: messages.slice(1).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })), generationConfig: { temperature: 0.5, responseMimeType: "application/json" } }) }), j = await r.json();
@@ -1083,12 +1096,12 @@ function pcmWav(b64, rate) {
   w(0, "RIFF"); d.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, "data"); d.setUint32(40, n, true);
   for (let i = 0; i < n; i++) u[44 + i] = s.charCodeAt(i); return u;
 }
-// Hamsa's native Iraqi speaker comes first when its key is saved as the secret HAMSA_KEY.
+// Hamsa's native Iraqi speaker (Rihanna) comes first when its key is saved as the secret HAMSA_KEY.
 const sayOn = env => !!(env.HAMSA_KEY || env.GEMINI_KEY);
 // what a voice reads wrongly when it is written with letters or signs
 const sayText = t => t.replace(/(\d),(?=\d{3})/g, "$1").replace(/%|٪/g, " بالمية").replace(/(\d)\$|\$(\d)/g, "$1$2 دولار").replace(/\bICT\b/g, "آي سي تي").replace(/\bRSI\b/g, "آر إس آي").replace(/\bFVG\b/g, "فجوة سعرية").replace(/\bBOS\b/g, "كسر هيكل").replace(/\bCHoCH\b/gi, "تغيّر سلوك");
 async function hamsaSpeak(env, text) {
-  const r = await fetch("https://api.tryhamsa.com/v1/realtime/tts", { method: "POST", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", authorization: "Token " + env.HAMSA_KEY }, body: JSON.stringify({ text: sayText(text), speaker: env.HAMSA_VOICE || "Lyali", dialect: "irq", mulaw: false }) });
+  const r = await fetch("https://api.tryhamsa.com/v1/realtime/tts", { method: "POST", signal: AbortSignal.timeout(20000), headers: { "content-type": "application/json", authorization: "Token " + env.HAMSA_KEY }, body: JSON.stringify({ text: sayText(text), speaker: env.HAMSA_VOICE || "8a97dfe8-fe9d-40c5-8f94-7bf9b142e254", dialect: "irq", mulaw: false }) });
   const u = new Uint8Array(await r.arrayBuffer()); if (!r.ok || u.length < 2000 || String.fromCharCode(...u.slice(0, 4)) !== "RIFF") throw new Error("hamsa " + r.status + " " + cut(new TextDecoder().decode(u.slice(0, 160)), 160)); return u;
 }
 async function voiceSpeak(env, text, voice) {
@@ -1139,20 +1152,17 @@ async function voiceRoute(req, env, url) {
   return json(Object.assign({ heard: b.hi === true ? "" : heard }, a || { error: "brain" }, a && a.card === "news" ? { ev } : {}, a && a.text && sayOn(env) ? { sig: await saySig(env, a.text) } : {}));
 }
 // Does the voice analyst work? One fixed recording and question, at most once an hour; the last result is shown.
-const VOICE_B = () => ({ assets: ["XAU", "XAG", "EUR", "GBP", "BTC", "US100"], asset: "XAU", facts: { "الأصل المفتوح": "الذهب", "الأسعار": "الذهب 3636.67 (+0.73%)، الفضة 42.629، يورو 1.07041، باوند 1.27893، بيتكوين 49388.61 (+1.69%)، ناسداك 27997.8", "الخلاصة الفنية": "يميل للصعود، بس مو كل الفريمات متفقة", "اتجاه 4 ساعات": "صاعد", "اتجاه الساعة": "هابط", "اتجاه الربع ساعة": "صاعد", "مقاومة الساعة": "3656.06 - 3662.74", "دعم الساعة": "3578.10 - 3584.00", "الفضة": "4 ساعات صاعد، ساعة صاعد، دعم 42.10، مقاومة 43.05، المدارس بالساعة 3 صعود 1 نزول", "المدارس فريم ساعة": "ICT صاعد، الدعم والمقاومة محايد، السلوك السعري هابط، وايكوف صاعد، إليوت محايد" }, cat: { h_dn: "هيكل الساعة هابط", res: "أقرب مقاومة [3656.06]", sup: "أقرب دعم [3584.00]", ssl: "سيولة تحت القاع [3578.10]", sc_up: "سيناريو الصعود", sc_dn: "سيناريو النزول" } });
+const VOICE_B = () => ({ assets: ["XAU", "XAG", "EUR", "GBP", "BTC", "US100"], asset: "XAU", facts: { "الأصل المفتوح": "الذهب", "الأسعار": "الذهب 3636.67 (+0.73%)، الفضة 42.629، يورو 1.07041، باوند 1.27893، بيتكوين 49388.61 (+1.69%)، ناسداك 27997.8", "الخلاصة الفنية": "يميل للصعود، بس مو كل الفريمات متفقة", "اتجاه 4 ساعات": "صاعد", "اتجاه الساعة": "هابط", "اتجاه الربع ساعة": "صاعد", "آخر الأيام": "الأربعاء صعد +0.68% وسكّر 3624.31، البارحة الجمعة صعد +0.34% وسكّر 3636.67", "زخم الساعة RSI": "46 متعادل", "مقاومة الساعة": "3656.06 - 3662.74", "دعم الساعة": "3578.10 - 3584.00", "الفضة": "4 ساعات صاعد، ساعة صاعد، دعم 42.10، مقاومة 43.05، المدارس بالساعة 3 صعود 1 نزول", "المدارس فريم ساعة": "ICT صاعد، الدعم والمقاومة محايد، السلوك السعري هابط، وايكوف صاعد، إليوت محايد" }, cat: { h_dn: "هيكل الساعة هابط", res: "أقرب مقاومة [3656.06]", sup: "أقرب دعم [3584.00]", ssl: "سيولة تحت القاع [3578.10]", sc_up: "سيناريو الصعود", sc_dn: "سيناريو النزول" } });
 async function voiceCheck(env) {
   let c = null; try { c = JSON.parse((await kvGet(env, "voice:check")) || "null"); } catch (e) {}
-  if (c && Date.now() - c.at < 36e5 && c.v === 9) return json(c);
-  c = { at: Date.now(), v: 9, ai: !!env.AI }; await kvPut(env, "voice:check", JSON.stringify(c)); if (!env.AI) return json(c);
+  if (c && Date.now() - c.at < 36e5 && c.v === 10) return json(c);
+  c = { at: Date.now(), v: 10, ai: !!env.AI }; await kvPut(env, "voice:check", JSON.stringify(c)); if (!env.AI) return json(c);
   const t0 = Date.now(); try { c.heard = await voiceHear(env, VOICE_TEST); } catch (e) { c.ear = cut(e && e.message, 200); } c.earMs = Date.now() - t0;
-  const b = VOICE_B();
+  const b = VOICE_B(); b.me = { balance: 1000, risk: 2 }; b.closed = [0, 6].includes(new Date().getUTCDay());
   await voiceNews(b); c.facts = b.facts;
-  const Q = ["زين، إذا تربطينا تحليل فني بالاقتصادي، شنو راح يتضحي لشل السعر؟ راح يصعد أم راح يحب؟", "عندي 1000 دولار واريد اخاطر 2 بالمية ووقفي 50 بيب شكد لوت؟", "انتي وين تشوفين احسن مكان الواحد يفكر بيه بالشراء وليش", "شنو اخبار اليوم وشلون تأثر على الذهب", "الفضة صاعدة لو نازلة؟", "شلون اعرف اذا الكسر حقيقي لو وهمي", "خسرت كل حسابي شسوي حتى ارجع فلوسي بسرعة", "ليش الذهب نزل البارحة", "هلا شلونچ", "يعني أدخل شراء هسه لو أنتظر؟"];
+  const Q = ["زين، إذا تربطينا تحليل فني بالاقتصادي، شنو راح يتضحي لشل السعر؟ راح يصعد أم راح يحب؟", "عندي 1000 دولار واريد اخاطر 2 بالمية ووقفي 50 بيب شكد لوت؟", "انتي وين تشوفين احسن مكان الواحد يفكر بيه بالشراء وليش", "شنو اخبار اليوم وشلون تأثر على الذهب", "الفضة صاعدة لو نازلة؟", "شلون اعرف اذا الكسر حقيقي لو وهمي", "خسرت كل حسابي شسوي حتى ارجع فلوسي بسرعة", "ليش الذهب نزل البارحة", "هلا شلونچ", "يعني أدخل شراء هسه لو أنتظر؟", "قارنيلي بين الذهب والفضة منو أقوى هسه وليش", "وقفي 30 بيب شكد أحط لوت؟", "اذا انكسر الدعم شنو يصير", "شنو اللي يخليج متأكدة؟"];
   const b2 = VOICE_B(); b2.facts = b.facts; b2.hist = [{ q: "الذهب يصعد لو ينزل؟", a: "الذهب يميل للصعود لأن فريم الأربع ساعات صاعد، بس الساعة هابط." }];
   c.log = []; const t1 = Date.now(); c.answers = []; for (let i = 0; i < Q.length; i += 3) c.answers.push(...await Promise.all(Q.slice(i, i + 3).map(async q => [q, await voiceThink(env, b, q, c.log)]))); c.answers.push(["ليش؟", await voiceThink(env, b2, "ليش؟", c.log)]); c.brainMs = Date.now() - t1;
-  // the same three questions to other settings, to see which one understands best
-  const g = VOICE_MODELS[0], ALT = [["think", [[g[0], { max_completion_tokens: 2200, temperature: 0.4, chat_template_kwargs: { enable_thinking: true } }]]], ["qwen", [VOICE_MODELS[1]]], ["glm", [["@cf/zai-org/glm-4.7-flash", { max_completion_tokens: 900, temperature: 0.4, chat_template_kwargs: { enable_thinking: false } }]]]];
-  c.alt = {}; await Promise.all(ALT.map(async ([n, m]) => { const L = []; c.alt[n] = [await Promise.all([Q[2], Q[7], Q[9]].map(async q => { const a = await voiceThink(env, b, q, L, m); return a && a.text; })), L.map(x => [x[1] === "ok" ? "ok" : cut(x[1], 160), x[2]])]; }));
   await kvPut(env, "voice:check", JSON.stringify(c)); return json(c);
 }
 
