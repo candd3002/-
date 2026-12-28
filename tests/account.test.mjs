@@ -19,7 +19,8 @@ const gate = (path, c) => mw.onRequest({ request: req(path, c), env, next });
 // status(): trial math
 const now = Date.now();
 let st = status({ trialStart: now, plan: "trial", broker: null }, false, now);
-assert.deepStrictEqual([st.plan, st.active, st.daysLeft, st.needsBroker], ["trial", true, TRIAL_DAYS, true]);
+assert.deepStrictEqual([st.plan, st.active, st.daysLeft, st.needsBroker], ["expired", false, 0, false], "no free trial");
+assert.strictEqual(TRIAL_DAYS, 0);
 st = status({ trialStart: now - 8 * 864e5, plan: "trial", broker: { mode: "demo" } }, false, now);
 assert.deepStrictEqual([st.plan, st.active, st.needsBroker], ["expired", false, false]);
 st = status({ trialStart: now - 30 * 864e5, plan: "pro", planUntil: now + 864e5, broker: null }, false, now);
@@ -44,7 +45,9 @@ assert.ok(!paywallPage("A", { channel: "javascript:alert(1)" }).includes("javasc
 // flow: new customer -> onboarding -> demo -> app
 const c = await cookie("cu@x.com", "Cu");
 let r = await acct.onRequest({ request: req("/api/account", c), env });
-let j = await r.json(); assert.deepStrictEqual([j.plan, j.daysLeft, j.needsBroker], ["trial", 7, true]);
+let j = await r.json(); assert.deepStrictEqual([j.plan, j.daysLeft, j.needsBroker], ["expired", 0, false]);
+r = await gate("/", c); assert.strictEqual(r.status, 402, "no trial: subscription page first");
+{ const b = JSON.parse(kv.get("acct:cu@x.com")); b.plan = "pro"; b.planUntil = Date.now() + 864e5; kv.set("acct:cu@x.com", JSON.stringify(b)); }
 r = await gate("/", c); assert.ok((await r.text()).includes("/api/account/broker"), "onboarding page");
 r = await gate("/app.js", c); assert.strictEqual(await r.text(), "<html>APP</html>", "assets not intercepted");
 r = await gate("/api/account", c); assert.strictEqual(await r.text(), "<html>APP</html>", "account api reachable");
@@ -55,8 +58,8 @@ r = await broker.onRequestPost({ request: req("/api/account/broker", c, { mode: 
 j = await r.json(); assert.strictEqual(j.broker.mode, "demo"); assert.strictEqual(j.needsBroker, false);
 r = await gate("/", c); assert.strictEqual(await r.text(), "<html>APP</html>");
 
-// trial over -> paywall page, APIs 402, account/auth still reachable
-const a = JSON.parse(kv.get("acct:cu@x.com")); a.trialStart -= 8 * 864e5; kv.set("acct:cu@x.com", JSON.stringify(a));
+// subscription over -> paywall page, APIs 402, account/auth still reachable
+const a = JSON.parse(kv.get("acct:cu@x.com")); a.planUntil = Date.now() - 1; kv.set("acct:cu@x.com", JSON.stringify(a));
 r = await gate("/", c); assert.strictEqual(r.status, 402); assert.ok((await r.text()).includes("Pro"));
 r = await gate("/api/candles", c); assert.strictEqual(r.status, 402); assert.strictEqual((await r.json()).error, "trial_ended");
 r = await gate("/api/auth/me", c); assert.strictEqual(r.status, 200);

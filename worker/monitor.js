@@ -1483,6 +1483,7 @@ function ordMerge(state, now) {
   for (const key of Object.keys(ORDN)) { const n = ORDN[key], o = O[key];
     if (o && o.st === "done") { if (n.res && !o.res) for (const f of ["res", "ex", "et", "ft", "sl0", "kind"]) if (n[f] != null) o[f] = n[f]; continue; }
     if (o) n.k = o.k;                                   // a limit order stays a limit order after it fills
+    if (o && n.st === "done" && n.res && n.et == null) n.et = now;   // the result always carries its time
     n.at = o ? o.at : now; n.u = o && o.st === n.st && o.sl === n.sl && o.tp === n.tp ? o.u : now; O[key] = n; }
   for (const key of Object.keys(O)) { const o = O[key];
     if (o.st === "pending" && now - (o.t || o.at || now) > 6 * 3600e3) { o.st = "done"; o.res = o.res || "cancel"; o.u = now; continue; }   // no limit order waits this long: it was missed
