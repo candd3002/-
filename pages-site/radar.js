@@ -5381,7 +5381,7 @@ try{ Object.assign(ASSETS.BTC,{sym:'BTC/USD', src:'bq', id:'BTCUSD'}); }catch(e)
    the server feed (/latest, the same messages as the phone pushes) is shown inside the app. ===== */
 const gNotifyLocal = notifyUser;
 notifyUser = function(title, body, kind, tag){ if(/^(إشارة جديدة|صفقة رابحة|صفقة خاسرة)/.test(String(title||'')) || /^x\|/.test(String(tag||''))) return; return gNotifyLocal.apply(this, arguments); };
-const gFeedPage=it=>{ if(it.url&&it.url!=='/') return it.url; const id=String(it.id||''); return /^(brief|holiday|soon5?|after)\|/.test(id)?'/#agenda':/^(new|tp|exit)\|/.test(id)?'/#analysis':/^hm\|/.test(id)?'/#hamoody':/^m9\|/.test(id)?'/#m9':''; };
+const gFeedPage=it=>{ if(it.url&&it.url!=='/') return it.url; const id=String(it.id||''); return /^(brief|holiday|soon5?|after)\|/.test(id)?'/#agenda':/^(new|fill|tp|exit)\|/.test(id)?'/#analysis':/^hm\|/.test(id)?'/#hamoody':/^m9\|/.test(id)?'/#m9':''; };
 let gFeedBusy=false;
 async function gFeedPoll(){ if(!window.PUSH_WORKER||gFeedBusy) return; gFeedBusy=true;
   try{ let r=await fetch(await feedUrl('/latest'),{cache:'no-store'}); if(r.status===401) r=await fetch(await feedUrl('/latest',true),{cache:'no-store'}); if(!r.ok) return;
