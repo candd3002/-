@@ -47,7 +47,8 @@ export async function onRequest({ request, env }) {
       st.auto = Object.assign({}, st.auto || {}, { risk: au.risk || 1, riskUsd: au.riskUsd || 0, lot: +au.lot || 0, dayUsd: dayLimit(au) });
       const r = autoStep(st.auto, hb, orders, Date.now());
       // each order's stamp is later than every one before it: with an equal stamp it would count as already sent and never reach MT5
-      if (r.cmds.length) { const from = Math.max(Date.now(), (st.cur || 0) + 1, ...(st.q || []).map(o => (o.t || 0) + 1)); r.cmds.forEach((c, i) => { c.t = from + i; }); st.q = (st.q || []).concat(r.cmds).slice(-30); }
+      const cs = forEa(r.cmds), from = Math.max(Date.now(), (st.cur || 0) + 1, ...(st.q || []).map(o => (o.t || 0) + 1));
+      if (cs.length) { cs.forEach((c, i) => { c.t = from + i; }); st.q = (st.q || []).concat(cs).slice(-30); }
       if (r.note !== (st.auto.note || "")) { st.auto.note = r.note; r.changed = true; }
       if (r.cmds.length || r.changed) await eaSave(env, email, st);
       if (r.skips.length) { st.rep = r.skips.map(k => ({ ok: false, msg: `auto ${k.d > 0 ? "BUY" : "SELL"} ${k.sym}: ${k.why}`, t: Date.now() })).concat(st.rep || []).slice(0, 20); await eaSaveRep(env, email, st.rep); }

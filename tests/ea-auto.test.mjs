@@ -104,3 +104,11 @@ console.log("hard daily limit ok"); }
   assert.strictEqual(maxEntry({ d: -1, en: 100, sl: 110, tp: 80 }), 100);
   const t = Date.now(), r = autoStep({ riskUsd: 20, dayUsd: 70 }, { bal: 100, eq: 100 }, [Object.assign({ id: "hit", sym: "BTCUSD", st: "open", t, at: t, hit: 2 }, o)], t); assert.deepStrictEqual(r.cmds, [], "target already reached: not opened");
   console.log("late price ok"); }
+
+// a school's waiting order: placed as a limit at its entry; when it is cancelled only the order goes, never a position
+{ const t = Date.now(), o = { id: "Sw", src: "s", sym: "BTCUSD", d: -1, st: "pending", k: "lmt", en: 49258, sl: 50577, tp: 45961, t, at: t }, a = { riskUsd: 20, dayUsd: 70 }, hb = { bal: 1000, eq: 1000 };
+  let r = autoStep(a, hb, [o], t); assert.deepStrictEqual(r.cmds.map(c => [c.side, c.px, c.exp]), [["SELLL", 49258, 21600]]);
+  r = autoStep(a, hb, [{ ...o, st: "open" }], t + 1); assert.deepStrictEqual(r.cmds, [], "filled: nothing new is sent");
+  r = autoStep(a, hb, [{ ...o, st: "done", res: "cancel" }], t + 2); assert.deepStrictEqual(r.cmds.map(c => c.side), ["CANCEL"]);
+  const b = { riskUsd: 20, dayUsd: 70 }; autoStep(b, hb, [o], t); r = autoStep(b, hb, [{ ...o, st: "done", res: "loss" }], t + 2); assert.deepStrictEqual(r.cmds.map(c => c.side), ["CLOSE"]);
+  console.log("school waiting order ok"); }
