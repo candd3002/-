@@ -159,15 +159,15 @@ const mkt = inst => MKT_AR[inst.id] || inst.name;
 const SYMD = { XAU: "XAUUSD", EURUSD: "EURUSD", GBPUSD: "GBPUSD", BTC: "BTCUSD", US30: "US30", US500: "US500", US100: "US100" };
 const IDX_AR = { XAU: "الذهب", US30: "داو جونز", US500: "إس آند بي 500", US100: "ناسداك 100" };
 function fmt(inst, v) { return v == null || isNaN(v) ? "—" : v.toFixed(inst.digits); }
-function setupMsg(inst, tf, profile, sig, priceNow, movedR) {
-  const buy = sig.dir === "LONG", far = movedR >= 0.5;
-  // Price already ran half the stop or more away from the entry: it is a waiting order, not "enter now",
+function setupMsg(inst, tf, profile, sig, priceNow, wait) {
+  const buy = sig.dir === "LONG", far = !!wait;
+  // The price has already left the entry: it is a waiting order, not "enter now",
   // and the warning goes first so it shows on the lock screen.
   const head = far ? (buy ? "ضع أمر Buy Limit عند " : "ضع أمر Sell Limit عند ") + fmt(inst, sig.entry) + " (لا تدخل الآن)"
     : (buy ? "ادخل شراء BUY الآن عند " : "ادخل بيع SELL الآن عند ") + fmt(inst, sig.entry);
   return { title: (far ? "⏳ " : buy ? "🟢 " : "🔴 ") + SYMD[inst.id] + " · " + (buy ? "شراء" : "بيع") + (far ? " معلّق" : " الآن"),
     body: "🏛 المدارس · " + mkt(inst) + " · فريم " + TFAR(tf) + "\n" + head + "\nالوقف: " + fmt(inst, sig.sl) +
-      "\nالأهداف: " + fmt(inst, sig.tp1) + " · " + fmt(inst, sig.tp2) + " · " + fmt(inst, sig.tp3) + "\nالسعر الآن " + fmt(inst, priceNow) };
+      "\nالأهداف: " + fmt(inst, sig.tp1) + " · " + fmt(inst, sig.tp2) + " · " + fmt(inst, sig.tp3) + "\nالسعر الآن " + fmt(inst, priceNow) + (far ? "\nينلغي إذا ما وصل السعر للدخول خلال 6 ساعات" : "") };
 }
 const TFAR = tf => ({ "15m": "15 دقيقة", "1h": "ساعة", "4h": "4 ساعات" })[tf] || tf;
 function fmtMove(inst, pts) {
@@ -176,12 +176,30 @@ function fmtMove(inst, pts) {
   return pts.toFixed(0) + "$";
 }
 // Walks the bars after the entry: reports each target hit once, then the close (stop or TP3).
+// A school's entry is often a price the market has just left. Until the price comes back to it the trade is a waiting order:
+// no profit, no target, no stop. After 6 hours without a fill it is cancelled. (tr.leg: a trade announced as open before this
+// rule existed; it is shown as waiting, but is not cancelled by the clock because an account may hold it.)
+const SCHOOL_WAIT = 6 * 3600e3;
+function schoolFill(tr, id, bars, inst, now, out, hist, state) {
+  const long = tr.dir === "LONG";
+  if (tr.wait === undefined) { tr.wait = !tr.tpHits; if (tr.wait) tr.leg = true; }
+  if (!tr.wait) return true;
+  const b = bars.find(b => b.t > tr.t && (long ? b.l <= tr.entry : b.h >= tr.entry));
+  if (b) { tr.wait = false; tr.fb = b.t; tr.ft = tr.leg ? b.t : now; if (!tr.leg) tr.fx = long ? b.h : b.l;   // fx: how far this candle had gone before the fill; that part is not the trade's
+    if (!tr.leg) out.push({ id: "fill|" + id, title: (long ? "🟢 " : "🔴 ") + SYMD[inst.id] + " · انفتحت الصفقة", body: "🏛 المدارس · " + mkt(inst) + " · فريم " + TFAR(tr.tf) + "\nوصل السعر للدخول " + fmt(inst, tr.entry) + " وتفعّل ال" + (long ? "شراء" : "بيع") + "\nالوقف: " + fmt(inst, tr.sl) });
+    return true; }
+  const late = !tr.leg && now - (tr.t + (TF_MS[tr.tf] || 0)) > SCHOOL_WAIT, gone = tr.leg && bars.some(b => b.t > tr.t && (long ? b.h >= tr.tp2 : b.l <= tr.tp2));
+  if (late || gone) { hist.push({ t: now, kind: "cancel", inst: inst.name, tf: tr.tf, profile: tr.profile || "", dir: tr.dir, entry: tr.entry, digits: inst.digits }); delete state.open[id];
+    if (late) out.push({ id: "exit|" + id + "|wait", title: "⚪ " + SYMD[inst.id] + " · انلغى الأمر المعلّق", body: "🏛 المدارس · " + mkt(inst) + " · فريم " + TFAR(tr.tf) + "\nالسعر ما وصل للدخول " + fmt(inst, tr.entry) + " خلال 6 ساعات\nبدون ربح ولا خسارة" }); }
+  return false;
+}
 function manage(tr, id, bars, inst, now, out, hist, state) {
   tr.tpHits = tr.tpHits || 0;
+  if (!schoolFill(tr, id, bars, inst, now, out, hist, state)) return;
   const long = tr.dir === "LONG", dg = inst.digits;
   const label = inst.name + " · " + tr.tf.toUpperCase() + " · " + (PNAME[tr.profile] || tr.profile || "");
   for (const b of bars) {
-    if (b.t <= tr.t) continue;
+    if (b.t <= tr.t || (tr.fb && b.t < tr.fb)) continue;
     const stopHit = long ? b.l <= tr.sl : b.h >= tr.sl;
     if (stopHit) {
       const won = tr.tpHits > 0;
@@ -197,7 +215,7 @@ function manage(tr, id, bars, inst, now, out, hist, state) {
     for (let k = tr.tpHits + 1; k <= 3; k++) {
       const level = tr["tp" + k];
       const hit = long ? b.h >= level : b.l <= level;
-      if (!hit) break;
+      if (!hit || (b.t === tr.fb && tr.fx != null && (long ? tr.fx >= level && b.h <= tr.fx : tr.fx <= level && b.l >= tr.fx))) break;
       tr.tpHits = k;
       const pts = Math.abs(level - tr.entry);
       out.push({ id: "tp|" + id + "|" + k, title: "✅ " + SYMD[inst.id] + " · ربح الهدف " + k,
@@ -503,7 +521,7 @@ function ordMerge(state, now) {
     if (o.st === "pending" && now - (o.t || o.at || now) > 6 * 3600e3) { o.st = "done"; o.res = o.res || "cancel"; o.u = now; continue; }   // no limit order waits this long: it was missed
     if (o.src === "h" && o.st === "open" && now - (o.t || o.at || now) > 28 * 3600e3) { o.st = "done"; o.res = o.res || "closed"; o.u = now; continue; }   // an indicator trade lasts 26 h at most: it was closed by its time limit
     if (o.src === "s" && o.st !== "done" && !state.open[key.slice(2)]) { o.st = "done"; o.u = now;   // the school's trade ended
-      const h = (state.history || []).slice().reverse().find(e => (e.kind === "win" || e.kind === "loss" || e.kind === "expired") && e.dir === (o.d > 0 ? "LONG" : "SHORT") && Math.abs(e.entry - o.en) < 1e-6);
+      const h = (state.history || []).slice().reverse().find(e => (e.kind === "win" || e.kind === "loss" || e.kind === "expired" || e.kind === "cancel") && e.dir === (o.d > 0 ? "LONG" : "SHORT") && Math.abs(e.entry - o.en) < 1e-6);
       if (h) { o.res = h.kind === "expired" ? "expired" : h.kind; o.pts = h.pts; o.et = h.t; o.tf = h.tf; } }
     if (now - o.at > 3 * 864e5 || (o.st === "done" && now - o.u > 48 * 3600e3)) delete O[key]; }
 }
@@ -778,16 +796,18 @@ async function run(env) {
           continue;
         }
         if (!firstRun && fresh) {
-          const m = setupMsg(inst, tf, profile, sig, priceNow, moved / risk);
+          const wait = moved > 0 && sig.entry !== last.c;   // the price already left the entry: a limit order there. An entry at the candle's close is a market entry
+          const m = setupMsg(inst, tf, profile, sig, priceNow, wait);
           // One trade per instrument and timeframe: an opposite setup closes the old trade at the current price.
           for (const oid of Object.keys(state.open)) { const o = state.open[oid];
             if (o.inst !== inst.id || o.tf !== tf || o.dir === sig.dir) continue;
+            if (o.wait) { hist.push({ t: now, kind: "cancel", inst: inst.name, tf: o.tf, profile: o.profile || "", dir: o.dir, entry: o.entry, digits: inst.digits }); delete state.open[oid]; continue; }   // never filled: cancelled, no result
             const pts = (o.dir === "LONG" ? priceNow - o.entry : o.entry - priceNow);
             m.body += "\n🔄 أُغلقت صفقة " + (o.dir === "LONG" ? "الشراء" : "البيع") + " السابقة على نفس الإطار عند " + fmt(inst, priceNow) + " (" + (pts >= 0 ? "+" : "−") + fmtMove(inst, Math.abs(pts)) + ")";
             hist.push({ t: now, kind: pts >= 0 ? "win" : "loss", inst: inst.name, tf: o.tf, profile: o.profile || "", dir: o.dir, entry: o.entry, pts: pts, digits: inst.digits });
             delete state.open[oid]; }
           state.open[id] = { inst: inst.id, tf: tf, profile: profile, dir: sig.dir, entry: sig.entry, sl: sig.sl,
-            tp1: sig.tp1, tp2: sig.tp2, tp3: sig.tp3, tpHits: 0, t: last.t };
+            tp1: sig.tp1, tp2: sig.tp2, tp3: sig.tp3, tpHits: 0, t: last.t, wait: wait };
           out.push({ id: "new|" + id, title: m.title, body: m.body });
           hist.push({ t: now, kind: "open", inst: inst.name, tf: tf, profile: profile, dir: sig.dir, entry: sig.entry, digits: inst.digits });
         }
@@ -811,7 +831,7 @@ async function run(env) {
   try { await investTick(state, out, now, firstRun); } catch (e) { skipped.push("invest: " + e.message); }
   try { await newsTick(state, out, now); } catch (e) { skipped.push("news: " + e.message); }
   for (const id of Object.keys(state.open)) { const tr = state.open[id], inst = INSTR.find(x => x.id === tr.inst); if (!inst) continue;
-    ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, "open", "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0), tr.tpHits >= 2 ? { hit: 2 } : null); }   // hit: the order's target was reached (the school's trade itself runs on to target 3)
+    ordAdd("s|" + id, "s", inst.sym, tr.dir === "LONG" ? 1 : -1, tr.wait && !tr.leg ? "pending" : "open", tr.wait && !tr.leg ? "lmt" : "mkt", tr.entry, tr.sl, tr.tp2, tr.t + (TF_MS[tr.tf] || 0), tr.wait && tr.leg ? { nf: 1 } : Object.assign(tr.ft ? { ft: tr.ft } : {}, tr.tpHits >= 2 ? { hit: 2 } : {})); }   // hit: the order's target was reached (the school's trade itself runs on to target 3)
   try { ordMerge(state, now); } catch (e) { skipped.push("orders: " + e.message); }
   state.init = true;
   if (histDue) state.histAt = now;
@@ -825,7 +845,7 @@ async function run(env) {
   if (JSON.stringify(state) !== before) await kvPut(env, "state", JSON.stringify(state));
   // direct-linked (no computer) MT5 demo accounts with auto-trading on: the app server executes the new orders
   if (Object.values(state.orders || {}).some(o => o.st !== "done" || now - o.u < 5 * 60e3)) { try { await fetch(SITE + "/api/ea/auto-run", { method: "POST", cache: "no-store" }); } catch (e) {} }
-  if (out.length) { const rank = it => /^(hm|m9|new|exit|tp)\|/.test(it.id || "") ? 0 : 1;
+  if (out.length) { const rank = it => /^(hm|m9|new|fill|exit|tp)\|/.test(it.id || "") ? 0 : 1;
     // Every trade message is its own push (entries, fills, targets, stops: none may be missed); up to 5 per run,
     // anything beyond is listed by title inside the last one. News comes after the trades.
     const ord = out.map((it, i) => [rank(it), i, it]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => Object.assign({}, x[2]));
@@ -853,9 +873,9 @@ function historyHtml(h) {
   const d = (n, x) => (x == null || isNaN(x) ? "—" : Number(x).toFixed(n));
   const rows = h.slice().reverse().map(e => {
     const dt = new Date(e.t).toISOString().replace("T", " ").slice(0, 16);
-    const res = e.kind === "expired" ? "انتهت مدتها" : e.kind === "late" ? "فاتت (وصل الهدف قبل الإشعار)" : e.kind === "open" ? "دخول / entry" : e.kind === "win" ? "ربح / win" : e.kind === "loss" ? "خسارة / loss" : "وصل الهدف " + e.kind.slice(2);
+    const res = e.kind === "expired" ? "انتهت مدتها" : e.kind === "cancel" ? "ما تفعّلت" : e.kind === "late" ? "فاتت (وصل الهدف قبل الإشعار)" : e.kind === "open" ? "دخول / entry" : e.kind === "win" ? "ربح / win" : e.kind === "loss" ? "خسارة / loss" : "وصل الهدف " + e.kind.slice(2);
     const cls = e.kind === "win" ? "w" : e.kind === "loss" ? "l" : "o";
-    const pts = (e.kind === "open" || e.kind === "late" || e.kind === "expired") ? "" : (e.pts >= 0 ? "+" : "") + d(e.digits, e.pts) + " pts";
+    const pts = (e.kind === "open" || e.kind === "late" || e.kind === "expired" || e.kind === "cancel") ? "" : (e.pts >= 0 ? "+" : "") + d(e.digits, e.pts) + " pts";
     return '<tr class="' + cls + '"><td>' + dt + "</td><td>" + e.inst + " · " + e.tf + "</td><td>" +
       (e.dir === "LONG" ? "شراء" : "بيع") + "</td><td>" + d(e.digits, e.entry) + "</td><td>" + res + "</td><td>" + pts + "</td></tr>";
   }).join("");
@@ -1091,7 +1111,7 @@ const VOICE_SYM = { XAUUSD: "XAU", XAGUSD: "XAG", EURUSD: "EUR", GBPUSD: "GBP", 
 function voiceTrades(b, orders, now = Date.now()) {
   const F = b.facts = b.facts && typeof b.facts === "object" ? b.facts : {}, nm = o => (VOICE_PIP[VOICE_SYM[o.sym]] || [0, 0, o.sym])[2], f = (o, p) => (+p).toFixed(/EUR|GBP/.test(o.sym) ? 5 : /XAG/.test(o.sym) ? 3 : 2), src = { s: "المدارس", h: "مؤشر باقر", m: "M9" };
   const one = o => (o.d > 0 ? "شراء " : "بيع ") + nm(o) + " (" + (src[o.src] || "التطبيق") + ") دخول " + f(o, o.en) + " وقف " + f(o, o.sl) + " هدف " + f(o, o.tp), ok = (orders || []).filter(o => o && o.sym && (o.d === 1 || o.d === -1) && isFinite(+o.en) && isFinite(+o.sl) && isFinite(+o.tp));
-  const list = (st, n) => ok.filter(o => o.st === st).sort((x, y) => (y.at || y.t || 0) - (x.at || x.t || 0)).slice(0, n).map(one).join(" | ");
+  const list = (st, n) => ok.filter(o => (o.nf ? "pending" : o.st) === st).sort((x, y) => (y.at || y.t || 0) - (x.at || x.t || 0)).slice(0, n).map(one).join(" | ");
   F["صفقات التطبيق المفتوحة"] = list("open", 5) || "ماكو صفقة مفتوحة هسه"; const w = list("pending", 4); if (w) F["أوامر التطبيق المعلقة"] = w;
   const R = { win: "وصلت الهدف", loss: "ضربت الوقف", be: "طلعت على الدخول", expired: "انتهى وقتها", cancel: "انلغت", closed: "تسكّرت" }, end = o => o.et || o.u || o.t || 0;
   const done = ok.filter(o => o.st === "done" && now - end(o) < 3 * 864e5).sort((x, y) => end(y) - end(x)).slice(0, 4).map(o => one(o) + " " + (R[o.res] || "تسكّرت")).join(" | "); if (done) F["آخر صفقات التطبيق المنتهية"] = done;

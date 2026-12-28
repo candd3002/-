@@ -52,7 +52,7 @@ self.addEventListener("push", function (e) {
 function pageOf(it) {
   if (it.url && it.url !== "/") return it.url;
   var id = String(it.id || "");
-  return /^(brief|holiday|soon5?|after)\|/.test(id) ? "/#agenda" : /^(new|tp|exit)\|/.test(id) ? "/#analysis" : /^hm\|/.test(id) ? "/#hamoody" : /^m9\|/.test(id) ? "/#m9" : "/#alerts";
+  return /^(brief|holiday|soon5?|after)\|/.test(id) ? "/#agenda" : /^(new|fill|tp|exit)\|/.test(id) ? "/#analysis" : /^hm\|/.test(id) ? "/#hamoody" : /^m9\|/.test(id) ? "/#m9" : "/#alerts";
 }
 
 self.addEventListener("notificationclick", function (e) {
