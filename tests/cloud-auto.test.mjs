@@ -91,3 +91,21 @@ console.log("cloud-auto tests passed");
   // close to the signal's price: market, as before
   POS = []; ask = 49360; FEED = [sig("Ab4")]; TRADES = []; await R(); assert.strictEqual(TRADES[0].actionType, "ORDER_TYPE_BUY");
   globalThis.fetch = F; console.log("price moved away: waits at the signal ok"); }
+
+// the link to the broker drops: an entry, a stop move and a close are all sent again in the next run, and never twice
+{ const F = globalThis.fetch, n = Date.now(), reps = () => JSON.stringify([...kv.values()]);
+  let down = "", reached = false; const L = { ok: 0 };
+  globalThis.fetch = async (u, o) => { u = String(u); if (u.endsWith("/trade") && down) { if (reached) { reached = false; await F(u, o); } return new Response(JSON.stringify({ message: "It seems like you are trying to connect" }), { status: +down }); }
+    if (u.includes("/current-price")) return new Response(JSON.stringify({ bid: 2650, ask: 2650.2 })); if (u.includes("/specification")) return new Response(JSON.stringify({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100 })); return F(u, o); };
+  await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: true, dayUsd: 70, riskUsd: 30 } }), env });
+  const S = x => ({ id: "Rt1", src: "s", sym: "XAUUSD", d: -1, st: "pending", en: 2660, sl: 2665, tp: 2640, t: n - 60e3, at: n - 20e3, ...x });
+  POS = []; ORD = []; FEED = [S()]; TRADES = []; down = "504"; await R(); assert.strictEqual(TRADES.length, 0); assert.ok(/broker link down, retrying/.test(reps()));
+  down = ""; await R(); assert.strictEqual(TRADES.length, 1, "sent again"); assert.strictEqual(TRADES[0].openPrice, 2660); await R(); assert.strictEqual(TRADES.length, 1, "once only");
+  // stop move, then close
+  POS = [{ id: "r1", clientId: "BS_Rt1", symbol: "XAUUSD", stopLoss: 2665, takeProfit: 2640, volume: 0.01, openPrice: 2660, currentPrice: 2650 }]; TRADES = []; down = "504"; FEED = [S({ st: "open", sl: 2660 })]; await R(); down = ""; await R(); assert.deepStrictEqual(TRADES.map(t => [t.actionType, t.stopLoss]), [["POSITION_MODIFY", 2660]]);
+  TRADES = []; down = "504"; FEED = [S({ st: "done", res: "win", sl: 2660 })]; await R(); await R(); down = ""; await R(); assert.deepStrictEqual(TRADES.map(t => t.actionType), ["POSITION_CLOSE_ID"]); await R(); assert.strictEqual(TRADES.length, 1);
+  // the order reached the broker but the answer was lost: found there, not doubled
+  POS = []; TRADES = []; FEED = [S({ id: "Rt2" })]; down = "504"; reached = true; await R(); assert.strictEqual(TRADES.length, 1); down = ""; ORD = [{ id: "o77", clientId: "BS_Rt2", symbol: "XAUUSD", openPrice: 2660, stopLoss: 2665, volume: 0.01 }]; await R(); await R(); assert.strictEqual(TRADES.length, 1, "not doubled");
+  // refused by the broker: not sent again
+  ORD = []; TRADES = []; FEED = [S({ id: "Rt2", st: "done" }), S({ id: "Rt3" })]; await (async () => { FEED.pop(); await R(); FEED.push(S({ id: "Rt3" })); })(); TRADES = []; down = "400"; globalThis.fetch = (f => async (u, o) => String(u).endsWith("/trade") ? (L.ok++, new Response(JSON.stringify({ message: "Validation failed" }), { status: 400 })) : f(u, o))(globalThis.fetch); await R(); await R(); assert.strictEqual(L.ok, 1);
+  globalThis.fetch = F; console.log("broker link retry ok"); }

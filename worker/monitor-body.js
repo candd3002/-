@@ -844,7 +844,7 @@ async function run(env) {
   if (hourly) state.beatAt = now;
   if (JSON.stringify(state) !== before) await kvPut(env, "state", JSON.stringify(state));
   // direct-linked (no computer) MT5 demo accounts with auto-trading on: the app server executes the new orders
-  if (Object.values(state.orders || {}).some(o => o.st !== "done" || now - o.u < 5 * 60e3)) { try { await fetch(SITE + "/api/ea/auto-run", { method: "POST", cache: "no-store" }); } catch (e) {} }
+  if (Object.values(state.orders || {}).some(o => o.st !== "done" || now - o.u < 20 * 60e3)) { try { await fetch(SITE + "/api/ea/auto-run", { method: "POST", cache: "no-store" }); } catch (e) {} }
   if (out.length) { const rank = it => /^(hm|m9|new|fill|exit|tp)\|/.test(it.id || "") ? 0 : 1;
     // Every trade message is its own push (entries, fills, targets, stops: none may be missed); up to 5 per run,
     // anything beyond is listed by title inside the last one. News comes after the trades.
