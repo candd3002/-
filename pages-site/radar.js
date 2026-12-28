@@ -78,6 +78,9 @@ let FTK=null;
 async function ftk(force){ if(!force&&FTK&&FTK.x-Date.now()>120e3) return FTK.tk;
   try{ const r=await fetch('/api/app/feedtoken',{cache:'no-store',credentials:'same-origin'}); if(r.ok){ FTK=await r.json(); try{ const c=await caches.open('baqer-shown'); await c.put('/ftk',new Response(JSON.stringify(FTK))); }catch(e){} } }catch(e){}
   return FTK?FTK.tk:''; }
+// POST to the alert worker with this account's key; a refused key is fetched again once.
+async function feedPost(p,body){ const go=async f=>fetch(await feedUrl(p,f),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const r=await go(false); return r.status===401?go(true):r; }
 async function feedUrl(p,force){ const t=await ftk(force); return (window.PUSH_WORKER||'https://alert.llemurmf.workers.dev')+p+(p.includes('?')?'&':'?')+'tk='+encodeURIComponent(t); }
 const fmt = (v,d) => v==null||isNaN(v) ? '—' : Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fp = (a,v) => fmt(v, ASSETS[a].dec);
@@ -2188,7 +2191,7 @@ async function enablePush(){
     const reg=await navigator.serviceWorker.register('sw.js');
     let sub=await reg.pushManager.getSubscription();
     if(!sub){ const j=await (await fetch(PUSH_WORKER+'/vapid-public',{cache:'no-store'})).json(); sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToU8(j.key)}); }
-    const r=await fetch(await feedUrl('/subscribe'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
+    const r=await feedPost('/subscribe',sub);
     return r.ok;
   }catch(e){ return false; }
 }
@@ -4796,13 +4799,14 @@ AFTER['set-notif'] = function(){ const v=$('view');
     const say=(t,b,k)=>{ island(t,b,k); const p=document.querySelector('.gs-disc'); if(p) p.textContent=t+' · '+b; };
     say('جارٍ الفحص…','نسجّل هاتفك في الخادم ثم نرسل','buy');
     const send=async()=>{ const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return {e:'no-sub'};
-      const r=await fetch(PUSH_WORKER+'/test-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)}); return await r.json(); };
+      const r=await feedPost('/test-me',sub); return await r.json(); };
     try{
       const reg0=await enablePush(), err0=gPushErr;
       let j=await send();
       if(!j.sent&&reg0){ gPushRenew=true; if(await enablePush()) j=await send(); }
       if(j.sent) say('أُرسلت '+j.sent+' إشعارات فحص', reg0?'تصلك خلال ثوانٍ. إن لم تصل: أغلق التطبيق وانتظر دقيقة':'وصل الفحص · '+err0,'buy');
       else if(j.e==='no-sub') say('الإشعارات غير مفعّلة', err0||'فعّلها ثم جرّب','sell');
+      else if(j.error==='sign_in') say('لم يُتحقق من الحساب','سجّل الخروج ثم ادخل من جديد وجرّب مرة ثانية','sell');
       else say('الخادم لم يستطع الإرسال', 'رمز: '+(j.error||j.e||'')+' '+((j.codes||[]).join(','))+' · احذف التطبيق من الشاشة الرئيسية وأضفه مجدداً ثم فعّل الإشعارات','sell');
     }catch(e){ say('تعذّر الفحص', String(e&&e.message||e).slice(0,80),'sell'); }
   };
@@ -4983,8 +4987,8 @@ enablePush = async function(){ gPushErr=''; let step='بدء';
     try{ const ok=sub&&sub.options&&sub.options.applicationServerKey; if(sub&&(gPushRenew||(ok&&b64uFromBuf(ok)!==key.replace(/=+$/,'')))){ gPushRenew=false; await sub.unsubscribe().catch(()=>{}); sub=null; } }catch(e){}
     step='اشتراك Apple'; if(!sub){ try{ sub=await reg.pushManager.subscribe(opts); }catch(e){ await new Promise(r=>setTimeout(r,1500)); const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe().catch(()=>{}); sub=await reg.pushManager.subscribe(opts); } }
     step='تسجيل بالخادم';
-    const r=await fetch(PUSH_WORKER+'/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
-    if(!r.ok){ store.set('pushPending',1); gPushErr= r.status===503?'خادم الإشعارات ممتلئ اليوم · سيُسجَّل هاتفك تلقائياً بعد منتصف الليل UTC':'الخادم رفض الاشتراك ('+r.status+')'; return false; }
+    const r=await feedPost('/subscribe',sub);
+    if(!r.ok){ store.set('pushPending',1); gPushErr= r.status===503?'خادم الإشعارات ممتلئ اليوم · سيُسجَّل هاتفك تلقائياً بعد منتصف الليل UTC':r.status===401?'الحساب بدون دخول فعّال: سجّل الخروج ثم ادخل من جديد':'الخادم رفض الاشتراك ('+r.status+')'; return false; }
     store.set('pushPending',0); store.set('pushRegAt',Date.now());
     S.prefs.push=true; store.set('prefs',S.prefs); return true;
   }catch(e){ gPushErr='خطأ ['+step+']: '+String(e&&(e.name&&e.name!=='TypeError'?e.name+' ':'')+(e&&e.message||e)).slice(0,90); return false; } };
