@@ -28,6 +28,8 @@ async function bars5(sym) {
     const j = await getJ(`${WORKER}/hist5?sym=${sym}&from=${Math.round((Date.now() - 3 * 864e5) / 60000)}`);
     for (const x of (j && j.rows) || []) m.set(x[0] * 60000, { t: x[0] * 60000, o: x[1] / 100, h: x[2] / 100, l: x[3] / 100, c: x[4] / 100 });
   }
+  if (sym === "BTCUSD")   // biquote keeps only about a day of 5m candles: Binance fills the days before
+    for (const x of await getJ("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=1000") || []) if (x[6] < Date.now()) m.set(x[0], { t: x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] });
   for (const b of await bq(sym, "5m", 1000)) m.set(b.t, b);
   return [...m.values()].sort((a, b) => a.t - b.t);
 }
@@ -39,7 +41,7 @@ const session = t => { const h = new Date(t).getUTCHours(); return h < 7 ? "آس
 function analyze(o, B5, H1, cal) {
   const d = o.d, en = o.en, sl0 = o.sl0 != null ? o.sl0 : o.sl, R = Math.abs(en - sl0) || 1e-9, pip = PIP[o.sym] || 0.1;
   let i = B5.findIndex(b => b.t >= o.t);
-  if (i < 0) return null;
+  if (i < 0 || B5[i].t - o.t > 60 * 60e3 && i === 0) return null;   // no candles from that time: better no entry than a wrong one
   let fi = i;                                                   // fill: market at signal; limit when price touches the entry
   if (o.k === "lmt") { fi = -1; for (let j = i; j < B5.length && j < i + 60; j++) if (d > 0 ? B5[j].l <= en : B5[j].h >= en) { fi = j; break; } if (fi < 0) return null; }
   const stopPx = o.ex != null ? o.ex : o.sl;
