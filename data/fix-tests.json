@@ -679,5 +679,267 @@
   "after": null,
   "check": "5-minute history at hand (22 May-17 Aug and 20 Nov-22 Dec 2026, 54 trades) holds no trade cut short by an early close",
   "verdict": "not applied: cannot be tested on this data; needs the owner's go-ahead"
+ },
+ {
+  "date": "2026-12-28",
+  "strategy": "M9 M5",
+  "cause": "stop hit inside the entry candle (2.8$ stop, instant stop: 6 of 46 logged losses)",
+  "fix": "smallest stop 3$ (widened); also 2.5/2.8/3.2/3.5/4/5$, or skip the trade when the stop is under 2/3/4/5$",
+  "before": {
+   "old": 7732,
+   "last180d": 12218,
+   "dd180": 843,
+   "n": 1520,
+   "quarters": [
+    3414,
+    31,
+    7215,
+    9289
+   ]
+  },
+  "after": {
+   "widen 3$": {
+    "old": 7822,
+    "last180d": 12244,
+    "dd180": 843,
+    "n": 1509,
+    "quarters": [
+     3528,
+     37,
+     7178,
+     9323
+    ]
+   },
+   "widen 2.8$": {
+    "old": 7609,
+    "last180d": 12243,
+    "dd180": 843,
+    "n": 1512
+   },
+   "widen 3.5$": {
+    "old": 7471,
+    "last180d": 11976,
+    "dd180": 843,
+    "n": 1504
+   },
+   "skip under 3$": {
+    "old": 7501,
+    "last180d": 12514,
+    "dd180": 843,
+    "n": 1458
+   }
+  },
+  "unit": "pips after cost",
+  "check": "2022-11 to 2025-07 gold: 3$ is better in only 2 of 4 quarters",
+  "verdict": "keep: 3$ meets the numbers by only 90 and 26 pips, its neighbours 2.8$ and 3.5$ fail, and it would not have saved this trade; chance, not a gain"
+ },
+ {
+  "date": "2026-12-28",
+  "strategy": "M9 M5",
+  "cause": "late entries (retest)",
+  "fix": "last entry hour 18/19 UTC instead of 20",
+  "before": {
+   "old": 7732,
+   "last180d": 12218,
+   "dd180": 843,
+   "n": 1520,
+   "quarters": [
+    3414,
+    31,
+    7215,
+    9289
+   ]
+  },
+  "after": {
+   "18": {
+    "old": 7467,
+    "last180d": 13106,
+    "dd180": 719,
+    "n": 1393
+   },
+   "19": {
+    "old": 6898,
+    "last180d": 13126,
+    "dd180": 731,
+    "n": 1465
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: still worse on the older data; retest as data grows"
+ },
+ {
+  "date": "2026-12-28",
+  "strategy": "Schools (gold 15m)",
+  "cause": "stop hunted by a violent candle 10 minutes after entry, then the target was reached",
+  "fix": "stop further by 0.1/0.2/0.3/0.5/1 ATR, a smallest stop of 0.6/0.8/1 ATR, or no entries around 22-01 UTC",
+  "before": {
+   "old": 38123,
+   "last180d": 12163,
+   "dd180": 632,
+   "n": 626,
+   "quarters": [
+    10703,
+    18812,
+    12517,
+    8254
+   ]
+  },
+  "after": {
+   "+0.2 ATR": {
+    "old": 38182,
+    "last180d": 13818,
+    "dd180": 898,
+    "n": 603
+   },
+   "+0.3 ATR": {
+    "old": 38309,
+    "last180d": 14604,
+    "dd180": 1033,
+    "n": 591
+   },
+   "+0.5 ATR": {
+    "old": 38924,
+    "last180d": 15917,
+    "dd180": 1124,
+    "n": 565
+   },
+   "skip 22-01 UTC": {
+    "old": 35375,
+    "last180d": 10626,
+    "dd180": 748,
+    "n": 601
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: more pips but the drawdown of the last 180 days rises 21-78%; the hour filter loses pips"
+ },
+ {
+  "date": "2026-12-28",
+  "strategy": "Baqer indicator US100",
+  "cause": "against the big trend (1h EMA200), 12 of 46 logged losses",
+  "fix": "only trades with the 1h EMA200 side (all / set A / set F)",
+  "before": {
+   "old": 3849,
+   "last180d": 3975,
+   "dd180": 977,
+   "n": 143,
+   "quarters": [
+    1809,
+    1913,
+    1488,
+    2614
+   ]
+  },
+  "after": {
+   "all": {
+    "old": 2753,
+    "last180d": 3397,
+    "dd180": 488,
+    "n": 86
+   },
+   "A": {
+    "old": 3265,
+    "last180d": 3504,
+    "dd180": 488,
+    "n": 104
+   },
+   "F": {
+    "old": 3430,
+    "last180d": 3923,
+    "dd180": 977,
+    "n": 129
+   }
+  },
+  "unit": "points after cost",
+  "check": "US100 from QQQ 5m x41.6 (2025-12 to 2026-12-11), then real US100 5m; sets A, B and F",
+  "verdict": "keep: fewer points on both parts, only 60% of trades kept"
+ },
+ {
+  "date": "2026-12-28",
+  "strategy": "Baqer indicator US100",
+  "cause": "two losing sells on one day",
+  "fix": "one trade a day; or no set F trade after a losing set A trade the same way",
+  "before": {
+   "old": 3849,
+   "last180d": 3975,
+   "dd180": 977,
+   "n": 143,
+   "quarters": [
+    1809,
+    1913,
+    1488,
+    2614
+   ]
+  },
+  "after": {
+   "one a day": {
+    "old": 3781,
+    "last180d": 4247,
+    "dd180": 977,
+    "n": 139
+   },
+   "no F after loss": {
+    "old": 3849,
+    "last180d": 4044,
+    "dd180": 977,
+    "n": 142
+   }
+  },
+  "unit": "points after cost",
+  "check": "US100 from QQQ 5m x41.6 (2025-12 to 2026-12-11), then real US100 5m; sets A, B and F",
+  "verdict": "keep: worse or equal on the older data"
+ },
+ {
+  "date": "2026-12-28",
+  "strategy": "Baqer indicator US100 (set F)",
+  "cause": "trade was +1.1R, then came back to the stop (gave back profit: 12 of 46 logged losses)",
+  "fix": "stop to entry after 1R (also 0.7/0.8/0.9/1.1/1.2/1.3/1.5R, and on all sets)",
+  "before": {
+   "old": 3849,
+   "last180d": 3975,
+   "dd180": 977,
+   "n": 143,
+   "quarters": [
+    1809,
+    1913,
+    1488,
+    2614
+   ]
+  },
+  "after": {
+   "F 1R": {
+    "old": 3866,
+    "last180d": 4186,
+    "dd180": 977,
+    "n": 143,
+    "quarters": [
+     1826,
+     1913,
+     1632,
+     2680
+    ]
+   },
+   "F 0.9R": {
+    "old": 3781,
+    "last180d": 4186,
+    "dd180": 977,
+    "n": 143
+   },
+   "F 1.1R": {
+    "old": 3866,
+    "last180d": 3975,
+    "dd180": 977,
+    "n": 143
+   },
+   "all 1R": {
+    "old": 2423,
+    "last180d": 4032,
+    "dd180": 972,
+    "n": 143
+   }
+  },
+  "unit": "points after cost",
+  "check": "US100 from QQQ 5m x41.6 (2025-12 to 2026-12-11), then real US100 5m; sets A, B and F",
+  "verdict": "watch: F 1R meets the numbers, but it changes only 5 trades in a year (one of them this very trade) and 0.9R and 1.1R fail; retest when there are more trades"
  }
 ]
