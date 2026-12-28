@@ -50,8 +50,10 @@ r = await verify.onRequestPost({ request: post("/api/auth/verify", { code }, pen
 assert.strictEqual(r.status, 200);
 const j = await r.json(); assert.strictEqual(j.name, "Mohammed b"); assert.strictEqual(j.owner, false);
 const session = cookiesOf(r); assert.ok(session.startsWith("bs_s="));
-// new customer: trial started, asked to link a trading account first
-assert.strictEqual(j.plan, "trial"); assert.strictEqual(j.daysLeft, 7); assert.strictEqual(j.needsBroker, true);
+// new customer: no trial, the subscription page first; with free access from the owner, asked to link a trading account
+assert.strictEqual(j.plan, "expired"); assert.strictEqual(j.needsBroker, false);
+r = await mw.onRequest({ request: new Request("https://app.test/", { headers: { cookie: session } }), env, next }); assert.strictEqual(r.status, 402);
+{ const A = await import("../lib/account.js"), a = await A.getAccount(env, "mo@example.com"); a.plan = "free"; await A.saveAccount(env, a); }
 r = await mw.onRequest({ request: new Request("https://app.test/", { headers: { cookie: session } }), env, next });
 assert.ok((await r.text()).includes("/api/account/broker"), "onboarding served");
 await (await import("../functions/api/account/broker.js")).onRequestPost({ request: post("/api/account/broker", { mode: "demo" }, session), env });
