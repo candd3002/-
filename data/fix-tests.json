@@ -811,7 +811,7 @@
    }
   },
   "unit": "pips after cost",
-  "verdict": "keep: more pips but the drawdown of the last 180 days rises 21-78%; the hour filter loses pips"
+  "verdict": "keep: more pips but the drawdown of the last 180 days rises 21-78%; the hour filter loses pips | CORRECTED 2026-12-29: numbers assumed every setup was filled, see the entry of that day"
  },
  {
   "date": "2026-12-28",
@@ -941,5 +941,249 @@
   "unit": "points after cost",
   "check": "US100 from QQQ 5m x41.6 (2025-12 to 2026-12-11), then real US100 5m; sets A, B and F",
   "verdict": "watch: F 1R meets the numbers, but it changes only 5 trades in a year (one of them this very trade) and 0.9R and 1.1R fail; retest when there are more trades"
+ },
+ {
+  "date": "2026-12-29",
+  "strategy": "M9 M5",
+  "cause": "three losing sells in a row (18:30, 02:15, 03:55)",
+  "fix": "no entry the same way for 2/4/8/12 h after a loss, or a 12 h pause after 2/3 losses in a row",
+  "before": {
+   "old": 8213,
+   "last180d": 11340,
+   "dd180": 843,
+   "n": 1525,
+   "quarters": [
+    3388,
+    57,
+    7494,
+    8614
+   ]
+  },
+  "after": {
+   "2 h": {
+    "old": 8930,
+    "last180d": 9257,
+    "dd180": 997,
+    "n": 1196
+   },
+   "4 h": {
+    "old": 8658,
+    "last180d": 7716,
+    "dd180": 992,
+    "n": 1117
+   },
+   "12 h after 2 losses": {
+    "old": 8709,
+    "last180d": 8581,
+    "dd180": 718,
+    "n": 1037
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: fewer pips on the last 180 days at every setting"
+ },
+ {
+  "date": "2026-12-29",
+  "strategy": "M9 M5",
+  "cause": "entry just after the day opened (02:15), when the day has no direction yet",
+  "fix": "no entries 00:00 to 01/02/03 UTC, or price at least 2/4/8$ from the day open",
+  "before": {
+   "old": 8213,
+   "last180d": 11340,
+   "dd180": 843,
+   "n": 1525,
+   "quarters": [
+    3388,
+    57,
+    7494,
+    8614
+   ]
+  },
+  "after": {
+   "00-01 off": {
+    "old": 9340,
+    "last180d": 10277,
+    "dd180": 865,
+    "n": 1393
+   },
+   "2$ from the open": {
+    "old": 9126,
+    "last180d": 9839,
+    "dd180": 1020,
+    "n": 1406
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: better on the older data, worse on the last 180 days; retest as data grows"
+ },
+ {
+  "date": "2026-12-29",
+  "strategy": "M9 M5",
+  "cause": "trades were +0.5R to +0.6R, then hit the stop",
+  "fix": "stop to entry after 0.5R/0.7R instead of 1R",
+  "before": {
+   "old": 8213,
+   "last180d": 11340,
+   "dd180": 843,
+   "n": 1525,
+   "quarters": [
+    3388,
+    57,
+    7494,
+    8614
+   ]
+  },
+  "after": {
+   "0.5R": {
+    "old": 4733,
+    "last180d": 6744,
+    "dd180": 898,
+    "n": 1673
+   },
+   "0.7R": {
+    "old": 6160,
+    "last180d": 8579,
+    "dd180": 880,
+    "n": 1616
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: much worse on both parts"
+ },
+ {
+  "date": "2026-12-29",
+  "strategy": "M9 BR",
+  "cause": "second sell beside a losing M5 sell, stop hunted, then the target was reached",
+  "fix": "no BR beside an open (or losing) M5 trade the same way; no BR early in the day",
+  "before": {
+   "old": 8798,
+   "last180d": 4611,
+   "dd180": 928,
+   "n": 670,
+   "quarters": [
+    1690,
+    5426,
+    3123,
+    3170
+   ]
+  },
+  "after": {
+   "not beside open M5": {
+    "old": 8301,
+    "last180d": 2671,
+    "dd180": 1122,
+    "n": 539
+   },
+   "not beside losing M5": {
+    "old": 7903,
+    "last180d": 4184,
+    "dd180": 956,
+    "n": 590
+   },
+   "00-01 UTC off": {
+    "old": 8949,
+    "last180d": 4254,
+    "dd180": 872,
+    "n": 623
+   }
+  },
+  "unit": "pips after cost",
+  "verdict": "keep: worse"
+ },
+ {
+  "date": "2026-12-29",
+  "strategy": "Schools (gold 1h)",
+  "cause": "trade was +1.9R, then came back to the stop",
+  "fix": "stop to entry after 1/1.5/1.8/2/2.5R, +0.5R after 1.8R, +1R after 3R",
+  "before": {
+   "old": 2506,
+   "last180d": -1466,
+   "dd180": 1466,
+   "n": 86,
+   "quarters": [
+    1211,
+    269,
+    316,
+    -756
+   ]
+  },
+  "after": {
+   "1R": {
+    "old": 2447,
+    "last180d": -286,
+    "dd180": 869,
+    "n": 86,
+    "quarters": [
+     1392,
+     427,
+     611,
+     -268
+    ]
+   },
+   "1.5R": {
+    "old": 1662,
+    "last180d": 110,
+    "dd180": 798,
+    "n": 86
+   },
+   "3R -> +1R": {
+    "old": 2949,
+    "last180d": -405,
+    "dd180": 1520,
+    "n": 86
+   }
+  },
+  "unit": "pips after cost",
+  "check": "one trade at a time, limit entry filled only when the price comes back within 6 h, time limit 12 h (15m) / 48 h (1h), closed by an opposite setup, 0.35$ cost",
+  "verdict": "keep for now: better on the last 180 days but not on the older data (or a higher drawdown); on 2022-11 to 2025-07 gold it is worse"
+ },
+ {
+  "date": "2026-12-29",
+  "strategy": "Schools (gold 15m)",
+  "cause": "CORRECTION of earlier tests: they counted every setup as filled at its entry price, but about 78% of the setups wait for a limit entry and many never fill",
+  "fix": "backtest rebuilt with real fills",
+  "before": {
+   "as reported before": {
+    "old": 38123,
+    "last180d": 12163,
+    "dd180": 632,
+    "n": 626
+   }
+  },
+  "after": {
+   "with real fills": {
+    "old": -4423,
+    "last180d": -143,
+    "dd180": 2694,
+    "n": 489,
+    "quarters": [
+     -1281,
+     -3489,
+     1092,
+     -887
+    ]
+   },
+   "round-level rule of 2026-12-19 off": {
+    "old": -1884,
+    "last180d": 451,
+    "dd180": 992,
+    "n": 302,
+    "quarters": [
+     -352,
+     -1350,
+     -50,
+     318
+    ]
+   },
+   "stop to +0.5R after 1.8R": {
+    "old": -3568,
+    "last180d": 1097,
+    "dd180": 1343,
+    "n": 493
+   }
+  },
+  "unit": "pips after cost",
+  "check": "one trade at a time, limit entry filled only when the price comes back within 6 h, time limit 12 h (15m) / 48 h (1h), closed by an opposite setup, 0.35$ cost",
+  "verdict": "the strategy loses on gold 15m; earlier school numbers in this file (2026-12-19, 21, 24 and 28) are not reliable. Reported to the owner; no change without their go-ahead"
  }
 ]
