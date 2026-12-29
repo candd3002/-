@@ -111,6 +111,8 @@ let wins = 0, losses = 0, be = 0;
 for (const o of done) {
   if (!C5[o.sym]) { C5[o.sym] = await bars5(o.sym); CH[o.sym] = await bq(o.sym, "1h", 600); }
   let res = o.res; if (!res && o.src !== "s") res = replay(o, C5[o.sym]);
+  // a school trade closed without a result: target reached, else what the candles did until it was closed
+  if (!res && o.src === "s") res = o.hit >= 2 ? "win" : replay(o, C5[o.sym].filter(b => b.t <= (o.u || Date.now())));
   if (res === "win") wins++; else if (res === "be") be++;
   if (res !== "loss") continue;
   losses++;
