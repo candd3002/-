@@ -90,6 +90,11 @@ console.log("ea-auto tests passed");
   a = { on: true, riskUsd: 20, dayUsd: 50, day: { d: D, eq0: 1000 } };
   r = autoStep(a, { bal: 950, eq: 950 }, [o("d1", "h")], t); assert.deepStrictEqual(r.cmds, []); assert.strictEqual(r.note, "daily_lock");
   // an entry that is not opened says why; old entries met at switch-on stay silent
+// chosen lot on the cloud path: no fixed amount is set aside (the real loss is checked at the broker); the daily stop still holds
+{ const n = Date.now(), O = id => ({ id, sym: "EURUSD", d: 1, st: "open", en: 1.0678, sl: 1.0662, tp: 1.0717, t: n, at: n }), b = { riskUsd: 23, dayUsd: 50, lot: 0.02 }, R = { real: true };
+  autoStep(b, { bal: 100, eq: 100 }, [O("g")], n, R);
+  let q = autoStep(b, { bal: 75, eq: 75 }, [O("g"), O("e1"), O("e2")], n, R); assert.deepStrictEqual(q.cmds.map(c => [c.id, c.lot]), [["e1", 0.02], ["e2", 0.02]]); assert.deepStrictEqual(q.skips, []);
+  q = autoStep(b, { bal: 50, eq: 50 }, [O("e3")], n, R); assert.deepStrictEqual(q.cmds, []); assert.strictEqual(q.note, "daily_lock"); }
 { const n = Date.now(), O = (id, at) => ({ id, sym: "BTCUSD", d: -1, st: "open", en: 100, sl: 110, tp: 80, t: at, at }); let b = { riskUsd: 20, dayUsd: 30, lot: 0.01 };
   let q = autoStep(b, { bal: 100, eq: 100 }, [O("z0", n - 10 * 60e3)], n); assert.deepStrictEqual(q.skips, []);
   q = autoStep(b, { bal: 100, eq: 100 }, [O("z1", n), O("z2", n), O("z3", n - 10 * 60e3)], n);

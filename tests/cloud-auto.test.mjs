@@ -109,3 +109,13 @@ console.log("cloud-auto tests passed");
   // refused by the broker: not sent again
   ORD = []; TRADES = []; FEED = [S({ id: "Rt2", st: "done" }), S({ id: "Rt3" })]; await (async () => { FEED.pop(); await R(); FEED.push(S({ id: "Rt3" })); })(); TRADES = []; down = "400"; globalThis.fetch = (f => async (u, o) => String(u).endsWith("/trade") ? (L.ok++, new Response(JSON.stringify({ message: "Validation failed" }), { status: 400 })) : f(u, o))(globalThis.fetch); await R(); await R(); assert.strictEqual(L.ok, 1);
   globalThis.fetch = F; console.log("broker link retry ok"); }
+
+// chosen lot: the daily limit is checked with the real loss at that lot (not a fixed amount), and never passed
+{ const F = globalThis.fetch, n = Date.now(), reps = () => JSON.stringify([...kv.values()]);
+  globalThis.fetch = async (u, o) => { u = String(u); if (u.includes("/current-price")) return new Response(JSON.stringify({ bid: 2650, ask: 2650.2 })); if (u.includes("/specification")) return new Response(JSON.stringify({ contractSize: 100, volumeStep: 0.01, minVolume: 0.01, maxVolume: 100 })); return F(u, o); };
+  const S = id => ({ id, src: "s", sym: "XAUUSD", d: -1, st: "open", en: 2650, sl: 2655, tp: 2630, t: n - 30e3, at: n - 20e3 });
+  const run = async (id, lot) => { for (const k of [...kv.keys()]) if (k !== "acct:cu@x.com") kv.delete(k); await ea.onRequest({ request: post("/api/trade/ea", { autoEa: { on: true, dayUsd: 70, riskUsd: 30, lot } }), env });
+    POS = [{ id: "own", symbol: "XAUUSD", stopLoss: 2660, volume: 0.05, openPrice: 2650, currentPrice: 2650 }]; ORD = []; TRADES = []; FEED = [S(id)]; await R(); return TRADES.length; };   // 50$ already at risk
+  assert.strictEqual(await run("Lr1", 0.02), 1, "10$ more fits in 70$"); assert.strictEqual(TRADES[0].volume, 0.02);
+  assert.strictEqual(await run("Lr2", 0.05), 0, "25$ more would pass 70$"); assert.ok(/day limit 75\$ > 70\$/.test(reps()));
+  globalThis.fetch = F; console.log("chosen lot day limit ok"); }
