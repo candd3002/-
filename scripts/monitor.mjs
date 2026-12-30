@@ -148,7 +148,7 @@ async function main() {
     }
   }
 
-  try { await m9Notes(state, notes, now, firstRun || !state.m9); } catch (e) { console.log("skip M9: " + e.message); }
+  try { if (!M9P.off) await m9Notes(state, notes, now, firstRun || !state.m9); } catch (e) { console.log("skip M9: " + e.message); }
 
   // Keep the state small: closed trades older than 14 days are dropped.
   state.trades = state.trades.filter(t => t.status === "open" || now - (t.closeT || t.t) < 14 * 864e5);

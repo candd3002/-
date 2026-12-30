@@ -627,6 +627,13 @@ async function m9Tick(env, state, out, now, firstRun) {
     if (now - g.t > 24 * 3600e3) continue;
     const key = g.t + "|" + g.kind + "|" + g.d, prev = S[key], side = g.d > 0 ? "شراء" : "بيع", nm = "الذهب", K = state.m9Skip = state.m9Skip || {};
     S[key] = g.st;
+    // M9 switched off (owner, 2026-12-30; "off" in m9-params.json, remove it to switch on): nothing new is sent or recorded, a waiting
+    // order is cancelled, and a trade that is already open is followed to its end
+    if (M9P.off && !K[key]) {
+      if (!prev) { K[key] = now; continue; }
+      if (prev === "pending") { K[key] = now; const w = state.orders && state.orders["m|" + key]; if (w) ORDN["m|" + key] = Object.assign({}, w, { st: "done", res: "cancel" });
+        if (!firstRun) out.push({ id: "m9|" + key + "|cancel", url: "/#m9", title: "⏹ XAUUSD · أُلغي الأمر", body: "🤖 M9 · الذهب\nتوقف M9 حالياً\nاحذف الأمر إن وضعته" }); continue; }
+    }
     if (K[key]) continue;   // not sent: it was against an open schools gold trade
     if (!prev && !firstRun && now - (g.t + 5 * 60e3) <= 10 * 60e3 && goldAgainst(state, g.d)) { K[key] = now; continue; }
     // first seen long after its candle (the candle window moved on and the count came out differently): nobody was told, so it is not a trade
