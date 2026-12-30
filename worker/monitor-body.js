@@ -784,6 +784,7 @@ async function run(env) {
         if (!(r.ready && r.signal)) continue;
         const sig = r.signal;
         if (inst.id === "XAU" && Math.abs(sig.entry - sig.sl) > GOLD_MAXSTOP[tf]) continue;
+        if (A.counterTrend(inst.id, tf, r)) continue;
         // Same rules as the app (analysis.js isRepeat): one setup = instrument + timeframe + direction +
         // the closed candle it formed on; silent while that direction is open and for a few candles after.
         const id = A.setupId(inst.id, tf, sig.dir, last.t);
