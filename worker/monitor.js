@@ -39,6 +39,12 @@ const module = { exports: {} };
   // Where the round-level sweep is on (backtest 2026-12-19: better on gold 15m/1h and BTC 15m, worse on BTC 1h,
   // FX not tested). roundK 2 = gold every 10$, BTC every 100$.
   var ROUND_ON = { XAU: { "15m": 2, "1h": 2 }, BTC: { "15m": 2 } };
+  // Setups against the frame's own trend (price and slope of the 50 average both on the other side) are not traded on these
+  // markets and frames (2026-12-30, tested with real limit fills; {} = off).
+  var TREND_ON = { XAU: { "1h": 1 } };
+  function counterTrend(asset, tf, r) { var a = TREND_ON[asset], s = r && r.signal;
+    if (!a || !a[String(tf).toLowerCase()] || !s || r.ema50 == null) return false;
+    return s.dir === "LONG" ? r.price < r.ema50 && !r.emaRising : r.price > r.ema50 && r.emaRising; }
   function roundFor(asset, tf) { var a = ROUND_ON[asset]; return a ? (a[String(tf).toLowerCase()] || 0) : 0; }
 
   // ---------- indicators ----------
@@ -697,7 +703,7 @@ const module = { exports: {} };
   return {
     ALERT: ALERT, closedBars: closedBars, setupId: setupId, isRepeat: isRepeat, resolveExit: resolveExit,
     CFG: CFG, PROFILES: PROFILES, scalpSetup: scalpSetup, backtestMTF: backtestMTF, backtest15: backtest15, ema: ema, sma: sma, bollinger: bollinger, macd: macd, rsi: rsi, atr: atr, swings: swings, fvgs: fvgs,
-    analyze: analyze, roundFor: roundFor, backtest: backtest, sampleCandles: sampleCandles, story: story, TXT: TXT,
+    analyze: analyze, roundFor: roundFor, counterTrend: counterTrend, backtest: backtest, sampleCandles: sampleCandles, story: story, TXT: TXT,
     breakQuality: breakQuality, obQuality: obQuality
   };
 });
@@ -1751,6 +1757,7 @@ async function run(env) {
         if (!(r.ready && r.signal)) continue;
         const sig = r.signal;
         if (inst.id === "XAU" && Math.abs(sig.entry - sig.sl) > GOLD_MAXSTOP[tf]) continue;
+        if (A.counterTrend(inst.id, tf, r)) continue;
         // Same rules as the app (analysis.js isRepeat): one setup = instrument + timeframe + direction +
         // the closed candle it formed on; silent while that direction is open and for a few candles after.
         const id = A.setupId(inst.id, tf, sig.dir, last.t);
