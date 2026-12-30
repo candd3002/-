@@ -12,9 +12,9 @@ async function m9Fetch(iv,limit){ const r=await fetch(Q+iv+'&limit='+limit,{cach
 
 async function m9Load(){
   if(M9.busy) return; M9.busy=true;
-  try{ if(!M9.P){ try{ M9.P=await (await fetch('m9-params.json?t='+Math.floor(Date.now()/36e5),{cache:'no-store'})).json(); }catch(e){ M9.P={}; } }
+  try{ if(!M9.P){ try{ M9.P=await (await fetch('m9-params.json?t='+Math.floor(Date.now()/36e5),{cache:'no-store'})).json(); }catch(e){ M9.P={off:1}; } }
     const [b5,h1]=await Promise.all([m9Fetch('5m',1000),m9Fetch('1h',600)]);
-    M9.B=b5; M9.H1=h1; M9.sig=M9E.signals(b5,h1,M9.P).sort((x,y)=>y.t-x.t); M9.at=Date.now(); M9.err=''; }
+    M9.B=b5; M9.H1=h1; M9.off=M9.P.off||0; M9.sig=M9E.signals(b5,h1,M9.P).filter(s=>!M9.off||(s.t+3e5<=M9.off&&s.st!=='pending')).sort((x,y)=>y.t-x.t); M9.at=Date.now(); M9.err=''; }
   catch(e){ M9.err='تعذّر جلب الأسعار · حاول بعد قليل'; }
   M9.busy=false; if(S.route==='m9') render();
 }
@@ -57,7 +57,7 @@ VIEWS.m9=function(){
       <div class="m9-px"><b class="num" data-live="XAU" data-kind="raw">${px?px.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</b><small>السعر الآن</small></div></div>
     ${M9.err?`<p class="m9-note">${M9.err}</p>`:''}${!M9.at&&!M9.err?'<p class="m9-note">جاري التحميل…</p>':''}
     <h3 class="m9-h">الصفقة الآن</h3>
-    ${live.length?live.map(liveCard).join(''):`<div class="h3-card"><div class="h3-empty"><span class="h3-radar"><i></i><i></i><i></i></span><b>ننتظر الفرصة القادمة</b><p>يصلك إشعار فور ظهور صفقة</p></div></div>`}
+    ${live.length?live.map(liveCard).join(''):`<div class="h3-card"><div class="h3-empty"><span class="h3-radar"><i></i><i></i><i></i></span><b>${M9.off?'M9 متوقف حالياً':'ننتظر الفرصة القادمة'}</b><p>${M9.off?'ما تطلع منه صفقات جديدة':'يصلك إشعار فور ظهور صفقة'}</p></div></div>`}
     <h3 class="m9-h">آخر الصفقات</h3>
     ${hist.length?`<div class="m9-list">${hist.map(histRow).join('')}</div>`:'<p class="m9-note">لا توجد صفقات مغلقة في آخر يوم</p>'}
     <p class="m9-note">إشارات للمساعدة فقط، وليست ضماناً للربح.</p>
