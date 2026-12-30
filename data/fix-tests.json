@@ -1185,5 +1185,171 @@
   "unit": "pips after cost",
   "check": "one trade at a time, limit entry filled only when the price comes back within 6 h, time limit 12 h (15m) / 48 h (1h), closed by an opposite setup, 0.35$ cost",
   "verdict": "the strategy loses on gold 15m; earlier school numbers in this file (2026-12-19, 21, 24 and 28) are not reliable. Reported to the owner; no change without their go-ahead"
+ },
+ {
+  "date": "2026-12-30",
+  "strategy": "Schools (gold 1h)",
+  "cause": "bought against the 1h trend (price under a falling EMA50); against the 1h trend: 13 of 61 logged losses",
+  "fix": "no setup when price and the slope of the 1h EMA50 are both against it",
+  "before": {
+   "old": 2506,
+   "last180d": -1560,
+   "dd180": 1560,
+   "n": 87,
+   "quarters": [
+    1211,
+    269,
+    316,
+    -851
+   ]
+  },
+  "after": {
+   "applied": {
+    "old": 3043,
+    "last180d": -1077,
+    "dd180": 1354,
+    "n": 79,
+    "quarters": [
+     1417,
+     387,
+     529,
+     -367
+    ]
+   },
+   "EMA30": {
+    "old": 2830,
+    "last180d": -1077,
+    "dd180": 1354,
+    "n": 80
+   },
+   "EMA60": {
+    "old": 3043,
+    "last180d": -1124,
+    "dd180": 1499,
+    "n": 79
+   },
+   "EMA80": {
+    "old": 1856,
+    "last180d": -411,
+    "dd180": 860,
+    "n": 71
+   }
+  },
+  "unit": "pips after cost",
+  "revert": "set TREND_ON in pages-site/analysis.js to {} and rebuild the worker",
+  "check": "real limit fills (6 h), time limit, closed by an opposite setup, 0.35$ cost. 2022-11 to 2025-07 gold: older part -780 -> -468, its last 180 days 280 -> 166",
+  "verdict": "APPLIED: better on both parts, lower drawdown, 91% of trades kept, 4 of 4 quarters; all 8 removed trades were losers. The strategy still loses on the last 180 days"
+ },
+ {
+  "date": "2026-12-30",
+  "strategy": "Schools (gold 15m)",
+  "cause": "stop of 3-6$ hit within minutes",
+  "fix": "stop at least 4/5/6/8$; trend filters (1h EMA50, EMA200); no waiting entries",
+  "before": {
+   "old": -4494,
+   "last180d": -236,
+   "dd180": 2694,
+   "n": 492,
+   "quarters": [
+    -1281,
+    -3576,
+    1178,
+    -1052
+   ]
+  },
+  "after": {
+   "stop 6$+": {
+    "old": -2771,
+    "last180d": -48,
+    "dd180": 1812,
+    "n": 305
+   },
+   "not against EMA50": {
+    "old": -1376,
+    "last180d": -778,
+    "dd180": 1887,
+    "n": 359
+   },
+   "with EMA200": {
+    "old": -587,
+    "last180d": -371,
+    "dd180": 1378,
+    "n": 304
+   },
+   "no waiting entries": {
+    "old": -318,
+    "last180d": -279,
+    "dd180": 1217,
+    "n": 185
+   }
+  },
+  "unit": "pips after cost",
+  "check": "real limit fills (6 h), time limit, closed by an opposite setup, 0.35$ cost",
+  "verdict": "keep: every version still loses; most cut the trades below 80% or are worse on the last 180 days. Recommended to the owner: switch gold 15m off"
+ },
+ {
+  "date": "2026-12-30",
+  "strategy": "Baqer indicator US100",
+  "cause": "bought US100 ten minutes after the same indicator sold US500",
+  "fix": "no trade against an earlier signal of the other index that day",
+  "before": {
+   "old": 3703,
+   "last180d": 4119,
+   "dd180": 977,
+   "n": 145,
+   "quarters": [
+    1809,
+    1913,
+    1674,
+    2425
+   ]
+  },
+  "after": {
+   "all sets": {
+    "old": 3214,
+    "last180d": 3674,
+    "dd180": 977,
+    "n": 139
+   },
+   "set F only": {
+    "old": 3528,
+    "last180d": 4183,
+    "dd180": 977,
+    "n": 143
+   }
+  },
+  "unit": "points after cost",
+  "check": "US100 from QQQ x41.6 and US500 from SPY x10.45 to 2026-12-11, then the real indices",
+  "verdict": "keep: fewer points on the older data; only 6 such trades and they made money"
+ },
+ {
+  "date": "2026-12-30",
+  "strategy": "Baqer indicator US100",
+  "cause": "news (Chicago PMI 16:45, oil stocks 17:30)",
+  "fix": "none tested: no old news history",
+  "before": {},
+  "after": null,
+  "unit": "pips after cost",
+  "verdict": "watch"
+ },
+ {
+  "date": "2026-12-30",
+  "strategy": "Schools (GBP/USD)",
+  "cause": "stop of 4.8 pips hit in the entry candle, then the target was reached",
+  "fix": "none tested: too little 5-minute GBP history at hand",
+  "before": {},
+  "after": null,
+  "unit": "pips after cost",
+  "verdict": "watch"
+ },
+ {
+  "date": "2026-12-30",
+  "strategy": "M9 M5",
+  "cause": "3 losses (wicks; two buys against the 1h trend)",
+  "fix": "none: M9 was switched off by the owner on 2026-12-30",
+  "before": {},
+  "after": null,
+  "unit": "pips after cost",
+  "verdict": "off"
  }
 ]

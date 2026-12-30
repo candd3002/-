@@ -97,7 +97,7 @@ const PROFILE = {'15m':'scalp','1H':'balanced','4H':'balanced'}; // same as the 
 // Backtest on broker XAUUSD data (Dec 2025 - Dec 2026): more trades, far smaller drawdown.
 const GOLD_PROFILE = {'15m':'sniper','1H':'sniper','4H':'sniper'}, GOLD_MAXSTOP = {'15m':30,'1H':25,'4H':50};
 const profOf = (a, tf) => a==='XAU' ? GOLD_PROFILE[tf] : PROFILE[tf];
-function capStop(a, tf, r){ if(a==='XAU' && r && r.signal && Math.abs(r.signal.entry-r.signal.sl) > GOLD_MAXSTOP[tf]) r.signal=null; return r; }
+function capStop(a, tf, r){ if(a==='XAU' && r && r.signal && Math.abs(r.signal.entry-r.signal.sl) > GOLD_MAXSTOP[tf]) r.signal=null; if(ENG.counterTrend && ENG.counterTrend(a,tf,r)) r.signal=null; return r; }
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 S.lastTick = {}; S.fetchedAt = {}; S.live = {bq:false, bn:false}; S.loaded = false;
 
