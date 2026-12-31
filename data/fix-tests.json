@@ -1351,5 +1351,162 @@
   "after": null,
   "unit": "pips after cost",
   "verdict": "off"
+ },
+ {
+  "date": "2026-12-31",
+  "strategy": "Schools (gold 4h)",
+  "cause": "day range already 129% used, jobless claims at 15:30, violent candle hit the stop",
+  "fix": "no setup once the day (UTC) has used 60-120% of the 14-day average range; no setup 6:30-9:00 New York",
+  "before": {
+   "old": -845,
+   "last180d": 290,
+   "dd180": 867,
+   "n": 11,
+   "quarters": [
+    -571,
+    0,
+    -714,
+    731
+   ]
+  },
+  "after": {
+   "range 80%": {
+    "old": -622,
+    "last180d": 707,
+    "dd180": 608,
+    "n": 9
+   },
+   "range 100%": {
+    "old": -393,
+    "last180d": 549,
+    "dd180": 608,
+    "n": 9
+   },
+   "range 120%": {
+    "old": -845,
+    "last180d": 290,
+    "dd180": 867,
+    "n": 11
+   },
+   "no US news hours": {
+    "old": -571,
+    "last180d": 874,
+    "dd180": 441,
+    "n": 8
+   }
+  },
+  "unit": "pips after cost",
+  "check": "real limit fills (6 h), time limit, closed by an opposite setup, 0.35$ cost",
+  "verdict": "keep: only 11 trades, and on 2022-25 gold every version is worse (1380 -> 794..1004, 120% unchanged)"
+ },
+ {
+  "date": "2026-12-31",
+  "strategy": "Schools (gold 15m)",
+  "cause": "day range used up: 9 of 65 logged losses",
+  "fix": "no setup once the day (UTC) has used 60-120% of the 14-day average range",
+  "before": {
+   "old": -4494,
+   "last180d": -236,
+   "dd180": 2694,
+   "n": 492,
+   "quarters": [
+    -1281,
+    -3576,
+    1178,
+    -1052
+   ]
+  },
+  "after": {
+   "80%": {
+    "old": -2171,
+    "last180d": 735,
+    "dd180": 1804,
+    "n": 386
+   },
+   "85%": {
+    "old": -2705,
+    "last180d": 397,
+    "dd180": 2020,
+    "n": 403
+   },
+   "90%": {
+    "old": -2839,
+    "last180d": 229,
+    "dd180": 2020,
+    "n": 417,
+    "quarters": [
+     -1093,
+     -1249,
+     268,
+     -536
+    ]
+   },
+   "95%": {
+    "old": -3145,
+    "last180d": 144,
+    "dd180": 2072,
+    "n": 427
+   },
+   "100%": {
+    "old": -3174,
+    "last180d": -178,
+    "dd180": 2394,
+    "n": 440
+   }
+  },
+  "unit": "pips after cost",
+  "check": "real limit fills (6 h), time limit, closed by an opposite setup, 0.35$ cost",
+  "verdict": "watch, not applied: 90% meets every condition but 85% and 95% fail the quarter rule and 80% keeps too few trades, so the pass depends on one value; on 2022-25 gold the total improves (-5186 -> -4221) but its last 180 days get worse (-445 -> -862). Still loses in every version"
+ },
+ {
+  "date": "2026-12-31",
+  "strategy": "Schools (gold 1h)",
+  "cause": "day range used up",
+  "fix": "no setup once the day (UTC) has used 60-120% of the 14-day average range",
+  "before": {
+   "old": 3043,
+   "last180d": -1077,
+   "dd180": 1354,
+   "n": 79,
+   "quarters": [
+    1417,
+    387,
+    529,
+    -367
+   ]
+  },
+  "after": {
+   "80%": {
+    "old": 2934,
+    "last180d": -1845,
+    "dd180": 1845,
+    "n": 63
+   },
+   "100%": {
+    "old": 3830,
+    "last180d": -2078,
+    "dd180": 2078,
+    "n": 71
+   },
+   "120%": {
+    "old": 3250,
+    "last180d": -1728,
+    "dd180": 1728,
+    "n": 77
+   }
+  },
+  "unit": "pips after cost",
+  "check": "real limit fills (6 h), time limit, closed by an opposite setup, 0.35$ cost",
+  "verdict": "keep: worse on the last 180 days"
+ },
+ {
+  "date": "2026-12-31",
+  "strategy": "Schools (EUR/USD, GBP/USD)",
+  "cause": "range used up 100-120%; two buys against the 1h trend; one stop hunt then target",
+  "fix": "none tested: no old 5-minute FX history at hand",
+  "before": {},
+  "after": null,
+  "unit": "pips after cost",
+  "verdict": "watch"
  }
 ]

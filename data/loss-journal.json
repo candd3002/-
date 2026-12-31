@@ -2309,5 +2309,168 @@
    "خبر متوسط وقت الصفقة: 20:00 USD Baker Hughes US Oil Rig Count · 20:00 USD Baker Hughes US Total Rig Count",
    "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى"
   ]
+ },
+ {
+  "id": "Aicov0n",
+  "day": "2026-12-31",
+  "src": "s",
+  "kind": null,
+  "sym": "EURUSD",
+  "side": "SELL",
+  "type": "mkt",
+  "entry": 1.05845,
+  "stop": 1.05974,
+  "target": 1.05521,
+  "signal": 1798707600000,
+  "fill": 1798707600000,
+  "exit": 1798708800000,
+  "durMin": 20,
+  "R": 13,
+  "lossPips": -13,
+  "mfeR": 0.03,
+  "maeR": 1.15,
+  "afterTp": true,
+  "afterMaxR": 2.67,
+  "session": "لندن",
+  "trendH1": "with",
+  "trendBig": "with",
+  "volRatio": 1.21,
+  "dayRangeUsed": 1,
+  "news": [],
+  "tags": [
+   "hunt",
+   "range"
+  ],
+  "why": [
+   "بعد ضرب الوقف كمّل السعر ووصل الهدف: الوقف كان قريب من مستوى يُصاد",
+   "الحركة اليومية كانت مستهلكة (100% من المدى اليومي المعتاد) قبل/وقت الدخول"
+  ]
+ },
+ {
+  "id": "Ay7nm7g",
+  "day": "2026-12-31",
+  "src": "s",
+  "kind": null,
+  "sym": "XAUUSD",
+  "side": "SELL",
+  "type": "lmt",
+  "entry": 3564.474,
+  "stop": 3579.87294,
+  "target": 3487.47931,
+  "signal": 1798718400000,
+  "fill": 1798724400000,
+  "exit": 1798725900000,
+  "durMin": 25,
+  "R": 154,
+  "lossPips": -154,
+  "mfeR": 0.18,
+  "maeR": 1.44,
+  "afterTp": false,
+  "afterMaxR": 0,
+  "session": "تداخل لندن ونيويورك",
+  "trendH1": "mixed",
+  "trendBig": "with",
+  "volRatio": 1.11,
+  "dayRangeUsed": 1.29,
+  "news": [
+   "15:30 USD Initial Jobless Claims",
+   "15:30 USD Continuing Jobless Claims"
+  ],
+  "tags": [
+   "news",
+   "range",
+   "spike"
+  ],
+  "why": [
+   "خبر قوي وقت الصفقة: 15:30 USD Initial Jobless Claims · 15:30 USD Continuing Jobless Claims",
+   "الحركة اليومية كانت مستهلكة (129% من المدى اليومي المعتاد) قبل/وقت الدخول",
+   "شمعة عنيفة (أكبر من 2.5 مرة الحركة المعتادة) ضربت الوقف"
+  ]
+ },
+ {
+  "id": "A2f1sb6",
+  "day": "2026-12-31",
+  "src": "s",
+  "kind": null,
+  "sym": "EURUSD",
+  "side": "BUY",
+  "type": "lmt",
+  "entry": 1.05842,
+  "stop": 1.05686,
+  "target": 1.06234,
+  "signal": 1798711200000,
+  "fill": 1798719000000,
+  "exit": 1798727400000,
+  "durMin": 140,
+  "R": 16,
+  "lossPips": -16,
+  "mfeR": 0.37,
+  "maeR": 1.09,
+  "afterTp": false,
+  "afterMaxR": 0.01,
+  "session": "تداخل لندن ونيويورك",
+  "trendH1": "against",
+  "trendBig": "against",
+  "volRatio": 1.34,
+  "dayRangeUsed": 1.2,
+  "news": [
+   "15:30 USD Initial Jobless Claims",
+   "15:30 USD Continuing Jobless Claims"
+  ],
+  "tags": [
+   "news",
+   "wick",
+   "trend",
+   "range"
+  ],
+  "why": [
+   "خبر قوي وقت الصفقة: 15:30 USD Initial Jobless Claims · 15:30 USD Continuing Jobless Claims",
+   "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى",
+   "الصفقة عكس اتجاه شارت الساعة (متوسط 50 نازل/صاعد ضدها)",
+   "الحركة اليومية كانت مستهلكة (120% من المدى اليومي المعتاد) قبل/وقت الدخول"
+  ]
+ },
+ {
+  "id": "Amw3j2n",
+  "day": "2026-12-31",
+  "src": "s",
+  "kind": null,
+  "sym": "GBPUSD",
+  "side": "BUY",
+  "type": "lmt",
+  "entry": 1.26981,
+  "stop": 1.26738,
+  "target": 1.2759,
+  "signal": 1798711200000,
+  "fill": 1798723200000,
+  "exit": 1798738500000,
+  "durMin": 255,
+  "R": 24,
+  "lossPips": -24,
+  "mfeR": 0.57,
+  "maeR": 1.01,
+  "afterTp": false,
+  "afterMaxR": 0,
+  "session": "تداخل لندن ونيويورك",
+  "trendH1": "against",
+  "trendBig": "against",
+  "volRatio": 1.2,
+  "dayRangeUsed": 1.05,
+  "news": [
+   "15:30 USD Initial Jobless Claims",
+   "15:30 USD Continuing Jobless Claims"
+  ],
+  "tags": [
+   "news",
+   "wick",
+   "trend",
+   "range"
+  ],
+  "why": [
+   "خبر قوي وقت الصفقة: 15:30 USD Initial Jobless Claims · 15:30 USD Continuing Jobless Claims",
+   "الوقف انضرب بذيل شمعة والشمعة سكّرت راجعة: سيولة فوق/تحت المستوى",
+   "الصفقة عكس اتجاه شارت الساعة (متوسط 50 نازل/صاعد ضدها)",
+   "الحركة اليومية كانت مستهلكة (105% من المدى اليومي المعتاد) قبل/وقت الدخول"
+  ]
  }
 ]
